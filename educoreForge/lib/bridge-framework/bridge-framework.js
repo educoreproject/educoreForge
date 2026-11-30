@@ -75,6 +75,9 @@ const promptIdentifierScanLib = require('./promptIdentifierScan');
 const judgeConfigRecordLib = require('./judgeConfigRecord');
 const judgmentPartitionLib = require('./judgmentPartition');
 const replayDigestComparisonLib = require('./replayDigestComparison');
+const judgedBaseRecordLib = require('./judgedBaseRecord');
+
+const { JUDGED_BASE_HEADER_NAME_LIST } = judgedBaseRecordLib;
 const materialisationFanoutLib = require('./materialisationFanout');
 const owningConstructDefinitionLib = require('./owningConstructDefinition');
 const declaredTargetResolutionLib = require('./declaredTargetResolution');
@@ -306,6 +309,12 @@ const moduleFunction =
 			const unknownConfigKey = Object.keys(spec.config).find((oneName) => RUN_CONFIG_KEY_LIST.indexOf(oneName) === -1);
 			if (unknownConfigKey !== undefined) {
 				refuseRun(`run: spec.config carries key '${unknownConfigKey}', outside RUN_CONFIG_KEY_LIST (${RUN_CONFIG_KEY_LIST.join(', ')})`, 'the recipe\'s bridges[].params channel is CLOSED — nothing a recipe param says reaches the framework (RULING BF11, A6)');
+				return;
+			}
+			// ⟪Build 22 part 2, D18⟫ the base blocks this run stands on: one pair of refIds or none, refused when half given
+			const runJudgedBase = judgedBaseRecordLib.judgedBaseFor({ runConfig: spec.config });
+			if (runJudgedBase.error) {
+				refuseRun(runJudgedBase.error, 'build.js hands sourceBaseBlockRefId and hubBaseBlockRefId from baseBlockRefIdByToken, together');
 				return;
 			}
 			const { sourceStandardName, sourceVersion, hubVersion, hubStandardName } = spec.config;
@@ -704,6 +713,38 @@ const moduleFunction =
 						say(`replay checks: ${replayDigestComparisonLib.REPLAY_COMPARED_DIGEST_LIST.map((oneEntry) => `${oneEntry.headerName} ${block.header[oneEntry.headerName] === null ? 'null (none declared, none found)' : 'matches'}`).join('; ')}; ${args.partitionStatement}`);
 						next('', args);
 					});
+					taskList.push((args, next) => {
+						// ⟪Build 22 part 2, D18 "record and refuse"⟫ the bases this block judged, against the bases this run stands on.
+						// A block that records none (every block frozen before this build) replays as before and is reported unprotected.
+						const blockRecordsJudgedBase = JUDGED_BASE_HEADER_NAME_LIST.every((oneHeaderName) => Object.prototype.hasOwnProperty.call(block.header, oneHeaderName));
+						if (!blockRecordsJudgedBase) {
+							report.judgedBaseCheck = { status: 'unprotected' };
+							say(`judged bases: NOT RECORDED in block ${stored.decisionBlockHash.slice(0, 12)}… — replayed UNPROTECTED (a changed source or hub base would not be noticed)`);
+							next('', args);
+							return;
+						}
+						if (!runJudgedBase.recorded) {
+							next(refuse.byName({ moduleName, what: `the frozen block for ${pairKey} records the base blocks it judged, but this run names none`, where: 'a protected block is replayed only by a run that says which bases it stands on (sourceBaseBlockRefId, hubBaseBlockRefId)' }).message);
+							return;
+						}
+						const judgedBaseChangedList = JUDGED_BASE_HEADER_NAME_LIST.filter((oneHeaderName) => block.header[oneHeaderName] !== runJudgedBase.baseBlockRefIdByHeaderName[oneHeaderName])
+							.map((oneHeaderName) => ({ headerName: oneHeaderName, frozen: block.header[oneHeaderName], found: runJudgedBase.baseBlockRefIdByHeaderName[oneHeaderName] }));
+						if (judgedBaseChangedList.length === 0) {
+							report.judgedBaseCheck = { status: 'matched' };
+							say('judged bases: source and hub base blocks match the block');
+							next('', args);
+							return;
+						}
+						const changeText = judgedBaseChangedList.map((oneChange) => `${oneChange.headerName} (block ${oneChange.frozen}, run ${oneChange.found})`).join('; ');
+						const changeConfirmed = runJudgedBase.confirmedBridgeNameList.indexOf(bridgeDeclaration.bridgeName) !== -1;
+						if (!changeConfirmed) {
+							next(refuse.byName({ moduleName, what: `the frozen block for ${pairKey}: judged base changed: ${changeText}`, where: `re-judge (--rebridge) or confirm (--confirmJudgedBaseChange=${bridgeDeclaration.bridgeName}) that the change is harmless to these judgments` }).message);
+							return;
+						}
+						report.judgedBaseCheck = { status: 'confirmedChange', changedList: judgedBaseChangedList };
+						say(`judged bases: CHANGED and CONFIRMED by the operator for ${bridgeDeclaration.bridgeName}: ${changeText}`);
+						next('', args);
+					});
 					taskList.push((args, next) => materialiseAndReport({ block, decisionBlockHash: stored.decisionBlockHash, exportSssom: false }, next));
 					pipeRunner(taskList.getList(), {}, (pipelineError, args) => {
 						if (pipelineError) {
@@ -785,7 +826,7 @@ const moduleFunction =
 										return;
 									}
 									const finish = (sssomExportPath) => {
-										const counts = { cardinalityCensus: block.header.cardinalityCensus, contentionCensus: block.header.contentionCensus, edgesWritten: materialised.edgesWritten, conflictCount: report.conflictCount, judgeSpend: report.judgeSpend, refusalCount: report.refusalList.length, discardedPredicateKeyCount: report.discardedPredicateKeyCount, ...(report.owningConstructDefinitionCoverage === null ? {} : { owningConstructDefinitionCoverage: report.owningConstructDefinitionCoverage }), ...(report.outOfHubScopeList === undefined ? {} : { outOfHubScopeList: report.outOfHubScopeList }) };
+										const counts = { cardinalityCensus: block.header.cardinalityCensus, contentionCensus: block.header.contentionCensus, edgesWritten: materialised.edgesWritten, conflictCount: report.conflictCount, judgeSpend: report.judgeSpend, refusalCount: report.refusalList.length, discardedPredicateKeyCount: report.discardedPredicateKeyCount, ...(report.owningConstructDefinitionCoverage === null ? {} : { owningConstructDefinitionCoverage: report.owningConstructDefinitionCoverage }), ...(report.outOfHubScopeList === undefined ? {} : { outOfHubScopeList: report.outOfHubScopeList }), ...(report.judgedBaseCheck === undefined ? {} : { judgedBaseCheck: report.judgedBaseCheck }) };
 										say(`materialised ${materialised.edgesWritten} edge(s) under ${pairScopedLabel} from block ${decisionBlockHash.slice(0, 12)}… (${mode})`);
 										const note = mode === MODE_MATERIALISE ? `replayed frozen block ${decisionBlockHash} for ${pairKey}` : `re-judged and froze block ${decisionBlockHash} for ${pairKey}`;
 										tailCallback('', { runReport: runReportFor({ decisionBlockHash, blocksDecisionBlock: { decisionBlockHash, pairKey, generation: block.header.generation }, edgesWritten: materialised.edgesWritten, counts, sssomExportPath, note, loadedConservationSummary }), writtenEdgeList: materialised.writtenEdgeList, report });
@@ -2044,6 +2085,11 @@ const moduleFunction =
 					};
 					if (recordsJudgeConfig) {
 						Object.assign(header, runJudgeConfigHeader);
+					}
+					// ⟪Build 22 part 2, D18⟫ the judged bases, frozen when the caller named them; a caller that names none freezes a
+					// block without them, which replay reports as unprotected exactly as it does every block frozen before this build
+					if (runJudgedBase.recorded) {
+						Object.assign(header, runJudgedBase.baseBlockRefIdByHeaderName);
 					}
 					const refusalList = report.refusalList.map((oneRefusal) => ({ ...oneRefusal }));
 					const frozen = decisionBlockLib.frozenTextFor({ header, decisionRecordList, refusalList });
