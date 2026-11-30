@@ -21,6 +21,8 @@
 //       named; an absent file is REFUSED naming its path (a production volume is never mounted to read it);
 //   (h) THREE-STATE: the missing-member comparison disconnected (module double) lets the (c) candidate through →
 //       the conjunct is observed RED.
+//   (i) ⟪guardFixes Build 19⟫ each predecessor carries the manifest(s) its passport names (live) or its inventory file's
+//       manifestRefId, for the carried-block gate; an oracleCensus file and a gate-shape file without the field carry none.
 //
 // Run: node apps/graph-builder/test/test-goldEvalInventory.js
 
@@ -155,6 +157,10 @@ harness.equal('(d) … standards as listed', JSON.stringify(gateShapeRead.invent
 harness.match('(e) a file of NO known shape → REFUSED BY NAME', inventoryGate.inventoryFromFileText({ inventoryFilePath: '/fixture/odd.json', fileText: '{"graphName":"X","something":1}' }).error || '', /matches no declared inventory file shape/);
 harness.match('(e) a file of BOTH shapes → REFUSED BY NAME', inventoryGate.inventoryFromFileText({ inventoryFilePath: '/fixture/both.json', fileText: JSON.stringify({ graphName: 'X', graphLabel: 'X', standardSourceList: [], hubNameList: [], nodeCountBySource: {} }) }).error || '', /matches 2 declared inventory file shapes/);
 harness.match('(e) a file that does not parse → REFUSED BY NAME', inventoryGate.inventoryFromFileText({ inventoryFilePath: '/fixture/broken.json', fileText: '{ not json' }).error || '', /does not parse/);
+harness.equal('(i) a gate-shape file without manifestRefId carries NO passport manifest', JSON.stringify(gateShapeRead.inventory && gateShapeRead.inventory.passportManifestRefIdList), JSON.stringify([]));
+harness.equal('(i) an oracleCensus file carries NO passport manifest (the shape has no such field)', JSON.stringify(oracleRead.inventory && oracleRead.inventory.passportManifestRefIdList), JSON.stringify([]));
+const manifestShapeRead = inventoryGate.inventoryFromFileText({ inventoryFilePath: '/fixture/withManifest.json', fileText: JSON.stringify({ graphName: 'GOLD_EVAL_withManifest', manifestRefId: 'd'.repeat(64), standardSourceList: ['CEDS'], hubNameList: [] }) });
+harness.equal("(i) a gate-shape file WITH manifestRefId carries it", JSON.stringify(manifestShapeRead.inventory && manifestShapeRead.inventory.passportManifestRefIdList), JSON.stringify(['d'.repeat(64)]));
 harness.match('(e) a file with no graph name → REFUSED BY NAME', inventoryGate.inventoryFromFileText({ inventoryFilePath: '/fixture/noName.json', fileText: JSON.stringify({ standardSourceList: [], hubNameList: [] }) }).error || '', /names no graph/);
 
 // ---------------------------------------------------------------------
@@ -189,6 +195,7 @@ runSequence(
 			harness.equal('(g) … the report names the predecessor read', gateReport && gateReport.predecessorReportList[0].predecessorInventory.graphName, 'GOLD_EVAL_live');
 			harness.equal('(g) … read LIVE', gateReport && gateReport.predecessorReportList[0].predecessorInventory.inventoryOrigin, 'liveGraph:GOLD_EVAL_live');
 			harness.equal('(g) … the candidate standards read from the roots', gateReport && gateReport.candidateInventory.nameListByDimension.standard.length, 5);
+			harness.equal("(i) … the LIVE predecessor's passport manifest is carried for the carried-block gate", JSON.stringify(gateReport && gateReport.predecessorReportList[0].predecessorInventory.passportManifestRefIdList), JSON.stringify(['b'.repeat(64)]));
 			harness.equal('(g) … what the candidate ADDS is reported (CTDL standard)', JSON.stringify(gateReport && gateReport.predecessorReportList[0].comparison.addedNameListByDimension.standard), JSON.stringify(['CTDL']));
 			next();
 		}),

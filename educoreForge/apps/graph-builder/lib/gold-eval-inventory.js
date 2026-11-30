@@ -53,6 +53,9 @@ const INVENTORY_FILE_SHAPE_LIST = Object.freeze([
 		shapeName: 'inventoryGate',
 		signatureFieldName: 'standardSourceList',
 		graphNameFieldName: 'graphName',
+		// ⟪guardFixes Build 19⟫ the manifest the predecessor graph holds, for the carried-block gate; a file without it leaves
+		// that gate UNMEASURED (it refuses), exactly as a missing dimension leaves this one
+		manifestRefIdFieldName: 'manifestRefId',
 		fieldByDimensionName: Object.freeze({ standard: Object.freeze({ fieldName: 'standardSourceList', form: 'nameList' }), hub: Object.freeze({ fieldName: 'hubNameList', form: 'nameList' }) }),
 	}),
 	Object.freeze({
@@ -154,7 +157,9 @@ const inventoryFromFileText = ({ inventoryFilePath, fileText }) => {
 	if (fieldFaultList.length) {
 		return { error: `${moduleName}: REFUSED — the inventory file ${inventoryFilePath} (shape ${fileShape.shapeName}): ${fieldFaultList.join('; ')}.` };
 	}
-	return { inventory: { graphName, inventoryOrigin: `file:${inventoryFilePath}`, inventoryFileShapeName: fileShape.shapeName, nameListByDimension, unmeasuredDimensionList } };
+	const fileManifestRefId = fileShape.manifestRefIdFieldName ? parsedFile[fileShape.manifestRefIdFieldName] : undefined;
+	const passportManifestRefIdList = typeof fileManifestRefId === 'string' && fileManifestRefId !== '' ? [fileManifestRefId] : [];
+	return { inventory: { graphName, inventoryOrigin: `file:${inventoryFilePath}`, inventoryFileShapeName: fileShape.shapeName, nameListByDimension, unmeasuredDimensionList, passportManifestRefIdList } };
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -280,7 +285,23 @@ const readPredecessorInventory = ({ openGraphReader, predecessorName, inventoryD
 		callback('', fileRead.inventory);
 		return;
 	}
-	withGraphReader({ openGraphReader, containerName: predecessorName, work: (graphReader, workCallback) => readLiveInventory({ graphReader, graphName: predecessorName }, workCallback) }, callback);
+	// ⟪guardFixes Build 19⟫ a live predecessor's passport is read beside its inventory: the manifest it names is what the
+	// carried-block gate compares against. Every manifestRefId found is kept; that gate refuses unless there is exactly one.
+	const readPredecessorWork = (graphReader, workCallback) =>
+		readLiveInventory({ graphReader, graphName: predecessorName }, (inventoryError, predecessorInventory) => {
+			if (inventoryError) {
+				workCallback(inventoryError);
+				return;
+			}
+			graphReader.runCypher({ cypherText: PASSPORT_CYPHER_TEXT }, (cypherError, passportRowList) => {
+				if (cypherError) {
+					workCallback(`${moduleName}: reading the passport of '${predecessorName}' failed: ${cypherError}`);
+					return;
+				}
+				workCallback('', { ...predecessorInventory, passportManifestRefIdList: passportRowList.map((oneRow) => oneRow.manifestRefId) });
+			});
+		});
+	withGraphReader({ openGraphReader, containerName: predecessorName, work: readPredecessorWork }, callback);
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

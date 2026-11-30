@@ -37,6 +37,8 @@ SYNOPSIS
                                    [--judgedBy=<toolId>[,<toolId>...]]   (COMMA-SEPARATED; one per judge present)
                                    --supersedes=<containerName>[,...]|none [--containerName=<the candidate>]
                                    [--supersedesInventoryDirectoryPath=<dir of <name>.inventory.json>]
+                                   --supersedesStandardsDatabaseFilePath=<sqlite>[,...]   (when --supersedes names one)
+                                   [--expectedBlockMoversFilePath=<json>]
      graphBuilder   -stampPromotion --containerName=<the PROMOTED name> --goldEvalCheckLogPath=<its saved output>
                                    --replayLogPath=<the -replay run log>  | --replayBuildLogPath=<a replay build log>
                                    --reforgeEvidencePath=<reforgeCompare -summarize output>
@@ -768,6 +770,27 @@ OPTIONS
                   candidate ADDS is reported in the payload's inventoryGate, never refused. A recipe
                   whose kind forbids promotion is not required to name a predecessor; the payload
                   says so (inventoryGate.ran false, with the reason).
+                  THE CARRIED-BLOCK GATE (guardFixes Build 19; lib/gold-eval-carried-blocks.js). Runs
+                  after the inventory gate, against every predecessor it read. A predecessor's manifest
+                  is the one its passport names (live), or its inventory file's manifestRefId; zero or
+                  several refuse as UNMEASURED. It is read from
+                  --supersedesStandardsDatabaseFilePath=<sqlite>[,<sqlite>...] (REQUIRED when
+                  --supersedes names a predecessor; no default: name the candidate's own store when it
+                  holds them), read-only. Every member (kind, subject) present in both manifests must
+                  carry the same schema block id, unless --expectedBlockMoversFilePath=<json> declares
+                  it: { "expectedMoverList": [ { "predecessorManifestRefId": <full refId>, "kind",
+                  "subject", "reason" } ] }, exact members only, no prefixes or patterns. Without the
+                  flag nothing is declared to move. REFUSES BY NAME an undeclared move (the subject and
+                  both ids), a declared mover that did not move or is not carried (stale), a
+                  declaration against a manifest no predecessor names, a manifest naming one subject
+                  twice, an empty predecessor, and a candidate sharing no subject with it. Members only
+                  the candidate holds are new and reported; members only the predecessor holds are
+                  reported. The payload's inventoryGate.carriedBlockGate names the declaration (path,
+                  sha256) and each predecessor's carried, identical, moved, new and dropped members.
+                  It does NOT cover: a standard's first forge; a fault present in the predecessor too; a
+                  fault riding in with a declared change to that standard; a framework change that moves
+                  every id at once; unlike with unlike (a vectorised candidate against an unvectorised
+                  predecessor moves every base block: compare like with like).
 
 OUTPUT
      -build:    JSON { manifestId, boltUrl } on stdout (progress on stderr).

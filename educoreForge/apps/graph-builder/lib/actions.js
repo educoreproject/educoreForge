@@ -1435,7 +1435,7 @@ const goldEvalCheckAction = (callback) => {
 	// naming --supersedes on one still runs the gate. Runs LAST, after conservation: it is the one check that opens graphs.
 	const inventoryGateRequired = !(loadedRecipe && recipeLib.RECIPE_KIND_RULE[loadedRecipe.recipe.kind] && recipeLib.RECIPE_KIND_RULE[loadedRecipe.recipe.kind].promotionRenameAllowed === false);
 	const rawSupersedesList = process.global.commandLineParameters.values.supersedes;
-	const runInventoryGateStep = ({ manifestRefIdUnderCertification }, inventoryCallback) => {
+	const runInventoryGateStep = ({ manifestRefIdUnderCertification, candidateStandardsDatabaseFilePath }, inventoryCallback) => {
 		if (!inventoryGateRequired && rawSupersedesList === undefined) {
 			const notRequiredText = `inventory gate: NOT REQUIRED — recipe kind '${loadedRecipe.recipe.kind}' does not permit promotion`;
 			inventoryCallback('', { statusText: notRequiredText, payload: { ran: false, reason: notRequiredText } });
@@ -1459,7 +1459,33 @@ const goldEvalCheckAction = (callback) => {
 				const inventoryText = gateReport.supersedesNone
 					? 'inventory gate: --supersedes=none (supersedes nothing; nothing compared)'
 					: `inventory gate: PASS against ${gateReport.predecessorReportList.map((oneReport) => `${oneReport.predecessorInventory.graphName} (${oneReport.predecessorInventory.inventoryOrigin})`).join(', ')}; candidate holds ${gateReport.candidateInventory.nameListByDimension.standard.length} standard(s), ${gateReport.candidateInventory.nameListByDimension.hub.length} hub(s)`;
-				inventoryCallback('', { statusText: inventoryText, payload: { ran: true, ...gateReport } });
+				if (gateReport.supersedesNone) {
+					inventoryCallback('', { statusText: inventoryText, payload: { ran: true, ...gateReport, carriedBlockGate: { ran: false, reason: 'supersedes nothing; no carried member to compare' } } });
+					return;
+				}
+				// ⟪guardFixes Build 19, F-10 narrowed⟫ THE CARRIED-BLOCK GATE (lib/gold-eval-carried-blocks.js): every member the candidate
+				// carries from a predecessor (the manifest its passport names) keeps its schema block id, unless declared to move
+				require('./gold-eval-carried-blocks').runCarriedBlockGate(
+					{
+						candidateStandardsDatabaseFilePath,
+						candidateManifestRefId: manifestRefIdUnderCertification,
+						predecessorList: gateReport.predecessorReportList.map((oneReport) => ({
+							predecessorGraphName: oneReport.predecessorInventory.graphName,
+							passportManifestRefIdList: oneReport.predecessorInventory.passportManifestRefIdList,
+							inventoryOrigin: oneReport.predecessorInventory.inventoryOrigin,
+						})),
+						predecessorStandardsDatabaseFilePathList: process.global.commandLineParameters.values.supersedesStandardsDatabaseFilePath,
+						expectedMoverFilePath: firstValue(process.global.commandLineParameters, 'expectedBlockMoversFilePath'),
+					},
+					(carriedRefusal, carriedReport) => {
+						if (carriedRefusal) {
+							inventoryCallback(`graphBuilder -goldEvalCheck: REFUSED — CARRIED BLOCK GATE —\n  - ${carriedRefusal}`);
+							return;
+						}
+						const carriedText = `carried-block gate: PASS — ${carriedReport.predecessorReportList.map((oneReport) => `${oneReport.identicalCount} of ${oneReport.carriedCount} carried member(s) kept their schema block id against ${oneReport.predecessorGraphName}, ${oneReport.movedList.length} declared mover(s)`).join('; ')}`;
+						inventoryCallback('', { statusText: `${inventoryText}; ${carriedText}`, payload: { ran: true, ...gateReport, carriedBlockGate: { ran: true, ...carriedReport } } });
+					},
+				);
 			},
 		);
 	};
@@ -1584,7 +1610,7 @@ const goldEvalCheckAction = (callback) => {
 					`[goldEvalCheck] conservation: ${conservationAudit.memberCount} of ` +
 						`${conservationAudit.memberCount} manifest member(s) certified PASS from their per-block artifacts`,
 				);
-				runInventoryGateStep({ manifestRefIdUnderCertification: manifestRefId }, (inventoryError, inventoryGate) => {
+				runInventoryGateStep({ manifestRefIdUnderCertification: manifestRefId, candidateStandardsDatabaseFilePath: supportStoreResolution.filePath }, (inventoryError, inventoryGate) => {
 					if (inventoryError) {
 						callback(inventoryError);
 						return;

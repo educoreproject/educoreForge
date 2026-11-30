@@ -1,0 +1,13 @@
+{
+	"_note": "guardFixes Build 19 (F-10, narrowed; deep review pass2/T1): what -goldEvalCheck's carried-block gate (gold-eval-carried-blocks.js) reads and what it cannot see. A member is (kind, subject) of a manifest; a member present in the candidate and a --supersedes predecessor must carry the same schema block id unless the expected-movers file declares it, entry by entry, with no pattern. notCoveredList is printed in every refusal and carried in every certificate, so a pass is never read as more than it is (T1 section 3).",
+	"expectedMoverFileFieldList": ["expectedMoverList"],
+	"expectedMoverEntryFieldList": ["predecessorManifestRefId", "kind", "subject", "reason"],
+	"fullManifestRefIdPattern": "^[0-9a-f]{64}$",
+	"notCoveredList": [
+		"a standard's first forge (no predecessor id to compare)",
+		"a fault present in the predecessor too (both ids agree and both are wrong)",
+		"a fault riding in with an intended, declared change to that same standard",
+		"a framework change that moves every id at once (every member moves; a fault hides in the crowd)",
+		"unlike with unlike: a vectorised candidate against an unvectorised predecessor moves every base block, so compare like with like"
+	]
+}

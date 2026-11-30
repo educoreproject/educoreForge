@@ -18,6 +18,8 @@
 //   (g) nothing is written: every fixture store's bytes are unchanged after every compare
 //   (h) the CLI: exit 0 on PASS, 1 on FAIL, refused by name with no action or a missing flag; -help answers
 //   (i) no hub literal in the tool or its library (they take store paths and refIds, never a hub name)
+//   (j) ⟪guardFixes Build 19⟫ a manifest listing a member whose block the store does not hold (an unfolded delta's shape) is
+//       refused by name, never compared as a shorter list; a store without the manifest answers matchCount 0
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 const helpText = () => `
@@ -130,6 +132,11 @@ pipeRunner(taskList.getList(), {}, (fixtureError) => {
 		// a second manifest sharing the 'ab' prefix's first characters, for the ambiguity refusal
 		{ manifestRefId: `ababab${'cd'.repeat(29)}`, memberList: [BASE_MEMBER] },
 	]);
+	// (j) the same manifest with one member's block absent from the store
+	writeStandardsStore(scratchPath('partial.standards.sqlite3'), [{ manifestRefId: 'ae'.repeat(32), memberList: [BASE_MEMBER, HUB_MEMBER, REL_MEMBER] }]);
+	const partialDatabase = new Database(scratchPath('partial.standards.sqlite3'));
+	partialDatabase.prepare('delete from blocks where refId = ?').run(REL_MEMBER.refId);
+	partialDatabase.close();
 	const fixtureFileNameList = fs.readdirSync(scratchDirectoryPath).filter((fileName) => fileName.endsWith('.sqlite3'));
 	const shaBefore = fixtureFileNameList.reduce((soFar, fileName) => ({ ...soFar, [fileName]: sha256OfFile(scratchPath(fileName)) }), {});
 
@@ -168,6 +175,13 @@ pipeRunner(taskList.getList(), {}, (fixtureError) => {
 	harness.match('a refId shorter than six characters is refused by name', String(ambiguous.error), /manifestRefId "abab" is not a hex refId or prefix/);
 	const ambiguousPrefix = blockCompareLib.compareManifests({ baselineStandardsDatabaseFilePath: baselineStandardsPath, baselineManifestRefId: 'aaaaaa', candidateStandardsDatabaseFilePath: candidateStandardsPath, candidateManifestRefId: 'ababab' });
 	harness.match('a prefix naming two manifests is refused by name', String(ambiguousPrefix.error), /manifestRefId 'ababab' names 2 manifest\(s\).*it must name exactly one/);
+
+	harness.section('(j) a partial member list is refused; an absent manifest says matchCount 0');
+	const partialRead = blockCompareLib.manifestMemberListFor({ standardsDatabaseFilePath: scratchPath('partial.standards.sqlite3'), manifestRefId: 'ae'.repeat(32) });
+	harness.match('(j) a member whose block the store lacks → refused, naming both counts', String(partialRead.error), /lists 3 member\(s\) and .*partial\.standards\.sqlite3 holds the blocks of 2; a partial member list is not compared/);
+	harness.equal('(j) … and no member list is returned beside the refusal', partialRead.memberList, undefined);
+	const absentManifestRead = blockCompareLib.manifestMemberListFor({ standardsDatabaseFilePath: baselineStandardsPath, manifestRefId: 'ef'.repeat(32) });
+	harness.equal('(j) a store without the manifest answers matchCount 0 (the carried-block gate looks in the next store)', absentManifestRead.matchCount, 0);
 
 	harness.section('(h) the CLI');
 	const cliPass = runTool(['-decisionBlocks', `--baselineDecisionStorePath=${scratchPath('cleanBaseline.decisions.sqlite3')}`, `--candidateDecisionStorePath=${scratchPath('cleanCandidate.decisions.sqlite3')}`]);
