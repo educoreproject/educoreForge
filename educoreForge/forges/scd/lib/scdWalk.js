@@ -20,8 +20,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //   REFERENCES      each term node -> the namespace node its Namespace cell names (locator termNamespace)
 //
 // THE RULES (each a problem by name, never a repair): Clause 5 / Clause 8 parity (same aliases, same order); one IRI per alias and one
-// alias per IRI (8.1); a Namespace cell is a Table 11 prefix and the IRI starts with that prefix's IRI; the no-IRI text stands in both
-// IRI and Namespace or in neither. The errata rules are the loader's.
+// alias per IRI (8.1); a Namespace cell is a Table 11 prefix and the IRI starts with that prefix's IRI; an SCD term's IRI is its namespace
+// IRI plus its alias, a concept's under vocab/ (8.2 a); the no-IRI text stands in both IRI and Namespace or in neither. The errata rules are the loader's.
 // CARRIED VERBATIM, cell for cell: an empty cell as '', an erratum-absent cell not at all. Nothing is derived from prose (AMENDMENT 1
 // items 4, 5): no CURIE, no scheme IRI, no clauseRef the source does not state. A definition's "See NOTE n" is answered by carrying
 // that NOTE's text (referencedNotes), so the description never points at text the graph lacks (item 7).
@@ -136,6 +136,13 @@ const graphPlanOf = ({ loaded, rootStableId }) => {
 		}
 		if (!termIri.startsWith(namespace.namespaceIri) || termIri.length === namespace.namespaceIri.length) {
 			return { problemText: `Table ${tableNumber} '${alias}' IRI ${termIri} is not a term under its namespace '${termNamespace}' (Table ${sourceProfile.namespaceTableNumber}: ${namespace.namespaceIri})` };
+		}
+		const ownRule = sourceProfile.ownTermIriRule;
+		const isOwnTermIri = termNamespace !== ownRule.prefix
+			|| termIri === `${namespace.namespaceIri}${alias}`
+			|| (termIri.startsWith(`${namespace.namespaceIri}${ownRule.vocabularySegment}`) && termIri.endsWith(`/${alias}`));
+		if (!isOwnTermIri) {
+			return { problemText: `Table ${tableNumber} '${alias}' IRI ${termIri} breaks 8.2 a): a term defined by SCD is its namespace IRI followed by its alias (a concept: under ${ownRule.vocabularySegment}, ending with its alias)` };
 		}
 		return { termProperties: { termIri, termNamespace, ...describedCells }, namespaceStableId: namespace.stableId };
 	};

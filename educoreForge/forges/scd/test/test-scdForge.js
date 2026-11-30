@@ -99,6 +99,13 @@ const REFUSAL_FIXTURE_LIST = Object.freeze([
 		faultFrom: (sourceText) => sourceText.replace(/(<tr><td>5\.2\.4<\/td><td>hasCompetencyDefinition<\/td>.*?)<td>O<\/td>/, '$1'), refusalPatternList: [/Table 3/, /5\.2\.4/],
 	},
 	{
+		fixtureName: 'r4_scdIriSwapped', why: 'two scd rows of Table 13 swap IRIs, breaking 8.2 a) (an SCD term is its namespace IRI plus its alias)',
+		faultFrom: (sourceText) => sourceText
+			.replace('<tr><td>competencyLevel</td><td><code>https://purl.ieee.org/sa/scd/competencyLevel</code>', '<tr><td>competencyLevel</td><td><code>https://purl.ieee.org/sa/scd/hasCriterion</code>')
+			.replace('<tr><td>hasCriterion</td><td><code>https://purl.ieee.org/sa/scd/hasCriterion</code>', '<tr><td>hasCriterion</td><td><code>https://purl.ieee.org/sa/scd/competencyLevel</code>'),
+		refusalPatternList: [/8\.2 a\)/, /competencyLevel|hasCriterion/],
+	},
+	{
 		fixtureName: 'r3_iriOutsideItsNamespace', why: 'a ceds row names an IRI that is not under Table 11\'s ceds IRI',
 		faultFrom: (sourceText) => sourceText.replace('<code>https://w3id.org/CEDStandards/terms/P001469</code>', '<code>https://example.org/terms/P001469</code>'), refusalPatternList: [/category|P001469/, /namespace|Table 11/i],
 	},

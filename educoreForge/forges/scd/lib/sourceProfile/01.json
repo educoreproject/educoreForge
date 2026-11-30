@@ -693,5 +693,10 @@
 			"Card.",
 			"Range Includes"
 		]
+	},
+	"ownTermIriRule": {
+		"note": "8.2 a): the IRI of a term defined by SCD is the namespace IRI followed by the alias; concept schemes and concepts defined by SCD are placed under <namespace IRI>vocab/ (the concept's IRI ends with its alias). Measured at 439f092f: all 39 scd rows hold.",
+		"prefix": "scd",
+		"vocabularySegment": "vocab/"
 	}
 }
