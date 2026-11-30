@@ -92,10 +92,15 @@ const OWN_FORM_PROPERTY_NAME_LIST_BY_ROLE = Object.freeze({
 	DmeOptionSet: Object.freeze(['crossRefs']),
 	DmeOptionValue: Object.freeze(['name', 'listRepeatCount', 'termIri', 'crossRefs']),
 });
+// a vectorized graph's per-node vector fields: the embed pass stamps embedding and embeddingModelVersion
+// (lib/forge-framework/embedPass.js), replay lands them on the node (lib/replay/replay-engine.js buildNodeRow), and a stored
+// block row carries embeddingRef in the vector's place. The same three are the trio lib/uri-contract/derivedIndexes.js drops
+// from node JSON; that list is not exported, so this copy is pinned to the embed pass by test-pescldRoundTripUnreadProperty.js.
+const VECTOR_FIELD_PROPERTY_NAME_LIST = Object.freeze(['embedding', 'embeddingModelVersion', 'embeddingRef']);
 const FRAMEWORK_FIELD_REASON_BY_NAME = Object.freeze({
 	stableId: 'the graph identity; every statement here is keyed from it',
 	depth: 'the finalizer writes it from the ownership tree (contractGraphKit.js, the universal-name comment); not modelled, per the limit text',
-	embedding: 'a vector, not a statement (RT-4; graphDoubleFrom leaves it out for the same reason)',
+	...VECTOR_FIELD_PROPERTY_NAME_LIST.reduce((reasonByName, propertyName) => ({ ...reasonByName, [propertyName]: 'a vector field, not a statement (RT-4; graphDoubleFrom leaves the vector out for the same reason)' }), {}),
 });
 const DERIVED_COPY_ORIGIN_BY_ROLE = Object.freeze({
 	// a picklist value's CURIE is its own text (name); its expansion, termIri, is a compared statement
@@ -414,3 +419,4 @@ const moduleFunction =
 	};
 
 module.exports = moduleFunction({ moduleName });
+module.exports.VECTOR_FIELD_PROPERTY_NAME_LIST = VECTOR_FIELD_PROPERTY_NAME_LIST;

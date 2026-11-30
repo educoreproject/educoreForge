@@ -10,10 +10,14 @@
 // drives the bundle's own round-trip validator over the framework's graph double:
 //   control ................ untouched                                → clean
 //   harmlessReorder ........ nodes and edges reversed                 → clean
+//   vectorized ............. every shape, row, picklist and value stamped as the embed pass and replay leave a vectorized
+//                            graph (embeddingModelVersion, embeddingRef) → clean (the gold carries these; OP-1 found it)
 //   unreadOnShape .......... 'inventedNote' on a DmeClass (shape)     → refused, naming the node and the property
 //   unreadOnRow ............ the same on a DmeProperty (TAP row)      → refused
 //   unreadOnPicklistValue .. the same on a DmeOptionValue            → refused
 //   unreadOnPicklist ....... the same on a DmeOptionSet              → refused
+//   vector-field pin ....... the pair's VECTOR_FIELD_PROPERTY_NAME_LIST equals the fields the real embed pass stamps, plus the
+//                            block's embeddingRef: a new stamp field turns this red until the pair accounts for it
 //   strayTermCurie ......... a picklist value whose termCurie, a declared copy of its name, differs from it → refused
 //   crossRefOnShape ........ a cross-reference planted on a shape (crossRefs is now read on every role) → invented
 //
@@ -45,6 +49,10 @@ const UNREAD_PROPERTY_REFUSAL_RE = /carries a property the round trip does not r
 const forger = require(path.join(__dirname, '..', '..', '..', 'apps', 'graph-builder', 'apps', 'forger', 'forger'));
 const { graphDoubleFrom } = require(path.join(__dirname, '..', '..', '..', 'lib', 'forge-framework', 'roundTripHarness', 'roundTripHarness'))();
 const roundTripValidator = require(path.join(__dirname, '..', 'roundTripValidator'));
+const { VECTOR_FIELD_PROPERTY_NAME_LIST } = require(path.join(__dirname, '..', 'lib', 'pescldRoundTripPair'));
+const embedPassFactory = require(path.join(__dirname, '..', '..', '..', 'lib', 'forge-framework', 'embedPass'));
+// the one vector field a stored block row carries that the embed pass does not stamp (lib/replay/replay-block.js)
+const BLOCK_ONLY_VECTOR_FIELD_NAME = 'embeddingRef';
 
 // a dropped callback must fail the suite, never exit 0 unseen (COMMON §4: "a suite must report")
 let tallyReached = false;
@@ -82,47 +90,74 @@ const FAULT_ROLE_BY_NAME = Object.freeze({
 	unreadOnPicklist: 'DmeOptionSet',
 });
 
-harness.section(`${STANDARD_NAME}: a property outside the reading lists, planted in the forged data, through the bundle's own validator`);
-require(resolvedBundle.entryPath)({ embedder: null }).forge({ sourcePath: resolvedBundle.defaultSource, owner: 'test', skipEmbedding: true }, (forgeError, forged) => {
-	if (forgeError) {
-		harness.ok(`${STANDARD_NAME} forges`, false, String(forgeError).slice(0, 400));
-		tallyReached = true;
-		harness.report();
-		return;
-	}
-	roundTripOf(forged, (controlOutcome) => {
-		harness.ok('control: the untouched bundle round-trips clean', isClean(controlOutcome), outcomeDetailOf(controlOutcome));
-		roundTripOf({ ...forged, nodes: forged.nodes.slice().reverse(), edges: forged.edges.slice().reverse() }, (reorderOutcome) => {
-			harness.ok('harmlessReorder: nodes and edges reversed still round-trip clean', isClean(reorderOutcome), outcomeDetailOf(reorderOutcome));
-			const faultNameList = Object.keys(FAULT_ROLE_BY_NAME);
-			const runNextFault = (faultIndex) => {
-				if (faultIndex >= faultNameList.length) {
-					runCopyAndCrossRefFaults();
-					return;
-				}
-				const faultName = faultNameList[faultIndex];
-				const { plantedStableId, faultedForgeResult } = withPlantedProperty(forged, FAULT_ROLE_BY_NAME[faultName]);
-				roundTripOf(faultedForgeResult, (faultOutcome) => {
-					harness.rejects(`${faultName} (${FAULT_ROLE_BY_NAME[faultName]}): the round trip refuses`, faultOutcome.validateError ? [faultOutcome.validateError] : [], UNREAD_PROPERTY_REFUSAL_RE);
-					harness.ok(`${faultName}:   and names the node and the property`, faultOutcome.validateError.indexOf(`'${plantedStableId}'`) !== -1 && faultOutcome.validateError.indexOf(`'${PLANTED_PROPERTY_NAME}'`) !== -1, outcomeDetailOf(faultOutcome));
-					runNextFault(faultIndex + 1);
-				});
-			};
-			const runCopyAndCrossRefFaults = () => {
-				const optionValueNode = forged.nodes.find((oneNode) => oneNode.properties.role === 'DmeOptionValue' && oneNode.properties.termCurie !== undefined);
-				const strayCuriePlanted = { ...forged, nodes: forged.nodes.map((oneNode) => (oneNode === optionValueNode ? { ...oneNode, properties: { ...oneNode.properties, termCurie: `${oneNode.properties.termCurie}Stray` } } : oneNode)) };
-				roundTripOf(strayCuriePlanted, (strayOutcome) => {
-					harness.rejects('strayTermCurie: a termCurie that differs from its name is refused', strayOutcome.validateError ? [strayOutcome.validateError] : [], new RegExp(`'${optionValueNode.stableId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}' \\(DmeOptionValue\\) carries 'termCurie'`));
-					const shapeNode = forged.nodes.find((oneNode) => oneNode.properties.role === 'DmeClass');
-					const crossRefPlanted = { ...forged, nodes: forged.nodes.map((oneNode) => (oneNode === shapeNode ? { ...oneNode, properties: { ...oneNode.properties, crossRefs: JSON.stringify([{ system: 'ceds', id: 'C999999', raw: 'ceds:C999999', locator: 'plantedByBuild5a' }]) } } : oneNode)) };
-					roundTripOf(crossRefPlanted, (crossRefOutcome) => {
-						harness.ok('crossRefOnShape: a planted cross-reference on a shape is an invented statement', crossRefOutcome.validateError === '' && crossRefOutcome.verdict.inventedTotal === 1 && crossRefOutcome.verdict.roundTripClean === false, outcomeDetailOf(crossRefOutcome));
-						tallyReached = true;
-						harness.report();
+// the fields the REAL embed pass adds to a node's properties, observed with a stub embedder (no spend)
+const observeEmbedPassStampedFieldNames = (callback) => {
+	const probeNode = { stableId: 'pin:probe', role: 'DmeClass', properties: { role: 'DmeClass', searchText: 'pin probe' } };
+	const propertyNamesBefore = Object.keys(probeNode.properties);
+	const stubEmbedder = { embedTexts: ({ texts }, embedCallback) => embedCallback('', { vectors: texts.map(() => new Float32Array([0.5, 0.25])), embeddingModelVersion: 'stub-model' }) };
+	embedPassFactory({ embedder: stubEmbedder, xLog: process.global.xLog }).embedNodes({ nodes: [probeNode], nonEmbeddableRoleList: [] }, (embedError) => {
+		callback(embedError || '', Object.keys(probeNode.properties).filter((propertyName) => propertyNamesBefore.indexOf(propertyName) === -1).sort());
+	});
+};
+
+const runPinSection = () => {
+	harness.section(`${STANDARD_NAME}: the pair's vector-field list is pinned to what the embed pass stamps`);
+	observeEmbedPassStampedFieldNames((observeError, stampedFieldNameList) => {
+		harness.ok('the embed pass ran over the probe node', observeError === '' && stampedFieldNameList.length > 0, observeError || 'it stamped nothing');
+		harness.equal('VECTOR_FIELD_PROPERTY_NAME_LIST = the embed pass\'s stamped fields + embeddingRef', JSON.stringify(VECTOR_FIELD_PROPERTY_NAME_LIST.slice().sort()), JSON.stringify(stampedFieldNameList.concat([BLOCK_ONLY_VECTOR_FIELD_NAME]).sort()));
+		runRoundTripSection();
+	});
+};
+
+const runRoundTripSection = () => {
+	harness.section(`${STANDARD_NAME}: a property outside the reading lists, planted in the forged data, through the bundle's own validator`);
+	require(resolvedBundle.entryPath)({ embedder: null }).forge({ sourcePath: resolvedBundle.defaultSource, owner: 'test', skipEmbedding: true }, (forgeError, forged) => {
+		if (forgeError) {
+			harness.ok(`${STANDARD_NAME} forges`, false, String(forgeError).slice(0, 400));
+			tallyReached = true;
+			harness.report();
+			return;
+		}
+		roundTripOf(forged, (controlOutcome) => {
+			harness.ok('control: the untouched bundle round-trips clean', isClean(controlOutcome), outcomeDetailOf(controlOutcome));
+			roundTripOf({ ...forged, nodes: forged.nodes.slice().reverse(), edges: forged.edges.slice().reverse() }, (reorderOutcome) => {
+				harness.ok('harmlessReorder: nodes and edges reversed still round-trip clean', isClean(reorderOutcome), outcomeDetailOf(reorderOutcome));
+				const vectorizedForgeResult = { ...forged, nodes: forged.nodes.map((oneNode) => (Object.values(FAULT_ROLE_BY_NAME).indexOf(oneNode.properties.role) === -1 ? oneNode : { ...oneNode, properties: { ...oneNode.properties, embeddingModelVersion: 'voyage-4-large', embeddingRef: 'fixture-vector-ref' } })) };
+				roundTripOf(vectorizedForgeResult, (vectorizedOutcome) => {
+				harness.ok('vectorized: the embed pass\'s stamps on every shape, row, picklist and value still round-trip clean', isClean(vectorizedOutcome), outcomeDetailOf(vectorizedOutcome));
+				const faultNameList = Object.keys(FAULT_ROLE_BY_NAME);
+				const runNextFault = (faultIndex) => {
+					if (faultIndex >= faultNameList.length) {
+						runCopyAndCrossRefFaults();
+						return;
+					}
+					const faultName = faultNameList[faultIndex];
+					const { plantedStableId, faultedForgeResult } = withPlantedProperty(forged, FAULT_ROLE_BY_NAME[faultName]);
+					roundTripOf(faultedForgeResult, (faultOutcome) => {
+						harness.rejects(`${faultName} (${FAULT_ROLE_BY_NAME[faultName]}): the round trip refuses`, faultOutcome.validateError ? [faultOutcome.validateError] : [], UNREAD_PROPERTY_REFUSAL_RE);
+						harness.ok(`${faultName}:   and names the node and the property`, faultOutcome.validateError.indexOf(`'${plantedStableId}'`) !== -1 && faultOutcome.validateError.indexOf(`'${PLANTED_PROPERTY_NAME}'`) !== -1, outcomeDetailOf(faultOutcome));
+						runNextFault(faultIndex + 1);
 					});
+				};
+				const runCopyAndCrossRefFaults = () => {
+					const optionValueNode = forged.nodes.find((oneNode) => oneNode.properties.role === 'DmeOptionValue' && oneNode.properties.termCurie !== undefined);
+					const strayCuriePlanted = { ...forged, nodes: forged.nodes.map((oneNode) => (oneNode === optionValueNode ? { ...oneNode, properties: { ...oneNode.properties, termCurie: `${oneNode.properties.termCurie}Stray` } } : oneNode)) };
+					roundTripOf(strayCuriePlanted, (strayOutcome) => {
+						harness.rejects('strayTermCurie: a termCurie that differs from its name is refused', strayOutcome.validateError ? [strayOutcome.validateError] : [], new RegExp(`'${optionValueNode.stableId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}' \\(DmeOptionValue\\) carries 'termCurie'`));
+						const shapeNode = forged.nodes.find((oneNode) => oneNode.properties.role === 'DmeClass');
+						const crossRefPlanted = { ...forged, nodes: forged.nodes.map((oneNode) => (oneNode === shapeNode ? { ...oneNode, properties: { ...oneNode.properties, crossRefs: JSON.stringify([{ system: 'ceds', id: 'C999999', raw: 'ceds:C999999', locator: 'plantedByBuild5a' }]) } } : oneNode)) };
+						roundTripOf(crossRefPlanted, (crossRefOutcome) => {
+							harness.ok('crossRefOnShape: a planted cross-reference on a shape is an invented statement', crossRefOutcome.validateError === '' && crossRefOutcome.verdict.inventedTotal === 1 && crossRefOutcome.verdict.roundTripClean === false, outcomeDetailOf(crossRefOutcome));
+							tallyReached = true;
+							harness.report();
+						});
+					});
+				};
+				runNextFault(0);
 				});
-			};
-			runNextFault(0);
+			});
 		});
 	});
-});
+};
+
+runPinSection();
