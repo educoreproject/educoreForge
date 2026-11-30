@@ -143,6 +143,12 @@ const conjunctJudgeByRefId = {
 		const none = verdictOf(mutationList, 'reforgeDeterminism', 'reforgeNoReports.json', reforgeText('pass', [THIS_MANIFEST], []));
 		return { pass: /says pass, but its reports include no compareGraphs report/.test(String(storesOnly.error)) && /include no compareGraphs and no compareStores report/.test(String(none.error)), detail: `${storesOnly.error || storesOnly.verdict} | ${none.error || none.verdict}` };
 	},
+	// ⟪guardFixes Build 1b ruling⟫ evidence without a ruleIdentity still reads, and SAYS it predates guardFixes; with one, names it
+	s_ruleIdentityAbsenceSaid: (mutationList) => {
+		const oldRead = verdictOf(mutationList, 'reforgeDeterminism', 'reforgeOld.json', reforgeText('pass', [THIS_MANIFEST]));
+		const newRead = verdictOf(mutationList, 'reforgeDeterminism', 'reforgeNew.json', JSON.stringify({ ...JSON.parse(reforgeText('pass', [THIS_MANIFEST])), ruleIdentity: { volatileFieldListSha256: 'a'.repeat(64), storeTableRulesSha256: 'b'.repeat(64), toolCodeHead: 'c'.repeat(40) } }));
+		return { pass: oldRead.verdict === 'pass' && /ruleIdentity absent \(evidence predates guardFixes\)/.test(oldRead.detail) && newRead.verdict === 'pass' && /rules \{"volatileFieldListSha256":"a{64}"/.test(newRead.detail), detail: `${oldRead.detail || oldRead.error} | ${newRead.detail || newRead.error}` };
+	},
 	n_interruptedReplayRunRefused: (mutationList) => {
 		// interrupted after the restore conserved, before the run's result: the conservation line alone is not a completed replay
 		const read = verdictOf(mutationList, 'replayRun', 'replayRunInterrupted.log', replayRunText(THIS_MANIFEST, { conservationLine: true, resultBlock: false }));
@@ -153,6 +159,7 @@ const conjunctJudgeByRefId = {
 const TWIN_LIST = [
 	{ conjunctRefId: 'a_goldEvalStatusRead', twinName: 'statusIgnored', find: "		if (statusMatch[1] !== 'PASS') {", replace: '		if (false) {' },
 	{ conjunctRefId: 'r_reforgePassNeedsBothKinds', twinName: 'summaryVerdictTrusted', find: "		if (summary.verdict === 'pass' && (unsupportedKindList.length || reportRowList.some((oneRow) => !oneRow || oneRow.verdict !== 'pass'))) {", replace: '		if (false) {' },
+	{ conjunctRefId: 's_ruleIdentityAbsenceSaid', twinName: 'absenceSilent', find: ": 'ruleIdentity absent (evidence predates guardFixes)';", replace: ": '';" },
 	{ conjunctRefId: 'o_foreignContainerRefused', twinName: 'containerTieRemoved', find: '		if (containerNameList.length !== 1 || graphNameList.indexOf(containerNameList[0]) === -1) {', replace: '		if (false) {' },
 	{ conjunctRefId: 'p_passWithoutGateRowsRefused', twinName: 'gateRowsOptional', find: '		if (!gateRowsMatch) {', replace: "		if (!gateRowsMatch) { return { verdict: 'pass', detail: statusMatch[0] }; }\n		if (false) {" },
 	{ conjunctRefId: 'q_judgedZeroIsNoJudgeCall', twinName: 'judgedZeroCounted', find: 'const JUDGED_LINE_RE = /\\bjudged: [1-9]\\d*/g;', replace: 'const JUDGED_LINE_RE = /\\bjudged: \\d+/g;' },

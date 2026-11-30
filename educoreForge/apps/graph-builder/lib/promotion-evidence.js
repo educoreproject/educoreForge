@@ -131,7 +131,9 @@ const EVIDENCE_READER_BY_NAME = Object.freeze({
 			return { error: `${moduleName} REFUSED: the reforgeDeterminism evidence says pass, but its reports ${unsupportedKindList.length ? `include no ${unsupportedKindList.join(' and no ')} report` : 'include one that did not pass'} — a pass stands on a graph AND a store comparison, every one identical` };
 		}
 		const composedByRun = summary.manifestRefIdList.indexOf(manifestRefId) !== -1;
-		return { verdict: summary.verdict, detail: `${summary.detail}; this graph's manifest ${manifestRefId.slice(0, 12)} ${composedByRun ? 'IS one the reforge run composed' : "is NOT one the reforge run composed: the run attests the forge code at its head, not this graph's blocks"}` };
+		// ⟪guardFixes Build 1b, STAID_HYACINTH ruling⟫ ruleIdentity stays optional so existing evidence stands, but its absence is SAID
+		const ruleIdentityText = summary.ruleIdentity && typeof summary.ruleIdentity === 'object' ? `rules ${JSON.stringify(summary.ruleIdentity)}` : 'ruleIdentity absent (evidence predates guardFixes)';
+		return { verdict: summary.verdict, detail: `${summary.detail}; this graph's manifest ${manifestRefId.slice(0, 12)} ${composedByRun ? 'IS one the reforge run composed' : "is NOT one the reforge run composed: the run attests the forge code at its head, not this graph's blocks"}; ${ruleIdentityText}` };
 	} },
 });
 
