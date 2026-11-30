@@ -1155,7 +1155,12 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // tag): apps/graph-builder/apps/bridge-maker/lib/llmClient.js 150/77 (callForcedTool), lib/bridge-framework/bridgePluginContract.js 1/1,
 // evidenceRenderer.js 53/1, rosettaMeaningPromptText.json 12/0 (NEW), test/test-rosettaMeaningVariant.js 128/0 (NEW) (feat/rosettaMeaningPrompt);
 // apps/graph-builder/lib/build.js 92/29 (deep review Builds 2 and 13).
-const P1_BASELINE_COMMIT = 'postDeepReviewPescCompose-112226'; // re-anchored by SINCERE_STATUETTE (deep review fixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-11-30 (STAID_INKWELL; odite P1, the SCD forge, granted by TQ 2026-11-30, Q13) ═══ postDeepReviewPescCompose-112226 ->
+// postOditeP1PescCompose-113026, tag cut ON this commit. Observed RED first by the full suite on odite/p1 80d8e934 and 114441d0. CENSUS over this
+// gate's paths (numstat from the postDeepReview tag): lib/vocabulary/graph-contract.js 3/1 (stem Scd), lib/vocabulary/vocabulary.js 2/1
+// (STANDARD_FAMILY.SCD); and lib/bridge-framework/test/test-bgNosub.js (this commit's own seam re-anchors). No bridge-framework, bridge-maker,
+// build or interfaces source.
+const P1_BASELINE_COMMIT = 'postOditeP1PescCompose-113026'; // re-anchored by STAID_INKWELL (odite P1; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 

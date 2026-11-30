@@ -64,7 +64,9 @@ const LIST_VALUED_PROPERTY_NAME_LIST = Object.freeze([
 // ⟪nextStandards-102326 wave 2⟫ Clr, Case, Eduapi and Sedm (lanes D, E, F and G: ClrSchema, CaseProperty, EduapiEnum, …).
 // ⟪nextStandards-102326 wave 3⟫ Oneroster and Medbiq (lanes H and I: OnerosterSchema, MedbiqField, …).
 // ⟪useCaseForge-102926 Phase V⟫ Uc (forges/usecase: UcRoot, UcUseCase, UcUserStory, …; it echoes the corpus's own uc: prefix).
-const PRODUCER_LOCAL_LABEL_PATTERN_SOURCE_LIST = Object.freeze(['^(Ceds|Edfi|Sif|Sif260928|Pesc[A-Za-z0-9]+|Ctdl|Ctdlasn|Ctdlqdata|OpenBadges|Jedx|Lif|Clr|Case|Eduapi|Sedm|Oneroster|Medbiq|Uc)[A-Z]', '^StandardBase$', '^StandardLayer$', '^BridgedRelation_']);
+// ⟪odite P1, 2026-11-30⟫ Scd (forges/scd: ScdRoot, ScdClass, ScdProperty, ScdOptionSet, ScdOptionValue, ScdNamespace), placed before
+// Oneroster so the use-case vocabulary test's twin, which removes '|Uc' from the alternation's tail, still finds its text.
+const PRODUCER_LOCAL_LABEL_PATTERN_SOURCE_LIST = Object.freeze(['^(Ceds|Edfi|Sif|Sif260928|Pesc[A-Za-z0-9]+|Ctdl|Ctdlasn|Ctdlqdata|OpenBadges|Jedx|Lif|Clr|Case|Eduapi|Sedm|Scd|Oneroster|Medbiq|Uc)[A-Z]', '^StandardBase$', '^StandardLayer$', '^BridgedRelation_']);
 // names that END in List / Keys but are JSON strings or literals by declaration: the name-rule test exempts exactly these
 const LIST_NAME_RULE_EXEMPTION_BY_NAME = Object.freeze({
 	importList: 'JSON string (pesc-release-forge walk.js)',

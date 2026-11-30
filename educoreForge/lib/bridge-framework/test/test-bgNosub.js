@@ -263,7 +263,12 @@ const BASE_TAG = 'preBridgeFramework-081626';
 // vocabulary-definitions.js 44/0 (their dmeRole and edgeType texts), graph-contract.js 17/2 (stem Uc, useCaseScopeRule, the family meaning),
 // test/test-useCaseVocabulary.js 158/0 (NEW), test/test-sifEdgeVocabulary.js 4/1 (schema view 345 -> 397). vocabulary-definitions.js and
 // graph-contract.js are outside (ii)'s allowed vocabulary.js+tests, as D0's, C0's, K0's, ML1's and P5's rows were. Allowed-path list NOT widened.
-const POST_D1_BASE_TAG = 'postUcVocabularyIi-102926'; // re-anchored by RADIANT_HAVEN (useCaseForge Phase 2a; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-11-30 (STAID_INKWELL; odite P1, the SCD forge, granted by TQ 2026-11-30, Q13) ═══ (ii) postUcVocabularyIi-102926 ->
+// postOditeP1VocabularyIi-113026, tag cut ON this commit. Observed RED first by the full suite on odite/p1 80d8e934 and 114441d0. CENSUS
+// (lib/vocabulary/, numstat from the Uc tag): graph-contract.js 3/1 (producer-local stem Scd, placed before Oneroster), vocabulary.js 2/1
+// (STANDARD_FAMILY.SCD): odite P1's vocabulary commit 7f2990cb, the only commit to touch lib/vocabulary/ since the Uc tag. graph-contract.js is
+// outside (ii)'s allowed vocabulary.js+tests, as D0's, C0's, K0's, ML1's, W3A's and Uc's rows were. Allowed-path list NOT widened.
+const POST_D1_BASE_TAG = 'postOditeP1VocabularyIi-113026'; // re-anchored by STAID_INKWELL (odite P1; census in the block above); the tag is cut ON this commit
 // ⟪A THIRD BASELINE — RULING P1-R11, BRIEF-SEAM-reanchorBgSeamUntouched.md, applied 2026-08-29 by
 // STERLING_PEAK during hub kit role migration Phase 0.E4⟫
 //
@@ -1204,7 +1209,13 @@ const PHASE1_ANCHOR_TAG = 'postCedsForgeMigration-082926'; // superseded as seam
 // 92/29 (Builds 2 and 13); apps/graph-builder/apps/forger/test/capture-baseline.js 4/1, apps/graph-builder/apps/replay-manager/test/integration-harvest.js
 // 4/1, integration-init.js 4/1 (Build 13: they passed resolveVoyageConfigPath's result object as the path; now .configFilePath plus the configured
 // vector cache). No forger, replay or replay-manager source. Allowed-path list NOT widened.
-const PHASE3_ANCHOR_TAG = 'postDeepReviewSeamDiffEmpty-112226'; // re-anchored by SINCERE_STATUETTE (deep review fixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-11-30 (STAID_INKWELL; odite P1, the SCD forge, granted by TQ 2026-11-30, Q13) ═══ PHASE3_ANCHOR_TAG
+// postDeepReviewSeamDiffEmpty-112226 -> postOditeP1SeamDiffEmpty-113026, tag cut ON this commit. Observed RED first by the full suite on
+// odite/p1 80d8e934 and 114441d0. CENSUS (numstat from the postDeepReview tag): forges/scd/forgeScd.js 26/0, forges/scd/lib/scdForgeDeclaration.js
+// 51/0, forges/scd/lib/scdHooks.js 68/0 (NEW: a new forge's entry, declaration and hooks are inside SEAM_PATH_LIST by its globs, as every new
+// forge's were); apps/graph-builder/apps/replay-manager/lib/finishing/test/test-schemaViewContractProjection.js 2/1 ONLY (its (e) twin admits the
+// Scd* residue, as Uc's row did). No build, forger, replay or replay-manager source. Allowed-path list NOT widened.
+const PHASE3_ANCHOR_TAG = 'postOditeP1SeamDiffEmpty-113026'; // re-anchored by STAID_INKWELL (odite P1; census in the block above); the tag is cut ON this commit
 const GIT_PREFIX = String(spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: TREE_ROOT, encoding: 'utf8' }).stdout || '').trim();
 const cloneJson = scenarioLib.cloneJson;
 const CROSSWALK_PLUGIN_PATH = path.join(scenarioLib.FIXTURE_FORGES_DIR, 'toy', 'bridges', 'toyCrosswalkPlugin.js');

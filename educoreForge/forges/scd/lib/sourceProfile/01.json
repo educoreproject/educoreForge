@@ -1,0 +1,734 @@
+{
+	"profileNote": "The SCD forge's knowledge of ONE snapshot of its source, as DATA, keyed by snapshot directory name (this file serves standardSourceData/01, scd-staging 439f092f). A new snapshot gets its own file, so 01 and 02 forge side by side (critique F4). The loader (scdTableLoader.js) reads every captioned table and the NOTE block after it and refuses any caption, header, row or markup line this profile does not expect; the walk (scdWalk.js) reads the tables named below. Errata are SELF-RETIRING: a declared defect that the source no longer shows refuses the forge until the erratum is removed (README_ERRATA.md).",
+	"sourceFileName": "1484.20.3-2022.md",
+	"captionPatternSource": "^<p align=\"center\"><strong>Table (\\d+)—([^<]*)</strong></p>$",
+	"noIriCellText": "—",
+	"tableList": [
+		{
+			"tableNumber": 1,
+			"caption": "SCD classes",
+			"headerList": [
+				"Ref",
+				"Class (type)",
+				"Definition"
+			],
+			"tableKind": "clause5Class"
+		},
+		{
+			"tableNumber": 2,
+			"caption": "Properties in CompetencyDefinition class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range Includes",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 3,
+			"caption": "Properties of the CompetencyFramework class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range Includes",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 4,
+			"caption": "Properties of the ResourceAssociation class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range Includes",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 5,
+			"caption": "ResourceAssociation type concepts/properties",
+			"headerList": [
+				"Concept/Property",
+				"Definition"
+			],
+			"tableKind": "clause5OptionValue"
+		},
+		{
+			"tableNumber": 6,
+			"caption": "Properties of the rubric class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range Includes",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 7,
+			"caption": "Concept scheme for the method property",
+			"headerList": [
+				"Concept",
+				"Definition",
+				"Domain",
+				"Range Includes"
+			],
+			"tableKind": "clause5OptionValue"
+		},
+		{
+			"tableNumber": 8,
+			"caption": "Properties of the RubricCriterion class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range Includes",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 9,
+			"caption": "Properties of the RubricCriterionLevel class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range Includes",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 10,
+			"caption": "Public namespace schemas used by or suitable for use with this standard",
+			"headerList": [
+				"Prefix",
+				"Namespace IRI",
+				"Namespace schema",
+				"Use in this standard"
+			],
+			"tableKind": "notCarried"
+		},
+		{
+			"tableNumber": 11,
+			"caption": "Namespaces",
+			"headerList": [
+				"Namespace",
+				"Namespace IRI",
+				"Standard"
+			],
+			"tableKind": "namespaceTable"
+		},
+		{
+			"tableNumber": 12,
+			"caption": "SCD classes (Table 1)",
+			"headerList": [
+				"Alias",
+				"IRI",
+				"Namespace",
+				"Description",
+				"SCD annotation"
+			],
+			"tableKind": "clause8Term"
+		},
+		{
+			"tableNumber": 13,
+			"caption": "Properties in CompetencyDefinition class (Table 2)",
+			"headerList": [
+				"Alias",
+				"IRI",
+				"Namespace",
+				"Description",
+				"SCD annotation"
+			],
+			"tableKind": "clause8Term"
+		},
+		{
+			"tableNumber": 14,
+			"caption": "Properties of the CompetencyFramework class (Table 3)",
+			"headerList": [
+				"Alias",
+				"IRI",
+				"Namespace",
+				"Description",
+				"SCD annotation"
+			],
+			"tableKind": "clause8Term"
+		},
+		{
+			"tableNumber": 15,
+			"caption": "Properties of the ResourceAssociation class (Table 4)",
+			"headerList": [
+				"Alias",
+				"IRI",
+				"Namespace",
+				"Description",
+				"SCD annotation"
+			],
+			"tableKind": "clause8Term"
+		},
+		{
+			"tableNumber": 16,
+			"caption": "ResourceAssociation types (Table 5)",
+			"headerList": [
+				"Alias",
+				"IRI",
+				"Namespace",
+				"Description",
+				"SCD annotation"
+			],
+			"tableKind": "clause8Term"
+		},
+		{
+			"tableNumber": 17,
+			"caption": "Properties of the Rubric class (Table 6)",
+			"headerList": [
+				"Alias",
+				"IRI",
+				"Namespace",
+				"Description",
+				"SCD annotation"
+			],
+			"tableKind": "clause8Term"
+		},
+		{
+			"tableNumber": 18,
+			"caption": "Concept scheme for the method property (Table 7)",
+			"headerList": [
+				"Alias",
+				"IRI",
+				"Namespace",
+				"Description",
+				"SCD annotation"
+			],
+			"tableKind": "clause8Term"
+		},
+		{
+			"tableNumber": 19,
+			"caption": "Properties of the RubricCriterion class (Table 8)",
+			"headerList": [
+				"Alias",
+				"IRI",
+				"Namespace",
+				"Description",
+				"SCD annotation"
+			],
+			"tableKind": "clause8Term"
+		},
+		{
+			"tableNumber": 20,
+			"caption": "Properties of the RubricCriterionLevel class (Table 9)",
+			"headerList": [
+				"Alias",
+				"IRI",
+				"Namespace",
+				"Description",
+				"SCD annotation"
+			],
+			"tableKind": "clause8Term"
+		}
+	],
+	"columnPropertyNameByHeader": {
+		"Ref": "clauseRef",
+		"Class (type)": "alias",
+		"Property": "alias",
+		"Concept/Property": "alias",
+		"Concept": "alias",
+		"Definition": "description",
+		"Range Includes": "rangeIncludes",
+		"Ord.": "ordinality",
+		"Card.": "cardinality",
+		"Domain": "domain",
+		"Alias": "alias",
+		"IRI": "termIri",
+		"Namespace": "termNamespace",
+		"Description": "termDescription",
+		"SCD annotation": "scdAnnotation",
+		"Namespace IRI": "namespaceIri",
+		"Standard": "namespaceStandard"
+	},
+	"classTablePair": {
+		"clause5": 1,
+		"clause8": 12
+	},
+	"propertyTablePairList": [
+		{
+			"owningClass": "CompetencyDefinition",
+			"clause5": 2,
+			"clause8": 13
+		},
+		{
+			"owningClass": "CompetencyFramework",
+			"clause5": 3,
+			"clause8": 14
+		},
+		{
+			"owningClass": "ResourceAssociation",
+			"clause5": 4,
+			"clause8": 15
+		},
+		{
+			"owningClass": "Rubric",
+			"clause5": 6,
+			"clause8": 17
+		},
+		{
+			"owningClass": "RubricCriterion",
+			"clause5": 8,
+			"clause8": 19
+		},
+		{
+			"owningClass": "RubricCriterionLevel",
+			"clause5": 9,
+			"clause8": 20
+		}
+	],
+	"optionSetList": [
+		{
+			"owningClass": "ResourceAssociation",
+			"propertyAlias": "associationType",
+			"clause5": 5,
+			"clause8": 16,
+			"schemeIriAnnotationPatternSource": null
+		},
+		{
+			"owningClass": "Rubric",
+			"propertyAlias": "method",
+			"clause5": 7,
+			"clause8": 18,
+			"schemeIriAnnotationPatternSource": "^Concept in the scheme (\\S+)\\.$"
+		}
+	],
+	"namespaceTableNumber": 11,
+	"rowShapeErratumList": [
+		{
+			"erratumId": "D1",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.7",
+			"cellCount": 5,
+			"absentHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"erratumId": "D2",
+			"tableNumber": 7,
+			"rowFirstCell": "automated",
+			"cellCount": 2,
+			"absentHeaderList": [
+				"Domain",
+				"Range Includes"
+			]
+		},
+		{
+			"erratumId": "D2",
+			"tableNumber": 7,
+			"rowFirstCell": "manual",
+			"cellCount": 2,
+			"absentHeaderList": [
+				"Domain",
+				"Range Includes"
+			]
+		}
+	],
+	"cellTextErratumList": [
+		{
+			"erratumId": "D3",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.8",
+			"header": "Card.",
+			"cellText": "0.1*"
+		},
+		{
+			"erratumId": "D5",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.2",
+			"header": "Ord.",
+			"cellText": "M"
+		},
+		{
+			"erratumId": "D5",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.2",
+			"header": "Card.",
+			"cellText": "0..1"
+		},
+		{
+			"erratumId": "D5",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.2",
+			"header": "Ord.",
+			"cellText": "M"
+		},
+		{
+			"erratumId": "D5",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.2",
+			"header": "Card.",
+			"cellText": "0..1"
+		},
+		{
+			"erratumId": "D6",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.3",
+			"header": "Card.",
+			"cellText": "1"
+		},
+		{
+			"erratumId": "D6",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.6",
+			"header": "Card.",
+			"cellText": "1"
+		},
+		{
+			"erratumId": "D6",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.12",
+			"header": "Card.",
+			"cellText": "1..*"
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.18",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.19",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 3,
+			"rowFirstCell": "5.2.9",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 3,
+			"rowFirstCell": "5.2.10",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 3,
+			"rowFirstCell": "5.2.13",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 3,
+			"rowFirstCell": "5.2.14",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 4,
+			"rowFirstCell": "5.3.8",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 4,
+			"rowFirstCell": "5.3.9",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.6",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.8",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.9",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.10",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.11",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.12",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.9",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.10",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.11",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.13",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.14",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.15",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.8",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.10",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.11",
+			"header": "Range Includes",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 3,
+			"rowFirstCell": "5.2.11",
+			"header": "Ord.",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.7",
+			"header": "Ord.",
+			"cellText": ""
+		},
+		{
+			"erratumId": "D6",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.3",
+			"header": "Ord.",
+			"cellText": "O"
+		},
+		{
+			"erratumId": "D6",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.6",
+			"header": "Ord.",
+			"cellText": "O"
+		},
+		{
+			"erratumId": "D6",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.12",
+			"header": "Ord.",
+			"cellText": "O"
+		}
+	],
+	"tableShapeErratumList": [
+		{
+			"erratumId": "D7",
+			"tableNumber": 5,
+			"lacksHeader": "Ref"
+		},
+		{
+			"erratumId": "M1",
+			"tableNumber": 1,
+			"missingLine": "</tbody>"
+		},
+		{
+			"erratumId": "M2",
+			"tableNumber": 6,
+			"extraBlankLineCount": 1
+		}
+	],
+	"noteLinePatternSource": "^> \\*\\*NOTE (\\d+)\\*\\*—(.*)$",
+	"noteReferencePatternSource": "See (NOTE \\d+(?: and NOTE \\d+)*)",
+	"headingPatternSource": "^#{2,4} (.+)$",
+	"clause8DescriptionRule": {
+		"note": "8.1: for a term defined by SCD, the Clause 8 Description is the Clause 5 definition. Compared after removing a trailing 'See NOTE n[ and NOTE m]' reference and surrounding whitespace (the references are Clause 5's; Clause 8 carries none). A row that differs must be declared D8; a declared row that agrees refuses (retire it).",
+		"namespace": "scd",
+		"trailingNoteReferencePatternSource": "\\s*See NOTE \\d+(?: and NOTE \\d+)*\\.?\\s*$"
+	},
+	"definitionMismatchErratumList": [
+		{
+			"erratumId": "D8",
+			"tableNumber": 13,
+			"alias": "isSupportedBy"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 13,
+			"alias": "hasMember"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 13,
+			"alias": "grantableBy"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 14,
+			"alias": "hasRubric"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 14,
+			"alias": "resourceAssociation"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 14,
+			"alias": "isSupportedBy"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 14,
+			"alias": "hasSubframework"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 17,
+			"alias": "isSupportedBy"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 19,
+			"alias": "isSupportedBy"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 19,
+			"alias": "hasMember"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 20,
+			"alias": "isCompetencyDefinition"
+		},
+		{
+			"erratumId": "D8",
+			"tableNumber": 20,
+			"alias": "isSupportedBy"
+		}
+	],
+	"emptyNormativeCellRule": {
+		"note": "Ruled once (odite P1, AMENDMENT 1 item 6): an empty cell in a normative column (Ord., Card., Range Includes) of a Clause 5 property table is a defect. Each is declared D4 and pinned; an undeclared empty normative cell refuses; a pinned one that gains text refuses (retire it).",
+		"headerList": [
+			"Ord.",
+			"Card.",
+			"Range Includes"
+		]
+	},
+	"ownTermIriRule": {
+		"note": "8.2 a): the IRI of a term defined by SCD is the namespace IRI followed by the alias; concept schemes and concepts defined by SCD are placed under <namespace IRI>vocab/ (the concept's IRI ends with its alias). Measured at 439f092f: all 39 scd rows hold.",
+		"prefix": "scd",
+		"vocabularySegment": "vocab/"
+	},
+	"noteCitationRule": {
+		"note": "A Clause 5 Definition cell that mentions a NOTE (any case) must cite it by the declared pattern, case and all, once, at its end: 'See NOTE n[ and NOTE m].' Any other phrasing refuses, so a NOTE can never move from carried to omitted silently (critique pass 2, F4). Measured at 439f092f: all 43 such cells match.",
+		"definitionHeader": "Definition",
+		"mentionPatternSource": "note",
+		"mentionPatternFlags": "i",
+		"citationPatternSource": "^(?:(?!note).)*See NOTE \\d+(?: and NOTE \\d+)*\\.?\\s*$",
+		"citationPatternFlags": ""
+	},
+	"emptyTermCellRule": {
+		"note": "An empty cell in a Clause 8 table (12 to 20) or the namespace table (11) refuses by name; no erratum declares one (critique pass 2, F6; measured at 439f092f: none is empty). The id rows' no-IRI text is not empty.",
+		"tableKindList": [
+			"clause8Term",
+			"namespaceTable"
+		]
+	},
+	"namespaceNoteAttachmentList": [
+		{
+			"noteNumber": "1",
+			"prefixList": [
+				"dcterms",
+				"schema"
+			],
+			"why": "Table 11 NOTE 1 is about the DCMI and Schema.org namespaces (the http scheme), so it is carried on those two namespace nodes"
+		},
+		{
+			"noteNumber": "2",
+			"prefixList": [
+				"ceds"
+			],
+			"why": "Table 11 NOTE 2 is about CEDS's opaque term codes, so it is carried on the ceds namespace node"
+		}
+	]
+}
