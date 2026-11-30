@@ -1441,21 +1441,8 @@ const goldEvalCheckAction = (callback) => {
 			inventoryCallback('', { statusText: notRequiredText, payload: { ran: false, reason: notRequiredText } });
 			return;
 		}
-		const neo4j = require('neo4j-driver');
-		// the candidate and every live predecessor are opened READ-ONLY, bolt port and credential read from the container
-		const openGraphReader = ({ containerName }, openCallback) => {
-			require(path.join(__dirname, '..', '..', '..', 'lib', 'graph-connection', 'containerBolt')).resolveContainerBolt({ containerName }, (resolveError, resolved) => {
-				if (resolveError) {
-					openCallback(resolveError);
-					return;
-				}
-				const driver = neo4j.driver(resolved.boltUrl, neo4j.auth.basic('neo4j', resolved.password), { encrypted: false });
-				const session = driver.session({ defaultAccessMode: neo4j.session.READ });
-				const runCypher = ({ cypherText }, cypherCallback) =>
-					session.run(cypherText).then((cypherResult) => cypherCallback('', cypherResult.records.map((oneRecord) => oneRecord.toObject())), (cypherError) => cypherCallback(cypherError.message));
-				openCallback('', { runCypher, closeAll: (closeCallback) => session.close().then(() => driver.close(), () => driver.close()).then(() => closeCallback(), () => closeCallback()) });
-			});
-		};
+		// the candidate and every live predecessor are opened READ-ONLY (lib/gold-eval-graph-reader.js)
+		const openGraphReader = require('./gold-eval-graph-reader').openGraphReader;
 		require('./gold-eval-inventory').runInventoryGate(
 			{
 				rawSupersedesList,
