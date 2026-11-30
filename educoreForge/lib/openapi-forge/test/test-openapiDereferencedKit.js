@@ -287,6 +287,10 @@ const ROUND_TRIP_TWIN_LIST = [
 	everyNodeTwin({ twinName: 'sameContentEnumCopy', modelStableId: 'synthk:MessageType/kind/enum', withEdges: true }),
 	// an option set or value is read only off edges, so one no edge reaches produced nothing
 	everyNodeTwin({ twinName: 'orphanCodeValue', modelStableId: 'synthk:codeList/CurrencyCodeList/USD', plantedStableId: 'synthk:codeList/CurrencyCodeList/GBP', propertyChange: { name: 'GBP' } }),
+	// R21-3 (Build 5a-2): an option value's and an inline enum's own properties are read; one no reading names is invented
+	{ twinName: 'codeValuePropertyInvented', expectation: 'invented', perturb: nodeChange('synthk:codeList/CurrencyCodeList/USD', { inventedNote: 'no source states this' }) },
+	{ twinName: 'inlineEnumPropertyInvented', expectation: 'invented', perturb: nodeChange('synthk:MessageType/kind/enum', { inventedNote: 'no source states this' }) },
+	{ twinName: 'inlineEnumValuePropertyInvented', expectation: 'invented', perturb: nodeChange('synthk:MessageType/kind/enum/b', { inventedNote: 'no source states this' }) },
 	everyNodeTwin({ twinName: 'orphanEnum', modelStableId: 'synthk:MessageType/kind/enum', plantedStableId: 'synthk:MessageType/when/enum' }),
 ];
 ROUND_TRIP_TWIN_LIST.forEach((oneTwin) => taskList.push((args, next) => validateDouble({ forged: args.derived, forgeResult: oneTwin.perturb(copyOfForgeResult(args.derived.forgeResult)), caseName: oneTwin.twinName }, (validateError, verdict) => {

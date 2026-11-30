@@ -287,6 +287,9 @@ const ROUND_TRIP_TWIN_LIST = [
 	everyNodeTwin({ twinName: 'sameContentPropertyCopy', modelStableId: 'synthapi:Thing/name', withEdges: true, faultPattern: /does not read as <prefix><Schema>\/<property> named for its property/ }),
 	// an option set or value is read only off HAS_VALUE edges, so one no edge reaches produced nothing
 	everyNodeTwin({ twinName: 'orphanOptionValue', modelStableId: 'synthapi:Thing/status/enum/Open', plantedStableId: 'synthapi:Thing/status/enum/Ajar', propertyChange: { name: 'Ajar' } }),
+	// R21-3 (Build 5a-2): an option set's and an option value's own properties are read; one no reading names is invented
+	{ twinName: 'optionValuePropertyInvented', expectation: 'invented', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'synthapi:Thing/status/enum/Open' ? { ...oneNode, properties: { ...oneNode.properties, inventedNote: 'no source states this' } } : oneNode)) }) },
+	{ twinName: 'optionSetPropertyInvented', expectation: 'invented', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'synthapi:Thing/status/enum' ? { ...oneNode, properties: { ...oneNode.properties, inventedNote: 'no source states this' } } : oneNode)) }) },
 	everyNodeTwin({ twinName: 'orphanOptionSet', modelStableId: 'synthapi:Thing/status/enum', plantedStableId: 'synthapi:Thing/name/enum' }),
 ];
 ROUND_TRIP_TWIN_LIST.forEach((oneTwin) => taskList.push((args, next) => validateDouble({ forgeResult: oneTwin.perturb(copyOfForgeResult(args.forgeResult)), caseName: oneTwin.twinName }, (validateError, verdict) => {

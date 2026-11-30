@@ -358,10 +358,16 @@ const moduleFunction =
 							JSON.parse(properties[BUNDLE_MEMBERSHIP_PROPERTY_NAME]).forEach((sourceFileName) => statements.set(`file|${sourceFileName}|schema|${properties.name}`, {}));
 							scalarStatements({ oneNode, schemaName: properties.name, pointer: '', positionList: [{ position: 'codeList', pointerSuffix: '' }] });
 						}
-						return; // members are read off HAS_VALUE below, at the set's place
+						// members are read off HAS_VALUE below, at the set's place; an inline enum's other own properties have no reading (R21-3)
+						if (!isComponentNode(oneNode)) {
+							Object.keys(properties).filter((oneName) => ignoredPropertyNameList.indexOf(oneName) === -1 && STRUCTURALLY_READ_PROPERTY_NAME_LIST.indexOf(oneName) === -1).forEach((oneName) => unreadStatementFor({ stableId, propertyName: oneName, propertyValue: properties[oneName] }));
+						}
+						return;
 					}
 					if (role === DME_ROLES.OPTION_VALUE) {
-						return; // read with its set's HAS_VALUE edge
+						// its member (name) and enumName are read with its set's HAS_VALUE edge; any other own property has no reading (R21-3)
+						Object.keys(properties).filter((oneName) => ignoredPropertyNameList.indexOf(oneName) === -1 && STRUCTURALLY_READ_PROPERTY_NAME_LIST.indexOf(oneName) === -1).forEach((oneName) => unreadStatementFor({ stableId, propertyName: oneName, propertyValue: properties[oneName] }));
+						return;
 					}
 					fault = `node '${stableId}' has role ${role}, which no source schema maps to`;
 				});

@@ -301,13 +301,18 @@ const moduleFunction =
 						if (identity.segmentCount !== 3 || identity.enumSegment !== 'enum' || typeof properties[ENUM_LOCATOR_PROPERTY_NAME] !== 'string') {
 							fault = `option set node '${stableId}' does not read as <prefix><Schema>/<property>/enum with an enumLocator`;
 						}
-						return; // its members are read off its HAS_VALUE edges at its enumLocator; its name is the property's (derived)
+						// its members are read off its HAS_VALUE edges at its enumLocator; its name is the property's (derived); any other
+						// property of its own has no reading, so it is invented (R21-3)
+						Object.keys(properties).filter((oneName) => ignoredPropertyNameList.indexOf(oneName) === -1 && oneName !== ENUM_LOCATOR_PROPERTY_NAME).forEach((oneName) => unreadStatementFor({ stableId, propertyName: oneName, propertyValue: properties[oneName] }));
+						return;
 					}
 					if (role === DME_ROLES.OPTION_VALUE) {
 						// ⟪K4a, wave 3 lane H⟫ the id carries the member's ENCODED segment (memberSegmentOf), the name the member verbatim
 						if (identity.segmentCount !== 4 || identity.enumSegment !== 'enum' || memberSegmentOf(properties.name) !== identity.memberText) {
 							fault = `option value node '${stableId}' does not read as <prefix><Schema>/<property>/enum/<member> named for its member`;
 						}
+						// its member (name) is read with its set's HAS_VALUE edge; any other property of its own has no reading (R21-3)
+						Object.keys(properties).filter((oneName) => ignoredPropertyNameList.indexOf(oneName) === -1).forEach((oneName) => unreadStatementFor({ stableId, propertyName: oneName, propertyValue: properties[oneName] }));
 						return;
 					}
 					fault = `node '${stableId}' has role ${role}, which no source schema maps to`;
