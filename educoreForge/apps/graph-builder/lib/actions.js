@@ -1419,6 +1419,9 @@ const goldEvalCheckAction = (callback) => {
 					// name collides with none of the payload's keys above). It carries what was read, from where, and what the
 					// candidate adds — the refusal path never reaches here, so a PASS payload always says what it compared.
 					inventoryGate: inventoryGate.payload,
+					// ⟪guardFixes Build 1b, F-1 binding⟫ APPENDED LAST: the build's gate rows this check read, by path and sha256, so
+					// -stampPromotion holds the graph's BuildAttestation rows to exactly these
+					gateAttestationRows: { filePath: gateRowsRead.gateRowsFilePath, sha256: gateRowsRead.gateRowsSha256 },
 				},
 				null,
 				2,
@@ -1651,23 +1654,25 @@ const goldEvalCheckAction = (callback) => {
 // evidence file its run wrote (promotion-evidence.js) and tied to the graph by the manifest id its passport carries. It
 // changes no content node or edge and proves it with a before/after census (promotion-stamp.js). Both evidence paths are
 // REQUIRED: a stamp that recorded one verdict would leave the other reading 'notRun' beside a claim of promotion.
-// promotionKindRefusal — ⟪campaign P2, W-C-10⟫ '' when the stamp may proceed, else the refusal. Only a GOLD_EVAL_* target is
-// gated; its recipe must be locatable by name and its kind must permit promotion (recipe.js RECIPE_KIND_RULE).
-const PROMOTION_GATED_NAME_PATTERN = /^GOLD_EVAL_/;
+// promotionKindRefusal — ⟪campaign P2, W-C-10⟫ '' when the stamp may proceed, else the refusal. Every target but a scratch DEV_
+// name is gated (Build 1b); its recipe must be locatable by name and its kind must permit promotion (recipe.js RECIPE_KIND_RULE).
+// ⟪guardFixes Build 1b, R02-B6⟫ EVERY promoted name is gated, not only GOLD_EVAL_*: a stamp under any name but a scratch DEV_ one
+// is a promotion (GNC-001 GOLD_<date>, GOLD_EVAL_<date> and any other), and only a recipe kind that permits it may carry one
+const PROMOTION_EXEMPT_NAME_PATTERN = /^DEV_/;
 // ⟪lane FIX⟫ which evidence reader (promotion-evidence.js) reads the replay row's evidence, by the parameter that names it
 const STAMP_REPLAY_EVIDENCE_READER_BY_PARAMETER_NAME = Object.freeze({ replayLogPath: 'replayRun', replayBuildLogPath: 'replayBuild' });
 const promotionKindRefusal = ({ containerName, recipeName, recipesDirPath = path.join(__dirname, '..', '..', '..', 'recipes') }) => {
-	if (!PROMOTION_GATED_NAME_PATTERN.test(`${containerName}`)) {
+	if (PROMOTION_EXEMPT_NAME_PATTERN.test(`${containerName}`)) {
 		return '';
 	}
 	const recipePath = path.join(recipesDirPath, `${recipeName}.recipe.jsonc`);
 	if (typeof recipeName !== 'string' || !recipeName || !fs.existsSync(recipePath)) {
-		return `graphBuilder -stampPromotion: REFUSED — '${containerName}' is a GOLD_EVAL name, and the passport's recipe ${JSON.stringify(recipeName)} has no recipe file at ${recipePath}, so its kind (what it permits) cannot be read`;
+		return `graphBuilder -stampPromotion: REFUSED — '${containerName}' is a promoted name (not DEV_), and the passport's recipe ${JSON.stringify(recipeName)} has no recipe file at ${recipePath}, so its kind (what it permits) cannot be read`;
 	}
 	const loaded = recipeLib.loadRecipe(recipePath, { forgesDirPath: FORGES_DIR });
 	const kindRule = loaded.recipe ? recipeLib.RECIPE_KIND_RULE[loaded.recipe.kind] : undefined;
 	if (!kindRule || !kindRule.promotionRenameAllowed) {
-		return `graphBuilder -stampPromotion: REFUSED — recipe '${recipeName}' is kind ${JSON.stringify(loaded.recipe && loaded.recipe.kind)}, which does not permit a GOLD_EVAL name (RECIPE_KIND_RULE: only 'golden' does); declare the acceptance recipe kind 'golden'`;
+		return `graphBuilder -stampPromotion: REFUSED — recipe '${recipeName}' is kind ${JSON.stringify(loaded.recipe && loaded.recipe.kind)}, which does not permit a promoted name such as '${containerName}' (RECIPE_KIND_RULE: only 'golden' does); declare the acceptance recipe kind 'golden'`;
 	}
 	return '';
 };
@@ -1731,13 +1736,16 @@ const stampPromotionAction = (callback) => {
 		});
 	});
 	taskList.push((args, next) => {
-		args.runCypher({ cypher: `MATCH (p:GraphProvenance) RETURN p.manifestRefId AS manifestRefId, p.recipeName AS recipeName` }, (err, result) => {
+		args.runCypher({ cypher: `MATCH (p:GraphProvenance) RETURN p.manifestRefId AS manifestRefId, p.recipeName AS recipeName, p.graphName AS graphName, p.scratchGraphName AS scratchGraphName` }, (err, result) => {
 			const rows = (result && result.records) || [];
 			if (err || rows.length !== 1) {
 				next(`graphBuilder -stampPromotion: '${containerName}' does not hold exactly one passport with a manifestRefId${err ? ` (${err})` : ''}`);
 				return;
 			}
-			next('', { ...args, manifestRefId: rows[0].get('manifestRefId'), recipeName: rows[0].get('recipeName') });
+			// ⟪guardFixes Build 1b, R04-B2⟫ the names this graph was built under: its passport graphName, and the scratch name an
+			// earlier stamp kept beside it; the goldEvalCheck evidence must name one of them
+			const graphNameList = [rows[0].get('graphName'), rows[0].get('scratchGraphName')].filter((oneName) => typeof oneName === 'string' && oneName !== '');
+			next('', { ...args, manifestRefId: rows[0].get('manifestRefId'), recipeName: rows[0].get('recipeName'), graphNameList });
 		});
 	});
 	// ⟪campaign P2, W-C-10⟫ a GOLD_EVAL_* name is permitted only to a graph whose recipe's kind allows it (RECIPE_KIND_RULE):
@@ -1751,16 +1759,45 @@ const stampPromotionAction = (callback) => {
 		next('', args);
 	});
 	taskList.push((args, next) => {
-		const readList = evidenceList.map((oneEvidence) => promotionEvidenceLib.gateVerdictFor({ ...oneEvidence, manifestRefId: args.manifestRefId }));
+		const readList = evidenceList.map((oneEvidence) => promotionEvidenceLib.gateVerdictFor({ ...oneEvidence, manifestRefId: args.manifestRefId, graphNameList: args.graphNameList }));
 		const refusedRead = readList.find((oneRead) => oneRead.error);
 		if (refusedRead) {
 			next(`graphBuilder -stampPromotion: ${refusedRead.error}`);
 			return;
 		}
+		// ⟪guardFixes Build 1b, F-3 / R02-B3⟫ every row the stamp records must read pass: evidence that says fail (a FAIL gold-check
+		// log among it) refuses the promotion, before the build's rows are read and before anything is written
+		const failedReadList = readList.filter((oneRead) => oneRead.verdict !== 'pass');
+		if (failedReadList.length) {
+			next(`graphBuilder -stampPromotion: REFUSED — the evidence does not pass: ${failedReadList.map((oneRead) => `${oneRead.gate} ${oneRead.verdict} (${oneRead.detail}; ${oneRead.evidencePath})`).join(' | ')}. A promotion is stamped only on passing evidence`);
+			return;
+		}
 		next('', { ...args, gateVerdictList: readList });
 	});
+	// ⟪guardFixes Build 1b, F-1 binding⟫ the build's gate rows the goldEvalCheck certificate names, unchanged since it read them
+	// (sha256), handed to the stamp, which holds the graph's BuildAttestation rows to them before any write
 	taskList.push((args, next) => {
-		promotionStamp.stampPromotion({ runCypher: args.runCypher, promotedGraphName: containerName, gateVerdictList: args.gateVerdictList }, (err, stamped) => (err ? next(err) : next('', { ...args, stamped })));
+		const goldEvalCheckRead = args.gateVerdictList.find((oneRead) => oneRead.gate === 'goldEvalCheck');
+		const gateRowsFilePath = goldEvalCheckRead.gateAttestationRows.filePath;
+		if (!fs.existsSync(gateRowsFilePath)) {
+			next(`graphBuilder -stampPromotion: REFUSED — the build's gate rows the goldEvalCheck certificate names (${gateRowsFilePath}) are not on disk`);
+			return;
+		}
+		const gateRowsBuffer = fs.readFileSync(gateRowsFilePath);
+		const gateRowsSha256 = require('crypto').createHash('sha256').update(gateRowsBuffer).digest('hex');
+		if (gateRowsSha256 !== goldEvalCheckRead.gateAttestationRows.sha256) {
+			next(`graphBuilder -stampPromotion: REFUSED — ${gateRowsFilePath} has sha256 ${gateRowsSha256}, and the goldEvalCheck certificate read ${goldEvalCheckRead.gateAttestationRows.sha256}: the rows changed after the check`);
+			return;
+		}
+		const gateRowsRead = require('./gold-eval-gate-rows').gateRowsReadFor({ buildLogDirPath: path.dirname(gateRowsFilePath) });
+		if (gateRowsRead.refusal) {
+			next(`graphBuilder -stampPromotion: REFUSED — ${gateRowsRead.refusal}`);
+			return;
+		}
+		next('', { ...args, buildGateRowsDocument: gateRowsRead.gateRowsDocument });
+	});
+	taskList.push((args, next) => {
+		promotionStamp.stampPromotion({ runCypher: args.runCypher, promotedGraphName: containerName, gateVerdictList: args.gateVerdictList, buildGateRowsDocument: args.buildGateRowsDocument }, (err, stamped) => (err ? next(err) : next('', { ...args, stamped })));
 	});
 	pipeRunner(taskList.getList(), {}, (err, args) => {
 		const finishWith = () => {
@@ -1770,7 +1807,9 @@ const stampPromotionAction = (callback) => {
 			}
 			xLog.status(`graphBuilder: [stampPromotion] ${args.stamped.summary}`);
 			args.gateVerdictList.forEach((oneVerdict) => xLog.status(`graphBuilder: [stampPromotion] ${oneVerdict.gate}: ${oneVerdict.verdict} — ${oneVerdict.detail} (evidence ${oneVerdict.evidencePath} sha256 ${oneVerdict.evidenceSha256})`));
-			callback('', args.stamped);
+			// ⟪guardFixes Build 1b, R02-B12⟫ the dispatcher's contract (graphBuilder.js): { exitCode, resultText }. Until then the stamp
+			// handed back its report bare, printed nothing on stdout and exited with process.exit(undefined)
+			callback('', { exitCode: 0, resultText: JSON.stringify(args.stamped, null, 2) });
 		};
 		if (args && typeof args.closeAll === 'function') {
 			args.closeAll().then(finishWith);

@@ -69,7 +69,7 @@ const conjunctJudgeByRefId = {
 		const goldenRefusal = actions.promotionKindRefusal({ containerName: 'GOLD_EVAL_TEST', recipeName: 'goldJevAcceptance2' });
 		const devName = actions.promotionKindRefusal({ containerName: 'DEV_P2R1', recipeName: 'goldJevFresh' });
 		const ruleAllowsDev = recipeLib.RECIPE_KIND_RULE.dev.promotionRenameAllowed;
-		done({ pass: /recipe 'goldJevFresh' is kind "dev", which does not permit a GOLD_EVAL name/.test(devRefusal) && goldenRefusal === '' && devName === '' && ruleAllowsDev === false, detail: `dev: ${devRefusal.slice(0, 70) || 'allowed'} | golden: ${goldenRefusal || 'allowed'} | DEV_: ${devName || 'not gated'} | rule.dev ${ruleAllowsDev}` });
+		done({ pass: /recipe 'goldJevFresh' is kind "dev", which does not permit a promoted name such as 'GOLD_EVAL_TEST'/.test(devRefusal) && goldenRefusal === '' && devName === '' && ruleAllowsDev === false, detail: `dev: ${devRefusal.slice(0, 70) || 'allowed'} | golden: ${goldenRefusal || 'allowed'} | DEV_: ${devName || 'not gated'} | rule.dev ${ruleAllowsDev}` });
 	},
 	d_producerRecordedPerMembership: (mutationList, done) => {
 		const storeModule = (mutationList.length === 0 ? require(STORE_PATH) : loadBuildJsDouble({ buildJsPath: STORE_PATH, mutationList }))();

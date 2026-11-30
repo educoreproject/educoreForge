@@ -8,7 +8,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 // forge census or embedding coverage said fail certified PASS. It also read the summary loosely: an absent standards list read
 // as no declared row, and `inventedTotal > 0` let an absent, null, non-numeric or negative value through.
 //
-//   gateRowsReadFor({ buildLogDirPath }) → { gateRowsDocument } | { refusal }
+//   gateRowsReadFor({ buildLogDirPath }) → { gateRowsDocument, gateRowsFilePath, gateRowsSha256 } | { refusal }
 //       the build's gateAttestationRows.json (build.js GATE_ATTESTATION_ROWS_FILE_NAME); a run directory without one predates
 //       gate rows and must be rebuilt to be evaluated (STAID_HYACINTH ruling, 2026-11-30)
 //   gateRowsRefusalListFor({ gateRowsDocument, manifestRefId }) → [refusal text]
@@ -29,6 +29,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const vocabulary = require(path.join(__dirname, '..', '..', '..', 'lib', 'vocabulary', 'vocabulary'));
 const contentAddress = require(path.join(__dirname, '..', '..', '..', 'lib', 'content-address', 'content-address'))();
 const GATE_ROW_RULES = require(path.join(__dirname, 'goldEvalGateRowRules.json'));
@@ -40,14 +41,16 @@ const gateRowsReadFor = ({ buildLogDirPath }) => {
 	if (!fs.existsSync(gateRowsFilePath)) {
 		return { refusal: `no ${GATE_ATTESTATION_ROWS_FILE_NAME} in '${buildLogDirPath}': this run directory predates gate rows (guardFixes Build 1a), so its build gates cannot be evaluated — rebuild to evaluate it` };
 	}
+	const gateRowsBuffer = fs.readFileSync(gateRowsFilePath);
 	let gateRowsDocument;
 	// boundary translation of a parse fault into a refusal: unreadable evidence certifies nothing
 	try {
-		gateRowsDocument = JSON.parse(fs.readFileSync(gateRowsFilePath, 'utf8'));
+		gateRowsDocument = JSON.parse(gateRowsBuffer.toString('utf8'));
 	} catch (parseError) {
 		return { refusal: `${gateRowsFilePath} does not parse (${parseError.message}) — unreadable evidence certifies nothing` };
 	}
-	return { gateRowsDocument, gateRowsFilePath };
+	// the sha256 rides the certificate, so -stampPromotion can prove it holds the graph to the very rows this check read
+	return { gateRowsDocument, gateRowsFilePath, gateRowsSha256: crypto.createHash('sha256').update(gateRowsBuffer).digest('hex') };
 };
 
 const isNonNegativeInteger = (candidateValue) => Number.isInteger(candidateValue) && candidateValue >= 0;
