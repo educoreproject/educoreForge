@@ -42,7 +42,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //
 // THE EMITTER classifies every node by GRAPH_LABEL_SUFFIX_DISPOSITION_TABLE and reads only the SOURCE
 // kinds; Root, Release, Occurrence and EmbedText are DERIVED_STRUCTURE and are never read (gate F20).
-// A node with no classified label, or two, is an emission FAULT. It writes, per schema file, the
+// A node with no classified label, or two, is an emission FAULT; so is a source node the regeneration did not emit
+// exactly once (Build 5a, F-10: a node the walk never reaches would otherwise be invisible to the proof). It writes, per schema file, the
 // schema element (schemaAttributeList; a '{namespace}local' attribute under a prefix the emitter binds),
 // then imports, definitions and schema-level annotations in document order (an annotation after the
 // documentPosition it follows, fileAnnotationList) and its comments (fileCommentList: the prolog's after the XML
@@ -275,6 +276,20 @@ const xmlEscapedText = (rawText) => String(rawText).replace(/&/g, '&amp;').repla
 const xmlEscapedAttributeValue = (rawText) => xmlEscapedText(rawText).replace(/"/g, '&quot;');
 const parsedJsonOrNull = (jsonText) => (jsonText === undefined || jsonText === null ? null : JSON.parse(jsonText));
 
+// ⟪Build 5a, F-10⟫ null when every source node was emitted exactly once; otherwise the fault, naming the first node (in
+// stableId order, so a reordered graph names the same one) never emitted and the first emitted more than once
+const unconsumedSourceNodeFaultTextOf = ({ emittedCountBySourceNode, kindByStableId }) => {
+	const byStableId = (left, right) => compareStrings(left.stableId, right.stableId);
+	const neverEmittedList = [...emittedCountBySourceNode.keys()].filter((oneNode) => emittedCountBySourceNode.get(oneNode) === 0).sort(byStableId);
+	const emittedMoreThanOnceList = [...emittedCountBySourceNode.keys()].filter((oneNode) => emittedCountBySourceNode.get(oneNode) > 1).sort(byStableId);
+	if (neverEmittedList.length === 0 && emittedMoreThanOnceList.length === 0) {
+		return null;
+	}
+	const neverEmittedText = neverEmittedList.length === 0 ? '' : `${neverEmittedList.length} never emitted (first '${neverEmittedList[0].stableId}', kind ${kindByStableId[neverEmittedList[0].stableId]})`;
+	const moreThanOnceText = emittedMoreThanOnceList.length === 0 ? '' : `${emittedMoreThanOnceList.length} emitted more than once (first '${emittedMoreThanOnceList[0].stableId}', kind ${kindByStableId[emittedMoreThanOnceList[0].stableId]}, ${emittedCountBySourceNode.get(emittedMoreThanOnceList[0])} times)`;
+	return `the regeneration emits every source node exactly once, and of ${emittedCountBySourceNode.size} source nodes ${[neverEmittedText, moreThanOnceText].filter((oneText) => oneText !== '').join(' and ')}: the graph holds what the release's files do not declare in that place, so the round trip cannot vouch for it (F-10)`;
+};
+
 const regenerateXsdTextByFileName = ({ nodes, edges, labelPrefix }) => {
 	// ---- classify every node; read only the source kinds
 	const kindByStableId = {};
@@ -314,9 +329,22 @@ const regenerateXsdTextByFileName = ({ nodes, edges, labelPrefix }) => {
 		return '';
 	};
 
+	// ⟪Build 5a, F-10⟫ EVERY SOURCE NODE IS EMITTED EXACTLY ONCE. The emitter reaches nodes by walking (file → definitions,
+	// content model → element by sequencePosition, owner → codes and attributes, declaration → its anonymous type), so a
+	// node the walk never asks for would be neither emitted nor compared: an invented Property passed clean
+	// (pass2/T5-gateFamilies.md §2). Each emission site records the node it wrote; after the last file a source node
+	// emitted zero times or more than once is a fault naming it. Counted per node object, so a node listed twice under
+	// one stableId is caught too.
+	const emittedCountBySourceNode = new Map(sourceNodeList.map((oneNode) => [oneNode, 0]));
+	const consumed = (sourceNode) => {
+		emittedCountBySourceNode.set(sourceNode, emittedCountBySourceNode.get(sourceNode) + 1);
+		return sourceNode;
+	};
+
 	const schemaFileNodeList = sourceNodeList.filter((oneNode) => kindByStableId[oneNode.stableId] === 'SchemaFile');
 	const fileTextByName = {};
 	schemaFileNodeList.forEach((schemaFileNode) => {
+		consumed(schemaFileNode);
 		const fileName = schemaFileNode.properties.sourceFileName;
 		const schemaAttributeByName = parsedJsonOrNull(schemaFileNode.properties.schemaAttributeList) || {};
 		const importList = parsedJsonOrNull(schemaFileNode.properties.importList) || [];
@@ -343,7 +371,7 @@ const regenerateXsdTextByFileName = ({ nodes, edges, labelPrefix }) => {
 				.map((oneParticle) => {
 					if (oneParticle.element !== undefined) {
 						const elementNode = childrenOfKind(ownerStableId, 'Element').find((oneNode) => oneNode.properties.sequencePosition === oneParticle.element);
-						return elementNode === undefined ? fault(`${ownerStableId}: no element at sequencePosition ${oneParticle.element}`) : `${commentMarkupOf(widenedList(elementNode.properties.precedingCommentList))}${declarationText({ declarationNode: elementNode, tag: 'element' })}`;
+						return elementNode === undefined ? fault(`${ownerStableId}: no element at sequencePosition ${oneParticle.element}`) : `${commentMarkupOf(widenedList(consumed(elementNode).properties.precedingCommentList))}${declarationText({ declarationNode: elementNode, tag: 'element' })}`;
 					}
 					if (oneParticle.groupRef !== undefined) {
 						const localName = localNameOf(oneParticle.groupRef);
@@ -381,11 +409,11 @@ const regenerateXsdTextByFileName = ({ nodes, edges, labelPrefix }) => {
 			const facetText = Object.keys(facetByName).map((oneFacetName) => `<xs:${oneFacetName} value="${xmlEscapedAttributeValue(facetByName[oneFacetName])}"/>`).join('');
 			const codeText = childrenOfKind(typeNode.stableId, 'Code')
 				.sort((left, right) => left.properties.codePosition - right.properties.codePosition)
-				.map((oneCode) => `<xs:enumeration value="${xmlEscapedAttributeValue(codeValueOf(oneCode))}">${annotationText(widenedList(oneCode.properties.documentationValueList))}</xs:enumeration>`)
+				.map((oneCode) => `<xs:enumeration value="${xmlEscapedAttributeValue(codeValueOf(consumed(oneCode)))}">${annotationText(widenedList(oneCode.properties.documentationValueList))}</xs:enumeration>`)
 				.join('');
 			const attributeDeclarationText = childrenOfKind(typeNode.stableId, 'Attribute')
 				.sort((left, right) => left.properties.sequencePosition - right.properties.sequencePosition)
-				.map((oneAttribute) => declarationText({ declarationNode: oneAttribute, tag: 'attribute' }))
+				.map((oneAttribute) => declarationText({ declarationNode: consumed(oneAttribute), tag: 'attribute' }))
 				.join('');
 			const innerText = `${shape === null ? '' : compositorText({ shape, ownerStableId: typeNode.stableId })}${attributeDeclarationText}`;
 			if (props.derivationVariety === undefined) {
@@ -401,6 +429,7 @@ const regenerateXsdTextByFileName = ({ nodes, edges, labelPrefix }) => {
 			if (anonymousNode === undefined) {
 				return '';
 			}
+			consumed(anonymousNode);
 			const isSimple = kindByStableId[anonymousNode.stableId] !== 'AnonymousType';
 			const tag = isSimple ? 'simpleType' : 'complexType';
 			return `<xs:${tag}>${annotationText(widenedList(anonymousNode.properties.documentationValueList))}${typeBodyText({ typeNode: anonymousNode, isSimple })}</xs:${tag}>`;
@@ -441,7 +470,7 @@ const regenerateXsdTextByFileName = ({ nodes, edges, labelPrefix }) => {
 		const placedList = importList.map((oneImport) => ({ documentPosition: oneImport.documentPosition, placedText: `<xs:import${attributeText([['namespace', oneImport.namespace], ['schemaLocation', oneImport.schemaLocation]])}/>` }));
 		sourceNodeList
 			.filter((oneNode) => oneNode.properties.sourceFileName === fileName && oneNode.properties.documentPosition !== undefined && DEFINITION_TEXT_BY_KIND[kindByStableId[oneNode.stableId]] !== undefined)
-			.forEach((oneNode) => placedList.push({ documentPosition: oneNode.properties.documentPosition, placedText: DEFINITION_TEXT_BY_KIND[kindByStableId[oneNode.stableId]](oneNode) }));
+			.forEach((oneNode) => placedList.push({ documentPosition: oneNode.properties.documentPosition, placedText: DEFINITION_TEXT_BY_KIND[kindByStableId[oneNode.stableId]](consumed(oneNode)) }));
 		// each schema-level annotation where it stood: after the import or definition it follows (phase F6)
 		(parsedJsonOrNull(schemaFileNode.properties.fileAnnotationList) || []).forEach((oneAnnotation, annotationIndex) => {
 			placedList.push({ documentPosition: oneAnnotation.afterDocumentPosition + (annotationIndex + 1) / FILE_ANNOTATION_POSITION_DIVISOR, placedText: annotationText(widenedList(oneAnnotation.documentationValueList)) });
@@ -464,6 +493,10 @@ const regenerateXsdTextByFileName = ({ nodes, edges, labelPrefix }) => {
 
 	if (faultText !== null) {
 		return { fault: faultText };
+	}
+	const unconsumedFaultText = unconsumedSourceNodeFaultTextOf({ emittedCountBySourceNode, kindByStableId });
+	if (unconsumedFaultText !== null) {
+		return { fault: unconsumedFaultText };
 	}
 	return { fileTextByName, stats: { nodeCountByDisposition, schemaFileCount: schemaFileNodeList.length } };
 };
