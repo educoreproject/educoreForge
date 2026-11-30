@@ -281,6 +281,23 @@ const moduleFunction =
 				}
 				const statements = new Map();
 				const nodeById = graph.nodes.reduce((byId, oneNode) => ({ ...byId, [oneNode.stableId]: oneNode }), {});
+				// EVERY NODE ONCE (F-10, Build 5a-2): a statement's place is read from content (an entity's name, an element's entity,
+				// category and name, a value's code and name under its owner) and set into a Map, so a second node at one place (a
+				// same-content copy) wrote over the first; an entity is stated only by its HAS_CLASS edge and a set only by its values or
+				// its root edge, so one no edge reaches produced nothing. Each node claims its place once and must produce a statement.
+				const producingStableIdSet = new Set();
+				const claimingStableIdByPlace = new Map();
+				const claimFaultTextList = [];
+				const claimPlace = (placeText, stableId) => {
+					const claimingStableId = claimingStableIdByPlace.get(placeText);
+					if (claimingStableId === undefined) {
+						claimingStableIdByPlace.set(placeText, stableId);
+						return;
+					}
+					if (claimingStableId !== stableId) {
+						claimFaultTextList.push(`'${placeText}' is stood for by two graph nodes, '${claimingStableId}' and '${stableId}'`);
+					}
+				};
 				const edgeListByTypeAndTo = graph.edges.reduce((byTypeAndTo, oneEdge) => ({ ...byTypeAndTo, [`${oneEdge.type}|${oneEdge.toStableId}`]: (byTypeAndTo[`${oneEdge.type}|${oneEdge.toStableId}`] || []).concat([oneEdge]) }), {});
 				let fault;
 				const ownerOf = ({ edgeType, toStableId }) => {
@@ -313,8 +330,10 @@ const moduleFunction =
 						return; // a set is read from its HAS_OPTION_SET edge and its values
 					}
 					if (role === 'DmeClass') {
+						claimPlace(`entity|${properties.name}`, stableId);
 						// an entity is read from its HAS_CLASS edge; the source states nothing else of it, so any description is invented
 						if (properties.description !== undefined) {
+							producingStableIdSet.add(stableId);
 							statements.set(`entity|${properties.name}|description|${properties.description}`, {});
 						}
 						return;
@@ -324,6 +343,8 @@ const moduleFunction =
 						if (prefix === undefined) {
 							return;
 						}
+						claimPlace(prefix, stableId);
+						producingStableIdSet.add(stableId);
 						elementReadingList.filter((oneColumn) => properties[oneColumn.propertyName] !== undefined).forEach((oneColumn) => statements.set(`${prefix}|${oneColumn.propertyName}|${properties[oneColumn.propertyName]}`, {}));
 						elementListReadingList.filter((oneColumn) => properties[oneColumn.propertyName] !== undefined)
 							.forEach((oneColumn) => JSON.parse(properties[oneColumn.propertyName]).forEach((oneText) => statements.set(`${prefix}|${oneColumn.propertyName}|${oneText}`, {})));
@@ -337,6 +358,8 @@ const moduleFunction =
 						if (supportIdentity === undefined) {
 							return;
 						}
+						claimPlace(supportPrefixOf(supportIdentity), stableId);
+						producingStableIdSet.add(stableId);
 						const oneSection = sectionBySupportKind[supportIdentity.supportKind];
 						const itemRow = supportIdentity.subIdentityText === undefined ? oneSection : (oneSection.subItem.itemForm === 'text' ? { nameFieldName: 'name', descriptionFieldName: null, carriedFieldList: [] } : oneSection.subItem);
 						fieldStatementListOf(itemRow).filter((oneField) => properties[oneField.propertyName] !== undefined)
@@ -355,6 +378,10 @@ const moduleFunction =
 						if (setOwnerNode.role === 'DmeProperty') {
 							const prefix = elementPrefixOfNode(setOwnerNode);
 							if (prefix !== undefined) {
+								claimPlace(`${prefix}|optionSet`, optionSetNode.stableId);
+								claimPlace(`${prefix}|optionValue|${properties.code}|${properties.name}`, stableId);
+								producingStableIdSet.add(optionSetNode.stableId);
+								producingStableIdSet.add(stableId);
 								statements.set(`${prefix}|optionValue|${properties.code}|${properties.name}`, {});
 							}
 							return;
@@ -365,6 +392,10 @@ const moduleFunction =
 							return;
 						}
 						const valuePrefix = `declaredOptionSet|${optionSetNode.properties.name}|value|${properties.name}`;
+						claimPlace(`declaredOptionSet|${optionSetNode.properties.name}`, optionSetNode.stableId);
+						claimPlace(valuePrefix, stableId);
+						producingStableIdSet.add(optionSetNode.stableId);
+						producingStableIdSet.add(stableId);
 						statements.set(`${valuePrefix}|declared|true`, {});
 						['code', 'description'].filter((propertyName) => properties[propertyName] !== undefined).forEach((propertyName) => statements.set(`${valuePrefix}|${propertyName}|${properties[propertyName]}`, {}));
 						return;
@@ -385,6 +416,7 @@ const moduleFunction =
 					const edgeReadingKey = `${oneEdge.type}|${fromNode.role}|${toNode.role}`;
 					const locator = oneEdge.properties === undefined ? undefined : oneEdge.properties.locator;
 					if (edgeReadingKey === `HAS_CLASS|${ROOT_ROLE}|DmeClass`) {
+						producingStableIdSet.add(toNode.stableId);
 						statements.set(`entity|${toNode.properties.name}|declared|true`, {});
 						return;
 					}
@@ -396,6 +428,8 @@ const moduleFunction =
 						return; // read with the value nodes above, which join through them
 					}
 					if (edgeReadingKey === `HAS_OPTION_SET|${ROOT_ROLE}|DmeOptionSet`) {
+						claimPlace(`declaredOptionSet|${toNode.properties.name}`, toNode.stableId);
+						producingStableIdSet.add(toNode.stableId);
 						statements.set(`declaredOptionSet|${toNode.properties.name}|declared|true`, {});
 						return;
 					}
@@ -431,6 +465,20 @@ const moduleFunction =
 					}
 					fault = `edge ${oneEdge.type} (${fromNode.role} -> ${toNode.role}, locator ${locator}) ${oneEdge.fromStableId} -> ${oneEdge.toStableId} has no reading`;
 				});
+				const rootNodeList = graph.nodes.filter((oneNode) => oneNode.role === ROOT_ROLE);
+				const silentNodeList = graph.nodes.filter((oneNode) => oneNode.role !== ROOT_ROLE && NOT_SOURCE_ROLE_LIST.indexOf(oneNode.role) === -1 && !producingStableIdSet.has(oneNode.stableId)).sort((left, right) => (left.stableId < right.stableId ? -1 : 1));
+				const everyNodePartList = claimFaultTextList.slice();
+				if (rootNodeList.length > 1) {
+					everyNodePartList.push(`the graph holds ${rootNodeList.length} ${ROOT_ROLE} nodes (${rootNodeList.map((oneNode) => `'${oneNode.stableId}'`).join(', ')}); only the first is read`);
+				}
+				if (silentNodeList.length !== 0) {
+					everyNodePartList.push(`${silentNodeList.length} source node(s) produced no statement (first '${silentNodeList[0].stableId}', ${silentNodeList[0].role}): the graph holds what the source does not state there`);
+				}
+				if (everyNodePartList.length !== 0) {
+					// reported ahead of any other fault: a second node at one place also trips the ownership counts
+					callback('', { fault: `the round trip uses every graph node exactly once, and ${everyNodePartList.join('; and ')} (F-10)` });
+					return;
+				}
 				if (fault !== undefined) {
 					callback('', { fault });
 					return;
