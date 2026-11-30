@@ -1113,6 +1113,11 @@ const moduleFunction = () => {
 		['Namespace', 'namespace'],
 	];
 	const DESCRIPTOR_RECORD_CHILD_NAME_LIST = ['CodeValue'].concat(DESCRIPTOR_OPTIONAL_FIELD_PREDICATE_PAIR_LIST.map((onePair) => onePair[0]));
+	// xml2js's own slots in a parsed element, which are not child elements: '$' attributes, '_' loose text
+	const STRAY_SLOT_TEXT_BY_NAME = {
+		$: (slotValue) => `an XML attribute (${Object.keys(slotValue).join(', ')})`,
+		_: () => 'text outside its fields',
+	};
 	const reduceDescriptorXmlText = ({ xmlText, sourceFileRelativePath }, callback) => {
 		if (typeof xmlText !== 'string' || !sourceFileRelativePath) {
 			callback(
@@ -1157,7 +1162,7 @@ const moduleFunction = () => {
 				// included): before, it read the four and skipped the rest, the forge's blind spot exactly
 				const strayChildName = Object.keys(oneRecord).find((childName) => DESCRIPTOR_RECORD_CHILD_NAME_LIST.indexOf(childName) === -1);
 				if (strayChildName !== undefined) {
-					faultMessage = `${moduleName}.reduceDescriptorXmlText FAULT ${sourceFileRelativePath} — record ${recordIndex + 1} of ${recordElementName} carries ${strayChildName === '$' ? `an XML attribute (${Object.keys(oneRecord.$).join(', ')})` : strayChildName === '_' ? 'text outside its fields' : `a <${strayChildName}> child`}, which the record grammar (${DESCRIPTOR_RECORD_CHILD_NAME_LIST.join(', ')}) does not name`;
+					faultMessage = `${moduleName}.reduceDescriptorXmlText FAULT ${sourceFileRelativePath} — record ${recordIndex + 1} of ${recordElementName} carries ${STRAY_SLOT_TEXT_BY_NAME[strayChildName] === undefined ? `a <${strayChildName}> child` : STRAY_SLOT_TEXT_BY_NAME[strayChildName](oneRecord[strayChildName])}, which the record grammar (${DESCRIPTOR_RECORD_CHILD_NAME_LIST.join(', ')}) does not name`;
 					return;
 				}
 				const codeValueList = oneRecord.CodeValue;

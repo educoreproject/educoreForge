@@ -61,6 +61,11 @@ const XML2JS_TEXT_SLOT_NAME = '_';
 // twice is refused by name. Before, the walk read these and dropped the rest, and the round trip's reader shared the same
 // blind spot, so a child a later snapshot adds would vanish with invented 0, lost 0.
 const NAMED_RECORD_CHILD_NAME_LIST = [REQUIRED_RECORD_FIELD_NAME].concat(Object.keys(OPTIONAL_RECORD_FIELD_REGISTRY));
+// how a refusal names a stray slot xml2js fills that is not a child element (any other stray is a child, named as one)
+const STRAY_SLOT_TEXT_BY_NAME = {
+	[XML2JS_ATTRIBUTE_SLOT_NAME]: (slotValue) => `an XML attribute (${Object.keys(slotValue).join(', ')})`,
+	[XML2JS_TEXT_SLOT_NAME]: () => 'text outside its fields',
+};
 const XML_ROOT_ELEMENT_NAME = 'InterchangeDescriptors';
 
 const moduleFunction = () => {
@@ -213,7 +218,7 @@ const moduleFunction = () => {
 	const recordGrammarRefusalOf = ({ oneRecord, recordElementName, sourceFileRelativePath }) => {
 		const strayName = Object.keys(oneRecord).find((childName) => NAMED_RECORD_CHILD_NAME_LIST.indexOf(childName) === -1);
 		if (strayName !== undefined) {
-			const strayText = strayName === XML2JS_ATTRIBUTE_SLOT_NAME ? `an XML attribute (${Object.keys(oneRecord[strayName]).join(', ')})` : strayName === XML2JS_TEXT_SLOT_NAME ? 'text outside its fields' : `a <${strayName}> child`;
+			const strayText = STRAY_SLOT_TEXT_BY_NAME[strayName] === undefined ? `a <${strayName}> child` : STRAY_SLOT_TEXT_BY_NAME[strayName](oneRecord[strayName]);
 			return `${refusalPreamble}: ${sourceFileRelativePath} — a <${recordElementName}> record (CodeValue ${JSON.stringify(scalarFieldFromRecord({ oneRecord, fieldElementName: REQUIRED_RECORD_FIELD_NAME }))}) carries ${strayText}; the record grammar names only ${NAMED_RECORD_CHILD_NAME_LIST.join(', ')}, and the forge does not drop what it cannot carry (R16-8).`;
 		}
 		const repeatedName = NAMED_RECORD_CHILD_NAME_LIST.find((childName) => Array.isArray(oneRecord[childName]) && oneRecord[childName].length > 1);
