@@ -33,7 +33,10 @@ graph alone. A bridge keys on `termIri`, and derives any prefixed form it needs 
 When a new snapshot (02) is forged, a node of 02 is the SAME node as a node of 01 when:
 1. **class + termIri:** both are rows of the same class (or both are option values of the same set) and carry the same `termIri`.
    This holds even when the alias was renamed; the change record says "renamed", not "removed + added".
-2. **class + alias:** otherwise, for a row with no `termIri` (the `id` rows), the same class and alias.
+2. **class + alias:** when either side carries no `termIri`, the same class and alias. This covers the `id` rows. It also covers every
+   row of the **2022 published edition** (TQ ruling Q10, 2026-11-30: forged beside the draft as its own snapshot, P1c). That edition
+   has no Clause 8 at all (Clause 8 was added on 2026-11-05), so none of its nodes carries a `termIri`; it pairs with the draft by
+   class + alias only. The change record says so for every pair it makes that way.
 3. **Anything else is a new node**, and the old one is removed. This includes a property moved between classes: the same term in a
    different class's table is a different row.
 
