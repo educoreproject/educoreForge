@@ -1,0 +1,8 @@
+standard: IEEE 1484.20.3 Shareable Competency Definitions (SCD), the working revision's open-source Markdown (Clause 5 logical model, Clause 8 term identifiers)
+publishedVersion: 1484.20.3 working draft 2026-11-05 (439f092f)
+publishedVersionEvidence: scd-staging commit 439f092fd98e29d61da24360e5dc47a36455b5dc, 2026-11-05 23:03:56 +0000, "Table 7 fix". The Markdown states no version of its own; its filename says -2022, but line 3 says it "is not the consensus standard document", and the README disclaimer calls the repository material "an unapproved draft of a proposed IEEE Standard". TQ ruled 2026-11-30 that the working revision is forged, so the label says draft and names the commit.
+upstreamUrl: https://opensource.ieee.org/ltsc/scd-staging/-/tree/439f092fd98e29d61da24360e5dc47a36455b5dc
+licence: Apache License 2.0 (LICENSE, copied verbatim; README.md SPDX-License-Identifier: Apache-2.0)
+copiedFrom: git clone https://opensource.ieee.org/ltsc/scd-staging.git; git checkout 439f092f (odite P0, STAID_INKWELL)
+copiedDate: 2026-11-30
+note: EDITING WARNING. deriveVersionStamp takes the ENTIRE rest of the publishedVersion line as the version; keep it as written.

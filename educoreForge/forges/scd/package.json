@@ -1,0 +1,7 @@
+{
+	"name": "forge-scd",
+	"version": "1.0.0",
+	"main": "forgeScd.js",
+	"description": "SCD forge bundle — IEEE 1484.20.3 Shareable Competency Definitions (working draft, scd-staging 439f092f) from the Markdown's Clause 5 and Clause 8 tables: classes, properties, the two value vocabularies, each term's Clause 8 IRI carried verbatim. It does no bridging.",
+	"private": true
+}
