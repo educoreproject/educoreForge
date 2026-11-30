@@ -158,11 +158,19 @@ const conjunctJudgeByRefId = {
 		const check = checkFor(mutationList);
 		const presentRead = check.sourceCodeListCensusFor({ treeRootPath: scratchTreeRootPath, standardDefinitionRowList: [{ sourceKey: 'PESCTOY', standardKey: 'pesctoy', standardFamily: 'PESC' }, { sourceKey: 'HUBTOY', standardKey: 'hubtoy', standardFamily: 'HUBTOY' }] });
 		const absentRead = check.sourceCodeListCensusFor({ treeRootPath: scratchTreeRootPath, standardDefinitionRowList: [{ sourceKey: 'PESCGONE', standardKey: 'pescgone', standardFamily: 'PESC' }] });
+		// ⟪guardFixes Build 1a, R12-B10⟫ a census file that does not parse is refused by name, not thrown
+		fs.mkdirSync(path.join(scratchTreeRootPath, 'forges', 'pescbroken', 'lib'), { recursive: true });
+		fs.writeFileSync(path.join(scratchTreeRootPath, 'forges', 'pescbroken', 'lib', 'releaseCensus.json'), '{ "census": { not json');
+		let brokenRead;
+		let brokenThrowText = '';
+		try { brokenRead = check.sourceCodeListCensusFor({ treeRootPath: scratchTreeRootPath, standardDefinitionRowList: [{ sourceKey: 'PESCBROKEN', standardKey: 'pescbroken', standardFamily: 'PESC' }] }); } catch (readError) { brokenThrowText = readError.message; }
 		fs.rmSync(scratchTreeRootPath, { recursive: true, force: true });
-		done({ pass: presentRead.refusal === '' && presentRead.sourceCodeListCensusByStandard.PESCTOY.optionSetCount === 3 && presentRead.sourceCodeListCensusByStandard.PESCTOY.optionValueCount === 30 && !presentRead.sourceCodeListCensusByStandard.HUBTOY && /PESCGONE: family PESC declares a source census at .*pescgone.*, which is absent/.test(absentRead.refusal), detail: `${JSON.stringify(presentRead.sourceCodeListCensusByStandard)} | ${absentRead.refusal || 'not refused'}` });
+		const brokenRefused = !brokenThrowText && !!brokenRead && /PESCBROKEN: .*pescbroken.*releaseCensus\.json does not parse/.test(brokenRead.refusal);
+		done({ pass: presentRead.refusal === '' && presentRead.sourceCodeListCensusByStandard.PESCTOY.optionSetCount === 3 && presentRead.sourceCodeListCensusByStandard.PESCTOY.optionValueCount === 30 && !presentRead.sourceCodeListCensusByStandard.HUBTOY && /PESCGONE: family PESC declares a source census at .*pescgone.*, which is absent/.test(absentRead.refusal) && brokenRefused, detail: `${JSON.stringify(presentRead.sourceCodeListCensusByStandard)} | ${absentRead.refusal || 'not refused'} | broken: ${brokenThrowText ? `THREW ${brokenThrowText}` : (brokenRead.refusal || 'not refused')}` });
 	},
 };
 const TWIN_LIST = [
+	{ conjunctRefId: 'i_absentCensusRefusedByName', twinName: 'censusParseUnguarded', find: '		const censusRead = parsedCensusFileFor(censusFilePath);', replace: "		const censusRead = { parsedCensus: JSON.parse(fs.readFileSync(censusFilePath, 'utf8')) };" },
 	{ conjunctRefId: 'b_ownerOrDeclarationShortFails', twinName: 'ownerRuleIgnored', find: '		if (oneRow.oneOwnerInstanceCount !== oneRow.instanceCount) {', replace: '		if (false) {' },
 	{ conjunctRefId: 'c_declarationOwnMatchEdgeFails', twinName: 'ownMatchEdgeIgnored', find: '		if (oneRow.declarationWithOwnMatchEdgeCount > 0) {', replace: '		if (false) {' },
 	{ conjunctRefId: 'd_unknownLabelSuffixFailsByName', twinName: 'suffixGuessed', find: '		if (suffixList.length !== 1) {', replace: '		if (false) {' },

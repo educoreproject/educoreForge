@@ -434,6 +434,13 @@ const runGraphStructureCheck = ({ session, checkNameList, sourceCodeListCensusBy
 // sourceCodeListCensusFor — the frozen source census of every standard whose FAMILY declares a rule, read from the forge
 // tree; a declared census file that is absent or lacks a declared field is a refusal by name, never a skipped comparison
 const fieldAt = (parsedCensus, fieldPathText) => fieldPathText.split('.').reduce((soFar, fieldName) => (soFar === undefined || soFar === null ? undefined : soFar[fieldName]), parsedCensus);
+const parsedCensusFileFor = (censusFilePath) => {
+	try {
+		return { parsedCensus: JSON.parse(fs.readFileSync(censusFilePath, 'utf8')) };
+	} catch (parseError) {
+		return { parseError: parseError.message };
+	}
+};
 const sourceCodeListCensusFor = ({ treeRootPath, standardDefinitionRowList }) => {
 	const sourceCodeListCensusByStandard = {};
 	const refusalList = [];
@@ -447,7 +454,14 @@ const sourceCodeListCensusFor = ({ treeRootPath, standardDefinitionRowList }) =>
 			refusalList.push(`${sourceKey}: family ${standardFamily} declares a source census at ${censusFilePath}, which is absent`);
 			return;
 		}
-		const parsedCensus = JSON.parse(fs.readFileSync(censusFilePath, 'utf8'));
+		// ⟪guardFixes Build 1a, R12-B10⟫ the census is read at every build now (forge-census-gate.js): a file that does not parse
+		// is a refusal by name, translated at this boundary, never a throw through the build's callback chain
+		const censusRead = parsedCensusFileFor(censusFilePath);
+		if (censusRead.parseError) {
+			refusalList.push(`${sourceKey}: ${censusFilePath} does not parse (${censusRead.parseError})`);
+			return;
+		}
+		const parsedCensus = censusRead.parsedCensus;
 		const sumOf = (fieldPathList) => fieldPathList.reduce((soFar, fieldPathText) => (Number.isInteger(fieldAt(parsedCensus, fieldPathText)) && soFar !== null ? soFar + fieldAt(parsedCensus, fieldPathText) : null), 0);
 		const optionSetCount = sumOf(censusRule.optionSetCountFieldPathList);
 		const optionValueCount = sumOf(censusRule.optionValueCountFieldPathList);
