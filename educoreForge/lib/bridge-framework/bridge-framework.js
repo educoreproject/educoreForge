@@ -600,7 +600,7 @@ const moduleFunction =
 				const tableBytes = fs.readFileSync(tablePath);
 				return { tablePath, tableBytes, remodelTableDigest: crypto.createHash('sha256').update(tableBytes).digest('hex') };
 			};
-			// readPartitionLabels → { partitionFilePath, labelByObjectName } | { error } (an Error); both null when the bridge
+			// readPartitionLabels → { partitionFilePath, labelByObjectName } | { error }; both null when the bridge
 			// declares no partition. The reader refuses bytes whose sha256 differs from the one the declaration states, and
 			// the declaration is inside the frozen declarationDigest: that pair is what pins a frozen block to the file.
 			const readPartitionLabels = () => {
@@ -611,7 +611,7 @@ const moduleFunction =
 				const partitionFilePath = judgmentPartitionLib.partitionFilePathFor({ filePath: partitionDeclaration.filePath, forgesDirPath: registry.forgesDirPath, standardKey: bridgeDeclaration.standardKey });
 				const partitionFile = judgmentPartitionLib.JUDGMENT_PARTITION_KIND_REGISTRY[partitionDeclaration.kind].readLabelByObjectName({ partitionDeclaration, filePath: partitionFilePath });
 				if (partitionFile.error) {
-					return { error: partitionFile.error };
+					return { error: partitionFile.error.message };
 				}
 				return { partitionFilePath, labelByObjectName: partitionFile.labelByObjectName };
 			};
@@ -663,7 +663,7 @@ const moduleFunction =
 						}
 						const replayPartitionRead = readPartitionLabels();
 						if (replayPartitionRead.error) {
-							next(refuse.byName({ moduleName, what: `the frozen block for ${pairKey} cannot be replayed over its judgment partition file: ${replayPartitionRead.error.message}`, where: 're-judge required (--rebridge); the partition file is pinned by the sha256 its declaration states, and the declaration by the frozen declarationDigest' }).message);
+							next(refuse.byName({ moduleName, what: `the frozen block for ${pairKey} cannot be replayed over its judgment partition file: ${replayPartitionRead.error}`, where: 're-judge required (--rebridge); the partition file is pinned by the sha256 its declaration states, and the declaration by the frozen declarationDigest' }).message);
 							return;
 						}
 						const runDigestByHeaderName = {
@@ -1362,7 +1362,7 @@ const moduleFunction =
 					// read by the reader replay shares (readPartitionLabels): the declared-sha256 check runs on both paths
 					const partitionFile = readPartitionLabels();
 					if (partitionFile.error) {
-						next(partitionFile.error.message);
+						next(partitionFile.error);
 						return;
 					}
 					const partitionFilePath = partitionFile.partitionFilePath;
