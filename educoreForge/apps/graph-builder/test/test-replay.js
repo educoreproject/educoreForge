@@ -424,11 +424,25 @@ standardsDatabaseModule.open({ databaseFilePath }, (openErr, standardsDatabase) 
 
 		const spy = makeReplaySpy();
 		const xLog = capturingXLog();
+		// ⟪guardFixes Build 1a⟫ a replay's forgeCensus gate now runs the structure checks against the graph, which this suite's
+		// doubles do not provide (the spy's boltUrl is a fake port that may belong to a live container): a self-announcing stub,
+		// which records the spec it was handed so the suite proves a replay hands it null
+		const forgeCensusSpecHandedList = [];
 		buildLib.replay(
 			{ manifestRefId: storedManifestId },
-			{ xLog, standardsDatabase, components: { replayManager: spy.factory } },
+			{
+				xLog,
+				standardsDatabase,
+				components: { replayManager: spy.factory },
+				forgeCensusGateRunner: ({ forgeCensusSpec, xLog: gateXLog }, gateDone) => {
+					forgeCensusSpecHandedList.push(forgeCensusSpec);
+					gateXLog.status('  [forgeCensus] HERMETIC STUB — structure checks NOT RUN (no live graph in this suite)');
+					gateDone('', { gate: 'forgeCensus', verdict: 'notRun', detail: 'HERMETIC STUB: replay structure checks not run' });
+				},
+			},
 			(err, result) => {
 				harness.equal('replay of the stored manifest succeeds', err, '');
+				harness.ok('  the forgeCensus gate was handed spec null (a replay forged nothing)', forgeCensusSpecHandedList.length === 1 && forgeCensusSpecHandedList[0] === null, JSON.stringify(forgeCensusSpecHandedList));
 				harness.ok('  a result is returned', !!result, JSON.stringify(result));
 				harness.equal(
 					'  echoing the SAME manifestId the caller replayed',
