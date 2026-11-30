@@ -257,6 +257,21 @@ taskList.push((args, next) => {
 	});
 });
 
+// F-10 (Build 5a-2): every source node is used exactly once. plantedCopy adds a copy of a node under a new stableId: with
+// withEdges, copies of the edges into it and of the REFERENCES edges it leaves by (not of the children it owns): a same-content
+// duplicate; without, an orphan. Before the fix each was clean or refused for a side effect, never named.
+const PLANT_SUFFIX = 'Build5a2Planted';
+const EVERY_NODE_FAULT_PATTERN = /uses every graph node exactly once/;
+const plantedCopy = ({ modelStableId, plantedStableId, propertyChange, withEdges }) => (graph) => {
+	const modelNode = graph.nodes.find((oneNode) => oneNode.stableId === modelStableId);
+	const swapped = (ref) => (ref.id === modelStableId ? { ...ref, id: plantedStableId } : ref);
+	const copiedEdgeList = withEdges !== true ? [] : graph.edges.filter((oneEdge) => oneEdge.toRef.id === modelStableId || (oneEdge.fromRef.id === modelStableId && oneEdge.type === 'REFERENCES')).map((oneEdge) => ({ ...oneEdge, fromRef: swapped(oneEdge.fromRef), toRef: swapped(oneEdge.toRef), properties: { ...oneEdge.properties } }));
+	return { ...graph, nodes: graph.nodes.concat([{ ...modelNode, stableId: plantedStableId, properties: { ...modelNode.properties, ...(propertyChange || {}) } }]), edges: graph.edges.concat(copiedEdgeList) };
+};
+const everyNodeTwin = ({ twinName, modelStableId, plantedStableId, propertyChange, withEdges, faultPattern }) => {
+	const plantedId = plantedStableId || `${modelStableId}${PLANT_SUFFIX}`;
+	return { twinName, expectation: 'fault', faultPattern: faultPattern || new RegExp(`${EVERY_NODE_FAULT_PATTERN.source}.*${plantedId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), perturb: plantedCopy({ modelStableId, plantedStableId: plantedId, propertyChange, withEdges }) };
+};
 const ROUND_TRIP_TWIN_LIST = [
 	// a dropped REFERENCES edge no longer agrees with the property's derived referencedSchemaNames, so the emitter refuses it by name
 	{ twinName: 'oneOfReferenceEdgeDropped', expectation: 'fault', faultPattern: /synthapi:Thing\/issuer' carries referencedSchemaNames "Party" but its REFERENCES edges reach ""/, perturb: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge) => oneEdge.properties.locator !== '/oneOf/1/$ref') }) },
@@ -267,6 +282,12 @@ const ROUND_TRIP_TWIN_LIST = [
 	{ twinName: 'requiredFlagFlipped', expectation: 'lost', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'synthapi:Thing/kind' ? { ...oneNode, properties: { ...oneNode.properties, isRequired: false } } : oneNode)) }) },
 	{ twinName: 'referencedSchemaNamesDisagreesWithEdges', expectation: 'fault', faultPattern: /carries referencedSchemaNames "Part" but its REFERENCES edges reach "Party"/, perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'synthapi:Thing/owner' ? { ...oneNode, properties: { ...oneNode.properties, referencedSchemaNames: 'Part' } } : oneNode)) }) },
 	{ twinName: 'vendorExtensionAltered', expectation: 'both', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'synthapi:Thing' ? { ...oneNode, properties: { ...oneNode.properties, xClassPid: 'org.synth.other' } } : oneNode)) }) },
+	// referenced layout: a stableId IS the place (<prefix><Schema>/<property>/enum/<member>), so a same-content copy under a new
+	// stableId does not read as its place: refused by the identity check already (green by design, pinned here)
+	everyNodeTwin({ twinName: 'sameContentPropertyCopy', modelStableId: 'synthapi:Thing/name', withEdges: true, faultPattern: /does not read as <prefix><Schema>\/<property> named for its property/ }),
+	// an option set or value is read only off HAS_VALUE edges, so one no edge reaches produced nothing
+	everyNodeTwin({ twinName: 'orphanOptionValue', modelStableId: 'synthapi:Thing/status/enum/Open', plantedStableId: 'synthapi:Thing/status/enum/Ajar', propertyChange: { name: 'Ajar' } }),
+	everyNodeTwin({ twinName: 'orphanOptionSet', modelStableId: 'synthapi:Thing/status/enum', plantedStableId: 'synthapi:Thing/name/enum' }),
 ];
 ROUND_TRIP_TWIN_LIST.forEach((oneTwin) => taskList.push((args, next) => validateDouble({ forgeResult: oneTwin.perturb(copyOfForgeResult(args.forgeResult)), caseName: oneTwin.twinName }, (validateError, verdict) => {
 	if (oneTwin === ROUND_TRIP_TWIN_LIST[0]) {
@@ -423,7 +444,9 @@ const YAML_ROUND_TRIP_TWIN_LIST = [
 	{ twinName: 'digitLedVendorNameK0Spelling', expectation: 'both', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => { if (oneNode.stableId !== 'synthapi:Doc') { return oneNode; } const { x_1edtechConfidentiality, ...otherProperties } = oneNode.properties; return { ...oneNode, properties: { ...otherProperties, x1edtechConfidentiality: x_1edtechConfidentiality } }; }) }) },
 	{ twinName: 'listVendorMemberDropped', expectation: 'lost', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'synthapi:Doc' ? { ...oneNode, properties: { ...oneNode.properties, x_1edtechPrivacy: JSON.stringify(['extensions']) } } : oneNode)) }) },
 	{ twinName: 'listVendorMembersReordered', expectation: 'both', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'synthapi:Doc' ? { ...oneNode, properties: { ...oneNode.properties, x_1edtechPrivacy: JSON.stringify(['notes', 'extensions']) } } : oneNode)) }) },
-	{ twinName: 'declaredMemberValueDropped', expectation: 'lost', perturb: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge) => oneEdge.toRef.id !== 'synthapi:Doc/caseVersion/enum/1.1') }) },
+	// the set's only member's HAS_VALUE edge dropped: the member and its set now state nothing, refused by name (F-10, Build 5a-2;
+	// before, read as one lost statement)
+	{ twinName: 'declaredMemberValueDropped', expectation: 'fault', faultPattern: /uses every graph node exactly once, and 2 source node\(s\) produced no statement \(first 'synthapi:Doc\/caseVersion\/enum', DmeOptionSet\)/, perturb: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge) => oneEdge.toRef.id !== 'synthapi:Doc/caseVersion/enum/1.1') }) },
 ];
 YAML_ROUND_TRIP_TWIN_LIST.forEach((oneTwin) => taskList.push((args, next) => {
 	if (args.yamlForgeResult === undefined) {
@@ -432,7 +455,7 @@ YAML_ROUND_TRIP_TWIN_LIST.forEach((oneTwin) => taskList.push((args, next) => {
 		return;
 	}
 	validateYamlDouble({ forgeResult: oneTwin.perturb(copyOfForgeResult(args.yamlForgeResult)), caseName: oneTwin.twinName }, (validateError, verdict) => {
-		const isRed = !validateError && verdict.roundTripClean === false
+		const isRed = oneTwin.expectation === 'fault' ? oneTwin.faultPattern.test(`${validateError}`) : !validateError && verdict.roundTripClean === false
 			&& (oneTwin.expectation === 'lost' ? verdict.lostTotal >= 1 : true)
 			&& (oneTwin.expectation === 'both' ? verdict.lostTotal >= 1 && verdict.inventedTotal >= 1 : true);
 		harness.ok(`RED-OBSERVED (K2): ${oneTwin.twinName} → lost ${verdict && verdict.lostTotal}, invented ${verdict && verdict.inventedTotal}`, isRed, validateError);

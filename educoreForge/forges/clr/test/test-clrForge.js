@@ -152,7 +152,8 @@ taskList.push((args, next) => validateDouble({ forgeResult: args.forgeResult, ca
 const ROUND_TRIP_TWIN_LIST = [
 	// a dropped REFERENCES edge disagrees with the property's derived referencedSchemaNames: the emitter refuses it by name
 	{ twinName: 'clrIssuerProfileEdgeDropped', expectation: 'fault', faultPattern: /ClrCredential\/issuer' carries referencedSchemaNames "Profile" but its REFERENCES edges reach ""/, perturb: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge) => !(oneEdge.type === 'REFERENCES' && oneEdge.fromRef.id === 'clr:ClrCredential/issuer')) }) },
-	{ twinName: 'achievementTypeValueDropped', expectation: 'lost', perturb: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge) => oneEdge.toRef.id !== 'clr:Achievement/achievementType/enum/Badge') }) },
+	// the value's node goes with its edge (an edge dropped from a node that stays is an orphan, refused by name: F-10, Build 5a-2)
+	{ twinName: 'achievementTypeValueDropped', expectation: 'lost', perturb: (graph) => ({ ...graph, nodes: graph.nodes.filter((oneNode) => oneNode.stableId !== 'clr:Achievement/achievementType/enum/Badge'), edges: graph.edges.filter((oneEdge) => oneEdge.toRef.id !== 'clr:Achievement/achievementType/enum/Badge') }) },
 	{ twinName: 'descriptionAltered', expectation: 'both', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'clr:Profile' ? { ...oneNode, properties: { ...oneNode.properties, description: `${oneNode.properties.description} (edited)` } } : oneNode)) }) },
 ];
 ROUND_TRIP_TWIN_LIST.forEach((oneTwin) => taskList.push((args, next) => validateDouble({ forgeResult: oneTwin.perturb(copyOfForgeResult(args.forgeResult)), caseName: oneTwin.twinName }, (validateError, verdict) => {

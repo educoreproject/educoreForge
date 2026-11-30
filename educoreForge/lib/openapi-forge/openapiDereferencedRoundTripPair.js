@@ -206,6 +206,21 @@ const moduleFunction =
 		// -----------------------------------------------------------------
 		// emitFromGraph — the materialized graph → statements (never a source file)
 		// -----------------------------------------------------------------
+		// everyNodeOnceFaultTextOf — undefined, or the fault naming every place two nodes stand for, the roots after the first (only one
+		// is read) and the first source node that produced no statement (stableId order, so a reordered graph names the same node)
+		const everyNodeOnceFaultTextOf = ({ nodeList, producingStableIdSet, claimFaultTextList }) => {
+			const rootNodeList = nodeList.filter((oneNode) => oneNode.role === ROOT_ROLE);
+			const silentNodeList = nodeList.filter((oneNode) => oneNode.role !== ROOT_ROLE && NOT_SOURCE_ROLE_LIST.indexOf(oneNode.role) === -1 && !producingStableIdSet.has(oneNode.stableId)).sort((left, right) => (left.stableId < right.stableId ? -1 : 1));
+			const partList = claimFaultTextList.slice();
+			if (rootNodeList.length > 1) {
+				partList.push(`the graph holds ${rootNodeList.length} ${ROOT_ROLE} nodes (${rootNodeList.map((oneNode) => `'${oneNode.stableId}'`).join(', ')}); only the first is read`);
+			}
+			if (silentNodeList.length !== 0) {
+				partList.push(`${silentNodeList.length} source node(s) produced no statement (first '${silentNodeList[0].stableId}', ${silentNodeList[0].role}): the graph holds what the source does not state there`);
+			}
+			return partList.length === 0 ? undefined : `the round trip uses every graph node exactly once, and ${partList.join('; and ')} (F-10)`;
+		};
+
 		const emitFromGraph = ({ reader }, callback) => {
 			reader.readAll((readError, graph) => {
 				if (readError) {
@@ -217,8 +232,32 @@ const moduleFunction =
 				const outgoingEdgeListById = graph.edges.reduce((byId, oneEdge) => ({ ...byId, [oneEdge.fromStableId]: (byId[oneEdge.fromStableId] || []).concat([oneEdge]) }), {});
 				const incomingEdgeListById = graph.edges.reduce((byId, oneEdge) => ({ ...byId, [oneEdge.toStableId]: (byId[oneEdge.toStableId] || []).concat([oneEdge]) }), {});
 				let fault;
-				const statementFor = ({ schemaName, pointer, jsonValue }) => statements.set(`schema|${schemaName}|${pointer}|${JSON.stringify(jsonValue)}`, {});
-				const unreadStatementFor = ({ stableId, propertyName, propertyValue }) => statements.set(`unread|${stableId}|${propertyName}|${JSON.stringify(propertyValue)}`, {});
+				// EVERY NODE ONCE (F-10, Build 5a-2): a statement's place is read from content (a component's name, a property's owner
+				// and name, a site pointer, a member under its set) and set into a Map, so a second node at one place (a same-content
+				// copy) wrote over the first; an option set or value is read only off edges, so one no edge reaches produced nothing.
+				// Each node claims its place once and must produce a statement.
+				const producingStableIdSet = new Set();
+				const claimingStableIdByPlace = new Map();
+				const claimFaultTextList = [];
+				let nodeBeingRead;
+				const claimPlace = (placeText, stableId) => {
+					const claimingStableId = claimingStableIdByPlace.get(placeText);
+					if (claimingStableId === undefined) {
+						claimingStableIdByPlace.set(placeText, stableId);
+						return;
+					}
+					if (claimingStableId !== stableId) {
+						claimFaultTextList.push(`'${placeText}' is stood for by two graph nodes, '${claimingStableId}' and '${stableId}'`);
+					}
+				};
+				const statementFor = ({ schemaName, pointer, jsonValue }) => {
+					producingStableIdSet.add(nodeBeingRead);
+					statements.set(`schema|${schemaName}|${pointer}|${JSON.stringify(jsonValue)}`, {});
+				};
+				const unreadStatementFor = ({ stableId, propertyName, propertyValue }) => {
+					producingStableIdSet.add(nodeBeingRead);
+					statements.set(`unread|${stableId}|${propertyName}|${JSON.stringify(propertyValue)}`, {});
+				};
 				const isComponentNode = (oneNode) => oneNode.properties[BUNDLE_MEMBERSHIP_PROPERTY_NAME] !== undefined;
 				const isInlineClassNode = (oneNode) => oneNode.role === DME_ROLES.CLASS && oneNode.properties[SITE_POINTER_PROPERTY_NAME] !== undefined;
 				// placeOf — { schemaName, pointer } of an object node in its component's compressed form (components at '')
@@ -270,9 +309,12 @@ const moduleFunction =
 						}
 						return;
 					}
+					nodeBeingRead = stableId;
 					if (role === DME_ROLES.CLASS) {
 						const { schemaName, pointer } = placeOf(oneNode);
+						claimPlace(`class ${schemaName}${pointer}`, stableId);
 						if (isComponentNode(oneNode)) {
+							producingStableIdSet.add(stableId);
 							JSON.parse(properties[BUNDLE_MEMBERSHIP_PROPERTY_NAME]).forEach((sourceFileName) => statements.set(`file|${sourceFileName}|schema|${schemaName}`, {}));
 						}
 						scalarStatements({ oneNode, schemaName, pointer, positionList: [{ position: 'class', pointerSuffix: '' }, { position: 'items', pointerSuffix: '/items' }] });
@@ -300,6 +342,8 @@ const moduleFunction =
 							fault = `property '${stableId}' has no owner (no HAS_PROPERTY edge reaches it)`;
 							return;
 						}
+						claimPlace(`property ${place.schemaName}${place.pointer}`, stableId);
+						producingStableIdSet.add(stableId);
 						statements.set(`schema|${place.schemaName}|${place.pointer}|${DECLARED_TEXT}`, {});
 						if (properties[REQUIRED_PROPERTY_NAME] === true) {
 							statementFor({ schemaName: place.schemaName, pointer: `${place.ownerPointer}/required/${SET_MEMBER_SEGMENT}`, jsonValue: properties.name });
@@ -309,6 +353,8 @@ const moduleFunction =
 					}
 					if (role === DME_ROLES.OPTION_SET) {
 						if (isComponentNode(oneNode)) {
+							claimPlace(`optionSet ${properties.name}/enum`, stableId); // the place HAS_VALUE reads a component set at (optionSetPlaceOf)
+							producingStableIdSet.add(stableId);
 							JSON.parse(properties[BUNDLE_MEMBERSHIP_PROPERTY_NAME]).forEach((sourceFileName) => statements.set(`file|${sourceFileName}|schema|${properties.name}`, {}));
 							scalarStatements({ oneNode, schemaName: properties.name, pointer: '', positionList: [{ position: 'codeList', pointerSuffix: '' }] });
 						}
@@ -334,6 +380,7 @@ const moduleFunction =
 					return { schemaName: place.schemaName, objectPointer: `${place.pointer}${enumLocator.slice(0, enumLocator.length - '/enum'.length)}` };
 				};
 
+				nodeBeingRead = undefined;
 				graph.edges.forEach((oneEdge) => {
 					const fromNode = nodeById[oneEdge.fromStableId];
 					const toNode = nodeById[oneEdge.toStableId];
@@ -361,6 +408,10 @@ const moduleFunction =
 							fault = `option set '${fromNode.stableId}' has no place (no owner reaches it)`;
 							return;
 						}
+						claimPlace(`optionSet ${setPlace.schemaName}${setPlace.objectPointer}/enum`, fromNode.stableId);
+						claimPlace(`optionValue ${setPlace.schemaName}${setPlace.objectPointer}/enum ${JSON.stringify(toNode.properties.name)}`, toNode.stableId);
+						producingStableIdSet.add(fromNode.stableId);
+						producingStableIdSet.add(toNode.stableId);
 						statementFor({ schemaName: setPlace.schemaName, pointer: `${setPlace.objectPointer}/enum/${SET_MEMBER_SEGMENT}`, jsonValue: toNode.properties.name });
 						if (toNode.properties[ENUM_NAME_PROPERTY_NAME] !== undefined) {
 							statements.set(`schema|${setPlace.schemaName}|${setPlace.objectPointer}/${ALIGNED_KEYWORD.NAMES}@${JSON.stringify(toNode.properties.name)}|${JSON.stringify(toNode.properties[ENUM_NAME_PROPERTY_NAME])}`, {});
@@ -375,7 +426,9 @@ const moduleFunction =
 							return;
 						}
 						const sitePointer = `${ownerPlace.pointer}${locator}`;
+						producingStableIdSet.add(fromNode.stableId);
 						if (isInlineClassNode(toNode)) {
+							producingStableIdSet.add(toNode.stableId);
 							if (toNode.properties[SITE_POINTER_PROPERTY_NAME] !== sitePointer || toNode.properties[SITE_ROOT_SCHEMA_NAME_PROPERTY_NAME] !== ownerPlace.schemaName) {
 								fault = `inline class '${toNode.stableId}' says it sits at ${toNode.properties[SITE_ROOT_SCHEMA_NAME_PROPERTY_NAME]}${toNode.properties[SITE_POINTER_PROPERTY_NAME]}, its REFERENCES edge says ${ownerPlace.schemaName}${sitePointer}`;
 							}
@@ -386,8 +439,9 @@ const moduleFunction =
 					}
 					fault = `edge ${oneEdge.type} (${fromNode.role} -> ${toNode.role}) ${oneEdge.fromStableId} -> ${oneEdge.toStableId} has no reading`;
 				});
-				if (fault !== undefined) {
-					callback('', { fault });
+				const everyNodeFault = everyNodeOnceFaultTextOf({ nodeList: graph.nodes.filter((oneNode) => oneNode.stableId.startsWith(stableIdPrefix) || oneNode.role === ROOT_ROLE), producingStableIdSet, claimFaultTextList });
+				if (everyNodeFault !== undefined || fault !== undefined) {
+					callback('', { fault: everyNodeFault !== undefined ? everyNodeFault : fault });
 					return;
 				}
 				callback('', { statements, stats: { nodeCount: graph.nodes.length, edgeCount: graph.edges.length, statementCount: statements.size } });

@@ -159,6 +159,21 @@ const moduleFunction =
 		// -----------------------------------------------------------------
 		// emitFromGraph — the materialized graph → statements (never a source file)
 		// -----------------------------------------------------------------
+		// everyNodeOnceFaultTextOf — undefined, or the fault naming the first source node that produced no statement (stableId order,
+		// so a reordered graph names the same node), or the roots after the first (only one is read)
+		const everyNodeOnceFaultTextOf = ({ nodeList, producingStableIdSet, claimFaultTextList = [] }) => {
+			const rootNodeList = nodeList.filter((oneNode) => oneNode.role === ROOT_ROLE);
+			const silentNodeList = nodeList.filter((oneNode) => oneNode.role !== ROOT_ROLE && NOT_SOURCE_ROLE_LIST.indexOf(oneNode.role) === -1 && !producingStableIdSet.has(oneNode.stableId)).sort((left, right) => (left.stableId < right.stableId ? -1 : 1));
+			const partList = claimFaultTextList.slice();
+			if (rootNodeList.length > 1) {
+				partList.push(`the graph holds ${rootNodeList.length} ${ROOT_ROLE} nodes (${rootNodeList.map((oneNode) => `'${oneNode.stableId}'`).join(', ')}); only the first is read`);
+			}
+			if (silentNodeList.length !== 0) {
+				partList.push(`${silentNodeList.length} source node(s) produced no statement (first '${silentNodeList[0].stableId}', ${silentNodeList[0].role}): the graph holds what the source does not state there`);
+			}
+			return partList.length === 0 ? undefined : `the round trip uses every graph node exactly once, and ${partList.join('; and ')} (F-10)`;
+		};
+
 		const emitFromGraph = ({ reader }, callback) => {
 			reader.readAll((readError, graph) => {
 				if (readError) {
@@ -176,8 +191,19 @@ const moduleFunction =
 					const segmentList = stableId.slice(stableIdPrefix.length).split('/');
 					return { schemaName: segmentList[0], propertyName: segmentList[1], enumSegment: segmentList[2], memberText: segmentList[3], segmentCount: segmentList.length };
 				};
-				const statementFor = ({ schemaName, pointer, jsonValue }) => statements.set(`schema|${schemaName}|${pointer}|${JSON.stringify(jsonValue)}`, {});
-				const unreadStatementFor = ({ stableId, propertyName, propertyValue }) => statements.set(`unread|${stableId}|${propertyName}|${JSON.stringify(propertyValue)}`, {});
+				// EVERY NODE ONCE (F-10, Build 5a-2): each source node must produce a statement. An option set or value is read only off
+				// HAS_VALUE edges, so one no edge reaches produced nothing and was never compared. (A same-content copy cannot pass here:
+				// a stableId is its place, and a copy under a new stableId fails the identity checks below.)
+				const producingStableIdSet = new Set();
+				let nodeBeingRead;
+				const statementFor = ({ schemaName, pointer, jsonValue }) => {
+					producingStableIdSet.add(nodeBeingRead);
+					statements.set(`schema|${schemaName}|${pointer}|${JSON.stringify(jsonValue)}`, {});
+				};
+				const unreadStatementFor = ({ stableId, propertyName, propertyValue }) => {
+					producingStableIdSet.add(nodeBeingRead);
+					statements.set(`unread|${stableId}|${propertyName}|${JSON.stringify(propertyValue)}`, {});
+				};
 				// vendorStatementsFor — one vendor node property back to its statement(s); a declared list-valued one is JSON text whose
 				// members are read at their index (anything else under that name is unread, so it counts as invented)
 				const vendorStatementsFor = ({ stableId, schemaName, pointerPrefix, propertyName, propertyValue }) => {
@@ -199,6 +225,7 @@ const moduleFunction =
 					if (role === ROOT_ROLE || NOT_SOURCE_ROLE_LIST.indexOf(role) !== -1) {
 						return;
 					}
+					nodeBeingRead = stableId;
 					const identity = identityOf(stableId);
 					if (identity === undefined) {
 						fault = `node '${stableId}' is not under the profile's prefix '${stableIdPrefix}'`;
@@ -286,6 +313,7 @@ const moduleFunction =
 					fault = `node '${stableId}' has role ${role}, which no source schema maps to`;
 				});
 
+				nodeBeingRead = undefined;
 				graph.edges.forEach((oneEdge) => {
 					const fromNode = nodeById[oneEdge.fromStableId];
 					const toNode = nodeById[oneEdge.toStableId];
@@ -298,10 +326,12 @@ const moduleFunction =
 					}
 					const edgeReading = `${oneEdge.type}|${fromNode.role}|${toNode.role}`;
 					if (edgeReading === `HAS_CLASS|${ROOT_ROLE}|${DME_ROLES.CLASS}`) {
+						producingStableIdSet.add(toNode.stableId);
 						statements.set(`schema|${identityOf(toNode.stableId).schemaName}||${DECLARED_TEXT}`, {});
 						return;
 					}
 					if (edgeReading === `HAS_PROPERTY|${DME_ROLES.CLASS}|${DME_ROLES.PROPERTY}`) {
+						producingStableIdSet.add(toNode.stableId);
 						statements.set(`schema|${identityOf(fromNode.stableId).schemaName}|/properties/${escapedPointerSegment(identityOf(toNode.stableId).propertyName)}|${DECLARED_TEXT}`, {});
 						return;
 					}
@@ -325,6 +355,8 @@ const moduleFunction =
 							return;
 						}
 						const { schemaName, propertyName } = identityOf(owningPropertyEdge.fromStableId);
+						producingStableIdSet.add(fromNode.stableId);
+						producingStableIdSet.add(toNode.stableId);
 						statementFor({ schemaName, pointer: `/properties/${escapedPointerSegment(propertyName)}${fromNode.properties[ENUM_LOCATOR_PROPERTY_NAME]}/${SET_MEMBER_SEGMENT}`, jsonValue: toNode.properties.name });
 						return;
 					}
@@ -340,8 +372,9 @@ const moduleFunction =
 						fault = `property '${oneNode.stableId}' carries ${REFERENCED_SCHEMA_NAMES_PROPERTY_NAME} ${JSON.stringify(carriedText)} but its REFERENCES edges reach ${JSON.stringify(asSetText(edgeTargetNameList))}`;
 					}
 				});
-				if (fault !== undefined) {
-					callback('', { fault });
+				const everyNodeFault = everyNodeOnceFaultTextOf({ nodeList: graph.nodes, producingStableIdSet });
+				if (everyNodeFault !== undefined || fault !== undefined) {
+					callback('', { fault: everyNodeFault !== undefined ? everyNodeFault : fault });
 					return;
 				}
 				callback('', { statements, stats: { nodeCount: graph.nodes.length, edgeCount: graph.edges.length, statementCount: statements.size } });

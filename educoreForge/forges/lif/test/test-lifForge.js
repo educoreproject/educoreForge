@@ -164,7 +164,8 @@ taskList.push((args, next) => validateDouble({ forgeResult: args.forgeResult, ca
 	next('', args);
 }));
 const ROUND_TRIP_TWIN_LIST = [
-	{ twinName: 'tribalNationValueDropped', expectation: 'lost', perturb: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge) => oneEdge.toRef.id !== 'lif:Person/Demographics/inline/tribalNationName/enum/Arctic%20Village') }) },
+	// the value's node goes with its edge (an edge dropped from a node that stays is an orphan, refused by name: F-10, Build 5a-2)
+	{ twinName: 'tribalNationValueDropped', expectation: 'lost', perturb: (graph) => ({ ...graph, nodes: graph.nodes.filter((oneNode) => oneNode.stableId !== 'lif:Person/Demographics/inline/tribalNationName/enum/Arctic%20Village'), edges: graph.edges.filter((oneEdge) => oneEdge.toRef.id !== 'lif:Person/Demographics/inline/tribalNationName/enum/Arctic%20Village') }) },
 	{ twinName: 'useRecommendationsDropped', expectation: 'lost', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'lif:Assessment/identifier' ? { ...oneNode, properties: Object.fromEntries(Object.entries(oneNode.properties).filter(([propertyName]) => propertyName !== 'useRecommendations')) } : oneNode)) }) },
 	{ twinName: 'descriptionAltered', expectation: 'both', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'lif:Person/Contact/inline/Address/inline/addressState' ? { ...oneNode, properties: { ...oneNode.properties, description: `${oneNode.properties.description} (edited)` } } : oneNode)) }) },
 	{ twinName: 'inventedProperty', expectation: 'invented', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'lif:Course' ? { ...oneNode, properties: { ...oneNode.properties, inventedNote: 'not in the source' } } : oneNode)) }) },
