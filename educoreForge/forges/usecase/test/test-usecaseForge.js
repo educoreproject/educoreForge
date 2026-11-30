@@ -299,6 +299,50 @@ taskList.push((args, next) => {
 	});
 });
 
+// F-10 (Build 5a-2): every source node is reached at least once. A use-case document is rebuilt from its case node out along its
+// edges, so a node no read edge reaches was never visited and the verdict stayed clean. Shared nodes (an actor in several cases)
+// are reached many times on purpose: the rule is AT LEAST once. Each orphan is a copy of the first node of its role under a new
+// stableId with no edge; the same-content copy keeps the edges into it (its document lists grow, so it is invented already).
+const PLANT_SUFFIX = 'Build5a2Planted';
+const EVERY_NODE_REFUSAL_RE = /uses every graph node at least once/;
+const ORPHAN_ROLE_LIST = ['DmeUserStory', 'DmeActor', 'DmeCondition', 'DmeDataReference', 'DmeValueDriver', 'DmeSubject', 'DmeResource', 'DmeEvent', 'DmeExternalReference'];
+const withPlantedCopy = (forgeResult, { role, withIncomingEdges }) => {
+	const copied = cloneJson({ nodes: forgeResult.nodes, edges: forgeResult.edges });
+	const modelNode = copied.nodes.find((oneNode) => oneNode.role === role);
+	if (modelNode === undefined) {
+		return undefined;
+	}
+	const plantedStableId = `${modelNode.stableId}${PLANT_SUFFIX}`;
+	copied.nodes.push({ ...modelNode, stableId: plantedStableId, properties: { ...modelNode.properties } });
+	if (withIncomingEdges === true) {
+		copied.edges.push(...copied.edges.filter((oneEdge) => oneEdge.toRef.id === modelNode.stableId).map((oneEdge) => ({ ...oneEdge, toRef: { ...oneEdge.toRef, id: plantedStableId }, properties: { ...oneEdge.properties } })));
+	}
+	return { plantedStableId, plantedResult: copied };
+};
+const EVERY_NODE_TWIN_LIST = ORPHAN_ROLE_LIST.map((role) => ({ twinName: `orphan${role}`, role, withIncomingEdges: false }))
+	.concat([{ twinName: 'secondRoot', role: 'DmeStandardRoot', withIncomingEdges: false }, { twinName: 'sameContentActorCopy', role: 'DmeActor', withIncomingEdges: true, expectation: 'invented' }]);
+EVERY_NODE_TWIN_LIST.forEach((oneTwin, twinIndex) => taskList.push((args, next) => {
+	if (twinIndex === 0) {
+		harness.section('(h) F-10: every node reached at least once (orphans, a second root, a same-content copy)');
+	}
+	const planted = withPlantedCopy(args.forgeResult, oneTwin);
+	if (planted === undefined) {
+		harness.note(`${oneTwin.twinName}: the forged snapshot holds no ${oneTwin.role}; not applicable`);
+		next('', args);
+		return;
+	}
+	verdictOverDouble({ forgeResult: planted.plantedResult, outputName: `everyNode-${oneTwin.twinName}` }, (twinError, twinVerdict) => {
+		if (oneTwin.expectation === 'invented') {
+			harness.ok(`${oneTwin.twinName}: RED by count (invented)`, !twinError && twinVerdict.inventedTotal > 0, twinError || `invented ${twinVerdict.inventedTotal}`);
+			next('', args);
+			return;
+		}
+		harness.match(`${oneTwin.twinName}: the round trip refuses`, twinError || `not refused: invented ${twinVerdict.inventedTotal}, lost ${twinVerdict.lostTotal}`, EVERY_NODE_REFUSAL_RE);
+		harness.ok(`${oneTwin.twinName}: the refusal names the planted node`, typeof twinError === 'string' && twinError.includes(`'${planted.plantedStableId}'`), twinError || 'not refused');
+		next('', args);
+	});
+}));
+
 pipeRunner(taskList.getList(), {}, (pipeError) => {
 	if (pipeError) {
 		harness.ok('the suite ran to the end', false, pipeError);

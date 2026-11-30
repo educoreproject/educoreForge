@@ -104,7 +104,15 @@ const moduleFunction =
 				}
 				const outEdgeListByStableId = new Map();
 				graph.edges.forEach((oneEdge) => outEdgeListByStableId.set(oneEdge.fromStableId, (outEdgeListByStableId.get(oneEdge.fromStableId) || []).concat([oneEdge])));
-				const outEdgesOf = (stableId, typeList) => (outEdgeListByStableId.get(stableId) || []).filter((oneEdge) => typeList.indexOf(oneEdge.type) !== -1).sort((left, right) => left.properties.listPosition - right.properties.listPosition);
+				// EVERY NODE AT LEAST ONCE (F-10, Build 5a-2): a document is rebuilt from its case node out along the edges read here, so a
+				// node no read edge reaches was never visited and stated nothing. Every edge the rebuild follows marks its target reached;
+				// a shared node (an actor of several cases) is reached many times on purpose, so the rule is at least once.
+				const reachedStableIdSet = new Set();
+				const outEdgesOf = (stableId, typeList) => {
+					const edgeList = (outEdgeListByStableId.get(stableId) || []).filter((oneEdge) => typeList.indexOf(oneEdge.type) !== -1).sort((left, right) => left.properties.listPosition - right.properties.listPosition);
+					edgeList.forEach((oneEdge) => reachedStableIdSet.add(oneEdge.toStableId));
+					return edgeList;
+				};
 				const propsOf = (stableId) => nodeByStableId.get(stableId).properties;
 				const isMinted = (stableId) => stableId.startsWith(MINTED_PREFIX);
 				const withIdentifier = (stableId, body) => (isMinted(stableId) ? body : { identifier: stableId, ...body });
@@ -215,6 +223,7 @@ const moduleFunction =
 				const caseNodeList = graph.nodes.filter((oneNode) => oneNode.role === 'DmeUseCase');
 				caseNodeList.forEach((caseNode) => {
 					const caseStableId = caseNode.stableId;
+					reachedStableIdSet.add(caseStableId);
 					const caseProps = caseNode.properties;
 					const caseDocument = present({
 						$explanation: caseProps.editorialExplanation,
@@ -244,6 +253,19 @@ const moduleFunction =
 					});
 					flattenInto({ statements, caseId: caseStableId, candidate: caseDocument, pointer: '' });
 				});
+				const rootNodeList = graph.nodes.filter((oneNode) => oneNode.role === ROOT_ROLE);
+				const unreachedNodeList = graph.nodes.filter((oneNode) => oneNode.role !== ROOT_ROLE && NOT_SOURCE_ROLE_LIST.indexOf(oneNode.role) === -1 && !reachedStableIdSet.has(oneNode.stableId)).sort((left, right) => (left.stableId < right.stableId ? -1 : 1));
+				const everyNodePartList = [];
+				if (rootNodeList.length > 1) {
+					everyNodePartList.push(`the graph holds ${rootNodeList.length} ${ROOT_ROLE} nodes (${rootNodeList.map((oneNode) => `'${oneNode.stableId}'`).join(', ')}); only one is the standard's`);
+				}
+				if (unreachedNodeList.length !== 0) {
+					everyNodePartList.push(`${unreachedNodeList.length} source node(s) no case document reaches (first '${unreachedNodeList[0].stableId}', ${unreachedNodeList[0].role}): the graph holds what no case states`);
+				}
+				if (everyNodePartList.length !== 0) {
+					callback('', { fault: `the round trip uses every graph node at least once, and ${everyNodePartList.join('; and ')} (F-10)` });
+					return;
+				}
 				callback('', { statements, stats: { nodeCount: graph.nodes.length, edgeCount: graph.edges.length, caseDocumentCount: caseNodeList.length, statementCount: statements.size } });
 			});
 		};
