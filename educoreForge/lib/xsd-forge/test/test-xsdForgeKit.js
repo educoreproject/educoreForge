@@ -267,6 +267,40 @@ const ROUND_TRIP_TWIN_LIST = Object.freeze([
 	{ twinName: 'K3c: an owning-type description that is not the owner\'s', expect: { faultPattern: /owningTypeDescription "A ledger\." is not/ }, perturb: (copy) => { copy.nodes.find((oneNode) => oneNode.stableId === ID.title).properties.owningTypeDescription = 'A ledger.'; } },
 	{ twinName: 'a reference renamed away from its ref=', expect: { faultPattern: /not the local part of its ref=/ }, perturb: (copy) => { copy.nodes.find((oneNode) => oneNode.stableId === ID.noteReference).properties.name = 'Memo'; } },
 ]);
+// F-10 (Build 5a-2): a node that makes the same statements as another (a same-content copy under a new stableId, with a copy of
+// its ownership edge and of the reference edges it leaves by; not of the children it owns) and a second root are refused by name;
+// before, the copy's statements landed on the original's and the verdict was clean
+const PLANT_SUFFIX = 'Build5a2Planted';
+const OWNERSHIP_EDGE_TYPE_LIST = Object.freeze(['HAS_SUPPORT', 'HAS_CLASS', 'HAS_DEFINITION', 'HAS_PROPERTY', 'HAS_VALUE', 'REFERENCES_TYPE', 'HAS_OPTION_SET']);
+const EVERY_NODE_REFUSAL_PATTERN = /uses every graph node exactly once/;
+const withSameContentCopy = (copy, modelStableId) => {
+	const plantedStableId = `${modelStableId}${PLANT_SUFFIX}`;
+	const swapped = (ref) => (ref.id === modelStableId ? { ...ref, id: plantedStableId } : ref);
+	const modelNode = copy.nodes.find((oneNode) => oneNode.stableId === modelStableId);
+	copy.nodes.push({ ...modelNode, stableId: plantedStableId, properties: { ...modelNode.properties } });
+	const isOwnershipEdge = (oneEdge) => OWNERSHIP_EDGE_TYPE_LIST.indexOf(oneEdge.type) !== -1 && oneEdge.properties.referenceConstruct === undefined;
+	copy.edges = copy.edges.concat(copy.edges.filter((oneEdge) => oneEdge.toRef.id === modelStableId || (oneEdge.fromRef.id === modelStableId && !isOwnershipEdge(oneEdge))).map((oneEdge) => ({ ...oneEdge, fromRef: swapped(oneEdge.fromRef), toRef: swapped(oneEdge.toRef), properties: { ...oneEdge.properties } })));
+};
+const EVERY_NODE_TWIN_LIST = Object.freeze([
+	{ twinName: 'a same-content copy of a field (DmeProperty Title)', modelStableId: ID.title },
+	{ twinName: 'a same-content copy of a type (DmeClass ReportType)', modelStableId: ID.reportType },
+	{ twinName: 'a same-content copy of an option set (DmeOptionSet level)', modelStableId: ID.levelSet },
+	{ twinName: 'a same-content copy of an option value (DmeOptionValue on hold)', modelStableId: ID.onHold },
+	{ twinName: 'a same-content copy of a schema file (DmeSupport b/b.xsd)', modelStableId: ID.fileB },
+	{ twinName: 'a same-content copy of an attribute group (DmeSupport CommonAttributes)', modelStableId: ID.commonAttributes },
+	{ twinName: 'a second root', modelStableId: fixtureProfile.rootStableId },
+]);
+EVERY_NODE_TWIN_LIST.forEach(({ twinName, modelStableId }) => {
+	taskList.push((args, next) => {
+		const copy = copyOfForgeResult(args.forgeResult);
+		withSameContentCopy(copy, modelStableId);
+		validateDouble({ forgeResult: copy, caseName: `everyNode-${twinName.replace(/[^A-Za-z0-9]+/g, '-')}` }, (validateError, verdict) => {
+			harness.match(`every node once, refused: ${twinName}`, validateError || `not refused: invented ${verdict.inventedTotal}, lost ${verdict.lostTotal}`, EVERY_NODE_REFUSAL_PATTERN);
+			harness.ok(`every node once, the refusal names the planted node: ${twinName}`, typeof validateError === 'string' && validateError.includes(`${modelStableId}${PLANT_SUFFIX}`), validateError || 'not refused');
+			next('', args);
+		});
+	});
+});
 ROUND_TRIP_TWIN_LIST.forEach(({ twinName, expect, perturb }) => {
 	taskList.push((args, next) => {
 		const copy = copyOfForgeResult(args.forgeResult);
