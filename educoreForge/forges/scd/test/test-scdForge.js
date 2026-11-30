@@ -244,7 +244,7 @@ taskList.push((args, next) => {
 });
 
 const ROUND_TRIP_LABEL_LIST = Object.freeze([
-	'g_roundTrip clean: invented 0, lost 0', 'g_roundTrip twin observed RED: a dropped termIri is lost', 'g_roundTrip twin observed RED: a phantom Property is invented',
+	'g_roundTrip clean: invented 0, lost 0', 'g_roundTrip twin observed RED: a dropped termIri is lost', 'g_roundTrip twin observed RED: a phantom Property is invented (now refused as an orphan)',
 ]);
 const verdictOverDouble = ({ forgeResult, outputName }, callback) => {
 	const outputPath = path.join(temporaryDirPath, outputName);
@@ -268,7 +268,8 @@ taskList.push((args, next) => {
 			const templateNode = inventedResult.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/name');
 			inventedResult.nodes.push({ ...cloneJson(templateNode), stableId: 'scd:Rubric/phantomProperty', properties: { ...cloneJson(templateNode.properties), name: 'phantomProperty' } });
 			verdictOverDouble({ forgeResult: inventedResult, outputName: 'invented' }, (inventedError, inventedVerdict) => {
-				harness.ok(ROUND_TRIP_LABEL_LIST[2], !inventedError && inventedVerdict.inventedTotal > 0, inventedError || `invented ${inventedVerdict.inventedTotal}`);
+				// P1 AMENDMENT 2: an edgeless phantom is now refused as an orphan (an emission fault), before any statement count
+				harness.ok(ROUND_TRIP_LABEL_LIST[2], (inventedError !== '' && inventedError !== null && /phantomProperty.*HAS_PROPERTY owner/.test(String(inventedError))) || (!inventedError && inventedVerdict.inventedTotal > 0), inventedError || `invented ${inventedVerdict.inventedTotal}`);
 				next('', args);
 			});
 		});
@@ -373,6 +374,103 @@ taskList.push((args, next) => {
 	const cedsNode = nodeByStableId['scd:namespace:ceds'];
 	harness.ok(AMENDMENT_LABEL_LIST[8], namespaceNodeList.length === 8 && namespaceEdgeList.length === 100 && cedsNode !== undefined && cedsNode.properties.namespaceIri === 'https://w3id.org/CEDStandards/terms/' && cedsNode.properties.namespaceStandard === 'Common Education Data Standards (CEDS) Ontology', JSON.stringify({ namespaceNodeCount: namespaceNodeList.length, namespaceEdgeCount: namespaceEdgeList.length, ceds: cedsNode && cedsNode.properties.namespaceIri }));
 	next('', args);
+});
+
+// (j) AMENDMENT 2 (critique pass 2): the round trip accounts for NODES and every PROPERTY, NOTEs by node, pinned omissions; the
+// critic's measured faults, each a RED twin. A twin is red when the emitter faults (named) or the verdict is not clean.
+const EXPECTED_OMISSION_COUNT_BY_KIND = Object.freeze({ suitableNamespaceTable: 68, tableCaption: 18, unreferencedNote: 14 });
+const graphFaultTwinList = Object.freeze([
+	{ twinName: 'g1_copiedPropertyWithEdges', redPattern: /both claim source row T2\|5\.1\.1|not the identity rule/, mutate: (graph) => {
+		const original = graph.nodes.find((oneNode) => oneNode.stableId === 'scd:CompetencyDefinition/competencyStatement');
+		const copyStableId = `${original.stableId}Invented`;
+		graph.nodes.push({ ...cloneJson(original), stableId: copyStableId, properties: { ...cloneJson(original.properties), _id: copyStableId, scdStableId: copyStableId } });
+		graph.edges.filter((oneEdge) => oneEdge.toRef.id === original.stableId || oneEdge.fromRef.id === original.stableId).forEach((oneEdge) => graph.edges.push({ ...cloneJson(oneEdge), toRef: oneEdge.toRef.id === original.stableId ? { ...oneEdge.toRef, id: copyStableId } : oneEdge.toRef, fromRef: oneEdge.fromRef.id === original.stableId ? { ...oneEdge.fromRef, id: copyStableId } : oneEdge.fromRef }));
+	} },
+	{ twinName: 'g1b_copiedPropertyOrphan', redPattern: /has 0 HAS_PROPERTY owner\(s\)/, mutate: (graph) => {
+		const original = graph.nodes.find((oneNode) => oneNode.stableId === 'scd:CompetencyDefinition/competencyStatement');
+		graph.nodes.push({ ...cloneJson(original), stableId: `${original.stableId}Orphan`, properties: { ...cloneJson(original.properties), _id: `${original.stableId}Orphan`, scdStableId: `${original.stableId}Orphan` } });
+	} },
+	{ twinName: 'g1c_copiedOptionValueWithEdges', redPattern: /both claim source row T7\|manual|not the identity rule/, mutate: (graph) => {
+		const original = graph.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/method/vocab/manual');
+		const copyStableId = 'scd:Rubric/method/vocab/manualInvented';
+		graph.nodes.push({ ...cloneJson(original), stableId: copyStableId, properties: { ...cloneJson(original.properties), _id: copyStableId, scdStableId: copyStableId } });
+		graph.edges.filter((oneEdge) => oneEdge.toRef.id === original.stableId || oneEdge.fromRef.id === original.stableId).forEach((oneEdge) => graph.edges.push({ ...cloneJson(oneEdge), toRef: oneEdge.toRef.id === original.stableId ? { ...oneEdge.toRef, id: copyStableId } : oneEdge.toRef, fromRef: oneEdge.fromRef.id === original.stableId ? { ...oneEdge.fromRef, id: copyStableId } : oneEdge.fromRef }));
+	} },
+	{ twinName: 'g1d_secondNodeForOneRow', redPattern: /both claim source row T2\|5\.1\.1/, mutate: (graph) => {
+		// a second node for row 5.1.1 whose stableId FOLLOWS the identity rule (renamed alias): only one-row-one-node catches it
+		const original = graph.nodes.find((oneNode) => oneNode.stableId === 'scd:CompetencyDefinition/competencyStatement');
+		const copyStableId = 'scd:CompetencyDefinition/competencyStatementTwo';
+		graph.nodes.push({ ...cloneJson(original), stableId: copyStableId, properties: { ...cloneJson(original.properties), _id: copyStableId, scdStableId: copyStableId, name: 'competencyStatementTwo', path: 'CompetencyDefinition.competencyStatementTwo' } });
+		graph.edges.filter((oneEdge) => oneEdge.toRef.id === original.stableId || oneEdge.fromRef.id === original.stableId).forEach((oneEdge) => graph.edges.push({ ...cloneJson(oneEdge), toRef: oneEdge.toRef.id === original.stableId ? { ...oneEdge.toRef, id: copyStableId } : oneEdge.toRef, fromRef: oneEdge.fromRef.id === original.stableId ? { ...oneEdge.fromRef, id: copyStableId } : oneEdge.fromRef }));
+	} },
+	{ twinName: 'g1e_stableIdOffTheRule', redPattern: /is not the identity rule's 'scd:Rubric\/name'/, mutate: (graph) => {
+		// one node re-keyed to a stableId the rule does not give its owner and name; its edges follow it, so nothing else changes
+		const original = graph.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/name');
+		const newStableId = 'scd:Rubric/title';
+		graph.edges.forEach((oneEdge) => { if (oneEdge.toRef.id === original.stableId) { oneEdge.toRef.id = newStableId; } if (oneEdge.fromRef.id === original.stableId) { oneEdge.fromRef.id = newStableId; } });
+		original.stableId = newStableId;
+		original.properties._id = newStableId;
+		original.properties.scdStableId = newStableId;
+	} },
+	{ twinName: 'g7_duplicatedReferencesEdge', redPattern: /appears 2 times/, mutate: (graph) => { graph.edges.push(cloneJson(graph.edges.find((oneEdge) => oneEdge.type === 'REFERENCES'))); } },
+	{ twinName: 'g8_duplicatedHasPropertyEdge', redPattern: /appears 2 times|2 HAS_PROPERTY owner/, mutate: (graph) => { graph.edges.push(cloneJson(graph.edges.find((oneEdge) => oneEdge.type === 'HAS_PROPERTY'))); } },
+	{ twinName: 'f16_termCurieReturns', redPattern: /does not account for: 'termCurie'/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:CompetencyDefinition/competencyStatement').properties.termCurie = 'ceasn:competencyText'; } },
+	{ twinName: 'f27_crossRefsFilled', redPattern: /declares no cross-reference/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:RubricCriterion/category').properties.crossRefs = JSON.stringify([{ system: 'ceds', id: 'P001469', raw: 'ceds:P001469', locator: 'termIri' }]); } },
+	{ twinName: 'f23_clauseRefAuthoredOnOptionValue', redPattern: /does not account for: 'clauseRef'/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:ResourceAssociation/associationType/vocab/hasPart').properties.clauseRef = '5.3.1'; } },
+	{ twinName: 'f17_sourceErratumRemoved', redPattern: null, mutate: (graph) => { delete graph.nodes.find((oneNode) => oneNode.stableId === 'scd:RubricCriterionLevel/isCompetencyDefinition').properties.sourceErratum; } },
+	{ twinName: 'f18_falseErratumStamped', redPattern: null, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:CompetencyDefinition/name').properties.sourceErratum = 'D9'; } },
+	{ twinName: 'f4a_noteRemovedFromOneNode', redPattern: null, mutate: (graph) => { const oneNode = graph.nodes.find((candidate) => candidate.stableId === 'scd:CompetencyDefinition/competencyStatement'); oneNode.properties.referencedNotes = oneNode.properties.referencedNotes.split('\n').filter((noteLine) => !noteLine.startsWith('NOTE 4—')).join('\n'); } },
+	{ twinName: 'f4b_uncitedNoteAttached', redPattern: null, mutate: (graph) => { const oneNode = graph.nodes.find((candidate) => candidate.stableId === 'scd:CompetencyDefinition/competencyStatement'); oneNode.properties.referencedNotes = `${oneNode.properties.referencedNotes}\nNOTE 14—A referenceCode is only useful if the catalog itself is known.  This property allows that connection to take place. `; } },
+	{ twinName: 'f4c_omittedNoteAttached', redPattern: null, mutate: (graph) => { graph.nodes.find((candidate) => candidate.stableId === 'scd:CompetencyDefinition/id').properties.referencedNotes = 'NOTE 1—The controlled vocabulary terms in Table 5 can be used in expressing either direct associations (i.e., as properties) or indirect associations using the ResourceAssociation (i.e., as concepts).'; } },
+	{ twinName: 'f26_parentIdChanged', redPattern: /has parentId/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/name').properties.parentId = 'scd:CompetencyDefinition'; } },
+	{ twinName: 'f30_pathChanged', redPattern: /has path/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/name').properties.path = 'Rubric.title'; } },
+	{ twinName: 'f33_labelChanged', redPattern: /has labels/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/name').labels = ['ForgedNode', 'ScdClass', 'DmeProperty']; } },
+]);
+const sourceFaultTwinList = Object.freeze([
+	{ twinName: 's09_noteCitedInAnotherForm', faultFrom: (sourceText) => sourceText.replace('Human readable expression that describes a competency. See NOTE 3 and NOTE 4.', 'Human readable expression that describes a competency. See NOTES 3, 4.'), refusalPattern: /mentions a NOTE outside the declared citation form/ },
+	{ twinName: 's10_noteCitedLowerCase', faultFrom: (sourceText) => sourceText.replace('Human readable expression that describes a competency. See NOTE 3 and NOTE 4.', 'Human readable expression that describes a competency. see note 3.'), refusalPattern: /mentions a NOTE outside the declared citation form/ },
+	{ twinName: 's07_emptyAnnotation', faultFrom: (sourceText) => sourceText.replace('<td>Translations of the same statement may be given as further language-tagged values (Clause 7 b).</td>', '<td></td>'), refusalPattern: /Table 13 line \d+ \(row 'competencyStatement'\) has an empty SCD annotation cell/ },
+	{ twinName: 's32_emptyNamespaceStandard', faultFrom: (sourceText) => sourceText.replace('<tr><td>ceds</td><td><code>https://w3id.org/CEDStandards/terms/</code></td><td>Common Education Data Standards (CEDS) Ontology</td></tr>', '<tr><td>ceds</td><td><code>https://w3id.org/CEDStandards/terms/</code></td><td></td></tr>'), refusalPattern: /Table 11 line \d+ \(row 'ceds'\) has an empty Standard cell/ },
+]);
+const AMENDMENT2_LABEL_LIST = Object.freeze(['j_clean the untouched graph round-trips clean, every node accounted for', 'j_pinned the declared omissions per kind are exactly the pinned counts', 'j_namespaceNotes the two Table 11 NOTEs ride on their namespace nodes']
+	.concat(graphFaultTwinList.map((oneTwin) => `j_graphTwin ${oneTwin.twinName} observed RED`))
+	.concat(sourceFaultTwinList.map((oneTwin) => `j_sourceTwin ${oneTwin.twinName} refused by name`)));
+taskList.push((args, next) => {
+	harness.section('(j) AMENDMENT 2: nodes and properties accounted for, NOTEs by node, pinned omissions, the critic\'s faults as twins');
+	if (!args.forgeResult) {
+		failAbsent(AMENDMENT2_LABEL_LIST, isBundlePresent ? 'not checked: no forge result (see b_forge)' : absenceText);
+		next('', args);
+		return;
+	}
+	const twinTaskList = new taskListPlus();
+	twinTaskList.push((twinArgs, twinNext) => verdictOverDouble({ forgeResult: args.forgeResult, outputName: 'amendment2Clean' }, (verdictError, verdict) => {
+		harness.ok(AMENDMENT2_LABEL_LIST[0], !verdictError && verdict.roundTripClean === true && verdict.inventedTotal === 0 && verdict.lostTotal === 0, verdictError || JSON.stringify({ roundTripClean: verdict.roundTripClean, inventedTotal: verdict.inventedTotal, lostTotal: verdict.lostTotal }));
+		const countByKind = verdictError ? {} : verdict.explicitlyOmittedList.reduce((byKind, oneItem) => ({ ...byKind, [oneItem.kind]: (byKind[oneItem.kind] || 0) + 1 }), {});
+		harness.equal(AMENDMENT2_LABEL_LIST[1], JSON.stringify(countByKind, Object.keys(EXPECTED_OMISSION_COUNT_BY_KIND).sort()), JSON.stringify(EXPECTED_OMISSION_COUNT_BY_KIND, Object.keys(EXPECTED_OMISSION_COUNT_BY_KIND).sort()));
+		const nodeByStableId = nodeByStableIdFrom(args.forgeResult);
+		const noteOf = (stableId) => (nodeByStableId[stableId] === undefined ? undefined : nodeByStableId[stableId].properties.referencedNotes);
+		harness.ok(AMENDMENT2_LABEL_LIST[2], /^NOTE 1—The DCMI and Schema\.org namespaces use the `http` scheme/.test(noteOf('scd:namespace:dcterms') || '') && noteOf('scd:namespace:schema') === noteOf('scd:namespace:dcterms') && /^NOTE 2—CEDS identifies its terms with opaque codes/.test(noteOf('scd:namespace:ceds') || '') && noteOf('scd:namespace:ceasn') === undefined, JSON.stringify({ dcterms: noteOf('scd:namespace:dcterms'), ceds: noteOf('scd:namespace:ceds') }));
+		twinNext('', twinArgs);
+	}));
+	graphFaultTwinList.forEach((oneTwin, twinIndex) => twinTaskList.push((twinArgs, twinNext) => {
+		const mutatedGraph = cloneJson({ nodes: args.forgeResult.nodes, edges: args.forgeResult.edges });
+		oneTwin.mutate(mutatedGraph);
+		verdictOverDouble({ forgeResult: mutatedGraph, outputName: `amendment2-${oneTwin.twinName}` }, (verdictError, verdict) => {
+			const faultText = String(verdictError || '');
+			const isRed = oneTwin.redPattern === null ? (faultText !== '' || verdict.roundTripClean === false) : oneTwin.redPattern.test(faultText);
+			harness.ok(AMENDMENT2_LABEL_LIST[3 + twinIndex], isRed, faultText !== '' ? faultText.slice(0, 300) : JSON.stringify({ roundTripClean: verdict.roundTripClean, inventedTotal: verdict.inventedTotal, lostTotal: verdict.lostTotal }));
+			twinNext('', twinArgs);
+		});
+	}));
+	sourceFaultTwinList.forEach((oneTwin, twinIndex) => twinTaskList.push((twinArgs, twinNext) => {
+		const { sourcePath, isFaulted } = fixtureSnapshotFrom({ fixtureName: `amendment2-${oneTwin.twinName}`, faultFrom: oneTwin.faultFrom });
+		forgeOf({ sourcePath }, (forgeError) => {
+			const refusalText = String(forgeError || '');
+			harness.ok(AMENDMENT2_LABEL_LIST[3 + graphFaultTwinList.length + twinIndex], isFaulted && oneTwin.refusalPattern.test(refusalText), !isFaulted ? 'the fault pattern no longer matches the source' : (refusalText === '' ? 'the forge ACCEPTED the faulted source' : refusalText.slice(0, 300)));
+			twinNext('', twinArgs);
+		});
+	}));
+	pipeRunner(twinTaskList.getList(), {}, () => next('', args));
 });
 
 pipeRunner(taskList.getList(), {}, (pipeError) => {

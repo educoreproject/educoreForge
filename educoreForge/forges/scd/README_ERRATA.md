@@ -26,6 +26,15 @@ name. The affected nodes carry `sourceErratum` (several ids are comma-joined, fo
 | M1 | Table 1, line 150 | `<tbody>` is opened and never closed before `</table>` (markup only, no cell changes) | the loader accepts exactly that missing line in Table 1 |
 | M2 | Table 6, line 411 | a blank line inside the table, after `</tbody>` (markup only) | the loader accepts exactly one blank line in Table 6 |
 
+## Rules that refuse without an erratum (no declared exception exists; AMENDMENT 2)
+
+- **An empty cell in a Clause 8 table (12 to 20) or the namespace table (11) refuses by name.** None is empty at 439f092f. The id
+  rows' `—` is text, not emptiness.
+- **A Definition cell that mentions a NOTE must cite it in the declared form,** `See NOTE n[ and NOTE m].`, case and all, at the end.
+  Any other phrasing ("See NOTES 3, 4", "see note 3") refuses, so a NOTE can never move from carried to omitted silently. All 43 such
+  cells match at 439f092f. Clause 8 annotations cite other tables' NOTEs as "(Table 2 NOTE 5)". Those annotations are carried verbatim
+  as text, and the rule does not read them.
+
 ## Census, measured at 439f092f
 
 - **Cell counts:** every row of the 20 tables has its header's count, except D1 (one row) and D2 (two rows).

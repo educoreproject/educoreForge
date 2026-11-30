@@ -698,5 +698,37 @@
 		"note": "8.2 a): the IRI of a term defined by SCD is the namespace IRI followed by the alias; concept schemes and concepts defined by SCD are placed under <namespace IRI>vocab/ (the concept's IRI ends with its alias). Measured at 439f092f: all 39 scd rows hold.",
 		"prefix": "scd",
 		"vocabularySegment": "vocab/"
-	}
+	},
+	"noteCitationRule": {
+		"note": "A Clause 5 Definition cell that mentions a NOTE (any case) must cite it by the declared pattern, case and all, once, at its end: 'See NOTE n[ and NOTE m].' Any other phrasing refuses, so a NOTE can never move from carried to omitted silently (critique pass 2, F4). Measured at 439f092f: all 43 such cells match.",
+		"definitionHeader": "Definition",
+		"mentionPatternSource": "note",
+		"mentionPatternFlags": "i",
+		"citationPatternSource": "^(?:(?!note).)*See NOTE \\d+(?: and NOTE \\d+)*\\.?\\s*$",
+		"citationPatternFlags": ""
+	},
+	"emptyTermCellRule": {
+		"note": "An empty cell in a Clause 8 table (12 to 20) or the namespace table (11) refuses by name; no erratum declares one (critique pass 2, F6; measured at 439f092f: none is empty). The id rows' no-IRI text is not empty.",
+		"tableKindList": [
+			"clause8Term",
+			"namespaceTable"
+		]
+	},
+	"namespaceNoteAttachmentList": [
+		{
+			"noteNumber": "1",
+			"prefixList": [
+				"dcterms",
+				"schema"
+			],
+			"why": "Table 11 NOTE 1 is about the DCMI and Schema.org namespaces (the http scheme), so it is carried on those two namespace nodes"
+		},
+		{
+			"noteNumber": "2",
+			"prefixList": [
+				"ceds"
+			],
+			"why": "Table 11 NOTE 2 is about CEDS's opaque term codes, so it is carried on the ceds namespace node"
+		}
+	]
 }

@@ -13,7 +13,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //   - a row whose cell count is not the header's, unless a row-shape erratum declares that exact row and count;
 //   - an empty cell in a normative column of a Clause 5 property table that no D4 pin declares;
 //   - a term defined by SCD whose Clause 8 Description is not its Clause 5 definition (8.1), unless a D8 entry declares the row;
-//   - a "See NOTE n" in a definition whose table states no NOTE n.
+//   - a "See NOTE n" in a definition whose table states no NOTE n, or a definition that mentions a NOTE in any other form;
+//   - an empty cell in a Clause 8 table or the namespace table.
 // Errata are SELF-RETIRING: a declared erratum the source no longer shows is refused, naming it, so the list cannot outlive its
 // reason. It returns every table's cells VERBATIM, addressed by header; each row with its line number and the errata that apply to
 // it; each table's NOTEs by number and the heading it sits under. It interprets nothing: that is the walk's.
@@ -329,6 +330,38 @@ const loaderFor = ({ sourceProfile }) => {
 		return '';
 	};
 
+	// noteCitationProblemOf — a Definition cell that mentions a NOTE cites it by the declared pattern, or the snapshot refuses
+	const noteCitationProblemOf = ({ tableByNumber }) => {
+		const rule = sourceProfile.noteCitationRule;
+		const mentionRegex = new RegExp(rule.mentionPatternSource, rule.mentionPatternFlags);
+		const citationRegex = new RegExp(rule.citationPatternSource, rule.citationPatternFlags);
+		const tableList = Object.values(tableByNumber);
+		for (let tableIndex = 0; tableIndex < tableList.length; tableIndex++) {
+			const strayRow = tableList[tableIndex].rowList.find((oneRow) => {
+				const definitionText = oneRow.cellByHeader[rule.definitionHeader];
+				return definitionText !== undefined && mentionRegex.test(definitionText) && !citationRegex.test(definitionText);
+			});
+			if (strayRow !== undefined) {
+				return `Table ${tableList[tableIndex].tableNumber} line ${strayRow.lineNumber} mentions a NOTE outside the declared citation form ('See NOTE n[ and NOTE m].' at the end): ${JSON.stringify(strayRow.cellByHeader[rule.definitionHeader].slice(-80))}`;
+			}
+		}
+		return '';
+	};
+
+	// emptyTermCellProblemOf — no cell of a Clause 8 table or the namespace table is empty
+	const emptyTermCellProblemOf = ({ tableByNumber }) => {
+		const tableNumberList = sourceProfile.tableList.filter((oneTable) => sourceProfile.emptyTermCellRule.tableKindList.indexOf(oneTable.tableKind) !== -1).map((oneTable) => oneTable.tableNumber);
+		for (let tableIndex = 0; tableIndex < tableNumberList.length; tableIndex++) {
+			const oneTable = tableByNumber[tableNumberList[tableIndex]];
+			const emptyRow = oneTable.rowList.find((oneRow) => Object.values(oneRow.cellByHeader).some((cellText) => cellText === ''));
+			if (emptyRow !== undefined) {
+				const emptyHeader = Object.keys(emptyRow.cellByHeader).find((oneHeader) => emptyRow.cellByHeader[oneHeader] === '');
+				return `Table ${oneTable.tableNumber} line ${emptyRow.lineNumber} (row '${emptyRow.cellByHeader[oneTable.headerList[0]]}') has an empty ${emptyHeader} cell; a Clause 8 or namespace-table cell is never empty (no erratum declares one)`;
+			}
+		}
+		return '';
+	};
+
 	// readTables — the source text, read strictly, addressed by header, errata checked: { tableByNumber } | { refusalText }
 	const readTables = ({ sourceText }) => {
 		const tablesRead = tablesOf({ sourceText });
@@ -345,6 +378,8 @@ const loaderFor = ({ sourceProfile }) => {
 			() => definitionRuleProblemOf({ tableByNumber }),
 			() => tableShapePinProblemOf({ tableByNumber }),
 			() => noteReferenceProblemOf({ tableByNumber }),
+			() => noteCitationProblemOf({ tableByNumber }),
+			() => emptyTermCellProblemOf({ tableByNumber }),
 		]);
 		return problemText === '' ? { tableByNumber } : refusal(problemText);
 	};

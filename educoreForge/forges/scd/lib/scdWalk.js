@@ -99,6 +99,18 @@ const graphPlanOf = ({ loaded, rootStableId }) => {
 		return namespaceRead;
 	}
 	const namespaceByPrefix = {};
+	// the Table 11 NOTEs the profile attaches to namespace nodes (critique pass 2, F6), verbatim, one per line, in NOTE order
+	const namespaceNoteByNumber = tableByNumber[sourceProfile.namespaceTableNumber].noteByNumber;
+	const attachedNamespaceNotesOf = (namespacePrefix) => {
+		const noteLineList = sourceProfile.namespaceNoteAttachmentList
+			.filter((oneAttachment) => oneAttachment.prefixList.indexOf(namespacePrefix) !== -1 && namespaceNoteByNumber[oneAttachment.noteNumber] !== undefined)
+			.map((oneAttachment) => `NOTE ${oneAttachment.noteNumber}—${namespaceNoteByNumber[oneAttachment.noteNumber]}`);
+		return noteLineList.length === 0 ? {} : { referencedNotes: noteLineList.join('\n') };
+	};
+	const missingAttachment = sourceProfile.namespaceNoteAttachmentList.find((oneAttachment) => namespaceNoteByNumber[oneAttachment.noteNumber] === undefined);
+	if (missingAttachment !== undefined) {
+		return { problemText: `the profile attaches Table ${sourceProfile.namespaceTableNumber} NOTE ${missingAttachment.noteNumber} to namespace nodes, but the table states no such NOTE` };
+	}
 	for (let rowIndex = 0; rowIndex < namespaceRead.rowList.length; rowIndex++) {
 		const { cells } = namespaceRead.rowList[rowIndex];
 		const namespacePrefix = cells.termNamespace;
@@ -115,7 +127,7 @@ const graphPlanOf = ({ loaded, rootStableId }) => {
 			stableId: minted.stableId,
 			name: namespacePrefix,
 			structural: { parentId: rootStableId, path: `namespace${PATH_SEPARATOR}${namespacePrefix}` },
-			carriedProperties: { namespaceIri: cells.namespaceIri, namespaceStandard: cells.namespaceStandard, sourceTables: `Table ${sourceProfile.namespaceTableNumber}` },
+			carriedProperties: { namespaceIri: cells.namespaceIri, namespaceStandard: cells.namespaceStandard, ...attachedNamespaceNotesOf(namespacePrefix), sourceTables: `Table ${sourceProfile.namespaceTableNumber}` },
 			origin: `Table ${sourceProfile.namespaceTableNumber} row '${namespacePrefix}'`,
 		});
 		edgeSpecList.push({ edgeType: EDGE_TYPES.HAS_SUPPORT, fromStableId: rootStableId, toStableId: minted.stableId, edgeContext: `root->namespace:${namespacePrefix}` });
@@ -318,7 +330,11 @@ const graphPlanOf = ({ loaded, rootStableId }) => {
 	return { nodeSpecList, edgeSpecList };
 };
 
-// emitContractGraph — the H3 walk: the plan, refused once at this boundary if it names a problem, else minted through the kit
+// emitContractGraph — the H3 walk: the plan, refused once at this boundary if it names a problem, else minted through the kit.
+// WHY A THROW HERE (AMENDMENT 1 item 9, AMENDMENT 2 item 4): the hook contract is synchronous and offers no error channel.
+// emitContractGraph has arity 1 and must RETURN { nodes, edges, stats } (lib/forge-framework/standardHookContract.js); its
+// declared refusal path is a thrown named Error, which the framework's one adapter (forge-framework.js, STEP 5) turns into the
+// forge callback's error string (SPEC-forgeFramework-v1 §3.3; Profile §2.2). This is that single, terminal refusal, not control flow.
 const emitContractGraph = ({ loaded, kit }) => {
 	const plan = graphPlanOf({ loaded, rootStableId: kit.rootStableId });
 	if (plan.problemText !== undefined) {
