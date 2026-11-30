@@ -26,18 +26,18 @@ not be used unless both source and destination are instances of CompetencyFramew
 **Status: in-process gates only (odite P1).** No DEV_ graph is built in P1 and no Docker is used. The build-level round trip and the
 GOLD_EVAL_ promotion wait for P3 and for guardFixes F-1, F-3 and F-10.
 
-## Gates and figures (odite P1, after AMENDMENT 2)
+## Gates and figures (odite P1, after AMENDMENT 3)
 
 | gate | instrument | figure |
 |---|---|---|
-| the bundle's suite | `test/test-scdForge.js` | **84/84**; every assertion observed red first (P1 logs `red0-inWorktree.log`, `invertErrataChecks.log`, `invertAmendment1.log`, `invertAmendment2.log`, `injectedByte.log`) |
+| the bundle's suite | `test/test-scdForge.js` | **88/88**; every assertion observed red first (P1 logs `red0-inWorktree.log`, `invertErrataChecks.log`, `invertAmendment1.log`, `invertAmendment2.log`, `invertAmendment3.log`, `injectedByte.log`) |
 | node census | (b), (i) | root 1, DmeSupport 8 (Table 11), DmeClass 6, DmeProperty 92 (26/18/10/12/15/11), DmeOptionSet 2, DmeOptionValue 8 = **117 nodes**; **216 edges** (HAS_CLASS 6, HAS_PROPERTY 92, HAS_OPTION_SET 2, HAS_VALUE 8, HAS_SUPPORT 8, REFERENCES termNamespace 100) |
 | Clause 8 | (c), (i) | 106 term rows: 100 with termIri (scd 39, dcterms 26, schema 16, dcat 6, ceasn 5, ceterms 3, adms 3, ceds 2), each REFERENCING its namespace node; 6 id rows with none |
 | errata census, both directions | (d), (h), (i) | D1 1 row, D2 2, D3 1, D4 25, D5 2, D6 3, D8 12; M1, M2; an erratum removed refuses; a source repaired refuses the stale erratum |
 | refusals by name | (e), (i), (j) | a Clause 5/8 mismatch, an undeclared short row, an IRI outside its namespace, a swapped scd IRI (8.2 a), an undeclared empty normative cell, an undeclared definition mismatch, an empty Clause 8 cell, a NOTE cited in another form |
 | determinism | (f) | two forges byte-identical |
 | round trip, graph double | (g), (j) | **clean, invented 0, lost 0**; the source states 1,670 statements: 1,570 compared, 100 explicitly omitted, pinned per kind (Table 10 cells 68, captions 18, NOTEs no node carries 14) |
-| round trip, RED twins | (g), (j) | each fault names its gate:<br>a dropped termIri: lost;<br>a phantom orphan, a copy with edges (Property, Option Value), a second node for one row, a stableId off the rule, a duplicated edge: emission faults;<br>termCurie returned, clauseRef authored on a value, crossRefs filled: unread or ruled-property faults;<br>a removed or false sourceErratum, a NOTE dropped from or added to one node: lost or invented;<br>parentId, path, labels changed: faults |
+| round trip, RED twins | (g), (j) | each fault names its gate:<br>a dropped termIri: lost;<br>a phantom orphan, a copy with edges (Property, Option Value), a second node for one row, a stableId off the rule, a duplicated edge: emission faults;<br>termCurie returned, clauseRef authored on a value, crossRefs filled: unread or ruled-property faults;<br>a removed or false sourceErratum, a NOTE dropped from or added to one node: lost or invented;<br>parentId, path, labels changed: faults;<br>a second root node, a node of another _source, an edge property changed or added: faults (AMENDMENT 3) |
 
 ## What the round trip's two sides still share
 

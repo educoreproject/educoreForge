@@ -103,6 +103,17 @@ const accountedPropertyNameSetByRole = Object.freeze(Object.keys(READ_PROPERTY_N
 const OWNING_EDGE_TYPE_BY_ROLE = Object.freeze({ DmeClass: 'HAS_CLASS', DmeProperty: 'HAS_PROPERTY', DmeOptionSet: 'HAS_OPTION_SET', DmeOptionValue: 'HAS_VALUE', DmeSupport: 'HAS_SUPPORT' });
 const PER_STANDARD_LABEL_BY_ROLE = Object.freeze({ DmeClass: 'ScdClass', DmeProperty: 'ScdProperty', DmeOptionSet: 'ScdOptionSet', DmeOptionValue: 'ScdOptionValue', DmeSupport: 'ScdNamespace' });
 const FORGED_NODE_LABEL = 'ForgedNode';
+// AMENDMENT 3: what every edge may carry, by type (the kit stamps provenanceTier 'structural' on every forge edge; the walk adds a
+// locator only to a term's REFERENCES to its namespace). Any other edge property, or another value, is an emission fault.
+const STRUCTURAL_PROVENANCE_TIER = 'structural';
+const EDGE_PROPERTY_EXPECTATION_BY_TYPE = Object.freeze({
+	HAS_CLASS: Object.freeze({ provenanceTier: STRUCTURAL_PROVENANCE_TIER }),
+	HAS_PROPERTY: Object.freeze({ provenanceTier: STRUCTURAL_PROVENANCE_TIER }),
+	HAS_OPTION_SET: Object.freeze({ provenanceTier: STRUCTURAL_PROVENANCE_TIER }),
+	HAS_VALUE: Object.freeze({ provenanceTier: STRUCTURAL_PROVENANCE_TIER }),
+	HAS_SUPPORT: Object.freeze({ provenanceTier: STRUCTURAL_PROVENANCE_TIER }),
+	REFERENCES: Object.freeze({ provenanceTier: STRUCTURAL_PROVENANCE_TIER, locator: TERM_NAMESPACE_LOCATOR }),
+});
 
 const rowKeyOf = ({ tableNumber, rowText }) => `T${tableNumber}|${rowText}`;
 const cellStatementOf = ({ tableNumber, rowText, header, cellText }) => `cell|${tableNumber}|${rowText}|${header}|${cellText}`;
@@ -288,7 +299,12 @@ const moduleFunction =
 				const faultList = [];
 				const statements = new Map();
 				const nodeById = graph.nodes.reduce((byId, oneNode) => ({ ...byId, [oneNode.stableId]: oneNode }), {});
-				const rootNode = graph.nodes.find((oneNode) => oneNode.role === ROOT_ROLE);
+				const rootNodeList = graph.nodes.filter((oneNode) => oneNode.role === ROOT_ROLE);
+				if (rootNodeList.length !== 1) {
+					callback('', { fault: `the graph holds ${rootNodeList.length} ${ROOT_ROLE} nodes (${rootNodeList.map((oneNode) => oneNode.stableId).join(', ')}): one standard has exactly one root (AMENDMENT 3, R1)` });
+					return;
+				}
+				const rootNode = rootNodeList[0];
 				const profileRead = sourceProfileForKey({ snapshotKey: rootNode === undefined ? undefined : rootNode.properties.snapshotKey });
 				if (profileRead.refusalText !== undefined) {
 					callback('', { fault: profileRead.refusalText });
@@ -368,6 +384,9 @@ const moduleFunction =
 					});
 				};
 
+				// AMENDMENT 3, R2: every node of the standard carries the declaration's _source (the root included)
+				graph.nodes.filter((oneNode) => NOT_SOURCE_ROLE_LIST.indexOf(oneNode.role) === -1 && oneNode.properties._source !== scdForgeDeclaration.standardSource)
+					.forEach((oneNode) => faultList.push(`node '${oneNode.stableId}' carries _source ${JSON.stringify(oneNode.properties._source)}, not '${scdForgeDeclaration.standardSource}'`));
 				// NODES: each source-role node accounted for once, by its row key
 				const stableIdByRowKey = new Map();
 				graph.nodes.forEach((oneNode) => {
@@ -475,6 +494,13 @@ const moduleFunction =
 					if (NOT_SOURCE_ROLE_LIST.indexOf(fromNode.role) !== -1 || NOT_SOURCE_ROLE_LIST.indexOf(toNode.role) !== -1) {
 						return;
 					}
+					// AMENDMENT 3, R3: an edge carries exactly the properties its type declares, with the declared values
+					const expectedEdgeProperties = EDGE_PROPERTY_EXPECTATION_BY_TYPE[oneEdge.type] || {};
+					const edgeProperties = oneEdge.properties === undefined ? {} : oneEdge.properties;
+					const departingEdgePropertyName = Object.keys(edgeProperties).concat(Object.keys(expectedEdgeProperties)).find((propertyName) => edgeProperties[propertyName] !== expectedEdgeProperties[propertyName]);
+					if (departingEdgePropertyName !== undefined) {
+						faultList.push(`edge ${oneEdge.type} ${oneEdge.fromStableId} -> ${oneEdge.toStableId} carries ${departingEdgePropertyName} ${JSON.stringify(edgeProperties[departingEdgePropertyName])}, where its type declares ${JSON.stringify(expectedEdgeProperties[departingEdgePropertyName])}`);
+					}
 					const edgeReading = edgeReadingByKey[`${oneEdge.type}|${fromNode.role}|${toNode.role}`];
 					if (edgeReading === undefined) {
 						faultList.push(`edge ${oneEdge.type} (${fromNode.role} -> ${toNode.role}) ${oneEdge.fromStableId} -> ${oneEdge.toStableId} has no reading`);
@@ -512,7 +538,8 @@ const moduleFunction =
 		const semanticValidationLimit =
 			'SEMANTIC round trip of the SCD snapshot (1484.20.3-2022.md) over the TABLES and the NOTEs their nodes carry, not the whole document. ' +
 			'NODES: every node of a source role is accounted for exactly once by its source row (an orphan, a second node for one row, a stableId ' +
-			'or path not the identity rule\'s, a parentId not its owner, wrong labels, and a duplicated edge are emission faults), and every source ' +
+			'or path not the identity rule\'s, a parentId not its owner, wrong labels, a duplicated edge, a second root, a node of another _source and an ' +
+			'edge property its type does not declare are emission faults), and every source ' +
 			'row is a node statement. PROPERTIES: every node property is a compared statement, a ruled check (labels, parentId, path, crossRefs ' +
 			'empty) or a framework field (the kit\'s universal names, stableId, depth, vector fields); any other is an emission fault. STATEMENTS: ' +
 			'every present cell of Tables 1 to 9, 11 and 12 to 20, keyed by table, row (Ref, alias or prefix) and header; each NOTE keyed by the ' +
