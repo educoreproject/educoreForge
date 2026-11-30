@@ -1209,7 +1209,9 @@ const goldEvalCheckAction = (callback) => {
 		);
 		return;
 	}
-	const declaredRows = (summary.standards || []).filter(
+	const goldEvalGateRows = require('./gold-eval-gate-rows');
+	// a standards list that is not a list is refused just below (stageSummaryRefusalListFor), never read as 'none declared'
+	const declaredRows = (Array.isArray(summary.standards) ? summary.standards : []).filter(
 		(oneRow) => oneRow.disposition === 'declared',
 	);
 	const failures = [];
@@ -1238,6 +1240,27 @@ const goldEvalCheckAction = (callback) => {
 		);
 		return;
 	}
+	// ⟪guardFixes Build 1a, F-3e, T4 new 7⟫ the summary is read STRICTLY: a standards list, integer inventedTotal, and the
+	// statement counts each declared row was measured over (gold-eval-gate-rows.js)
+	const stageSummaryRefusalList = goldEvalGateRows.stageSummaryRefusalListFor({ summary });
+	if (stageSummaryRefusalList.length) {
+		callback(`graphBuilder -goldEvalCheck: REFUSED —\n  - ${stageSummaryRefusalList.join('\n  - ')}`);
+		return;
+	}
+	// ⟪guardFixes Build 1a, F-1⟫ THE BUILD'S GATE ROWS: every gate the build ran (fidelity, roundTrip, embeddingCoverage,
+	// forgeCensus) must read pass in the rows it wrote beside its finish report, and the rows must name the manifest under
+	// certification. Before this, a build whose census or coverage said fail certified PASS here.
+	const manifestRefId = firstValue(process.global.commandLineParameters, 'manifestRefId');
+	const gateRowsRead = goldEvalGateRows.gateRowsReadFor({ buildLogDirPath });
+	if (gateRowsRead.refusal) {
+		callback(`graphBuilder -goldEvalCheck: REFUSED — ${gateRowsRead.refusal}`);
+		return;
+	}
+	const gateRowsRefusalList = goldEvalGateRows.gateRowsRefusalListFor({ gateRowsDocument: gateRowsRead.gateRowsDocument, manifestRefId });
+	if (gateRowsRefusalList.length) {
+		callback(`graphBuilder -goldEvalCheck: REFUSED — BUILD GATES (${gateRowsRead.gateRowsFilePath}) —\n  - ${gateRowsRefusalList.join('\n  - ')}`);
+		return;
+	}
 	const absentTokens = summary.absentTokens || [];
 
 	// ⟪B3, 2026-08-16⟫ THE BRIDGE SIBLING (SPEC-bridgeFramework-v1 §12 item 7, BG-DEBUG (c); RULING R5;
@@ -1261,7 +1284,7 @@ const goldEvalCheckAction = (callback) => {
 	// Corrected IN PLACE rather than appended beside, and the same correction was made in help.js; this
 	// copy was found only by grepping the FACT'S PHRASES across the tree instead of the file being read.
 	// A manifest with ZERO relationship members is REPORTED (mappingBlockList []), never a refusal.
-	const manifestRefId = firstValue(process.global.commandLineParameters, 'manifestRefId');
+	// (manifestRefId is read once, above, where the gate rows are checked against it)
 	// ⟪B3 tightening, SABLE_RIVER freeze ruling 2026-08-16⟫ when the RECIPE DECLARES bridges[] and the sibling did
 	// not run, goldEvalCheck must NOT answer PASS — a bridged build is refused by name until its mapping edges are
 	// audited. The recipe is located from the run directory's own name (<recipeName>_<stamp> under buildLogs →
@@ -1486,9 +1509,23 @@ const goldEvalCheckAction = (callback) => {
 		);
 		return;
 	}
+	// ⟪guardFixes Build 1a, F-3⟫ the recipe this verb read (for the bridge declaration and the inventory gate's kind rule) must
+	// be the recipe this build read, recorded in its gate rows: its hash was printed and never compared
+	const recipeHashRefusal = goldEvalGateRows.recipeHashRefusalFor({ recipeText: loadedRecipe ? loadedRecipe.recipeText : undefined, recipePath: recipePathForBridges, gateRowsDocument: gateRowsRead.gateRowsDocument });
+	if (recipeHashRefusal) {
+		callback(`graphBuilder -goldEvalCheck: REFUSED — RECIPE — ${recipeHashRefusal}`);
+		return;
+	}
 	const supportStoreResolution = resolveStoreFamilyPath({ familyName: 'standardsDatabase', commandLineParameters: process.global.commandLineParameters, storesConfig: process.global.getConfig('stores'), actionName: '-goldEvalCheck' }); // W-C-11: a configured store must exist
 	if (supportStoreResolution.error) {
 		callback(supportStoreResolution.error);
+		return;
+	}
+	// ⟪guardFixes Build 1a, R02-B5⟫ the delta refusal on the store actually OPENED: the check at the top reads only an explicit
+	// --standardsDatabaseFilePath, so a configured store that is an unfolded delta was certified from
+	const resolvedStoreDeltaRefusal = unfoldedDeltaRefusal({ databaseFilePath: supportStoreResolution.filePath, actionName: '-goldEvalCheck' });
+	if (resolvedStoreDeltaRefusal) {
+		callback(resolvedStoreDeltaRefusal);
 		return;
 	}
 	requireStandardsDatabase()().open({ databaseFilePath: supportStoreResolution.filePath }, (openError, standardsDatabase) => {

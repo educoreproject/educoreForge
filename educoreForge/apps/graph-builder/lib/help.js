@@ -449,7 +449,7 @@ OPTIONS
                            can hit a row that a frozen copy would have refused; the row is the same
                            content-addressed, first-written row either way. Return the delta's rows with
                            -foldStore. A delta is NEVER certified or promoted: -goldEvalCheck refuses a
-                           --standardsDatabaseFilePath that is a delta, and -stampPromotion refuses goldEvalCheck
+                           store that is a delta (named or configured), and -stampPromotion refuses goldEvalCheck
                            evidence that certified one, both by name (golds come only from a store of record or
                            a folded store; BRONZE_CROWN, 2026-10-25).
      --embeddingCacheFilePath=<path> | --embeddingCacheFilePath=false
@@ -657,6 +657,22 @@ OPTIONS
                   LISTED in the output. INTENDED OPERATIONAL LAW: no DEV build is renamed
                   GOLD_EVAL_<YYMMDD> (GNC-001) without a PASS from this check on its build
                   run directory. READ-ONLY and FREE -- no graph, no docker, no database.
+                  THE BUILD'S GATE ROWS (guardFixes Build 1a, F-1). -build writes
+                  <runDir>/gateAttestationRows.json beside finishReport.json: the manifest it
+                  composed, the hash of the recipe it read, and its four gate rows (fidelity,
+                  roundTrip, embeddingCoverage, forgeCensus). Every row must read pass (fidelity
+                  notRun only when no standard of the build declares a fidelity gate); a row that
+                  says fail, notRun or passWithAllowedLoss REFUSES by name, and so does a row file
+                  naming another manifest. A run directory WITHOUT the file predates gate rows and
+                  is refused: rebuild it to evaluate it. (A gate that says fail also stops -build
+                  itself, after the rows are written.) The summary is read strictly: a standards
+                  list, an integer inventedTotal, and for every declared row its statement counts
+                  (sourceStatementCount, graphStatementCount, matchedStatementCount) with more than
+                  zero source statements -- a clean verdict over no statements certifies nothing.
+                  The recipe this check reads (--recipePath, or the one the run directory names)
+                  must be the recipe the build read: its hash is compared with the gate rows'.
+                  An unfolded delta is refused whether the store was named by the flag or resolved
+                  from the configuration.
                   THE BRIDGE SIBLING (wired 2026-08-16, B3): the bridge framework supplies this
                   gate's sibling rule for mapping edges (lib/bridge-framework/certificationCheck.js:
                   a relationship block carrying any edge with mappingSource 'bridge-debug' — a

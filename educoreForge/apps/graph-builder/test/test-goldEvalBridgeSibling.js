@@ -484,7 +484,7 @@ const runDirFor = ({ recipeName }) => {
 	// round trip ran. Added to the FIXTURE rather than softened in the reader: no real build dir in the
 	// record lacks the field, so tolerating its absence would only ever excuse a synthetic one.
 	fs.writeFileSync(verdictPath, JSON.stringify({ roundTripClean: true, inventedTotal: 0, lostTotal: 0, graph: { boltUrl: 'bolt://localhost:7999' } }));
-	fs.writeFileSync(path.join(stageDirPath, roundTripStageStatics.STAGE_SUMMARY_FILE_NAME), JSON.stringify({ stageRan: true, disposition: 'ran', containerName: 'DEV_fixture', declaredTokens: ['toy'], absentTokens: [], standards: [{ token: 'toy', standardName: 'Toy', disposition: 'declared', ran: true, roundTripClean: true, inventedTotal: 0, lostTotal: 0, contentGapTotal: 0, explicitlyOmittedTotal: 0, semanticValidationLimit: 'fixture', snapshotDirPath: scratchDir, verdictPath }] }));
+	fs.writeFileSync(path.join(stageDirPath, roundTripStageStatics.STAGE_SUMMARY_FILE_NAME), JSON.stringify({ stageRan: true, disposition: 'ran', containerName: 'DEV_fixture', declaredTokens: ['toy'], absentTokens: [], standards: [{ token: 'toy', standardName: 'Toy', disposition: 'declared', ran: true, roundTripClean: true, inventedTotal: 0, lostTotal: 0, contentGapTotal: 0, explicitlyOmittedTotal: 0, sourceStatementCount: 7, graphStatementCount: 7, matchedStatementCount: 7, semanticValidationLimit: 'fixture', snapshotDirPath: scratchDir, verdictPath }] }));
 	return runDirPath;
 };
 // ⟪JOB 6b⟫ mintConservationArtifacts — give a FIXTURE run directory the conservation artifacts a real
@@ -531,7 +531,19 @@ const mintConservationArtifacts = ({ standardsDatabase, manifestRefId, runDirPat
 	return refusal;
 };
 
+// ⟪guardFixes Build 1a⟫ a real run directory now carries gateAttestationRows.json (build.js): the manifest the build composed,
+// the hash of the recipe it read, and its four gate rows. The fixture run directories are shared across manifests, so the
+// rows are written per drive, for the manifest and the recipe that drive names (the recipe located exactly as the verb
+// locates it: --recipePath, else recipes/<run directory's recipe name>.recipe.jsonc), every gate reading pass.
+const writeGateRowsForDrive = (values) => {
+	const runDirPath = values.buildLogDirPath[0];
+	const recipePath = values.recipePath ? values.recipePath[0] : path.join(__dirname, '..', '..', '..', 'recipes', `${path.basename(runDirPath).replace(/_\d{8}-\d{6}$/, '')}.recipe.jsonc`);
+	const loadedRecipe = fs.existsSync(recipePath) ? require('../lib/recipe')().loadRecipe(recipePath, { forgesDirPath: path.join(__dirname, '..', '..', '..', 'forges') }) : null;
+	const recipeHash = loadedRecipe && !loadedRecipe.error ? require('../../../lib/content-address/content-address')().blockIdForText(loadedRecipe.recipeText) : 'fixture-recipe-not-located';
+	fs.writeFileSync(path.join(runDirPath, 'gateAttestationRows.json'), JSON.stringify({ manifestRefId: values.manifestRefId ? values.manifestRefId[0] : 'fixture-no-manifest', recipeHash, gateRowList: ['fidelity', 'roundTrip', 'embeddingCoverage', 'forgeCensus'].map((gateName) => ({ gate: gateName, verdict: 'pass', detail: 'fixture' })) }));
+};
 const driveGoldEvalCheck = ({ actionsFactory, values }, callback) => {
+	writeGateRowsForDrive(values);
 	const originalGlobal = process.global;
 	const replacement = { xLog: originalGlobal.xLog, getConfig: () => ({}), commandLineParameters: { switches: {}, values, fileList: [] }, rawConfig: {} };
 	delete process.global;

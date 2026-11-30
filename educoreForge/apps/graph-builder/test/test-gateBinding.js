@@ -84,6 +84,7 @@ const runMaterialize = ({ buildLib, rowByGate, stageReport, runDirPath }, done) 
 			finishReportFilePath: runDirPath === null ? null : path.join(runDirPath, 'finishReport.json'),
 			forgeCensusGateRunner: (spec, callback) => callback('', rowFor('forgeCensus')),
 			forgeCensusSpec: runDirPath === null ? null : { expectationList: [] },
+			buildRecipeHash: runDirPath === null ? undefined : 'recipe-hash-double',
 		},
 		(materializeError, materializeResult) => {
 			const rowsFilePath = runDirPath === null ? null : path.join(runDirPath, 'gateAttestationRows.json');
@@ -140,6 +141,7 @@ const conjunctJudgeByRefId = {
 				const pass =
 					!!rowsDocument &&
 					rowsDocument.manifestRefId === 'manifest-double-0001' &&
+					rowsDocument.recipeHash === 'recipe-hash-double' &&
 					JSON.stringify(rowsDocument.gateRowList.map((oneRow) => `${oneRow.gate}:${oneRow.verdict}`)) === JSON.stringify(buildOutcome.finishGateList) &&
 					/FAILED — planted/.test(rowsDocument.gateRowList[3].detail) &&
 					replayOutcome.rowsDocument === null &&
@@ -161,7 +163,7 @@ const TWIN_LIST = [
 	// a refusal before finish: the certificate would never record the failed row
 	{ conjunctRefId: 'a_censusFailRefusesAfterFinish', twinName: 'refusalBeforeFinish', find: '							const gateResultList = [fidelityAttestation, roundTripRow, embeddingCoverageRow, forgeCensusRow];', replace: "							const gateResultList = [fidelityAttestation, roundTripRow, embeddingCoverageRow, forgeCensusRow];\n							if (failedGateRefusalFor({ gateResultList, manifestId, graphName: goldEval.graphName })) { callback(failedGateRefusalFor({ gateResultList, manifestId, graphName: goldEval.graphName })); return; }" },
 	{ conjunctRefId: 'c_nonFailRowsDoNotRefuse', twinName: 'refusalCountsNotRunAsFail', find: '	const failedRowList = gateResultList.filter((oneRow) => !!oneRow && oneRow.verdict === vocabulary.BUILD_ATTESTATION_VERDICT.FAIL);', replace: '	const failedRowList = gateResultList.filter((oneRow) => !!oneRow && oneRow.verdict !== vocabulary.BUILD_ATTESTATION_VERDICT.PASS);' },
-	{ conjunctRefId: 'd_rowsFileWrittenReplayWritesNone', twinName: 'rowsFileNotWritten', find: "										fs.writeFileSync(gateAttestationRowsFilePath, `${JSON.stringify(gateAttestationRowsDocumentFor({ gateResultList, manifestId }), null, '\\t')}\\n`);", replace: '' },
+	{ conjunctRefId: 'd_rowsFileWrittenReplayWritesNone', twinName: 'rowsFileNotWritten', find: "										fs.writeFileSync(gateAttestationRowsFilePath, `${JSON.stringify(gateAttestationRowsDocumentFor({ gateResultList, manifestId, buildRecipeHash }), null, '\\t')}\\n`);", replace: '' },
 	{ conjunctRefId: 'e_fidelitySkipIsStructured', twinName: 'skipFieldDropped', find: '			fidelityGateDeclared: false,', replace: '' },
 ];
 

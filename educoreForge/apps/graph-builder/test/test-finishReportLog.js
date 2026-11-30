@@ -60,6 +60,7 @@ const runMaterialize = (mutationList, finishReportFilePath, done) => {
 		roundTripStageSpec: { mode: 'double' }, frameworkFingerprintList: [],
 		embeddingCoverageGateRunner: (spec, callback) => callback('', { gate: 'embeddingCoverage', verdict: 'notRun', detail: 'double' }),
 		forgeCensusGateRunner: (spec, callback) => callback('', { gate: 'forgeCensus', verdict: 'notRun', detail: 'double' }), forgeCensusSpec: null,
+		buildRecipeHash: 'double-recipe-hash', // guardFixes Build 1a: a run with a directory records the recipe it read in its gate rows
 	};
 	buildLibFor(mutationList).materializeSchemaBlocks(finishReportFilePath === undefined ? materializeSpec : { ...materializeSpec, finishReportFilePath }, (err) => done({ err: err || '', statusLineList }));
 };

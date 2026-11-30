@@ -491,6 +491,9 @@ const workingManifestEditor = (overrides) => ({ standardsDatabase } = {}) =>
 						),
 					save: (cb) => cb('', { manifestRefId: 'manifestDouble:saved', memberCount: members.length }),
 					recipeName: () => (recipe && recipe.recipeName) || '',
+					// ⟪guardFixes Build 1a⟫ declared in interfaces.js MANIFEST_HANDLE_SHAPE; build.js now reads it for the gate rows
+					recipeHash: () => 'recipeHashDouble',
+					recipeFileName: () => '',
 				};
 			},
 			open: ({ manifestRefId }, cb) =>
