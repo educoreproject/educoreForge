@@ -1106,6 +1106,13 @@ const moduleFunction = () => {
 	// ShortDescription/Description/Namespace (optional). Descriptor name = record ELEMENT name
 	// minus 'Descriptor' (the FILENAME is not authoritative — one core file drifts).
 	// --------------------------------------------------------
+	// the instrument's own naming of a record's children (kept apart from the loader's registry on purpose: two walks)
+	const DESCRIPTOR_OPTIONAL_FIELD_PREDICATE_PAIR_LIST = [
+		['ShortDescription', 'shortDescription'],
+		['Description', 'valueDescription'],
+		['Namespace', 'namespace'],
+	];
+	const DESCRIPTOR_RECORD_CHILD_NAME_LIST = ['CodeValue'].concat(DESCRIPTOR_OPTIONAL_FIELD_PREDICATE_PAIR_LIST.map((onePair) => onePair[0]));
 	const reduceDescriptorXmlText = ({ xmlText, sourceFileRelativePath }, callback) => {
 		if (typeof xmlText !== 'string' || !sourceFileRelativePath) {
 			callback(
@@ -1146,6 +1153,13 @@ const moduleFunction = () => {
 				if (faultMessage) {
 					return;
 				}
+				// ⟪Build 5a, R16-8⟫ this walk names the record's children too, and refuses any other (an attribute and loose text
+				// included): before, it read the four and skipped the rest, the forge's blind spot exactly
+				const strayChildName = Object.keys(oneRecord).find((childName) => DESCRIPTOR_RECORD_CHILD_NAME_LIST.indexOf(childName) === -1);
+				if (strayChildName !== undefined) {
+					faultMessage = `${moduleName}.reduceDescriptorXmlText FAULT ${sourceFileRelativePath} — record ${recordIndex + 1} of ${recordElementName} carries ${strayChildName === '$' ? `an XML attribute (${Object.keys(oneRecord.$).join(', ')})` : strayChildName === '_' ? 'text outside its fields' : `a <${strayChildName}> child`}, which the record grammar (${DESCRIPTOR_RECORD_CHILD_NAME_LIST.join(', ')}) does not name`;
+					return;
+				}
 				const codeValueList = oneRecord.CodeValue;
 				if (!codeValueList || codeValueList.length !== 1) {
 					faultMessage = `${moduleName}.reduceDescriptorXmlText FAULT ${sourceFileRelativePath} — record ${recordIndex + 1} of ${recordElementName} lacks exactly one CodeValue`;
@@ -1165,11 +1179,7 @@ const moduleFunction = () => {
 					sourceFileRelativePath,
 					sourceLineNumber: undefined,
 				});
-				[
-					['ShortDescription', 'shortDescription'],
-					['Description', 'valueDescription'],
-					['Namespace', 'namespace'],
-				].forEach(([fieldElementName, predicate]) => {
+				DESCRIPTOR_OPTIONAL_FIELD_PREDICATE_PAIR_LIST.forEach(([fieldElementName, predicate]) => {
 					const fieldList = oneRecord[fieldElementName];
 					if (fieldList && fieldList.length === 1) {
 						statementList.push({

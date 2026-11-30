@@ -54,6 +54,13 @@ const OPTIONAL_RECORD_FIELD_REGISTRY = {
 	Namespace: 'namespace',
 };
 const RECORD_ELEMENT_SUFFIX = 'Descriptor';
+// xml2js's own names inside a parsed element: its attributes and its loose text (neither is a field)
+const XML2JS_ATTRIBUTE_SLOT_NAME = '$';
+const XML2JS_TEXT_SLOT_NAME = '_';
+// ⟪Build 5a, R16-8⟫ the record children the grammar names; any other child, an attribute, loose text, or a named child
+// twice is refused by name. Before, the walk read these and dropped the rest, and the round trip's reader shared the same
+// blind spot, so a child a later snapshot adds would vanish with invented 0, lost 0.
+const NAMED_RECORD_CHILD_NAME_LIST = [REQUIRED_RECORD_FIELD_NAME].concat(Object.keys(OPTIONAL_RECORD_FIELD_REGISTRY));
 const XML_ROOT_ELEMENT_NAME = 'InterchangeDescriptors';
 
 const moduleFunction = () => {
@@ -202,6 +209,17 @@ const moduleFunction = () => {
 		return { recordElementName, recordList };
 	};
 
+	// null when the record holds the named children, each at most once, and nothing else; otherwise the refusal
+	const recordGrammarRefusalOf = ({ oneRecord, recordElementName, sourceFileRelativePath }) => {
+		const strayName = Object.keys(oneRecord).find((childName) => NAMED_RECORD_CHILD_NAME_LIST.indexOf(childName) === -1);
+		if (strayName !== undefined) {
+			const strayText = strayName === XML2JS_ATTRIBUTE_SLOT_NAME ? `an XML attribute (${Object.keys(oneRecord[strayName]).join(', ')})` : strayName === XML2JS_TEXT_SLOT_NAME ? 'text outside its fields' : `a <${strayName}> child`;
+			return `${refusalPreamble}: ${sourceFileRelativePath} — a <${recordElementName}> record (CodeValue ${JSON.stringify(scalarFieldFromRecord({ oneRecord, fieldElementName: REQUIRED_RECORD_FIELD_NAME }))}) carries ${strayText}; the record grammar names only ${NAMED_RECORD_CHILD_NAME_LIST.join(', ')}, and the forge does not drop what it cannot carry (R16-8).`;
+		}
+		const repeatedName = NAMED_RECORD_CHILD_NAME_LIST.find((childName) => Array.isArray(oneRecord[childName]) && oneRecord[childName].length > 1);
+		return repeatedName === undefined ? null : `${refusalPreamble}: ${sourceFileRelativePath} — a <${recordElementName}> record carries ${oneRecord[repeatedName].length} ${repeatedName} children; the record grammar names each once, and the forge does not keep the first and drop the rest (R16-8).`;
+	};
+
 	// xml2js leaf: an element parsed with default options is an array of strings
 	const scalarFieldFromRecord = ({ oneRecord, fieldElementName }) => {
 		const fieldValueList = oneRecord[fieldElementName];
@@ -307,6 +325,11 @@ const moduleFunction = () => {
 						-RECORD_ELEMENT_SUFFIX.length,
 					);
 					for (const oneRecord of extraction.recordList) {
+						const recordGrammarRefusal = recordGrammarRefusalOf({ oneRecord, recordElementName: extraction.recordElementName, sourceFileRelativePath });
+						if (recordGrammarRefusal !== null) {
+							next(recordGrammarRefusal);
+							return;
+						}
 						const codeValue = scalarFieldFromRecord({
 							oneRecord,
 							fieldElementName: REQUIRED_RECORD_FIELD_NAME,
