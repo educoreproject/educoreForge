@@ -109,6 +109,7 @@ const moduleFunction =
 				callback(`${moduleName} REFUSED: the source captions no Table ${missingTable.tableNumber}`);
 				return;
 			}
+			let shapeFault = '';
 			sourceProfile.tableList.forEach((profileTable) => {
 				const { tableNumber, tableKind } = profileTable;
 				const oneRead = readByNumber[tableNumber];
@@ -121,12 +122,20 @@ const moduleFunction =
 				oneRead.rowCellListList.forEach((cellList) => {
 					const rowShapeErratum = sourceProfile.rowShapeErratumList.find((oneErratum) => oneErratum.tableNumber === tableNumber && oneErratum.rowFirstCell === cellList[0]);
 					const presentHeaderList = rowShapeErratum === undefined ? oneRead.headerList : oneRead.headerList.filter((oneHeader) => rowShapeErratum.absentHeaderList.indexOf(oneHeader) === -1);
+					if (presentHeaderList.length !== cellList.length) {
+						shapeFault = shapeFault || `Table ${tableNumber} row '${cellList[0]}' has ${cellList.length} cells for ${presentHeaderList.length} headers`;
+						return;
+					}
 					presentHeaderList.forEach((oneHeader, headerIndex) => {
-						const statementText = cellStatementOf({ tableNumber, rowText: cellList[0], header: oneHeader, cellText: cellList[headerIndex] === undefined ? '' : cellList[headerIndex] });
+						const statementText = cellStatementOf({ tableNumber, rowText: cellList[0], header: oneHeader, cellText: cellList[headerIndex] });
 						statements.set(statementText, omittedKind === undefined ? {} : omitted(omittedKind, { [OMITTED_TEXT_PROPERTY_NAME]: cellList[headerIndex] }));
 					});
 				});
 			});
+			if (shapeFault !== '') {
+				callback(`${moduleName} REFUSED: ${shapeFault} (no declared erratum explains it; the forge refuses such a source too)`);
+				return;
+			}
 			// the structure the tables state: classes, each class's properties, the option sets and their values
 			const aliasListOf = (tableNumber) => readByNumber[tableNumber].rowCellListList.map((cellList) => cellList[readByNumber[tableNumber].headerList.findIndex((oneHeader) => GRAPH_PROPERTY_NAME_BY_HEADER[oneHeader] === 'name')]);
 			aliasListOf(sourceProfile.classTablePair.clause5).forEach((className) => statements.set(`structure|class|${className}`, {}));
@@ -201,6 +210,28 @@ const moduleFunction =
 					tableNumberPair.forEach((tableNumber) => cellStatementsOf({ oneNode, tableNumber }));
 				});
 
+				// the structural edges, each read as the statement the source tables make of it (a registry, keyed by edge type and end roles)
+				const ownerOf = (childNode, edgeType) => {
+					const owningEdge = graph.edges.find((candidateEdge) => candidateEdge.type === edgeType && candidateEdge.toStableId === childNode.stableId);
+					return owningEdge === undefined ? undefined : nodeById[owningEdge.fromStableId];
+				};
+				const edgeReadingByKey = {
+					[`HAS_CLASS|${ROOT_ROLE}|DmeClass`]: ({ toNode }) => ({ statementText: `structure|class|${toNode.properties.name}` }),
+					'HAS_PROPERTY|DmeClass|DmeProperty': ({ fromNode, toNode }) => ({ statementText: `structure|property|${fromNode.properties.name}|${toNode.properties.name}` }),
+					'HAS_OPTION_SET|DmeProperty|DmeOptionSet': ({ fromNode }) => {
+						const classNode = ownerOf(fromNode, 'HAS_PROPERTY');
+						return classNode === undefined
+							? { fault: `property '${fromNode.stableId}' owns an option set but has no HAS_PROPERTY owner` }
+							: { statementText: `structure|optionSet|${classNode.properties.name}|${fromNode.properties.name}` };
+					},
+					'HAS_VALUE|DmeOptionSet|DmeOptionValue': ({ fromNode, toNode }) => {
+						const propertyNode = ownerOf(fromNode, 'HAS_OPTION_SET');
+						const classNode = propertyNode === undefined ? undefined : ownerOf(propertyNode, 'HAS_PROPERTY');
+						return classNode === undefined
+							? { fault: `option set '${fromNode.stableId}' has no property and class owner` }
+							: { statementText: `structure|optionValue|${classNode.properties.name}|${propertyNode.properties.name}|${toNode.properties.name}` };
+					},
+				};
 				graph.edges.forEach((oneEdge) => {
 					const fromNode = nodeById[oneEdge.fromStableId];
 					const toNode = nodeById[oneEdge.toStableId];
@@ -212,35 +243,14 @@ const moduleFunction =
 						return;
 					}
 					const edgeReadingKey = `${oneEdge.type}|${fromNode.role}|${toNode.role}`;
-					const ownerOf = (childNode, edgeType) => {
-						const owningEdge = graph.edges.find((candidateEdge) => candidateEdge.type === edgeType && candidateEdge.toStableId === childNode.stableId);
-						return owningEdge === undefined ? undefined : nodeById[owningEdge.fromStableId];
-					};
-					if (edgeReadingKey === `HAS_CLASS|${ROOT_ROLE}|DmeClass`) {
-						statements.set(`structure|class|${toNode.properties.name}`, {});
-						return;
-					}
-					if (edgeReadingKey === 'HAS_PROPERTY|DmeClass|DmeProperty') {
-						statements.set(`structure|property|${fromNode.properties.name}|${toNode.properties.name}`, {});
-						return;
-					}
-					if (edgeReadingKey === 'HAS_OPTION_SET|DmeProperty|DmeOptionSet') {
-						const classNode = ownerOf(fromNode, 'HAS_PROPERTY');
-						if (classNode === undefined) {
-							fault = `property '${fromNode.stableId}' owns an option set but has no HAS_PROPERTY owner`;
+					const edgeReading = edgeReadingByKey[edgeReadingKey];
+					if (edgeReading !== undefined) {
+						const readingResult = edgeReading({ fromNode, toNode });
+						if (readingResult.fault !== undefined) {
+							fault = readingResult.fault;
 							return;
 						}
-						statements.set(`structure|optionSet|${classNode.properties.name}|${fromNode.properties.name}`, {});
-						return;
-					}
-					if (edgeReadingKey === 'HAS_VALUE|DmeOptionSet|DmeOptionValue') {
-						const propertyNode = ownerOf(fromNode, 'HAS_OPTION_SET');
-						const classNode = propertyNode === undefined ? undefined : ownerOf(propertyNode, 'HAS_PROPERTY');
-						if (classNode === undefined) {
-							fault = `option set '${fromNode.stableId}' has no property and class owner`;
-							return;
-						}
-						statements.set(`structure|optionValue|${classNode.properties.name}|${propertyNode.properties.name}|${toNode.properties.name}`, {});
+						statements.set(readingResult.statementText, {});
 						return;
 					}
 					fault = `edge ${oneEdge.type} (${fromNode.role} -> ${toNode.role}) ${oneEdge.fromStableId} -> ${oneEdge.toStableId} has no reading`;
