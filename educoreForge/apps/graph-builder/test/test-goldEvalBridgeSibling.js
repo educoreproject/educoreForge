@@ -484,7 +484,7 @@ const runDirFor = ({ recipeName }) => {
 	// round trip ran. Added to the FIXTURE rather than softened in the reader: no real build dir in the
 	// record lacks the field, so tolerating its absence would only ever excuse a synthetic one.
 	fs.writeFileSync(verdictPath, JSON.stringify({ roundTripClean: true, inventedTotal: 0, lostTotal: 0, graph: { boltUrl: 'bolt://localhost:7999' } }));
-	fs.writeFileSync(path.join(stageDirPath, roundTripStageStatics.STAGE_SUMMARY_FILE_NAME), JSON.stringify({ stageRan: true, disposition: 'ran', containerName: 'DEV_fixture', declaredTokens: ['toy'], absentTokens: [], standards: [{ token: 'toy', standardName: 'Toy', disposition: 'declared', ran: true, roundTripClean: true, inventedTotal: 0, lostTotal: 0, contentGapTotal: 0, explicitlyOmittedTotal: 0, semanticValidationLimit: 'fixture', snapshotDirPath: scratchDir, verdictPath }] }));
+	fs.writeFileSync(path.join(stageDirPath, roundTripStageStatics.STAGE_SUMMARY_FILE_NAME), JSON.stringify({ stageRan: true, disposition: 'ran', containerName: 'DEV_fixture', declaredTokens: ['toy'], absentTokens: [], standards: [{ token: 'toy', standardName: 'Toy', disposition: 'declared', ran: true, roundTripClean: true, inventedTotal: 0, lostTotal: 0, contentGapTotal: 0, explicitlyOmittedTotal: 0, sourceStatementCount: 7, graphStatementCount: 7, matchedStatementCount: 7, semanticValidationLimit: 'fixture', snapshotDirPath: scratchDir, verdictPath }] }));
 	return runDirPath;
 };
 // ⟪JOB 6b⟫ mintConservationArtifacts — give a FIXTURE run directory the conservation artifacts a real
@@ -531,7 +531,19 @@ const mintConservationArtifacts = ({ standardsDatabase, manifestRefId, runDirPat
 	return refusal;
 };
 
+// ⟪guardFixes Build 1a⟫ a real run directory now carries gateAttestationRows.json (build.js): the manifest the build composed,
+// the hash of the recipe it read, and its four gate rows. The fixture run directories are shared across manifests, so the
+// rows are written per drive, for the manifest and the recipe that drive names (the recipe located exactly as the verb
+// locates it: --recipePath, else recipes/<run directory's recipe name>.recipe.jsonc), every gate reading pass.
+const writeGateRowsForDrive = (values) => {
+	const runDirPath = values.buildLogDirPath[0];
+	const recipePath = values.recipePath ? values.recipePath[0] : path.join(__dirname, '..', '..', '..', 'recipes', `${path.basename(runDirPath).replace(/_\d{8}-\d{6}$/, '')}.recipe.jsonc`);
+	const loadedRecipe = fs.existsSync(recipePath) ? require('../lib/recipe')().loadRecipe(recipePath, { forgesDirPath: path.join(__dirname, '..', '..', '..', 'forges') }) : null;
+	const recipeHash = loadedRecipe && !loadedRecipe.error ? require('../../../lib/content-address/content-address')().blockIdForText(loadedRecipe.recipeText) : 'fixture-recipe-not-located';
+	fs.writeFileSync(path.join(runDirPath, 'gateAttestationRows.json'), JSON.stringify({ manifestRefId: values.manifestRefId ? values.manifestRefId[0] : 'fixture-no-manifest', recipeHash, gateRowList: ['fidelity', 'roundTrip', 'embeddingCoverage', 'forgeCensus'].map((gateName) => ({ gate: gateName, verdict: 'pass', detail: 'fixture' })) }));
+};
 const driveGoldEvalCheck = ({ actionsFactory, values }, callback) => {
+	writeGateRowsForDrive(values);
 	const originalGlobal = process.global;
 	const replacement = { xLog: originalGlobal.xLog, getConfig: () => ({}), commandLineParameters: { switches: {}, values, fileList: [] }, rawConfig: {} };
 	delete process.global;
@@ -712,7 +724,105 @@ const inventoryGateVerbGates = ({ standardsDatabase, driveGoldEvalCheck, realAct
 					const requirementCutActions = () => bridgeTwinFactories.loadBuildJsDouble({ buildJsPath: actionsModulePath, mutationList: [{ find: requirementCutText, replace: 'const inventoryGateRequired = false && !(loadedRecipe' }] })();
 					driveGoldEvalCheck({ actionsFactory: requirementCutActions, values: goldenValuesWith({}) }, (cutError, cutVerdict) => {
 						harness.ok('P8-e: RED-OBSERVED — with the requirement cut, the SAME golden run without --supersedes PASSES (nothing compared)', !cutError && cutVerdict && cutVerdict.exitCode === 0, cutError);
-						finish();
+						carriedBlockVerbGates({ standardsDatabase, driveGoldEvalCheck, goldenValuesWith, cleanManifestRefId, finish });
+					});
+				});
+			});
+		});
+	});
+};
+
+// ---------------------------------------------------------------------
+// SECTION 7 — guardFixes Build 19 (F-10, narrowed): THE VERB RUNS THE CARRIED-BLOCK GATE (lib/gold-eval-carried-blocks.js;
+// its own gates live in test-goldEvalCarriedBlocks.js). A member (kind, subject) the candidate carries from a --supersedes
+// predecessor must keep its schema block id unless an expected-movers file declares it. The predecessor's manifest is the
+// one its passport names, read from --supersedesStandardsDatabaseFilePath. The graphs are a FIXTURE READER standing in for
+// lib/gold-eval-graph-reader.js (no container): the candidate's passport names the CLEAN manifest, each predecessor's names a
+// manifest saved here. The moved predecessor holds the clean manifest's relationship subject under OTHER text (one edge, not
+// two), so that one carried member moved and nothing else did.
+// ---------------------------------------------------------------------
+const carriedBlockVerbGates = ({ standardsDatabase, driveGoldEvalCheck, goldenValuesWith, cleanManifestRefId, finish }) => {
+	harness.section('SECTION 7 — Build 19: the VERB refuses a carried member whose schema block id moved undeclared');
+	const graphReaderModule = require('../lib/gold-eval-graph-reader');
+	const realOpenGraphReader = graphReaderModule.openGraphReader;
+	const CARRIED_SUBJECT = 'toy@1_0_rel_toyhub@1_0_exact';
+	let movedBlockRefId = '';
+	let baseBlockRefId = '';
+	let cleanRelationshipRefId = '';
+	let movedManifestRefId = '';
+	let carriedManifestRefId = '';
+	standardsDatabase.saveBlock({ text: STANDARD_BASE_TEXT, kind: 'standardBase', subject: 'toy@1_0_base', version: '1.0', requires: [], producedBy: moduleName }, (baseError, baseSaved) => {
+		baseBlockRefId = baseError ? '' : baseSaved.refId;
+	});
+	standardsDatabase.saveBlock({ text: relationshipBlockTextFor({ sourceList: [AUTHORED_SOURCE] }), kind: 'relationship', subject: CARRIED_SUBJECT, version: '1.0', requires: [], producedBy: moduleName }, (movedError, movedSaved) => {
+		movedBlockRefId = movedError ? '' : movedSaved.refId;
+	});
+	standardsDatabase.getManifest({ refId: cleanManifestRefId }, (manifestError, cleanManifest) => {
+		cleanRelationshipRefId = manifestError || !cleanManifest ? '' : cleanManifest.members.filter((oneMember) => oneMember.subject === CARRIED_SUBJECT).map((oneMember) => oneMember.schemaBlockRefId)[0] || '';
+	});
+	const memberFor = (schemaBlockRefId, position) => ({ schemaBlockRefId, position, description: 'Build 19 fixture member' });
+	standardsDatabase.saveManifest({ name: 'movedPredecessor', description: 'the clean relationship subject under other text', recipeName: 'fixture', recipeHash: 'b19m', recipeFileName: 'b19m', basedOnManifestRefId: null, members: [memberFor(baseBlockRefId, 0), memberFor(movedBlockRefId, 1)] }, (saveError, savedManifest) => {
+		movedManifestRefId = saveError ? '' : savedManifest.refId;
+	});
+	standardsDatabase.saveManifest({ name: 'carriedPredecessor', description: 'the base only: carried unchanged, the relationship is new', recipeName: 'fixture', recipeHash: 'b19c', recipeFileName: 'b19c', basedOnManifestRefId: null, members: [memberFor(baseBlockRefId, 0)] }, (saveError, savedManifest) => {
+		carriedManifestRefId = saveError ? '' : savedManifest.refId;
+	});
+	harness.ok('    the moved predecessor manifest saves, and its relationship block differs from the clean one', movedManifestRefId !== '' && movedBlockRefId !== '' && movedBlockRefId !== cleanRelationshipRefId, `${movedManifestRefId} ${movedBlockRefId} ${cleanRelationshipRefId}`);
+	harness.ok('    the carried predecessor manifest saves', carriedManifestRefId !== '', carriedManifestRefId);
+
+	const passportRowFor = (manifestRefId, graphName) => [{ manifestRefId, graphName }];
+	const fixtureGraphTable = {
+		DEV_fixtureCandidate: { DmeStandardRoot: [{ inventoryName: SOURCE_NAME }], HubDefinition: [{ inventoryName: HUB_NAME }], GraphProvenance: passportRowFor(cleanManifestRefId, 'DEV_fixtureCandidate') },
+		GOLD_EVAL_fixtureMoved: { DmeStandardRoot: [{ inventoryName: SOURCE_NAME }], HubDefinition: [{ inventoryName: HUB_NAME }], GraphProvenance: passportRowFor(movedManifestRefId, 'GOLD_EVAL_fixtureMoved') },
+		GOLD_EVAL_fixtureCarried: { DmeStandardRoot: [{ inventoryName: SOURCE_NAME }], HubDefinition: [], GraphProvenance: passportRowFor(carriedManifestRefId, 'GOLD_EVAL_fixtureCarried') },
+	};
+	const fixtureOpenGraphReader = ({ containerName }, openCallback) => {
+		const rowTable = fixtureGraphTable[containerName];
+		if (!rowTable) {
+			openCallback(`fixture reader: no container named '${containerName}'`);
+			return;
+		}
+		const runCypher = ({ cypherText }, cypherCallback) => {
+			const labelName = ['DmeStandardRoot', 'HubDefinition', 'GraphProvenance'].find((oneLabel) => cypherText.indexOf(`:${oneLabel}`) !== -1);
+			cypherCallback('', (rowTable[labelName] || []).map((oneRow) => ({ ...oneRow })));
+		};
+		openCallback('', { runCypher, closeAll: (closeCallback) => closeCallback() });
+	};
+	graphReaderModule.openGraphReader = fixtureOpenGraphReader;
+	const restoreAndFinish = () => {
+		graphReaderModule.openGraphReader = realOpenGraphReader;
+		finish();
+	};
+	const carriedValuesWith = (predecessorName, extraValues) => goldenValuesWith({ supersedes: [predecessorName], containerName: ['DEV_fixtureCandidate'], supersedesStandardsDatabaseFilePath: [databaseFilePath], ...extraValues });
+	const moverFilePath = path.join(scratchDir, 'build19.expectedBlockMovers.json');
+	fs.writeFileSync(moverFilePath, JSON.stringify({ expectedMoverList: [{ predecessorManifestRefId: movedManifestRefId, kind: 'relationship', subject: CARRIED_SUBJECT, reason: 'fixture: the second crosswalk row was added on purpose' }] }));
+
+	driveGoldEvalCheck({ actionsFactory: () => require(actionsModulePath)(), values: carriedValuesWith('GOLD_EVAL_fixtureMoved', {}) }, (movedError) => {
+		harness.ok('B19-a: a carried member whose schema block id MOVED, undeclared → REFUSED', !!movedError, 'expected a refusal; the verb answered PASS');
+		harness.match('B19-a: … by the CARRIED-BLOCK gate, naming the subject', movedError || '', new RegExp(`CARRIED BLOCK[\\s\\S]*${CARRIED_SUBJECT}`));
+		harness.match("B19-a: … and the predecessor's schema block id", movedError || '', new RegExp(movedBlockRefId || 'unset'));
+		harness.match("B19-a: … and the candidate's", movedError || '', new RegExp(cleanRelationshipRefId || 'unset'));
+		driveGoldEvalCheck({ actionsFactory: () => require(actionsModulePath)(), values: carriedValuesWith('GOLD_EVAL_fixtureCarried', {}) }, (carriedError, carriedVerdict) => {
+			const carriedPayload = carriedVerdict ? JSON.parse(carriedVerdict.resultText) : {};
+			const carriedGate = (carriedPayload.inventoryGate && carriedPayload.inventoryGate.carriedBlockGate) || {};
+			const carriedReport = (carriedGate.predecessorReportList || [])[0] || {};
+			harness.ok('B19-b: the base carried UNCHANGED and the relationship NEW → PASS', !carriedError && carriedVerdict && carriedVerdict.exitCode === 0, carriedError);
+			harness.equal('B19-b: … the certificate says ONE member was carried and kept its id', carriedReport.identicalCount, 1);
+			harness.equal('B19-b: … and names the NEW member, reported, never refused', JSON.stringify((carriedReport.candidateOnlyList || []).map((oneMember) => oneMember.subject)), JSON.stringify([CARRIED_SUBJECT]));
+			harness.equal("B19-b: … read against the predecessor's passport manifest", carriedReport.predecessorManifestRefId, carriedManifestRefId);
+			driveGoldEvalCheck({ actionsFactory: () => require(actionsModulePath)(), values: carriedValuesWith('GOLD_EVAL_fixtureMoved', { expectedBlockMoversFilePath: [moverFilePath] }) }, (declaredError, declaredVerdict) => {
+				const declaredPayload = declaredVerdict ? JSON.parse(declaredVerdict.resultText) : {};
+				const declaredGate = (declaredPayload.inventoryGate && declaredPayload.inventoryGate.carriedBlockGate) || {};
+				harness.ok('B19-c: the SAME move, DECLARED in an expected-movers file → PASS', !declaredError && declaredVerdict && declaredVerdict.exitCode === 0, declaredError);
+				harness.match('B19-c: … and the certificate carries the declaration by path and sha256', JSON.stringify(declaredGate.expectedMoverDeclaration || {}), /"sha256":"[0-9a-f]{64}"/);
+				harness.match('B19-c: … and the declared reason beside the moved member', JSON.stringify(declaredGate.predecessorReportList || []), /the second crosswalk row was added on purpose/);
+				driveGoldEvalCheck({ actionsFactory: () => require(actionsModulePath)(), values: goldenValuesWith({ supersedes: ['GOLD_EVAL_fixtureMoved'], containerName: ['DEV_fixtureCandidate'] }) }, (noStoreError) => {
+					harness.match('B19-d: a predecessor named without --supersedesStandardsDatabaseFilePath → REFUSED BY NAME', noStoreError || '', /--supersedesStandardsDatabaseFilePath=.*REQUIRED/);
+					const disconnectText = "require('./gold-eval-carried-blocks').runCarriedBlockGate(";
+					const disconnectedActions = () => bridgeTwinFactories.loadBuildJsDouble({ buildJsPath: actionsModulePath, mutationList: [{ find: disconnectText, replace: "((carriedArgs, carriedCallback) => carriedCallback('', { predecessorReportList: [] }))(" }] })();
+					driveGoldEvalCheck({ actionsFactory: disconnectedActions, values: carriedValuesWith('GOLD_EVAL_fixtureMoved', {}) }, (cutError, cutVerdict) => {
+						harness.ok('B19-e: RED-OBSERVED — with the carried-block gate disconnected, the SAME moved member PASSES', !cutError && cutVerdict && cutVerdict.exitCode === 0, cutError);
+						restoreAndFinish();
 					});
 				});
 			});

@@ -51,8 +51,17 @@ const path = require('path');
 const vocabulary = require(path.join(__dirname, '..', '..', '..', 'lib', 'vocabulary', 'vocabulary'));
 
 const GRAPH_STRUCTURE_RULES = Object.freeze(JSON.parse(fs.readFileSync(path.join(__dirname, 'graphStructureRules.json'), 'utf8')));
-const INSTANCE_OWNER_EDGE_TYPE_BY_LABEL_SUFFIX = Object.freeze({ ...GRAPH_STRUCTURE_RULES.instanceOwnerEdgeTypeByLabelSuffix });
-const CODE_LIST_SOURCE_CENSUS_RULE_BY_STANDARD_FAMILY = Object.freeze({ ...GRAPH_STRUCTURE_RULES.codeListSourceCensusRuleByStandardFamily });
+// ⟪guardFixes Build 1b, R12-B6⟫ a rule section is REQUIRED as a non-empty object: spreading an absent one gave {}, and the
+// instance check then passed over no declared suffix at all (configuration is refused by name, never quietly emptied)
+const ruleSectionOf = (sectionName) => {
+	const ruleSection = GRAPH_STRUCTURE_RULES[sectionName];
+	if (!ruleSection || typeof ruleSection !== 'object' || Array.isArray(ruleSection) || Object.keys(ruleSection).length === 0) {
+		throw new Error(`${moduleName}: graphStructureRules.json carries no non-empty '${sectionName}' object (${JSON.stringify(ruleSection)}) — the structure checks would run over no rule`);
+	}
+	return Object.freeze({ ...ruleSection });
+};
+const INSTANCE_OWNER_EDGE_TYPE_BY_LABEL_SUFFIX = ruleSectionOf('instanceOwnerEdgeTypeByLabelSuffix');
+const CODE_LIST_SOURCE_CENSUS_RULE_BY_STANDARD_FAMILY = ruleSectionOf('codeListSourceCensusRuleByStandardFamily');
 // the deepest directed path the root-ownership check follows (measured: 14 reaches every SIF and Ed-Fi node, and every
 // PESC node since lane CLEAN). A node only deeper reads as an orphan: the verdict errs toward FAIL, never toward a pass.
 const ROOT_REACH_DEPTH = 14;
@@ -434,6 +443,13 @@ const runGraphStructureCheck = ({ session, checkNameList, sourceCodeListCensusBy
 // sourceCodeListCensusFor — the frozen source census of every standard whose FAMILY declares a rule, read from the forge
 // tree; a declared census file that is absent or lacks a declared field is a refusal by name, never a skipped comparison
 const fieldAt = (parsedCensus, fieldPathText) => fieldPathText.split('.').reduce((soFar, fieldName) => (soFar === undefined || soFar === null ? undefined : soFar[fieldName]), parsedCensus);
+const parsedCensusFileFor = (censusFilePath) => {
+	try {
+		return { parsedCensus: JSON.parse(fs.readFileSync(censusFilePath, 'utf8')) };
+	} catch (parseError) {
+		return { parseError: parseError.message };
+	}
+};
 const sourceCodeListCensusFor = ({ treeRootPath, standardDefinitionRowList }) => {
 	const sourceCodeListCensusByStandard = {};
 	const refusalList = [];
@@ -447,7 +463,14 @@ const sourceCodeListCensusFor = ({ treeRootPath, standardDefinitionRowList }) =>
 			refusalList.push(`${sourceKey}: family ${standardFamily} declares a source census at ${censusFilePath}, which is absent`);
 			return;
 		}
-		const parsedCensus = JSON.parse(fs.readFileSync(censusFilePath, 'utf8'));
+		// ⟪guardFixes Build 1a, R12-B10⟫ the census is read at every build now (forge-census-gate.js): a file that does not parse
+		// is a refusal by name, translated at this boundary, never a throw through the build's callback chain
+		const censusRead = parsedCensusFileFor(censusFilePath);
+		if (censusRead.parseError) {
+			refusalList.push(`${sourceKey}: ${censusFilePath} does not parse (${censusRead.parseError})`);
+			return;
+		}
+		const parsedCensus = censusRead.parsedCensus;
 		const sumOf = (fieldPathList) => fieldPathList.reduce((soFar, fieldPathText) => (Number.isInteger(fieldAt(parsedCensus, fieldPathText)) && soFar !== null ? soFar + fieldAt(parsedCensus, fieldPathText) : null), 0);
 		const optionSetCount = sumOf(censusRule.optionSetCountFieldPathList);
 		const optionValueCount = sumOf(censusRule.optionValueCountFieldPathList);

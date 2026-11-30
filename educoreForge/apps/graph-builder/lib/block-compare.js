@@ -24,7 +24,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //   latestFrozenHeaderByPairKey({ decisionStoreFilePath })             → { headerByPairKey } | { error }   (header only, from a prefix)
 //   compareDecisionBlockStores({ baselineDecisionStoreFilePath, candidateDecisionStoreFilePath })
 //                                                                     → { rowList, passed } | { error }
-//   manifestMemberListFor({ standardsDatabaseFilePath, manifestRefId }) → { memberList } | { error }
+//   manifestMemberListFor({ standardsDatabaseFilePath, manifestRefId }) → { manifestRefId, memberList } | { error, matchCount? }
+//                                                                     (matchCount 0: the store holds no such manifest)
 //   compareManifests({ baselineStandardsDatabaseFilePath, baselineManifestRefId,
 //                      candidateStandardsDatabaseFilePath, candidateManifestRefId }) → { comparison, passed } | { error }
 
@@ -165,13 +166,19 @@ const manifestMemberListFor = ({ standardsDatabaseFilePath, manifestRefId } = {}
 	const matchList = opened.database.prepare('select refId from manifests where refId like ?').all(`${manifestRefId}%`);
 	if (matchList.length !== 1) {
 		opened.database.close();
-		return { error: `${moduleName}: manifestRefId '${manifestRefId}' names ${matchList.length} manifest(s) in ${standardsDatabaseFilePath}; it must name exactly one` };
+		return { error: `${moduleName}: manifestRefId '${manifestRefId}' names ${matchList.length} manifest(s) in ${standardsDatabaseFilePath}; it must name exactly one`, matchCount: matchList.length };
 	}
 	const memberList = opened.database
 		.prepare('select b.kind, b.subject, b.refId from manifestBlocks m join blocks b on b.refId = m.schemaBlockRefId where m.manifestRefId = ? order by b.kind, b.subject, b.refId')
 		.all(matchList[0].refId)
 		.map((oneRow) => ({ kind: oneRow.kind, subject: oneRow.subject, refId: oneRow.refId }));
+	// ⟪guardFixes Build 19⟫ the join drops a member whose block this store does not hold (an unfolded delta holds its reference's
+	// blocks elsewhere): a member list shorter than the manifest is refused, never compared as if complete
+	const listedMemberCount = opened.database.prepare('select count(*) as memberCount from manifestBlocks where manifestRefId = ?').get(matchList[0].refId).memberCount;
 	opened.database.close();
+	if (listedMemberCount !== memberList.length) {
+		return { error: `${moduleName}: manifest ${matchList[0].refId} lists ${listedMemberCount} member(s) and ${standardsDatabaseFilePath} holds the blocks of ${memberList.length}; a partial member list is not compared`, matchCount: 1 };
+	}
 	return { manifestRefId: matchList[0].refId, memberList };
 };
 

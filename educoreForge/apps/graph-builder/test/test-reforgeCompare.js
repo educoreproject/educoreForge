@@ -87,7 +87,49 @@ const forgeCensusNodeWith = (detailText) => ({ labelList: ['BuildAttestation', '
 const roundTripNodeWith = (detailText) => ({ labelList: ['BuildAttestation', 'ForgedNode', 'GraphMeta'], propertyByName: { stableId: 'buildAttestation:roundTrip', detail: detailText } });
 const CENSUS_DETAIL_A = 'rootOwnership pass || fulltextIndex pass: FULLTEXT index DEV_gb_materialize_90204_28_fulltext is the declared :ForgedNode(name, description)';
 const CENSUS_DETAIL_B = 'rootOwnership pass || fulltextIndex pass: FULLTEXT index DEV_gb_materialize_38936_28_fulltext is the declared :ForgedNode(name, description)';
+const RULE_IDENTITY = { volatileFieldListSha256: 'a'.repeat(64), storeTableRulesSha256: 'b'.repeat(64), toolCodeHead: 'c'.repeat(40) };
+// ⟪guardFixes Build 1b, R12-B11 / R12-B12⟫ a vectors table whose inputText (a digested column) and dims can be NULL or '', INTEGER or REAL
+const makeVectorStore = (filePath, { inputText, dimsSql }) => {
+	const database = new (require('better-sqlite3'))(filePath);
+	database.exec('CREATE TABLE vectors (vectorId TEXT, inputText TEXT, vector BLOB, dims)');
+	database.prepare(`INSERT INTO vectors (vectorId, inputText, vector, dims) VALUES ('v1', ?, x'00', ${dimsSql})`).run(inputText);
+	database.close();
+};
 const conjunctJudgeByRefId = {
+	// ⟪guardFixes Build 1b, R12-B3 / R12-B4⟫ the summary verdict, pure
+	n_summaryStandsOnBothKindsAndOneRuleSet: (mutationList, done) => {
+		const lib = libFor(mutationList);
+		const rowOf = (reportKind, verdict, ruleIdentity) => ({ filePath: `${reportKind}.json`, reportKind, verdict, ruleIdentity });
+		const bothPass = lib.summaryVerdictFor({ reportRowList: [rowOf('compareGraphs', 'pass', RULE_IDENTITY), rowOf('compareStores', 'pass', RULE_IDENTITY)] });
+		const storesOnly = lib.summaryVerdictFor({ reportRowList: [rowOf('compareStores', 'pass', RULE_IDENTITY), rowOf('compareStores', 'pass', RULE_IDENTITY)] });
+		const twoRuleSets = lib.summaryVerdictFor({ reportRowList: [rowOf('compareGraphs', 'pass', RULE_IDENTITY), rowOf('compareStores', 'pass', { ...RULE_IDENTITY, toolCodeHead: 'e'.repeat(40) })] });
+		const unidentified = lib.summaryVerdictFor({ reportRowList: [rowOf('compareGraphs', 'pass', RULE_IDENTITY), rowOf('compareStores', 'pass', undefined)] });
+		const pass = bothPass.verdict === 'pass' && storesOnly.verdict === 'fail' && storesOnly.missingKindList.join() === 'compareGraphs' && /2 different rule sets/.test(String(twoRuleSets.refusal)) && /compareStores\.json record no ruleIdentity/.test(String(unidentified.refusal));
+		done({ pass, detail: `both ${bothPass.verdict}; stores only ${storesOnly.verdict || storesOnly.refusal}; two rule sets ${twoRuleSets.refusal || twoRuleSets.verdict}; unidentified ${unidentified.refusal || unidentified.verdict}` });
+	},
+	o_storeNullAndIntegerTyped: (mutationList, done) => {
+		if (mutationList.length) {
+			done({ pass: true, detail: 'not a twin target (the tool loads the real lib)' });
+			return;
+		}
+		const workDirPath = fs.mkdtempSync(path.join(os.tmpdir(), 'reforgeTyped-'));
+		const pathOf = (fileName) => path.join(workDirPath, fileName);
+		makeVectorStore(pathOf('nullText.sqlite3'), { inputText: null, dimsSql: '1' });
+		makeVectorStore(pathOf('emptyText.sqlite3'), { inputText: '', dimsSql: '1' });
+		makeVectorStore(pathOf('integerDims.sqlite3'), { inputText: 't', dimsSql: '1' });
+		makeVectorStore(pathOf('realDims.sqlite3'), { inputText: 't', dimsSql: '1.0' });
+		const argumentsFor = (fileNameA, fileNameB, reportName) => ['-compareStores', `--storeFilePathListA=${pathOf(fileNameA)}`, `--storeFilePathListB=${pathOf(fileNameB)}`, `--reportFilePath=${pathOf(reportName)}`];
+		runTool(argumentsFor('nullText.sqlite3', 'emptyText.sqlite3', 'nullEmpty.json'), (nullEmptyRun) =>
+			runTool(argumentsFor('integerDims.sqlite3', 'realDims.sqlite3', 'intReal.json'), (intRealRun) =>
+				runTool(argumentsFor('integerDims.sqlite3', 'integerDims.sqlite3', 'same.json'), (sameRun) => {
+					const sameReport = sameRun.exitCode === 0 ? JSON.parse(fs.readFileSync(pathOf('same.json'), 'utf8')) : {};
+					const pass = nullEmptyRun.exitCode === 1 && /changed vectors\|v1: inputTextSha256 /.test(nullEmptyRun.outputText) && intRealRun.exitCode === 1 && /changed vectors\|v1: dims /.test(intRealRun.outputText) && sameRun.exitCode === 0 && !!sameReport.ruleIdentity && /^[0-9a-f]{64}$/.test(sameReport.ruleIdentity.storeTableRulesSha256);
+					fs.rmSync(workDirPath, { recursive: true, force: true });
+					done({ pass, detail: `null/empty exit ${nullEmptyRun.exitCode}; int/real exit ${intRealRun.exitCode}; same exit ${sameRun.exitCode}${pass ? '' : `\n${nullEmptyRun.outputText.slice(0, 400)}\n---\n${intRealRun.outputText.slice(0, 400)}`}` });
+				}),
+			),
+		);
+	},
 	m_scratchGraphNameNormalisedOnlyThere: (mutationList, done) => {
 		const lib = libFor(mutationList);
 		const nameOnly = compareNodes(lib, [forgeCensusNodeWith(CENSUS_DETAIL_A)], [forgeCensusNodeWith(CENSUS_DETAIL_B)]);
@@ -239,30 +281,45 @@ const conjunctJudgeByRefId = {
 		// -summarize: the head it records is the BUILD tree's (named, required), the verdict is pass only when every report
 		// passed, and the manifests the compared stores composed ride along
 		const workDirPath = fs.mkdtempSync(path.join(os.tmpdir(), 'reforgeSummary-'));
+		// ⟪guardFixes Build 1b⟫ every report records the rules that judged it, and a summary needs a graph AND a store report
 		const reportPathFor = (fileName, verdict, extra) => {
-			fs.writeFileSync(path.join(workDirPath, fileName), JSON.stringify({ reportKind: 'compareStores', verdict: { verdict, detail: `${verdict} detail` }, comparisonList: [], manifestRefIdListA: ['d'.repeat(64)], manifestRefIdListB: ['d'.repeat(64)], ...extra }));
+			fs.writeFileSync(path.join(workDirPath, fileName), JSON.stringify({ reportKind: 'compareStores', verdict: { verdict, detail: `${verdict} detail` }, comparisonList: [], manifestRefIdListA: ['d'.repeat(64)], manifestRefIdListB: ['d'.repeat(64)], ruleIdentity: RULE_IDENTITY, ...extra }));
 			return path.join(workDirPath, fileName);
 		};
 		const passPath = reportPathFor('pass.json', 'pass');
 		const failPath = reportPathFor('fail.json', 'fail');
+		const graphPassPath = reportPathFor('graphPass.json', 'pass', { reportKind: 'compareGraphs', fingerprintA: { graphFingerprint: 'g' }, fingerprintB: { graphFingerprint: 'g' } });
+		const otherRulesPath = reportPathFor('otherRules.json', 'pass', { reportKind: 'compareGraphs', fingerprintA: { graphFingerprint: 'g' }, fingerprintB: { graphFingerprint: 'g' }, ruleIdentity: { ...RULE_IDENTITY, volatileFieldListSha256: 'f'.repeat(64) } });
+		const noRulesPath = reportPathFor('noRules.json', 'pass', { ruleIdentity: undefined });
 		const buildTreePath = path.join(__dirname, '..', '..', '..');
 		const summaryArgumentsFor = (reportList, summaryName, withTree) => ['-summarize', '--reforgeRunRefId=toyRun', `--reportFilePathList=${reportList.join(',')}`, `--summaryFilePath=${path.join(workDirPath, summaryName)}`].concat(withTree ? [`--buildTreePath=${buildTreePath}`] : []);
 		const expectedHead = require('child_process').execFileSync('git', ['-C', buildTreePath, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-		runTool(summaryArgumentsFor([passPath, passPath], 'passSummary.json', true), (passRun) =>
-			runTool(summaryArgumentsFor([passPath, failPath], 'failSummary.json', true), (failRun) =>
-				runTool(summaryArgumentsFor([passPath], 'noTree.json', false), (noTreeRun) => {
-					const passSummary = passRun.exitCode === 0 ? JSON.parse(fs.readFileSync(path.join(workDirPath, 'passSummary.json'), 'utf8')) : {};
-					const pass = passRun.exitCode === 0 && passSummary.verdict === 'pass' && passSummary.codeHead === expectedHead && passSummary.summaryFormat === lib.REFORGE_EVIDENCE_FORMAT && passSummary.manifestRefIdList.join() === 'd'.repeat(64) &&
-						failRun.exitCode === 1 && /DIFFERENT: fail\.json/.test(failRun.outputText) &&
-						noTreeRun.exitCode === 1 && /--buildTreePath REQUIRED/.test(noTreeRun.outputText);
-					fs.rmSync(workDirPath, { recursive: true, force: true });
-					done({ pass, detail: `pass exit ${passRun.exitCode} head ${String(passSummary.codeHead).slice(0, 12)}; fail exit ${failRun.exitCode}; no tree exit ${noTreeRun.exitCode}${pass ? '' : `\n${passRun.outputText.slice(0, 300)}\n${noTreeRun.outputText.slice(0, 300)}`}` });
-				}),
+		runTool(summaryArgumentsFor([passPath, graphPassPath], 'passSummary.json', true), (passRun) =>
+			runTool(summaryArgumentsFor([passPath, graphPassPath, failPath], 'failSummary.json', true), (failRun) =>
+				runTool(summaryArgumentsFor([passPath], 'noTree.json', false), (noTreeRun) =>
+					runTool(summaryArgumentsFor([passPath, passPath], 'storesOnly.json', true), (storesOnlyRun) =>
+						runTool(summaryArgumentsFor([passPath, otherRulesPath], 'otherRules.json', true), (otherRulesRun) =>
+							runTool(summaryArgumentsFor([noRulesPath, graphPassPath], 'noRules.json', true), (noRulesRun) => {
+								const passSummary = passRun.exitCode === 0 ? JSON.parse(fs.readFileSync(path.join(workDirPath, 'passSummary.json'), 'utf8')) : {};
+								const pass = passRun.exitCode === 0 && passSummary.verdict === 'pass' && passSummary.codeHead === expectedHead && passSummary.summaryFormat === lib.REFORGE_EVIDENCE_FORMAT && passSummary.manifestRefIdList.join() === 'd'.repeat(64) && JSON.stringify(passSummary.ruleIdentity) === JSON.stringify(RULE_IDENTITY) &&
+									failRun.exitCode === 1 && /DIFFERENT: fail\.json/.test(failRun.outputText) &&
+									noTreeRun.exitCode === 1 && /--buildTreePath REQUIRED/.test(noTreeRun.outputText) &&
+									storesOnlyRun.exitCode === 1 && /MISSING report kind\(s\): compareGraphs/.test(storesOnlyRun.outputText) &&
+									otherRulesRun.exitCode === 1 && /judged by 2 different rule sets/.test(otherRulesRun.outputText) &&
+									noRulesRun.exitCode === 1 && /noRules\.json record no ruleIdentity/.test(noRulesRun.outputText);
+								fs.rmSync(workDirPath, { recursive: true, force: true });
+								done({ pass, detail: `pass exit ${passRun.exitCode} head ${String(passSummary.codeHead).slice(0, 12)}; fail exit ${failRun.exitCode}; no tree exit ${noTreeRun.exitCode}; stores only exit ${storesOnlyRun.exitCode}; other rules exit ${otherRulesRun.exitCode}; no rules exit ${noRulesRun.exitCode}${pass ? '' : `\n${passRun.outputText.slice(0, 300)}\n${storesOnlyRun.outputText.slice(0, 300)}\n${otherRulesRun.outputText.slice(0, 300)}\n${noRulesRun.outputText.slice(0, 300)}`}` });
+							}),
+						),
+					),
+				),
 			),
 		);
 	},
 };
 const TWIN_LIST = [
+	{ conjunctRefId: 'n_summaryStandsOnBothKindsAndOneRuleSet', twinName: 'oneReportOfEitherKindPasses', find: '		verdict: missingKindList.length === 0 && failedList.length === 0 ? \'pass\' : \'fail\',', replace: '		verdict: failedList.length === 0 ? \'pass\' : \'fail\',' },
+	{ conjunctRefId: 'n_summaryStandsOnBothKindsAndOneRuleSet', twinName: 'rulesNotCompared', find: '	if (ruleIdentityTextSet.size > 1) {', replace: '	if (false) {' },
 	{ conjunctRefId: 'm_scratchGraphNameNormalisedOnlyThere', twinName: 'scratchNameNotNormalised', find: 'const normalisedPropertyByName = normalisedPropertyByNameFor({ labelList, propertyByName });', replace: 'const normalisedPropertyByName = propertyByName;' },
 	{ conjunctRefId: 'd_namedVolatileRowExcludesExactly', twinName: 'wrongLabelExcluded', find: 'oneRow.scope === scope && subjectNameList.indexOf(oneRow.subjectName) !== -1', replace: 'oneRow.scope === scope' },
 	{ conjunctRefId: 'c_unsortedSetNamed', twinName: 'listSortedAway', find: "return ['list', oneValue.map(canonicalValueOf)];", replace: "return ['list', oneValue.map(canonicalValueOf).sort()];" },

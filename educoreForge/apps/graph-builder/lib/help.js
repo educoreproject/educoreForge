@@ -37,6 +37,8 @@ SYNOPSIS
                                    [--judgedBy=<toolId>[,<toolId>...]]   (COMMA-SEPARATED; one per judge present)
                                    --supersedes=<containerName>[,...]|none [--containerName=<the candidate>]
                                    [--supersedesInventoryDirectoryPath=<dir of <name>.inventory.json>]
+                                   --supersedesStandardsDatabaseFilePath=<sqlite>[,...]   (when --supersedes names one)
+                                   [--expectedBlockMoversFilePath=<json>]
      graphBuilder   -stampPromotion --containerName=<the PROMOTED name> --goldEvalCheckLogPath=<its saved output>
                                    --replayLogPath=<the -replay run log>  | --replayBuildLogPath=<a replay build log>
                                    --reforgeEvidencePath=<reforgeCompare -summarize output>
@@ -449,7 +451,7 @@ OPTIONS
                            can hit a row that a frozen copy would have refused; the row is the same
                            content-addressed, first-written row either way. Return the delta's rows with
                            -foldStore. A delta is NEVER certified or promoted: -goldEvalCheck refuses a
-                           --standardsDatabaseFilePath that is a delta, and -stampPromotion refuses goldEvalCheck
+                           store that is a delta (named or configured), and -stampPromotion refuses goldEvalCheck
                            evidence that certified one, both by name (golds come only from a store of record or
                            a folded store; BRONZE_CROWN, 2026-10-25).
      --embeddingCacheFilePath=<path> | --embeddingCacheFilePath=false
@@ -657,6 +659,22 @@ OPTIONS
                   LISTED in the output. INTENDED OPERATIONAL LAW: no DEV build is renamed
                   GOLD_EVAL_<YYMMDD> (GNC-001) without a PASS from this check on its build
                   run directory. READ-ONLY and FREE -- no graph, no docker, no database.
+                  THE BUILD'S GATE ROWS (guardFixes Build 1a, F-1). -build writes
+                  <runDir>/gateAttestationRows.json beside finishReport.json: the manifest it
+                  composed, the hash of the recipe it read, and its four gate rows (fidelity,
+                  roundTrip, embeddingCoverage, forgeCensus). Every row must read pass (fidelity
+                  notRun only when no standard of the build declares a fidelity gate); a row that
+                  says fail, notRun or passWithAllowedLoss REFUSES by name, and so does a row file
+                  naming another manifest. A run directory WITHOUT the file predates gate rows and
+                  is refused: rebuild it to evaluate it. (A gate that says fail also stops -build
+                  itself, after the rows are written.) The summary is read strictly: a standards
+                  list, an integer inventedTotal, and for every declared row its statement counts
+                  (sourceStatementCount, graphStatementCount, matchedStatementCount) with more than
+                  zero source statements -- a clean verdict over no statements certifies nothing.
+                  The recipe this check reads (--recipePath, or the one the run directory names)
+                  must be the recipe the build read: its hash is compared with the gate rows'.
+                  An unfolded delta is refused whether the store was named by the flag or resolved
+                  from the configuration.
                   THE BRIDGE SIBLING (wired 2026-08-16, B3): the bridge framework supplies this
                   gate's sibling rule for mapping edges (lib/bridge-framework/certificationCheck.js:
                   a relationship block carrying any edge with mappingSource 'bridge-debug' — a
@@ -751,7 +769,29 @@ OPTIONS
                   predecessor file does not carry (UNMEASURED is never read as empty). What the
                   candidate ADDS is reported in the payload's inventoryGate, never refused. A recipe
                   whose kind forbids promotion is not required to name a predecessor; the payload
-                  says so (inventoryGate.ran false, with the reason).
+                  says so (inventoryGate.ran false, with the reason). A predecessor holding no standard
+                  is refused by name: against it nothing can be missing.
+                  THE CARRIED-BLOCK GATE (guardFixes Build 19; lib/gold-eval-carried-blocks.js). Runs
+                  after the inventory gate, against every predecessor it read. A predecessor's manifest
+                  is the one its passport names (live), or its inventory file's manifestRefId; zero or
+                  several refuse as UNMEASURED. It is read from
+                  --supersedesStandardsDatabaseFilePath=<sqlite>[,<sqlite>...] (REQUIRED when
+                  --supersedes names a predecessor; no default: name the candidate's own store when it
+                  holds them), read-only. Every member (kind, subject) present in both manifests must
+                  carry the same schema block id, unless --expectedBlockMoversFilePath=<json> declares
+                  it: { "expectedMoverList": [ { "predecessorManifestRefId": <full refId>, "kind",
+                  "subject", "reason" } ] }, exact members only, no prefixes or patterns. Without the
+                  flag nothing is declared to move. REFUSES BY NAME an undeclared move (the subject and
+                  both ids), a declared mover that did not move or is not carried (stale), a
+                  declaration against a manifest no predecessor names, a manifest naming one subject
+                  twice, an empty predecessor, and a candidate sharing no subject with it. Members only
+                  the candidate holds are new and reported; members only the predecessor holds are
+                  reported. The payload's inventoryGate.carriedBlockGate names the declaration (path,
+                  sha256) and each predecessor's carried, identical, moved, new and dropped members.
+                  It does NOT cover: a standard's first forge; a fault present in the predecessor too; a
+                  fault riding in with a declared change to that standard; a framework change that moves
+                  every id at once; unlike with unlike (a vectorised candidate against an unvectorised
+                  predecessor moves every base block: compare like with like).
 
 OUTPUT
      -build:    JSON { manifestId, boltUrl } on stdout (progress on stderr).

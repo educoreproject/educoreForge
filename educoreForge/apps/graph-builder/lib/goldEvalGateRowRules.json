@@ -1,0 +1,7 @@
+{
+	"_note": "guardFixes Build 1a (F-1): what -goldEvalCheck requires of the build's gate rows (gateAttestationRows.json, written by build.js beside finishReport.json). requiredGateList is graph-contract ATTESTATION_GATE_LIST_BY_CHANNEL.channelA without goldEvalCheck itself (the verb cannot attest its own run; test-goldEvalCheckStrict pins the equality). Every required gate must read pass. notRunAcceptedWhenByGate names the ONE structured field that lets a notRun stand: fidelity skipped because no standard of the build declares a fidelity gate (build.js runDeclaredFidelityGate writes fidelityGateDeclared false). passWithAllowedLoss is not pass.",
+	"requiredGateList": ["fidelity", "roundTrip", "embeddingCoverage", "forgeCensus"],
+	"notRunAcceptedWhenByGate": {
+		"fidelity": { "fieldName": "fidelityGateDeclared", "fieldValue": false }
+	}
+}

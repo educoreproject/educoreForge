@@ -714,6 +714,11 @@ const stageGoldEvalCheck = (done) => {
 		return { ...row, verdictPath };
 	};
 
+	// ⟪guardFixes Build 1a⟫ the real artifacts now carry statement counts in every declared row (round-trip-stage.js, from the
+	// verdict's census) and a gateAttestationRows.json beside the finish report (build.js); the fixtures model both
+	const STATEMENT_COUNT_FIXTURE = { sourceStatementCount: 7, graphStatementCount: 7, matchedStatementCount: 7 };
+	const writePassingGateRows = (runDirPath) =>
+		fs.writeFileSync(path.join(runDirPath, 'gateAttestationRows.json'), JSON.stringify({ manifestRefId: 'fixture-manifest', gateRowList: ['fidelity', 'roundTrip', 'embeddingCoverage', 'forgeCensus'].map((gateName) => ({ gate: gateName, verdict: 'pass', detail: 'fixture' })) }));
 	const missingRun = runCli(['-goldEvalCheck', '--buildLogDirPath=/nowhere/at/all']);
 	harness.equal('a directory with no summary exits nonzero', missingRun.status, 1);
 	harness.match('  naming the missing evidence', missingRun.stderr, /no stage summary at/);
@@ -734,6 +739,7 @@ const stageGoldEvalCheck = (done) => {
 		roundTripClean: false,
 		inventedTotal: 2,
 		lostTotal: 0,
+		...STATEMENT_COUNT_FIXTURE,
 	});
 	fs.writeFileSync(
 		path.join(inventedRunDirPath, roundTripStageStatics.STAGE_SUBDIR_NAME, roundTripStageStatics.STAGE_SUMMARY_FILE_NAME),
@@ -752,6 +758,7 @@ const stageGoldEvalCheck = (done) => {
 		roundTripClean: true,
 		inventedTotal: 0,
 		lostTotal: 0,
+		...STATEMENT_COUNT_FIXTURE,
 	});
 	const missingVerdictRow = {
 		token: 'gamma',
@@ -761,6 +768,7 @@ const stageGoldEvalCheck = (done) => {
 		roundTripClean: true,
 		inventedTotal: 0,
 		lostTotal: 0,
+		...STATEMENT_COUNT_FIXTURE,
 		verdictPath: path.join(cleanRunDirPath, 'roundTrip', 'gamma', 'roundTripVerdict.json'),
 	};
 	fs.writeFileSync(
@@ -802,6 +810,7 @@ const stageGoldEvalCheck = (done) => {
 	// still has a LIVE witness at the CLI. The PASS-token witness moved to
 	// test-goldEvalBridgeSibling.js's clean-manifest run, which has a store and conservation artifacts;
 	// that is where the PASS path is exercised now.
+	writePassingGateRows(cleanRunDirPath);
 	const passRun = runCli(['-goldEvalCheck', `--buildLogDirPath=${cleanRunDirPath}`]);
 	harness.equal('the intact twin is REFUSED for conservation (no --manifestRefId; JOB 6b), exit nonzero', passRun.status, 1);
 	harness.match('  refusing BY NAME for conservation, not for the stage', passRun.stderr, /CONSERVATION UNCERTIFIED without --manifestRefId/);

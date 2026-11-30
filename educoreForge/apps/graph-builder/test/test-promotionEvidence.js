@@ -54,10 +54,14 @@ const evidenceFile = (fileName, text) => {
 	fs.writeFileSync(filePath, text);
 	return filePath;
 };
-const goldText = (status, manifestRefId) => `graphBuilder: [goldEvalCheck] ${status} — test\n{\n  "certification": "${status}",\n  "manifestRefId": "${manifestRefId}"\n}\n`;
-const replayText = (manifestRefId, judgedLineCount) => `  [compose] manifest ${manifestRefId} -- 19 members\n${'[bridge x] judged: 5 (asked 5)\n'.repeat(judgedLineCount)}`;
+// ⟪guardFixes Build 1b⟫ a PASS certificate names its container (the stage summary's) and the build's gate rows it read
+const goldText = (status, manifestRefId, { containerName = 'DEV_gb_materialize_1_1', withGateRows = true } = {}) =>
+	`graphBuilder: [goldEvalCheck] ${status} — test\n{\n  "certification": "${status}",\n  "containerName": "${containerName}",\n  "manifestRefId": "${manifestRefId}"` +
+	`${withGateRows ? `,\n  "gateAttestationRows": {\n    "filePath": "/runs/toy_20261130-120000/gateAttestationRows.json",\n    "sha256": "${'d'.repeat(64)}"\n  }` : ''}\n}\n`;
+const replayText = (manifestRefId, judgedLineCount, judgedZeroLineCount = 0) => `  [compose] manifest ${manifestRefId} -- 19 members\n${'[bridge x] judged: 5 (asked 5)\n'.repeat(judgedLineCount)}${'[bridge y] judged: 0 (asked 0)\n'.repeat(judgedZeroLineCount)}`;
 
-const reforgeText = (verdict, manifestRefIdList) => JSON.stringify({ summaryFormat: 'reforgeEvidence-v1', reforgeRunRefId: 'toyRun', codeHead: '0123456789abcdef', dirtyPathCount: 0, verdict, detail: `reforgeCompare run toyRun on head 0123456789ab: 3 of 3 comparison report(s) identical`, manifestRefIdList, reportRowList: [] });
+// ⟪guardFixes Build 1b⟫ a summary's reports, as -summarize writes them: a graph and a store comparison
+const reforgeText = (verdict, manifestRefIdList, reportRowList = [{ reportKind: 'compareGraphs', verdict }, { reportKind: 'compareStores', verdict }]) => JSON.stringify({ summaryFormat: 'reforgeEvidence-v1', reforgeRunRefId: 'toyRun', codeHead: '0123456789abcdef', dirtyPathCount: 0, verdict, detail: `reforgeCompare run toyRun on head 0123456789ab: 3 of 3 comparison report(s) identical`, manifestRefIdList, reportRowList });
 // a -replay run log, as build.replay, replayManager.restore and the -replay action print it
 const replayRunText = (manifestRefId, { conservationLine = true, resultBlock = true, failureLine = '' } = {}) =>
 	`  [replay] manifest ${manifestRefId} -- 19 member(s)\n[replayManager] provisioning scratch graph 'DEV_gb_materialize_1_1' (bolt 7817)...\n` +
@@ -65,13 +69,13 @@ const replayRunText = (manifestRefId, { conservationLine = true, resultBlock = t
 	(conservationLine ? `[replayManager] restore conservation PASS: 'DEV_gb_materialize_1_1': the blocks hold 243796 distinct node(s) (243805 emitted) and 706868 distinct edge(s) (707037 emitted); the graph holds 243796 node(s) and 706868 edge(s); 0 edge(s) dangling\n` : '') +
 	(failureLine ? `${failureLine}\n` : '') +
 	(resultBlock ? `{\n  "manifestId": "${manifestRefId}",\n  "memberCount": 19,\n  "finishXorVerified": true\n}\n` : '');
-const verdictOf = (mutationList, evidenceReaderName, fileName, text) => evidenceLibFor(mutationList).gateVerdictFor({ evidenceReaderName, evidencePath: evidenceFile(fileName, text), manifestRefId: THIS_MANIFEST });
+const verdictOf = (mutationList, evidenceReaderName, fileName, text) => evidenceLibFor(mutationList).gateVerdictFor({ evidenceReaderName, evidencePath: evidenceFile(fileName, text), manifestRefId: THIS_MANIFEST, graphNameList: ['DEV_gb_materialize_1_1'] });
 
 const conjunctJudgeByRefId = {
 	a_goldEvalStatusRead: (mutationList) => {
 		const passRead = verdictOf(mutationList, 'goldEvalCheck', 'goldPass.log', goldText('PASS', THIS_MANIFEST));
 		const failRead = verdictOf(mutationList, 'goldEvalCheck', 'goldFail.log', goldText('FAIL', THIS_MANIFEST));
-		return { pass: passRead.verdict === 'pass' && failRead.verdict === 'fail' && /^[0-9a-f]{64}$/.test(passRead.evidenceSha256), detail: `${passRead.verdict} / ${failRead.verdict}` };
+		return { pass: passRead.verdict === 'pass' && failRead.verdict === 'fail' && /^[0-9a-f]{64}$/.test(passRead.evidenceSha256) && !!passRead.gateAttestationRows && /gateAttestationRows\.json$/.test(passRead.gateAttestationRows.filePath), detail: `${passRead.verdict || passRead.error} / ${failRead.verdict || failRead.error}` };
 	},
 	b_foreignGoldEvalRefused: (mutationList) => {
 		const read = verdictOf(mutationList, 'goldEvalCheck', 'goldForeign.log', goldText('PASS', OTHER_MANIFEST));
@@ -84,7 +88,7 @@ const conjunctJudgeByRefId = {
 	},
 	d_replayThatJudgedFails: (mutationList) => {
 		const read = verdictOf(mutationList, 'replayBuild', 'replayJudged.log', replayText(THIS_MANIFEST, 3));
-		return { pass: read.verdict === 'fail' && /judge calls in the log: 3/.test(read.detail), detail: read.detail };
+		return { pass: read.verdict === 'fail' && /'judged: N' lines with N above zero in the log: 3/.test(read.detail), detail: read.detail };
 	},
 	e_reforgePassReadWithManifestRelation: (mutationList) => {
 		const composedRead = verdictOf(mutationList, 'reforgeDeterminism', 'reforgeComposed.json', reforgeText('pass', [THIS_MANIFEST]));
@@ -118,6 +122,33 @@ const conjunctJudgeByRefId = {
 		const buildLogRead = verdictOf(mutationList, 'replayRun', 'replayRunIsABuild.log', replayText(THIS_MANIFEST, 0));
 		return { pass: /REFUSED: the replay evidence holds 2 '\[replay\] manifest' line\(s\)/.test(String(twoRunRead.error)) && /holds 0 '\[replay\] manifest' line\(s\).*--replayBuildLogPath/.test(String(buildLogRead.error)), detail: `${twoRunRead.error || twoRunRead.verdict} | ${buildLogRead.error || buildLogRead.verdict}` };
 	},
+	// ⟪guardFixes Build 1b, R04-B2⟫ a PASS about another container is not evidence about this graph
+	o_foreignContainerRefused: (mutationList) => {
+		const read = verdictOf(mutationList, 'goldEvalCheck', 'goldOtherContainer.log', goldText('PASS', THIS_MANIFEST, { containerName: 'DEV_gb_materialize_9_9' }));
+		return { pass: /REFUSED: the goldEvalCheck evidence names container\(s\) \["DEV_gb_materialize_9_9"\], and this graph was built as \["DEV_gb_materialize_1_1"\]/.test(String(read.error)), detail: read.error || `read ${read.verdict}` };
+	},
+	// ⟪guardFixes Build 1b, F-1⟫ a PASS that names no build gate rows predates them and cannot bind the graph's rows
+	p_passWithoutGateRowsRefused: (mutationList) => {
+		const read = verdictOf(mutationList, 'goldEvalCheck', 'goldNoGateRows.log', goldText('PASS', THIS_MANIFEST, { withGateRows: false }));
+		return { pass: /REFUSED: the goldEvalCheck evidence names no gateAttestationRows — it predates gate rows/.test(String(read.error)), detail: read.error || `read ${read.verdict}` };
+	},
+	// ⟪guardFixes Build 1b, R02-B14⟫ 'judged: 0' is not a judge call
+	q_judgedZeroIsNoJudgeCall: (mutationList) => {
+		const read = verdictOf(mutationList, 'replayBuild', 'replayJudgedZero.log', replayText(THIS_MANIFEST, 0, 4));
+		return { pass: read.verdict === 'pass' && /with N above zero in the log: 0/.test(read.detail), detail: read.detail || read.error };
+	},
+	// ⟪guardFixes Build 1b, R12-B3⟫ a pass summary that stands on store reports alone (or none) is refused
+	r_reforgePassNeedsBothKinds: (mutationList) => {
+		const storesOnly = verdictOf(mutationList, 'reforgeDeterminism', 'reforgeStoresOnly.json', reforgeText('pass', [THIS_MANIFEST], [{ reportKind: 'compareStores', verdict: 'pass' }]));
+		const none = verdictOf(mutationList, 'reforgeDeterminism', 'reforgeNoReports.json', reforgeText('pass', [THIS_MANIFEST], []));
+		return { pass: /says pass, but its reports include no compareGraphs report/.test(String(storesOnly.error)) && /include no compareGraphs and no compareStores report/.test(String(none.error)), detail: `${storesOnly.error || storesOnly.verdict} | ${none.error || none.verdict}` };
+	},
+	// ⟪guardFixes Build 1b ruling⟫ evidence without a ruleIdentity still reads, and SAYS it predates guardFixes; with one, names it
+	s_ruleIdentityAbsenceSaid: (mutationList) => {
+		const oldRead = verdictOf(mutationList, 'reforgeDeterminism', 'reforgeOld.json', reforgeText('pass', [THIS_MANIFEST]));
+		const newRead = verdictOf(mutationList, 'reforgeDeterminism', 'reforgeNew.json', JSON.stringify({ ...JSON.parse(reforgeText('pass', [THIS_MANIFEST])), ruleIdentity: { volatileFieldListSha256: 'a'.repeat(64), storeTableRulesSha256: 'b'.repeat(64), toolCodeHead: 'c'.repeat(40) } }));
+		return { pass: oldRead.verdict === 'pass' && /ruleIdentity absent \(evidence predates guardFixes\)/.test(oldRead.detail) && newRead.verdict === 'pass' && /rules \{"volatileFieldListSha256":"a{64}"/.test(newRead.detail), detail: `${oldRead.detail || oldRead.error} | ${newRead.detail || newRead.error}` };
+	},
 	n_interruptedReplayRunRefused: (mutationList) => {
 		// interrupted after the restore conserved, before the run's result: the conservation line alone is not a completed replay
 		const read = verdictOf(mutationList, 'replayRun', 'replayRunInterrupted.log', replayRunText(THIS_MANIFEST, { conservationLine: true, resultBlock: false }));
@@ -126,7 +157,12 @@ const conjunctJudgeByRefId = {
 };
 
 const TWIN_LIST = [
-	{ conjunctRefId: 'a_goldEvalStatusRead', twinName: 'statusIgnored', find: "verdict: statusMatch[1] === 'PASS' ? 'pass' : 'fail'", replace: "verdict: 'pass'" },
+	{ conjunctRefId: 'a_goldEvalStatusRead', twinName: 'statusIgnored', find: "		if (statusMatch[1] !== 'PASS') {", replace: '		if (false) {' },
+	{ conjunctRefId: 'r_reforgePassNeedsBothKinds', twinName: 'summaryVerdictTrusted', find: "		if (summary.verdict === 'pass' && (unsupportedKindList.length || reportRowList.some((oneRow) => !oneRow || oneRow.verdict !== 'pass'))) {", replace: '		if (false) {' },
+	{ conjunctRefId: 's_ruleIdentityAbsenceSaid', twinName: 'absenceSilent', find: ": 'ruleIdentity absent (evidence predates guardFixes)';", replace: ": '';" },
+	{ conjunctRefId: 'o_foreignContainerRefused', twinName: 'containerTieRemoved', find: '		if (containerNameList.length !== 1 || graphNameList.indexOf(containerNameList[0]) === -1) {', replace: '		if (false) {' },
+	{ conjunctRefId: 'p_passWithoutGateRowsRefused', twinName: 'gateRowsOptional', find: '		if (!gateRowsMatch) {', replace: "		if (!gateRowsMatch) { return { verdict: 'pass', detail: statusMatch[0] }; }\n		if (false) {" },
+	{ conjunctRefId: 'q_judgedZeroIsNoJudgeCall', twinName: 'judgedZeroCounted', find: 'const JUDGED_LINE_RE = /\\bjudged: [1-9]\\d*/g;', replace: 'const JUDGED_LINE_RE = /\\bjudged: \\d+/g;' },
 	{ conjunctRefId: 'b_foreignGoldEvalRefused', twinName: 'manifestTieRemoved', find: '\t\tif (manifestMatch[1] !== manifestRefId) {', replace: '\t\tif (false) {' },
 	{ conjunctRefId: 'c_replayOfThisManifestPasses', twinName: 'replayManifestUncompared', find: 'const reproduced = composedManifestRefId === manifestRefId && judgedLineCount === 0;', replace: 'const reproduced = judgedLineCount === 0;' },
 	{ conjunctRefId: 'e_reforgePassReadWithManifestRelation', twinName: 'manifestRelationDropped', find: "${composedByRun ? 'IS one the reforge run composed'", replace: "${true ? 'IS one the reforge run composed'" },

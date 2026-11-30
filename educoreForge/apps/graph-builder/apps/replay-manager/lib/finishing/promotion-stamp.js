@@ -54,7 +54,29 @@ const moduleFunction =
 		// the gates whose verdicts exist only after the build — graph-contract §4's promotionStamp list, READ from the contract
 		// rather than restated (⟪lane REFORGE⟫ reforgeDeterminism joined it) — and the verdicts a stamp may record
 		const STAMPABLE_GATE_LIST = ATTESTATION_GATE_LIST_BY_CHANNEL[STAMP_CHANNEL_NAME];
-		const STAMPABLE_VERDICT_LIST = Object.freeze(['pass', 'fail']);
+		// ⟪guardFixes Build 1b, F-3 / R02-B3⟫ a promotion stamp records PASS only: evidence that says fail (a FAIL gold-check log,
+		// a failed replay or reforge comparison) refuses the promotion before any write. Until then 'fail' was stamped, exit 0.
+		const STAMPABLE_VERDICT_LIST = Object.freeze(['pass']);
+		// ⟪guardFixes Build 1b, F-1 binding⟫ the gates whose rows the BUILD wrote (channel A, not the stamp's own): the graph's
+		// BuildAttestation rows for them must equal the build's run-directory gateAttestationRows.json, read from the contract
+		const BUILD_GATE_LIST = Object.freeze(ATTESTATION_GATE_LIST_BY_CHANNEL.channelA.filter((gateName) => STAMPABLE_GATE_LIST.indexOf(gateName) === -1));
+		const BUILD_GATE_ROW_CYPHER = `MATCH (a:\`${attestationLabel}\`) WHERE a.gate IN [${BUILD_GATE_LIST.map((gateName) => JSON.stringify(gateName)).join(', ')}] RETURN a.gate AS gate, a.verdict AS verdict, a.detail AS detail ORDER BY gate`;
+		// buildGateRowDisagreementListFor — PURE: every build gate once in the graph and once in the run directory's rows, with
+		// the same verdict and the same detail; any other state is listed by name
+		const buildGateRowDisagreementListFor = ({ graphRowList, fileRowList }) =>
+			BUILD_GATE_LIST.reduce((soFar, gateName) => {
+				const graphMatchList = graphRowList.filter((oneRow) => oneRow.gate === gateName);
+				const fileMatchList = fileRowList.filter((oneRow) => oneRow && oneRow.gate === gateName);
+				if (graphMatchList.length !== 1 || fileMatchList.length !== 1) {
+					return soFar.concat([`gate '${gateName}': ${graphMatchList.length} row(s) in the graph, ${fileMatchList.length} in the run directory's gate rows (one each required)`]);
+				}
+				const [graphRow] = graphMatchList;
+				const [fileRow] = fileMatchList;
+				if (graphRow.verdict !== fileRow.verdict || graphRow.detail !== fileRow.detail) {
+					return soFar.concat([`gate '${gateName}': the graph says ${JSON.stringify(graphRow.verdict)} (${String(graphRow.detail).slice(0, 120)}), the run directory says ${JSON.stringify(fileRow.verdict)} (${String(fileRow.detail).slice(0, 120)})`]);
+				}
+				return soFar;
+			}, []);
 
 		const cypherString = (text) => JSON.stringify(String(text));
 		const numberFrom = (oneRecord, fieldName) => {
@@ -155,7 +177,10 @@ const moduleFunction =
 			});
 		};
 
-		const stampPromotion = ({ runCypher, promotedGraphName, gateVerdictList } = {}, callback) => {
+		// stampPromotion — ⟪guardFixes Build 1b, R02-B8⟫ EVERY READ AND EVERY PLAN BEFORE THE FIRST WRITE: the content census, the
+		// passport, the build's gate rows against the graph's, and both index censuses run first, so any refusal leaves the graph
+		// exactly as it was found. Until then the passport name and the rows were written before the index checks that can refuse.
+		const stampPromotion = ({ runCypher, promotedGraphName, gateVerdictList, buildGateRowsDocument } = {}, callback) => {
 			if (typeof runCypher !== 'function') {
 				callback(`${moduleName} REFUSED: a runCypher is required`);
 				return;
@@ -173,15 +198,87 @@ const moduleFunction =
 				callback(firstRefusal);
 				return;
 			}
+			if (!buildGateRowsDocument || typeof buildGateRowsDocument.manifestRefId !== 'string' || !Array.isArray(buildGateRowsDocument.gateRowList)) {
+				callback(`${moduleName} REFUSED: buildGateRowsDocument is required ({ manifestRefId, gateRowList }, the build's gateAttestationRows.json) — the graph's build rows are compared with it before anything is stamped`);
+				return;
+			}
 
-			const taskList = new taskListPlus();
-
-			taskList.push((args, next) => {
+			const readCensusBeforeTask = (args, next) => {
 				readCensus(runCypher, 'BEFORE', (err, before) => (err ? next(err) : next('', { ...args, before })));
-			});
+			};
+			// the passport, READ: exactly one, and it names the manifest the build's gate rows were written for
+			const readPassportTask = (args, next) => {
+				const cypher = `MATCH (p:\`${passportLabel}\` {\`${PASSPORT_KEY_PROPERTY}\`: ${cypherString(PASSPORT_SINGLETON_VALUE)}}) RETURN p.manifestRefId AS manifestRefId`;
+				runCypher({ cypher }, (err, result) => {
+					if (err) {
+						next(`${moduleName}: reading the passport failed: ${err}`);
+						return;
+					}
+					const passportRowList = (result && result.records) || [];
+					if (passportRowList.length !== 1) {
+						next(`${moduleName} REFUSED: the graph does not hold exactly one GraphProvenance passport, so there is no single record to stamp`);
+						return;
+					}
+					const passportManifestRefId = passportRowList[0].get('manifestRefId');
+					if (passportManifestRefId !== buildGateRowsDocument.manifestRefId) {
+						next(`${moduleName} REFUSED: the graph's passport names manifest ${passportManifestRefId}, and the build's gate rows were written for ${buildGateRowsDocument.manifestRefId} — they are not this graph's build`);
+						return;
+					}
+					next('', args);
+				});
+			};
+			// the graph's build rows (channel A) against the run directory's: what the certificate says is what the check read
+			const compareBuildGateRowsTask = (args, next) => {
+				runCypher({ cypher: BUILD_GATE_ROW_CYPHER }, (err, result) => {
+					if (err) {
+						next(`${moduleName}: reading the graph's build attestation rows failed: ${err}`);
+						return;
+					}
+					const graphRowList = ((result && result.records) || []).map((oneRecord) => ({ gate: oneRecord.get('gate'), verdict: oneRecord.get('verdict'), detail: oneRecord.get('detail') }));
+					const disagreementList = buildGateRowDisagreementListFor({ graphRowList, fileRowList: buildGateRowsDocument.gateRowList });
+					if (disagreementList.length) {
+						next(`${moduleName} REFUSED: the graph's BuildAttestation rows differ from the build's gate rows — ${disagreementList.join(' | ')}`);
+						return;
+					}
+					next('', args);
+				});
+			};
+			// ⟪W-A-9⟫ the vector indexes: censused and planned (renamed to the promoted name at the write step)
+			const planVectorIndexesTask = (args, next) => {
+				runCypher({ cypher: VECTOR_INDEX_CENSUS_CYPHER }, (err, result) => {
+					if (err) {
+						next(`${moduleName}: the vector index census failed: ${err}`);
+						return;
+					}
+					const indexRowList = ((result && result.records) || []).map((oneRecord) => ({ name: oneRecord.get('name'), labelsOrTypes: oneRecord.get('labelsOrTypes'), properties: oneRecord.get('properties'), options: plainOf(oneRecord.get('options')) }));
+					const plan = vectorIndexRenamePlanFor({ indexRowList, promotedGraphName });
+					if (plan.refusal) {
+						next(plan.refusal);
+						return;
+					}
+					next('', { ...args, vectorIndexPlan: plan });
+				});
+			};
+			// ⟪lane BM25⟫ the fulltext index, censused and planned likewise
+			const planFulltextIndexTask = (args, next) => {
+				runCypher({ cypher: FULLTEXT_INDEX_CENSUS_CYPHER }, (err, result) => {
+					if (err) {
+						next(`${moduleName}: the fulltext index census failed: ${err}`);
+						return;
+					}
+					const indexRowList = ((result && result.records) || []).map((oneRecord) => ({ name: oneRecord.get('name'), labelsOrTypes: oneRecord.get('labelsOrTypes'), properties: oneRecord.get('properties'), options: plainOf(oneRecord.get('options')) }));
+					const plan = fulltextIndexRenamePlanFor({ indexRowList, promotedGraphName, vectorIndexCount: args.vectorIndexPlan.declaredNameList.length });
+					if (plan.refusal) {
+						next(plan.refusal);
+						return;
+					}
+					next('', { ...args, fulltextIndexPlan: plan });
+				});
+			};
 
+			// ===== the writes: nothing above has written =====
 			// the passport: exactly one, its graphName set to the promoted name, the scratch name kept beside it
-			taskList.push((args, next) => {
+			const writePassportTask = (args, next) => {
 				const cypher = `
 					MATCH (p:\`${passportLabel}\` {\`${PASSPORT_KEY_PROPERTY}\`: ${cypherString(PASSPORT_SINGLETON_VALUE)}})
 					WITH collect(p) AS passportList
@@ -202,79 +299,43 @@ const moduleFunction =
 					}
 					next('', { ...args, graphName: rows[0].get('graphName'), scratchGraphName: rows[0].get('scratchGraphName'), manifestRefId: rows[0].get('manifestRefId') });
 				});
-			});
-
-			// one BuildAttestation row per verdict, MERGEd on its stableId (idempotent) and ATTESTED from the passport
-			gateVerdictList.forEach((oneVerdict) => {
-				taskList.push((args, next) => {
-					const stableId = `${SELF_DOC.BUILD_ATTESTATION_STABLE_ID_PREFIX}${oneVerdict.gate}`;
-					const cypher = `
-						MATCH (p:\`${passportLabel}\` {\`${PASSPORT_KEY_PROPERTY}\`: ${cypherString(PASSPORT_SINGLETON_VALUE)}})
-						MERGE (a:\`${attestationLabel}\` {gate: ${cypherString(oneVerdict.gate)}})
-						ON CREATE SET a.stableId = ${cypherString(stableId)}
-						SET ${stampLabelClause},
-						    a.gate = ${cypherString(oneVerdict.gate)},
-						    a.verdict = ${cypherString(oneVerdict.verdict)},
-						    a.detail = ${cypherString(oneVerdict.detail)},
-						    a.verdictSupplied = true,
-						    a.expected = true,
-						    a.evidencePath = ${cypherString(oneVerdict.evidencePath)},
-						    a.evidenceSha256 = ${cypherString(oneVerdict.evidenceSha256)},
-						    a.writtenOnChannel = ${cypherString(STAMP_CHANNEL_NAME)},
-						    a.writtenOnChannelNote = ${cypherString('promotion stamp — this verdict exists only after the build, so it is written after promotion from the named evidence file')}
-						REMOVE a:\`${forgedLabel}\`
-						WITH p, a
-						MERGE (p)-[e:\`${attestsEdgeType}\`]->(a)
-						SET e.provenanceTier = ${cypherString(SELF_DOC.PROVENANCE_TIER)}
-						RETURN count(a) AS rowCount`;
-					runCypher({ cypher }, (err, result) => {
-						if (err) {
-							next(`${moduleName}: the ${oneVerdict.gate} attestation failed: ${err}`);
-							return;
-						}
-						const rows = (result && result.records) || [];
-						if (rows.length !== 1 || numberFrom(rows[0], 'rowCount') !== 1) {
-							next(`${moduleName} REFUSED: the ${oneVerdict.gate} attestation wrote no row`);
-							return;
-						}
-						next('', { ...args, stampedGateList: (args.stampedGateList || []).concat([oneVerdict.gate]) });
-					});
-				});
-			});
-
-			// ⟪W-A-9⟫ the vector indexes, renamed to the promoted name; then the passport's list rewritten to match
-			taskList.push((args, next) => {
-				runCypher({ cypher: VECTOR_INDEX_CENSUS_CYPHER }, (err, result) => {
+			};
+			// one BuildAttestation row per verdict, MERGEd on its gate (idempotent) and ATTESTED from the passport
+			const writeAttestationTaskFor = (oneVerdict) => (args, next) => {
+				const stableId = `${SELF_DOC.BUILD_ATTESTATION_STABLE_ID_PREFIX}${oneVerdict.gate}`;
+				const cypher = `
+					MATCH (p:\`${passportLabel}\` {\`${PASSPORT_KEY_PROPERTY}\`: ${cypherString(PASSPORT_SINGLETON_VALUE)}})
+					MERGE (a:\`${attestationLabel}\` {gate: ${cypherString(oneVerdict.gate)}})
+					ON CREATE SET a.stableId = ${cypherString(stableId)}
+					SET ${stampLabelClause},
+					    a.gate = ${cypherString(oneVerdict.gate)},
+					    a.verdict = ${cypherString(oneVerdict.verdict)},
+					    a.detail = ${cypherString(oneVerdict.detail)},
+					    a.verdictSupplied = true,
+					    a.expected = true,
+					    a.evidencePath = ${cypherString(oneVerdict.evidencePath)},
+					    a.evidenceSha256 = ${cypherString(oneVerdict.evidenceSha256)},
+					    a.writtenOnChannel = ${cypherString(STAMP_CHANNEL_NAME)},
+					    a.writtenOnChannelNote = ${cypherString('promotion stamp — this verdict exists only after the build, so it is written after promotion from the named evidence file')}
+					REMOVE a:\`${forgedLabel}\`
+					WITH p, a
+					MERGE (p)-[e:\`${attestsEdgeType}\`]->(a)
+					SET e.provenanceTier = ${cypherString(SELF_DOC.PROVENANCE_TIER)}
+					RETURN count(a) AS rowCount`;
+				runCypher({ cypher }, (err, result) => {
 					if (err) {
-						next(`${moduleName}: the vector index census failed: ${err}`);
+						next(`${moduleName}: the ${oneVerdict.gate} attestation failed: ${err}`);
 						return;
 					}
-					const indexRowList = ((result && result.records) || []).map((oneRecord) => ({ name: oneRecord.get('name'), labelsOrTypes: oneRecord.get('labelsOrTypes'), properties: oneRecord.get('properties'), options: plainOf(oneRecord.get('options')) }));
-					const plan = vectorIndexRenamePlanFor({ indexRowList, promotedGraphName });
-					if (plan.refusal) {
-						next(plan.refusal);
+					const rows = (result && result.records) || [];
+					if (rows.length !== 1 || numberFrom(rows[0], 'rowCount') !== 1) {
+						next(`${moduleName} REFUSED: the ${oneVerdict.gate} attestation wrote no row`);
 						return;
 					}
-					next('', { ...args, vectorIndexPlan: plan });
+					next('', { ...args, stampedGateList: (args.stampedGateList || []).concat([oneVerdict.gate]) });
 				});
-			});
-			// ⟪lane BM25⟫ the fulltext index: censused and planned BEFORE any index statement runs, so a refusal leaves every index as it was
-			taskList.push((args, next) => {
-				runCypher({ cypher: FULLTEXT_INDEX_CENSUS_CYPHER }, (err, result) => {
-					if (err) {
-						next(`${moduleName}: the fulltext index census failed: ${err}`);
-						return;
-					}
-					const indexRowList = ((result && result.records) || []).map((oneRecord) => ({ name: oneRecord.get('name'), labelsOrTypes: oneRecord.get('labelsOrTypes'), properties: oneRecord.get('properties'), options: plainOf(oneRecord.get('options')) }));
-					const plan = fulltextIndexRenamePlanFor({ indexRowList, promotedGraphName, vectorIndexCount: args.vectorIndexPlan.declaredNameList.length });
-					if (plan.refusal) {
-						next(plan.refusal);
-						return;
-					}
-					next('', { ...args, fulltextIndexPlan: plan });
-				});
-			});
-			taskList.push((args, next) => {
+			};
+			const renameIndexesTask = (args, next) => {
 				const statementList = args.vectorIndexPlan.dropCreateList.concat(args.fulltextIndexPlan.dropCreateList).reduce((soFar, oneStep) => soFar.concat([oneStep.dropCypher, oneStep.createCypher]), []);
 				const statementTaskList = new taskListPlus();
 				statementList.concat(statementList.length ? ['CALL db.awaitIndexes(600)'] : []).forEach((oneStatement) => {
@@ -283,8 +344,8 @@ const moduleFunction =
 					});
 				});
 				pipeRunner(statementTaskList.getList(), {}, (err) => (err ? next(err) : next('', args)));
-			});
-			taskList.push((args, next) => {
+			};
+			const writeIndexNameListTask = (args, next) => {
 				const nameListText = args.vectorIndexPlan.declaredNameList.map(cypherString).join(', ');
 				const cypher = `
 					MATCH (p:\`${passportLabel}\` {\`${PASSPORT_KEY_PROPERTY}\`: ${cypherString(PASSPORT_SINGLETON_VALUE)}})
@@ -298,9 +359,8 @@ const moduleFunction =
 					}
 					next('', { ...args, vectorIndexNameList: rows[0].get('vectorIndexNameList') });
 				});
-			});
-
-			taskList.push((args, next) => {
+			};
+			const readCensusAfterTask = (args, next) => {
 				readCensus(runCypher, 'AFTER', (err, after) => {
 					if (err) {
 						next(err);
@@ -315,7 +375,13 @@ const moduleFunction =
 					}
 					next('', { ...args, after });
 				});
-			});
+			};
+
+			const taskList = new taskListPlus();
+			[readCensusBeforeTask, readPassportTask, compareBuildGateRowsTask, planVectorIndexesTask, planFulltextIndexTask, writePassportTask]
+				.concat(gateVerdictList.map(writeAttestationTaskFor))
+				.concat([renameIndexesTask, writeIndexNameListTask, readCensusAfterTask])
+				.forEach((oneTask) => taskList.push(oneTask));
 
 			pipeRunner(taskList.getList(), {}, (err, args) => {
 				if (err) {
@@ -334,7 +400,7 @@ const moduleFunction =
 					before: args.before,
 					after: args.after,
 					summary:
-						`promotion stamp: graphName '${args.graphName}' (scratch '${args.scratchGraphName}'); attested ${args.stampedGateList.join(', ')}; ` +
+						`promotion stamp: graphName '${args.graphName}' (scratch '${args.scratchGraphName}'); build gate rows equal the run directory's (${BUILD_GATE_LIST.join(', ')}); attested ${args.stampedGateList.join(', ')}; ` +
 						`vector indexes ${args.vectorIndexNameList.join(', ')} (${args.vectorIndexPlan.dropCreateList.length} renamed); ` +
 						`fulltext index ${args.fulltextIndexPlan.declaredName} (${args.fulltextIndexPlan.dropCreateList.length} renamed); ` +
 						`content unchanged: ${args.after.contentNodeCount} node(s), ${args.after.contentEdgeCount} edge(s) before and after`,
@@ -342,7 +408,7 @@ const moduleFunction =
 			});
 		};
 
-		return { stampPromotion, STAMPABLE_GATE_LIST, STAMPABLE_VERDICT_LIST, CONTENT_CENSUS_CYPHER, VECTOR_INDEX_CENSUS_CYPHER, FULLTEXT_INDEX_CENSUS_CYPHER, fulltextIndexRenamePlanFor, vectorIndexRenamePlanFor };
+		return { stampPromotion, STAMPABLE_GATE_LIST, STAMPABLE_VERDICT_LIST, BUILD_GATE_LIST, BUILD_GATE_ROW_CYPHER, buildGateRowDisagreementListFor, CONTENT_CENSUS_CYPHER, VECTOR_INDEX_CENSUS_CYPHER, FULLTEXT_INDEX_CENSUS_CYPHER, fulltextIndexRenamePlanFor, vectorIndexRenamePlanFor };
 	};
 
 // END OF moduleFunction() ============================================================

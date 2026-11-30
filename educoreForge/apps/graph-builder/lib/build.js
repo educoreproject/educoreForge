@@ -486,6 +486,8 @@ const runDeclaredFidelityGate = ({ xLog, graphName, standardTokens, commandLineP
 			verdict: vocabulary.BUILD_ATTESTATION_VERDICT.NOT_RUN,
 			detail: `skipped: no standard in this build declares a fidelity gate (${JSON.stringify(tokenList)}), so R-1 has nothing to round-trip`,
 			inventedTotal: null,
+			// ⟪guardFixes Build 1a⟫ the skip as a field, so -goldEvalCheck accepts this notRun without reading the prose
+			fidelityGateDeclared: false,
 		});
 		return;
 	}
@@ -648,7 +650,29 @@ const finishReportLogLinesFor = (finishReport) => {
 };
 
 
-const materializeSchemaBlocks = ({ xLog, replay, resolvedSchemaBlocks, manifestId, memberCount, standardTokens, commandLineParameters, fidelityGateRunner, storeResolver, storeReader, roundTripStageRunner, roundTripStageSpec, frameworkFingerprintList, embeddingCoverageGateRunner, finishReportFilePath, forgeCensusGateRunner, forgeCensusSpec }, callback) => {
+// ⟪guardFixes Build 1a, F-1 / F-22⟫ A FAILED GATE STOPS THE BUILD (vocabulary.BUILD_ATTESTATION_VERDICT: 'a failed build gate
+// stops the build'). Until then a gate row could say fail and materialize called back success: the row was recorded, never
+// enforced. Every gate still runs and finish still writes every row (the graph's certificate says what failed), the run
+// directory gets the rows file, and THEN the refusal names each failed gate. The manifest was saved at compose: it is
+// addressed by its membership, so a verdict on it would be shared with every build of the same blocks; the refusal names
+// it as not certified by this build instead. The eval golden is not retained, like every other materialize failure.
+// gateAttestationRows.json — the rows the build handed finish, read by -goldEvalCheck (container-free) and, from Build 1b,
+// compared by -stampPromotion with the BuildAttestation rows in the graph.
+const GATE_ATTESTATION_ROWS_FILE_NAME = require('./gold-eval-gate-rows').GATE_ATTESTATION_ROWS_FILE_NAME;
+const failedGateRefusalFor = ({ gateResultList, manifestId, graphName }) => {
+	const failedRowList = gateResultList.filter((oneRow) => !!oneRow && oneRow.verdict === vocabulary.BUILD_ATTESTATION_VERDICT.FAIL);
+	if (failedRowList.length === 0) {
+		return '';
+	}
+	return (
+		`materialize REFUSED: ${failedRowList.length} build gate(s) recorded fail, and a failed gate stops the build — ` +
+		`${failedRowList.map((oneRow) => `${oneRow.gate}: ${oneRow.detail}`).join(' | ')}. ` +
+		`Manifest ${manifestId} stays in the store (it is addressed by its membership, not by a verdict) and is NOT certified by this run; the eval golden '${graphName}' is not retained`
+	);
+};
+const gateAttestationRowsDocumentFor = ({ gateResultList, manifestId, buildRecipeHash }) => ({ manifestRefId: manifestId, recipeHash: buildRecipeHash, gateRowList: gateResultList });
+
+const materializeSchemaBlocks = ({ xLog, replay, resolvedSchemaBlocks, manifestId, memberCount, standardTokens, commandLineParameters, fidelityGateRunner, storeResolver, storeReader, roundTripStageRunner, roundTripStageSpec, frameworkFingerprintList, embeddingCoverageGateRunner, finishReportFilePath, forgeCensusGateRunner, forgeCensusSpec, buildRecipeHash }, callback) => {
 	// ⟪campaign P2, W-C-21⟫ the forgeCensus gate (injected, real default in both callers) and its spec: the build's forge
 	// counts, or an EXPLICIT null for a -replay, which forged nothing
 	if (typeof forgeCensusGateRunner !== 'function' || forgeCensusSpec === undefined) {
@@ -659,6 +683,13 @@ const materializeSchemaBlocks = ({ xLog, replay, resolvedSchemaBlocks, manifestI
 	// null for a -replay, which has no run directory (the log lines are printed either way)
 	if (finishReportFilePath !== null && (typeof finishReportFilePath !== 'string' || !finishReportFilePath)) {
 		callback(`materialize failed: finishReportFilePath is REQUIRED — a path for the run's finishReport.json, or null when the caller has no run directory (a -replay)`);
+		return;
+	}
+	// ⟪guardFixes Build 1a, F-3⟫ a run with a directory writes the gate rows there, and they carry the hash of the recipe THIS
+	// build read (manifestEditor's recipeHash, before any store dedup): the manifest row keeps the hash of whichever recipe first
+	// composed its membership, so -goldEvalCheck compares the recipe it reads with this one, not with the store's
+	if (finishReportFilePath !== null && typeof buildRecipeHash !== 'string') {
+		callback(`materialize failed: buildRecipeHash is REQUIRED as a string when the run has a directory (the gate rows record which recipe this build read; '' when the caller had no recipe text)`);
 		return;
 	}
 	// ⟪campaign P2, W-A-11⟫ the embeddingCoverage gate arrives INJECTED like the fidelity gate (both in-module callers resolve
@@ -819,6 +850,7 @@ const materializeSchemaBlocks = ({ xLog, replay, resolvedSchemaBlocks, manifestI
 								return;
 							}
 
+							const gateResultList = [fidelityAttestation, roundTripRow, embeddingCoverageRow, forgeCensusRow];
 							// THE FIDELITY ROW IS THE RUNNER'S OWN REPORT (lane R, 2026-10-05; FINDING 5-A of
 							// 2026-09-01 closed). From 2026-09-01 until then there was NO fidelity row, by ruling:
 							// the runner's `callback('')` was reachable from three states the call site could not
@@ -830,7 +862,7 @@ const materializeSchemaBlocks = ({ xLog, replay, resolvedSchemaBlocks, manifestI
 									inGraph: goldEval,
 									manifestRefId: manifestId,
 									storeReader,
-									gateResults: [fidelityAttestation, roundTripRow, embeddingCoverageRow, forgeCensusRow],
+									gateResults: gateResultList,
 									frameworkFingerprintList,
 								},
 								(finishError, finishReport) => {
@@ -848,6 +880,14 @@ const materializeSchemaBlocks = ({ xLog, replay, resolvedSchemaBlocks, manifestI
 										fs.mkdirSync(path.dirname(finishReportFilePath), { recursive: true });
 										fs.writeFileSync(finishReportFilePath, `${JSON.stringify(finishReport, null, '\t')}\n`);
 										xLog.status(`  [finish] the whole finish report -> ${finishReportFilePath}`);
+										const gateAttestationRowsFilePath = path.join(path.dirname(finishReportFilePath), GATE_ATTESTATION_ROWS_FILE_NAME);
+										fs.writeFileSync(gateAttestationRowsFilePath, `${JSON.stringify(gateAttestationRowsDocumentFor({ gateResultList, manifestId, buildRecipeHash }), null, '\t')}\n`);
+										xLog.status(`  [finish] the gate rows -> ${gateAttestationRowsFilePath}`);
+									}
+									const failedGateRefusal = failedGateRefusalFor({ gateResultList, manifestId, graphName: goldEval.graphName });
+									if (failedGateRefusal) {
+										callback(failedGateRefusal);
+										return;
 									}
 									// NOT deleted — this graph is the product. roundTripSummaryPath rides
 									// the result only when the stage wrote a summary (a -replay's visible
@@ -2841,6 +2881,7 @@ const build = (recipe, deps, buildCallback) => {
 						embeddingCoverageGateRunner,
 						forgeCensusGateRunner,
 						forgeCensusSpec: { expectationList: forgeCensusExpectationList },
+						buildRecipeHash: manifest.recipeHash(),
 						// ⟪R-P2-2⟫ the same per-build resolver the harvest used — restore stamps each
 						// ref-carrying node's vector back onto its graph node
 						storeResolver: vectorStoreResolver,
@@ -3116,6 +3157,8 @@ module.exports.roundTripRowFor = roundTripRowFor;
 module.exports.finishReportLogLinesFor = finishReportLogLinesFor;
 module.exports.FINISH_REPORT_LOG_FIELD_LIST = FINISH_REPORT_LOG_FIELD_LIST;
 module.exports.fidelityAttestationFaultFor = fidelityAttestationFaultFor;
+module.exports.failedGateRefusalFor = failedGateRefusalFor;
+module.exports.GATE_ATTESTATION_ROWS_FILE_NAME = GATE_ATTESTATION_ROWS_FILE_NAME;
 module.exports.resolveRebridge = resolveRebridge;
 module.exports.pairInRebridgeScope = pairInRebridgeScope;
 module.exports.rebridgeScopeRefusalFor = rebridgeScopeRefusalFor;

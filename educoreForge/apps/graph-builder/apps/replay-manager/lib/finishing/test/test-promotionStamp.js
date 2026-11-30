@@ -62,7 +62,15 @@ const SCRATCH_INDEX_ROW_LIST = [
 ];
 const declaredFulltextAnalyzer = vocabulary.fulltextIndexDeclaration().analyzer;
 const SCRATCH_FULLTEXT_ROW_LIST = [{ name: 'DEV_gb_materialize_1_1_fulltext', labelsOrTypes: ['ForgedNode'], properties: vocabulary.fulltextIndexDeclaration().propertyNameList.slice(), options: { indexConfig: { 'fulltext.analyzer': declaredFulltextAnalyzer, 'fulltext.eventually_consistent': false } } }];
-const runCypherDouble = ({ censusList, passportCount = 1, indexRowList = SCRATCH_INDEX_ROW_LIST, fulltextIndexRowList = SCRATCH_FULLTEXT_ROW_LIST }) => {
+// ⟪guardFixes Build 1b⟫ the build's rows as the graph holds them and as the run directory's gateAttestationRows.json says
+const BUILD_GATE_ROW_LIST = [
+	{ gate: 'embeddingCoverage', verdict: 'pass', detail: 'searchTextWithoutVector 0, cardWithoutVector 0, textWithoutVector 0, vectorWithoutSearchText 0' },
+	{ gate: 'fidelity', verdict: 'notRun', detail: 'skipped: no standard in this build declares a fidelity gate' },
+	{ gate: 'forgeCensus', verdict: 'pass', detail: '1 standard(s): every role and edge type the forge counted is in the graph at that count' },
+	{ gate: 'roundTrip', verdict: 'pass', detail: '1 standard(s) ran: clean 1/1' },
+];
+const buildGateRowsDocumentOf = (overrides) => ({ manifestRefId: SHA, recipeHash: 'b'.repeat(64), gateRowList: BUILD_GATE_ROW_LIST.map((oneRow) => ({ ...oneRow })), ...(overrides || {}) });
+const runCypherDouble = ({ censusList, passportCount = 1, indexRowList = SCRATCH_INDEX_ROW_LIST, fulltextIndexRowList = SCRATCH_FULLTEXT_ROW_LIST, graphBuildRowList = BUILD_GATE_ROW_LIST }) => {
 	const statementList = [];
 	const remainingCensusList = censusList.slice();
 	const runCypher = ({ cypher }, callback) => {
@@ -70,6 +78,14 @@ const runCypherDouble = ({ censusList, passportCount = 1, indexRowList = SCRATCH
 		if (/contentNodeCount/.test(cypher)) {
 			const census = remainingCensusList.shift();
 			callback('', { records: [recordOf(census)] });
+			return;
+		}
+		if (/RETURN p\.manifestRefId AS manifestRefId$/.test(cypher)) {
+			callback('', { records: Array.from({ length: passportCount }, () => recordOf({ manifestRefId: SHA })) });
+			return;
+		}
+		if (/^MATCH \(a:`BuildAttestation`\) WHERE a\.gate IN/.test(cypher)) {
+			callback('', { records: graphBuildRowList.map(recordOf) });
 			return;
 		}
 		if (/SET p\.scratchGraphName/.test(cypher)) {
@@ -107,10 +123,12 @@ const runCypherDouble = ({ censusList, passportCount = 1, indexRowList = SCRATCH
 	return { runCypher, statementList };
 };
 
-const runStamp = ({ mutationList, censusList, passportCount, gateVerdictList, indexRowList, fulltextIndexRowList }, callback) => {
-	const cypherDouble = runCypherDouble({ censusList, passportCount, indexRowList, fulltextIndexRowList });
-	stampFor(mutationList).stampPromotion({ runCypher: cypherDouble.runCypher, promotedGraphName: 'GOLD_EVAL_TEST_promoted', gateVerdictList }, (err, stamped) => callback({ err, stamped, statementList: cypherDouble.statementList }));
+const runStamp = ({ mutationList, censusList, passportCount, gateVerdictList, indexRowList, fulltextIndexRowList, graphBuildRowList, buildGateRowsDocument }, callback) => {
+	const cypherDouble = runCypherDouble({ censusList, passportCount, indexRowList, fulltextIndexRowList, graphBuildRowList });
+	stampFor(mutationList).stampPromotion({ runCypher: cypherDouble.runCypher, promotedGraphName: 'GOLD_EVAL_TEST_promoted', gateVerdictList, buildGateRowsDocument: buildGateRowsDocument || buildGateRowsDocumentOf() }, (err, stamped) => callback({ err, stamped, statementList: cypherDouble.statementList }));
 };
+// a write statement: the passport stamp, an attestation row, an index statement, the passport's index list
+const WRITE_STATEMENT_PATTERN = /SET p\.scratchGraphName|MERGE \(a:`BuildAttestation`|^DROP INDEX|^CREATE (VECTOR|FULLTEXT) INDEX|SET p\.vectorIndexNameList/;
 const SAME_CENSUS = { contentNodeCount: 100, contentEdgeCount: 200 };
 
 const conjunctJudgeByRefId = {
@@ -180,14 +198,43 @@ const conjunctJudgeByRefId = {
 	d_passportSingletonRequired: (mutationList, done) =>
 		runStamp({ mutationList, censusList: [SAME_CENSUS, SAME_CENSUS], passportCount: 2, gateVerdictList: goodVerdictList() }, ({ err }) =>
 			done({ pass: /REFUSED: the graph does not hold exactly one GraphProvenance passport/.test(String(err)), detail: String(err || 'stamped a graph holding two passports').slice(0, 160) })),
+	// ⟪guardFixes Build 1b, F-3 / R02-B3⟫ evidence that says fail (a FAIL gold-check log reads 'fail') refuses before any statement
+	l_failVerdictRefused: (mutationList, done) =>
+		runStamp({ mutationList, censusList: [SAME_CENSUS, SAME_CENSUS], gateVerdictList: [{ ...goodVerdictList()[0], verdict: 'fail', detail: 'graphBuilder: [goldEvalCheck] FAIL — test' }, goodVerdictList()[1]] }, ({ err, statementList }) =>
+			done({ pass: /REFUSED: gateVerdictList\[0\]: verdict "fail" is not one of pass/.test(String(err)) && statementList.length === 0, detail: `${String(err || 'STAMPED a fail verdict').slice(0, 160)}; ${statementList.length} statement(s)` })),
+	// ⟪guardFixes Build 1b, F-1 binding⟫ the graph's build rows must equal the run directory's; a difference refuses before any write
+	m_buildRowsBoundToTheGraph: (mutationList, done) => {
+		const forgedGraphRowList = BUILD_GATE_ROW_LIST.map((oneRow) => (oneRow.gate === 'forgeCensus' ? { ...oneRow, verdict: 'fail', detail: 'FAILED — TOY: role DmeOptionValue: forged 100, graph 99' } : oneRow));
+		runStamp({ mutationList, censusList: [SAME_CENSUS, SAME_CENSUS], gateVerdictList: goodVerdictList(), graphBuildRowList: forgedGraphRowList }, ({ err, statementList }) =>
+			runStamp({ mutationList, censusList: [SAME_CENSUS, SAME_CENSUS], gateVerdictList: goodVerdictList(), graphBuildRowList: BUILD_GATE_ROW_LIST.slice(1) }, ({ err: missingError }) =>
+				done({
+					pass: /REFUSED: the graph's BuildAttestation rows differ from the build's gate rows — gate 'forgeCensus': the graph says "fail"/.test(String(err)) && !statementList.some((oneStatement) => WRITE_STATEMENT_PATTERN.test(oneStatement)) && /gate 'embeddingCoverage': 0 row\(s\) in the graph, 1 in the run directory's gate rows/.test(String(missingError)),
+					detail: `${String(err || 'STAMPED over differing rows').slice(0, 200)} | missing row: ${String(missingError || 'STAMPED').slice(0, 140)}`,
+				})));
+	},
+	n_rowsMustBeThisGraphsManifest: (mutationList, done) =>
+		runStamp({ mutationList, censusList: [SAME_CENSUS, SAME_CENSUS], gateVerdictList: goodVerdictList(), buildGateRowsDocument: buildGateRowsDocumentOf({ manifestRefId: 'c'.repeat(64) }) }, ({ err, statementList }) =>
+			done({ pass: /REFUSED: the graph's passport names manifest a{64}, and the build's gate rows were written for c{64}/.test(String(err)) && !statementList.some((oneStatement) => WRITE_STATEMENT_PATTERN.test(oneStatement)), detail: String(err || 'STAMPED with another manifest\'s rows').slice(0, 200) })),
+	// ⟪guardFixes Build 1b, R02-B8⟫ every read and plan before the first write: an index refusal leaves nothing written
+	o_refusalLeavesNothingWritten: (mutationList, done) =>
+		runStamp({ mutationList, censusList: [SAME_CENSUS, SAME_CENSUS], gateVerdictList: goodVerdictList(), indexRowList: SCRATCH_INDEX_ROW_LIST.concat([{ name: 'userContent_vector', labelsOrTypes: ['UserContent'], properties: ['embedding'], options: { indexConfig: { 'vector.dimensions': 1024, 'vector.similarity_function': 'COSINE' } } }]) }, ({ err, statementList }) => {
+			const writeList = statementList.filter((oneStatement) => WRITE_STATEMENT_PATTERN.test(oneStatement));
+			done({ pass: /is not a declared vector slot/.test(String(err)) && writeList.length === 0, detail: `${String(err || 'not refused').slice(0, 120)}; writes before the refusal: ${writeList.length}` });
+		}),
 };
 
 const TWIN_LIST = [
 	{ conjunctRefId: 'a_stampWritesNameAndVerdictsOnly', twinName: 'scratchNameNotKept', find: 'SET p.scratchGraphName = coalesce(p.scratchGraphName, p.graphName),', replace: 'SET p.scratchGraphName = null,' },
 	{ conjunctRefId: 'b_contentChangeRefused', twinName: 'censusComparisonRemoved', find: '\t\t\t\t\tif (after.contentNodeCount !== args.before.contentNodeCount || after.contentEdgeCount !== args.before.contentEdgeCount) {', replace: '\t\t\t\t\tif (false) {' },
 	{ conjunctRefId: 'c_verdictWithoutEvidenceRefused', twinName: 'evidenceCheckRemoved', find: "\t\t\t\t.concat(oneVerdict && /^[0-9a-f]{64}$/.test(String(oneVerdict.evidenceSha256)) ? [] : ['evidenceSha256 is not 64 hex']);", replace: ';' },
-	{ conjunctRefId: 'd_passportSingletonRequired', twinName: 'passportSingletonUnguarded', find: '\t\t\t\t\tWHERE size(passportList) = 1', replace: '\t\t\t\t\tWHERE size(passportList) >= 1' },
-	{ conjunctRefId: 'g_stampRowHasTheDeclaredIdentityAndLabels', twinName: 'labelLessMergeOnStableId', find: '						MERGE (a:\\`${attestationLabel}\\` {gate: ${cypherString(oneVerdict.gate)}})', replace: '						MERGE (a {stableId: ${cypherString(stableId)}})' },
+	// both singleton guards removed (the read added in Build 1b, then the write's own)
+	{ conjunctRefId: 'd_passportSingletonRequired', twinName: 'passportSingletonUnguarded', find: '\t\t\t\t\tWHERE size(passportList) = 1', replace: '\t\t\t\t\tWHERE size(passportList) >= 1', extraMutationList: [{ find: '					if (passportRowList.length !== 1) {', replace: '					if (passportRowList.length < 1) {' }] },
+	{ conjunctRefId: 'l_failVerdictRefused', twinName: 'failStampable', find: "		const STAMPABLE_VERDICT_LIST = Object.freeze(['pass']);", replace: "		const STAMPABLE_VERDICT_LIST = Object.freeze(['pass', 'fail']);" },
+	{ conjunctRefId: 'm_buildRowsBoundToTheGraph', twinName: 'rowsNotCompared', find: '					if (disagreementList.length) {', replace: '					if (false) {' },
+	{ conjunctRefId: 'n_rowsMustBeThisGraphsManifest', twinName: 'rowsManifestNotCompared', find: '					if (passportManifestRefId !== buildGateRowsDocument.manifestRefId) {', replace: '					if (false) {' },
+	// the pre-Build-1b order: the passport written before the index censuses
+	{ conjunctRefId: 'o_refusalLeavesNothingWritten', twinName: 'writeBeforeIndexCensus', find: '[readCensusBeforeTask, readPassportTask, compareBuildGateRowsTask, planVectorIndexesTask, planFulltextIndexTask, writePassportTask]', replace: '[readCensusBeforeTask, readPassportTask, compareBuildGateRowsTask, writePassportTask, planVectorIndexesTask, planFulltextIndexTask]' },
+	{ conjunctRefId: 'g_stampRowHasTheDeclaredIdentityAndLabels', twinName: 'labelLessMergeOnStableId', find: '					MERGE (a:\\`${attestationLabel}\\` {gate: ${cypherString(oneVerdict.gate)}})', replace: '					MERGE (a {stableId: ${cypherString(stableId)}})' },
 	{ conjunctRefId: 'e_vectorIndexesRenamedToThePromotedName', twinName: 'dropCreateNeverPlanned', find: '\t\t\t\tplan.dropCreateList.push({', replace: '\t\t\t\tvoid ({' },
 	{ conjunctRefId: 'h_contractNamesTheStampableGates', twinName: 'gateListRestatedLocally', find: 'const STAMPABLE_GATE_LIST = ATTESTATION_GATE_LIST_BY_CHANNEL[STAMP_CHANNEL_NAME];', replace: "const STAMPABLE_GATE_LIST = Object.freeze(['goldEvalCheck', 'replay']);" },
 	{ conjunctRefId: 'i_fulltextIndexRenamedToThePromotedName', twinName: 'fulltextRenameNeverPlanned', find: '\t\t\treturn oneRow.name === declaredName\n', replace: '\t\t\treturn true\n' },
@@ -210,7 +257,7 @@ runSequence(
 		harness.equal('every conjunct has exactly one twin', TWIN_LIST.map((oneTwin) => oneTwin.conjunctRefId).sort().join(','), refIdList.slice().sort().join(','));
 		runSequence(
 			TWIN_LIST.map((oneTwin) => (stepDone) =>
-				conjunctJudgeByRefId[oneTwin.conjunctRefId]([{ find: oneTwin.find, replace: oneTwin.replace }], (verdict) => {
+				conjunctJudgeByRefId[oneTwin.conjunctRefId]([{ find: oneTwin.find, replace: oneTwin.replace }].concat(oneTwin.extraMutationList || []), (verdict) => {
 					harness.ok(`${oneTwin.conjunctRefId} observed RED under '${oneTwin.twinName}'`, !verdict.pass, verdict.detail);
 					harness.note(`RED-OBSERVED ${oneTwin.conjunctRefId} twin='${oneTwin.twinName}' → ${verdict.pass ? 'STILL PASSING' : 'FAIL'}: ${verdict.detail}`);
 					stepDone();

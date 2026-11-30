@@ -304,6 +304,7 @@ const moduleFunction =
 		// adjudicateVerdict — the R-WO-18 disposition rule over the NORMATIVE RT-6 fields.
 		// Returns { error } (a named refusal or a build-failing invention) or { rowSummary }.
 		// ---------------------------------------------------------------
+		const statementCensusOf = (verdict) => (verdict.census && verdict.census.statementCensus) || {};
 		const adjudicateVerdict = ({ oneRow, verdict, verdictDirPath }) => {
 			const missingFields = NORMATIVE_VERDICT_FIELD_NAME_LIST.filter(
 				(oneFieldName) => verdict === undefined || verdict === null || verdict[oneFieldName] === undefined,
@@ -346,6 +347,14 @@ const moduleFunction =
 					// alone can tell genuine loss from deliberate omission without opening the verdict.
 					contentGapTotal: verdict.contentGapTotal,
 					explicitlyOmittedTotal: verdict.explicitlyOmittedTotal,
+					// ⟪guardFixes Build 1a, T4 new 7⟫ HOW MANY statements the totals were counted over, from the verdict's A8 census
+					// (verifyVerdictShape requires it): a clean verdict over 240,000 statements and over none must not look alike.
+					// -goldEvalCheck refuses a declared row without them, or with zero source statements.
+					// (verifyVerdictShape above refused an absent census; read through statementCensusOf, a count it lacks stays absent
+					// and -goldEvalCheck refuses that by name)
+					sourceStatementCount: statementCensusOf(verdict).sourceStatementCount,
+					graphStatementCount: statementCensusOf(verdict).graphStatementCount,
+					matchedStatementCount: statementCensusOf(verdict).matchedCount,
 					// ⟪G21⟫ the omissions DECLARED, not merely counted: by kind with the rule, and in words (with the rule's caveat)
 					explicitlyOmittedCountByKindList: omittedCountByKindListOf(verdict),
 					explicitOmissionDeclarationText: omissionDeclarationText,
