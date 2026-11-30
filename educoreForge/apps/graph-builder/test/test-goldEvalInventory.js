@@ -23,6 +23,8 @@
 //       the conjunct is observed RED.
 //   (i) ⟪guardFixes Build 19⟫ each predecessor carries the manifest(s) its passport names (live) or its inventory file's
 //       manifestRefId, for the carried-block gate; an oracleCensus file and a gate-shape file without the field carry none.
+//   (j) ⟪guardFixes Build 19, R02-B9⟫ a predecessor holding NO standard is REFUSED BY NAME: against empty lists nothing can
+//       be missing, so the comparison passed vacuously; a predecessor with standards and no hub is still compared.
 //
 // Run: node apps/graph-builder/test/test-goldEvalInventory.js
 
@@ -116,6 +118,13 @@ harness.match('(c) … naming the FIRST missing standard', shortRefusal, /EdFi/)
 harness.match('(c) … and the SECOND missing standard (every one, not the first)', shortRefusal, /SIF260928/);
 harness.match('(c) … and the missing hub', shortRefusal, /OLDHUB/);
 harness.equal('(c) … the comparison lists exactly the two missing standards', JSON.stringify(shortComparison.missingNameListByDimension.standard), JSON.stringify(['EdFi', 'SIF260928']));
+
+// (j) R02-B9: an EMPTY predecessor proves nothing was dropped
+const emptyPredecessor = inventoryOf({ graphName: 'GOLD_EVAL_empty', standardList: [], hubList: [] });
+const emptyRefusal = inventoryGate.inventoryRefusalFor({ candidateInventory: supersetCandidate, predecessorInventory: emptyPredecessor, comparison: inventoryGate.compareInventories({ candidateInventory: supersetCandidate, predecessorInventory: emptyPredecessor }) });
+harness.match('(j) a predecessor holding NO standard → REFUSED BY NAME (an empty comparison is not a pass)', emptyRefusal, /GOLD_EVAL_empty.*holds NO standard/s);
+const hublessPredecessor = inventoryOf({ graphName: 'GOLD_EVAL_hubless', standardList: ['CEDS'], hubList: [] });
+harness.equal('(j) a predecessor with standards and NO hub is compared as before (no refusal against a superset)', inventoryGate.inventoryRefusalFor({ candidateInventory: supersetCandidate, predecessorInventory: hublessPredecessor, comparison: inventoryGate.compareInventories({ candidateInventory: supersetCandidate, predecessorInventory: hublessPredecessor }) }), '');
 
 // (h) THREE-STATE: the missing-member comparison DISCONNECTED in a module double lets the short candidate through.
 const disconnectedText = fs.readFileSync(inventoryModulePath, 'utf8');

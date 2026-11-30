@@ -193,7 +193,11 @@ const inventoryRefusalFor = ({ candidateInventory, predecessorInventory, compari
 		(oneDimension) => `${comparison.missingNameListByDimension[oneDimension.dimensionName].length} ${oneDimension.dimensionName}(s) MISSING (${oneDimension.description}): ${comparison.missingNameListByDimension[oneDimension.dimensionName].join(', ')}`,
 	);
 	const unmeasuredTextList = comparison.unmeasuredDimensionList.map((oneRow) => `the ${oneRow.dimensionName} dimension is UNMEASURED on ${oneRow.unmeasuredOnList.join(' and ')} — it cannot be shown that no ${oneRow.dimensionName} was dropped`);
-	const faultTextList = missingTextList.concat(unmeasuredTextList);
+	// ⟪guardFixes Build 19, R02-B9⟫ against a predecessor holding no standard nothing can be missing, so the comparison passed
+	// vacuously: an empty predecessor is refused by name. (A predecessor with standards and no hub is a real shape and compared.)
+	const standardNameList = predecessorInventory.nameListByDimension.standard;
+	const emptyTextList = Array.isArray(standardNameList) && standardNameList.length === 0 ? [`the predecessor holds NO standard — against an empty inventory nothing can be missing, so it proves nothing was dropped`] : [];
+	const faultTextList = missingTextList.concat(unmeasuredTextList, emptyTextList);
 	if (faultTextList.length === 0) {
 		return '';
 	}

@@ -769,7 +769,8 @@ OPTIONS
                   predecessor file does not carry (UNMEASURED is never read as empty). What the
                   candidate ADDS is reported in the payload's inventoryGate, never refused. A recipe
                   whose kind forbids promotion is not required to name a predecessor; the payload
-                  says so (inventoryGate.ran false, with the reason).
+                  says so (inventoryGate.ran false, with the reason). A predecessor holding no standard
+                  is refused by name: against it nothing can be missing.
                   THE CARRIED-BLOCK GATE (guardFixes Build 19; lib/gold-eval-carried-blocks.js). Runs
                   after the inventory gate, against every predecessor it read. A predecessor's manifest
                   is the one its passport names (live), or its inventory file's manifestRefId; zero or
