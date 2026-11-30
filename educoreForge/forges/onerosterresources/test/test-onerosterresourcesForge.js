@@ -157,7 +157,8 @@ taskList.push((args, next) => validateDouble({ forgeResult: args.forgeResult, ca
 const ROUND_TRIP_TWIN_LIST = [
 	// a dropped REFERENCES edge disagrees with the property's derived referencedSchemaNames: the emitter refuses it by name
 	{ twinName: 'SingleResourceResourceEdgeDropped', expectation: 'fault', faultPattern: /SingleResource\/resource' carries referencedSchemaNames "Resource" but its REFERENCES edges reach ""/, perturb: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge) => !(oneEdge.type === 'REFERENCES' && oneEdge.fromRef.id === 'onerosterresources:SingleResource/resource')) }) },
-	{ twinName: 'optionValueDropped', expectation: 'lost', perturb: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge) => oneEdge.toRef.id !== 'onerosterresources:Resource/roles/enum/student') }) },
+	// the value's node goes with its edge (an edge dropped from a node that stays is an orphan, refused by name: F-10, Build 5a-2)
+	{ twinName: 'optionValueDropped', expectation: 'lost', perturb: (graph) => ({ ...graph, nodes: graph.nodes.filter((oneNode) => oneNode.stableId !== 'onerosterresources:Resource/roles/enum/student'), edges: graph.edges.filter((oneEdge) => oneEdge.toRef.id !== 'onerosterresources:Resource/roles/enum/student') }) },
 	{ twinName: 'descriptionAltered', expectation: 'both', perturb: (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === 'onerosterresources:Resource' ? { ...oneNode, properties: { ...oneNode.properties, description: `${oneNode.properties.description} (edited)` } } : oneNode)) }) },
 ];
 ROUND_TRIP_TWIN_LIST.forEach((oneTwin) => taskList.push((args, next) => validateDouble({ forgeResult: oneTwin.perturb(copyOfForgeResult(args.forgeResult)), caseName: oneTwin.twinName }, (validateError, verdict) => {

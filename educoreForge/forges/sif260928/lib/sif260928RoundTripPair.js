@@ -189,6 +189,39 @@ const dispositionOf = (oneNode) => {
 	return { perStandardLabel: classifiedLabelList[0], disposition: GRAPH_LABEL_DISPOSITION_TABLE[classifiedLabelList[0]] };
 };
 
+// everyNodeOnceFaultTextOf — undefined, or the fault naming the first place two nodes stand for, the first Container no row implies
+// and the first container path no Container stands for
+const everyNodeOnceFaultTextOf = (nodeListByDisposition) => {
+	const partList = [];
+	const claimFaultTextOf = (nodeList, placePropertyName) => {
+		const claimingStableIdByPlace = new Map();
+		const faultTextList = [];
+		nodeList.forEach((oneNode) => {
+			const placeText = oneNode.properties[placePropertyName];
+			if (claimingStableIdByPlace.has(placeText)) {
+				faultTextList.push(`'${placeText}' is stood for by two graph nodes, '${claimingStableIdByPlace.get(placeText)}' and '${oneNode.stableId}'`);
+				return;
+			}
+			claimingStableIdByPlace.set(placeText, oneNode.stableId);
+		});
+		return { claimingStableIdByPlace, faultTextList };
+	};
+	const rowClaim = claimFaultTextOf(nodeListByDisposition[NODE_DISPOSITION.ROW], 'xpath');
+	const tableClaim = claimFaultTextOf(nodeListByDisposition[NODE_DISPOSITION.TABLE], 'path');
+	const containerClaim = claimFaultTextOf(nodeListByDisposition[NODE_DISPOSITION.OMITTED_STRUCTURE], 'path');
+	partList.push(...rowClaim.faultTextList, ...tableClaim.faultTextList, ...containerClaim.faultTextList);
+	const impliedContainerPathSet = new Set(containerPathListOf([...rowClaim.claimingStableIdByPlace.keys()]));
+	const strayContainerList = [...containerClaim.claimingStableIdByPlace.keys()].filter((containerPath) => !impliedContainerPathSet.has(containerPath)).sort();
+	if (strayContainerList.length !== 0) {
+		partList.push(`${strayContainerList.length} Container(s) stand for a path no row implies (first '${containerClaim.claimingStableIdByPlace.get(strayContainerList[0])}' at '${strayContainerList[0]}')`);
+	}
+	const missingContainerPathList = [...impliedContainerPathSet].filter((containerPath) => !containerClaim.claimingStableIdByPlace.has(containerPath)).sort();
+	if (missingContainerPathList.length !== 0) {
+		partList.push(`${missingContainerPathList.length} container path(s) the rows imply have no Container (first '${missingContainerPathList[0]}')`);
+	}
+	return partList.length === 0 ? undefined : `the round trip uses every Field, Object and Container exactly once, and ${partList.slice(0, 3).join('; and ')} (F-10)`;
+};
+
 const graphStatementsOf = ({ graph, sourceFileName }) => {
 	const nodeListByDisposition = { [NODE_DISPOSITION.ROW]: [], [NODE_DISPOSITION.TABLE]: [], [NODE_DISPOSITION.OMITTED_STRUCTURE]: [], [NODE_DISPOSITION.DERIVED_STRUCTURE]: [] };
 	const nodeCountByLabel = {};
@@ -200,6 +233,16 @@ const graphStatementsOf = ({ graph, sourceFileName }) => {
 		}
 		nodeListByDisposition[classified.disposition].push(oneNode);
 		nodeCountByLabel[classified.perStandardLabel] = (nodeCountByLabel[classified.perStandardLabel] || 0) + 1;
+	}
+
+	// EVERY FIELD, OBJECT AND CONTAINER EXACTLY ONCE (F-10, Build 5a-2). A row statement is keyed by its xpath and a table
+	// statement by its path, both set into a Map, so a second node with the same content under a new stableId wrote over the first.
+	// Containers have no line in the TSV, so the source side declares them omitted and nothing compared them: the graph's
+	// Containers must now be exactly the paths containerPathListOf (the source side's own rule) derives from the graph's row xpaths,
+	// which the row statements compare with the TSV. Any second node for a place, extra Container or missing Container is a fault.
+	const everyNodeFaultText = everyNodeOnceFaultTextOf(nodeListByDisposition);
+	if (everyNodeFaultText !== undefined) {
+		return { fault: everyNodeFaultText };
 	}
 
 	const statements = new Map();

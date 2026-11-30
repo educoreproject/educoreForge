@@ -252,15 +252,46 @@ taskList.push((args, next) => validateDouble({ forged: args.derived, forgeResult
 	next('', args);
 }));
 const nodeChange = (stableId, change) => (graph) => ({ ...graph, nodes: graph.nodes.map((oneNode) => (oneNode.stableId === stableId ? { ...oneNode, properties: { ...oneNode.properties, ...change } } : oneNode)) });
+// F-10 (Build 5a-2): every source node is used exactly once. plantedCopy adds a copy of a node under a new stableId: with
+// withEdges, copies of the edges into it and of the REFERENCES edges it leaves by (not of the children it owns): a same-content
+// duplicate; without, an orphan. Before the fix each was clean or refused for a side effect, never named.
+const PLANT_SUFFIX = 'Build5a2Planted';
+const EVERY_NODE_FAULT_PATTERN = /uses every graph node exactly once/;
+const plantedCopy = ({ modelStableId, plantedStableId, propertyChange, withEdges }) => (graph) => {
+	const modelNode = graph.nodes.find((oneNode) => oneNode.stableId === modelStableId);
+	const swapped = (ref) => (ref.id === modelStableId ? { ...ref, id: plantedStableId } : ref);
+	const copiedEdgeList = withEdges !== true ? [] : graph.edges.filter((oneEdge) => oneEdge.toRef.id === modelStableId || (oneEdge.fromRef.id === modelStableId && oneEdge.type === 'REFERENCES')).map((oneEdge) => ({ ...oneEdge, fromRef: swapped(oneEdge.fromRef), toRef: swapped(oneEdge.toRef), properties: { ...oneEdge.properties } }));
+	return { ...graph, nodes: graph.nodes.concat([{ ...modelNode, stableId: plantedStableId, properties: { ...modelNode.properties, ...(propertyChange || {}) } }]), edges: graph.edges.concat(copiedEdgeList) };
+};
+const everyNodeTwin = ({ twinName, modelStableId, plantedStableId, propertyChange, withEdges, faultPattern }) => {
+	const plantedId = plantedStableId || `${modelStableId}${PLANT_SUFFIX}`;
+	return { twinName, expectation: 'fault', faultPattern: faultPattern || new RegExp(`${EVERY_NODE_FAULT_PATTERN.source}.*${plantedId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), perturb: plantedCopy({ modelStableId, plantedStableId: plantedId, propertyChange, withEdges }) };
+};
 const ROUND_TRIP_TWIN_LIST = [
 	{ twinName: 'siteDescriptionAltered', expectation: 'both', perturb: nodeChange('synthk:MessageType/when', { description: 'edited' }) },
 	{ twinName: 'referenceRetargeted', expectation: 'both', perturb: (graph) => ({ ...graph, edges: graph.edges.map((oneEdge) => (oneEdge.fromRef.id === 'synthk:MessageType/when' && oneEdge.type === 'REFERENCES' ? { ...oneEdge, toRef: { ...oneEdge.toRef, id: 'synthk:PositiveCountType' } } : oneEdge)) }) },
-	{ twinName: 'codeListValueDropped', expectation: 'lost', perturb: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge) => oneEdge.toRef.id !== 'synthk:codeList/CurrencyCodeList/USD') }) },
+	// the member's HAS_VALUE edge dropped, its node kept: an orphan, refused by name (F-10, Build 5a-2; before, one lost statement)
+	{ twinName: 'codeListValueDropped', expectation: 'fault', faultPattern: /uses every graph node exactly once, and 1 source node\(s\) produced no statement \(first 'synthk:codeList\/CurrencyCodeList\/USD', DmeOptionValue\)/, perturb: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge) => oneEdge.toRef.id !== 'synthk:codeList/CurrencyCodeList/USD') }) },
 	{ twinName: 'enumNameAltered', expectation: 'both', perturb: nodeChange('synthk:codeList/CurrencyCodeList/EUR', { enumName: 'Euros' }) },
 	{ twinName: 'requiredFromCompositionDropped', expectation: 'lost', perturb: nodeChange('synthk:PeriodType', { requiredNamesFromComposition: '[]' }) },
 	{ twinName: 'inlineClassScalarInvented', expectation: 'invented', perturb: nodeChange('synthk:MessageType/policy/inline/rules/inline', { minProperties: 2 }) },
 	{ twinName: 'membershipAltered', expectation: 'both', perturb: nodeChange('synthk:AmountType', { bundleMembership: '["other.json"]' }) },
 	{ twinName: 'inlineClassMoved', expectation: 'fault', faultPattern: /says it sits at MessageType\/properties\/elsewhere, its REFERENCES edge says MessageType\/properties\/policy/, perturb: nodeChange('synthk:MessageType/policy/inline', { sitePointer: '/properties/elsewhere' }) },
+	// dereferenced layout: a statement's place is read from content (a component's name, a property's owner and name, a site
+	// pointer, a member under its set), so a same-content copy under a new stableId stated the same statements as the original
+	everyNodeTwin({ twinName: 'sameContentPropertyCopy', modelStableId: 'synthk:MessageType/when', withEdges: true }),
+	everyNodeTwin({ twinName: 'sameContentComponentClassCopy', modelStableId: 'synthk:AmountType', withEdges: true }),
+	everyNodeTwin({ twinName: 'sameContentInlineClassCopy', modelStableId: 'synthk:MessageType/policy/inline', withEdges: true }),
+	everyNodeTwin({ twinName: 'sameContentCodeListCopy', modelStableId: 'synthk:codeList/CurrencyCodeList', withEdges: true }),
+	everyNodeTwin({ twinName: 'sameContentCodeValueCopy', modelStableId: 'synthk:codeList/CurrencyCodeList/EUR', withEdges: true }),
+	everyNodeTwin({ twinName: 'sameContentEnumCopy', modelStableId: 'synthk:MessageType/kind/enum', withEdges: true }),
+	// an option set or value is read only off edges, so one no edge reaches produced nothing
+	everyNodeTwin({ twinName: 'orphanCodeValue', modelStableId: 'synthk:codeList/CurrencyCodeList/USD', plantedStableId: 'synthk:codeList/CurrencyCodeList/GBP', propertyChange: { name: 'GBP' } }),
+	// R21-3 (Build 5a-2): an option value's and an inline enum's own properties are read; one no reading names is invented
+	{ twinName: 'codeValuePropertyInvented', expectation: 'invented', perturb: nodeChange('synthk:codeList/CurrencyCodeList/USD', { inventedNote: 'no source states this' }) },
+	{ twinName: 'inlineEnumPropertyInvented', expectation: 'invented', perturb: nodeChange('synthk:MessageType/kind/enum', { inventedNote: 'no source states this' }) },
+	{ twinName: 'inlineEnumValuePropertyInvented', expectation: 'invented', perturb: nodeChange('synthk:MessageType/kind/enum/b', { inventedNote: 'no source states this' }) },
+	everyNodeTwin({ twinName: 'orphanEnum', modelStableId: 'synthk:MessageType/kind/enum', plantedStableId: 'synthk:MessageType/when/enum' }),
 ];
 ROUND_TRIP_TWIN_LIST.forEach((oneTwin) => taskList.push((args, next) => validateDouble({ forged: args.derived, forgeResult: oneTwin.perturb(copyOfForgeResult(args.derived.forgeResult)), caseName: oneTwin.twinName }, (validateError, verdict) => {
 	if (oneTwin === ROUND_TRIP_TWIN_LIST[0]) {

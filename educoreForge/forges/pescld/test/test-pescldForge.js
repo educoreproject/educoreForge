@@ -196,13 +196,23 @@ const dropEdgeOfType = (edgeType) => (perturbed) => {
 	const edgeIndex = perturbed.edges.findIndex((oneEdge) => oneEdge.type === edgeType);
 	return edgeIndex !== -1 && perturbed.edges.splice(edgeIndex, 1).length === 1;
 };
+// the value's node goes with its edge: an edge dropped from a node that stays is an orphan, refused by name (F-10, Build 5a-2)
+const dropEdgeAndTargetOfType = (edgeType) => (perturbed) => {
+	const edgeIndex = perturbed.edges.findIndex((oneEdge) => oneEdge.type === edgeType);
+	if (edgeIndex === -1) {
+		return false;
+	}
+	const targetStableId = perturbed.edges.splice(edgeIndex, 1)[0].toRef.id;
+	const nodeIndex = perturbed.nodes.findIndex((oneNode) => oneNode.stableId === targetStableId);
+	return nodeIndex !== -1 && perturbed.nodes.splice(nodeIndex, 1).length === 1;
+};
 const changeNode = (isTarget, change) => (perturbed) => {
 	const target = perturbed.nodes.find(isTarget);
 	return target !== undefined && change(target) !== false;
 };
 const ROUND_TRIP_TWIN_LIST = [
 	{ twinName: 'a valueShape REFERENCES edge dropped', perturb: dropEdgeOfType('REFERENCES'), expectation: 'lost' },
-	{ twinName: 'a HAS_VALUE edge dropped', perturb: dropEdgeOfType('HAS_VALUE'), expectation: 'lost' },
+	{ twinName: 'a picklist value dropped (its HAS_VALUE edge and its node)', perturb: dropEdgeAndTargetOfType('HAS_VALUE'), expectation: 'lost' },
 	{ twinName: 'one valueClass crossRef dropped', perturb: changeNode((oneNode) => JSON.parse(oneNode.properties.crossRefs).length > 1, (target) => { target.properties.crossRefs = JSON.stringify(JSON.parse(target.properties.crossRefs).slice(1)); }), expectation: 'lost' },
 	{ twinName: 'a mandatory flag flipped', perturb: changeNode((oneNode) => oneNode.stableId === 'pescld:shape/CollegeTranscriptShape/pesc:documentID', (target) => { target.properties.mandatory = !target.properties.mandatory; }), expectation: 'both' },
 	{ twinName: 'a sourceTab dropped from the duplicated row', perturb: changeNode((oneNode) => oneNode.stableId === 'pescld:shape/PersonShape/pesc:hasSummary', (target) => { target.properties.sourceTabs = JSON.stringify(['person-tap.csv']); }), expectation: 'lost' },

@@ -224,7 +224,33 @@ const changeNode = (isTarget, change) => (perturbed) => {
 	const target = perturbed.nodes.find(isTarget);
 	return target !== undefined && change(target) !== false;
 };
+// F-10 (Build 5a-2): every source node is used exactly once. plantCopy adds a copy of the first node isModel picks under a new
+// stableId: withEdges, with copies of the edges into it and of the REFERENCES edges it leaves by (not of what it owns), a same-content
+// duplicate; without, an orphan (propertyChange renames it). Before the fix the duplicate's statements landed on the original's
+const PLANT_SUFFIX = 'Build5a2Planted';
+const plantCopy = ({ isModel, propertyChange, withEdges }) => (perturbed) => {
+	const modelNode = perturbed.nodes.find(isModel);
+	if (modelNode === undefined) {
+		return false;
+	}
+	const plantedStableId = `${modelNode.stableId}${PLANT_SUFFIX}`;
+	const swapped = (ref) => (ref.id === modelNode.stableId ? { ...ref, id: plantedStableId } : ref);
+	perturbed.nodes.push({ ...modelNode, stableId: plantedStableId, properties: { ...modelNode.properties, ...(propertyChange || {}) } });
+	if (withEdges === true) {
+		perturbed.edges.push(...perturbed.edges.filter((oneEdge) => oneEdge.toRef.id === modelNode.stableId || (oneEdge.fromRef.id === modelNode.stableId && oneEdge.type === 'REFERENCES')).map((oneEdge) => ({ ...oneEdge, fromRef: swapped(oneEdge.fromRef), toRef: swapped(oneEdge.toRef), properties: { ...oneEdge.properties } })));
+	}
+	return true;
+};
+const EVERY_NODE_FAULT_PATTERN = new RegExp(`uses every graph node exactly once.*${PLANT_SUFFIX}`);
 const ROUND_TRIP_TWIN_LIST = [
+	{ twinName: 'a same-content copy of an entity (DmeClass)', perturb: plantCopy({ isModel: (oneNode) => oneNode.role === 'DmeClass', withEdges: true }), expectation: 'fault', faultPattern: EVERY_NODE_FAULT_PATTERN },
+	{ twinName: 'a same-content copy of an element (DmeProperty)', perturb: plantCopy({ isModel: (oneNode) => oneNode.role === 'DmeProperty', withEdges: true }), expectation: 'fault', faultPattern: EVERY_NODE_FAULT_PATTERN },
+	{ twinName: 'a same-content copy of an option value (DmeOptionValue)', perturb: plantCopy({ isModel: (oneNode) => oneNode.role === 'DmeOptionValue', withEdges: true }), expectation: 'fault', faultPattern: EVERY_NODE_FAULT_PATTERN },
+	// a structures item's place is its stableId (sedm:<support kind>/<identity>), so a copy under a new stableId reads as an item the
+	// source does not state: invented already (green by design, pinned here)
+	{ twinName: 'a same-content copy of a structures item (DmeSupport)', perturb: plantCopy({ isModel: (oneNode) => oneNode.role === 'DmeSupport', withEdges: true }), expectation: 'invented' },
+	{ twinName: 'an orphan entity (DmeClass, renamed, no edge)', perturb: plantCopy({ isModel: (oneNode) => oneNode.role === 'DmeClass', propertyChange: { name: `Orphan${PLANT_SUFFIX}` } }), expectation: 'fault', faultPattern: EVERY_NODE_FAULT_PATTERN },
+	{ twinName: 'an orphan option set (DmeOptionSet, no edge)', perturb: plantCopy({ isModel: (oneNode) => oneNode.role === 'DmeOptionSet' }), expectation: 'fault', faultPattern: EVERY_NODE_FAULT_PATTERN },
 	{ twinName: 'an etlTemplate REFERENCES edge dropped', perturb: dropEdge((oneEdge) => oneEdge.type === 'REFERENCES' && oneEdge.properties.locator === 'etlTemplate'), expectation: 'lost' },
 	{ twinName: 'a complianceCategory REFERENCES edge dropped', perturb: dropEdge((oneEdge) => oneEdge.type === 'REFERENCES' && oneEdge.properties.locator === 'complianceCategory'), expectation: 'lost' },
 	{ twinName: 'a HAS_SUPPORT edge dropped', perturb: dropEdge((oneEdge) => oneEdge.type === 'HAS_SUPPORT'), expectation: 'lost' },
@@ -249,7 +275,7 @@ ROUND_TRIP_TWIN_LIST.forEach((oneTwin, twinIndex) => taskList.push((args, next) 
 	}
 	validateDouble({ forgeResult: perturbed, caseName: `twin${twinIndex}` }, (validateError, verdict) => {
 		const isRed = oneTwin.expectation === 'fault'
-			? Boolean(validateError)
+			? Boolean(validateError) && (oneTwin.faultPattern === undefined || oneTwin.faultPattern.test(`${validateError}`))
 			: !validateError && verdict.roundTripClean === false
 				&& (oneTwin.expectation === 'invented' ? verdict.inventedTotal >= 1 : true)
 				&& (oneTwin.expectation === 'lost' ? verdict.lostTotal >= 1 : true)

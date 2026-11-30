@@ -152,6 +152,23 @@ const moduleFunction =
 					}
 				};
 
+				// EVERY NODE ONCE (F-10, Build 5a-2): a source node's statements are keyed by its schemaFile and locator and set into a Map,
+				// so a second node at the same place (a same-content copy) wrote over the first and nothing was counted; only the first root
+				// was read. Both are faults, named, ahead of every other fault.
+				const rootNodeList = graph.nodes.filter((oneNode) => oneNode.role === ROOT_ROLE);
+				if (rootNodeList.length > 1) {
+					faultList.push(`the round trip uses every graph node exactly once, and the graph holds ${rootNodeList.length} ${ROOT_ROLE} nodes (${rootNodeList.map((oneNode) => `'${oneNode.stableId}'`).join(', ')}); only the first is read`);
+				}
+				const claimingStableIdByPlace = new Map();
+				sourceNodeList.forEach(({ stableId, properties }) => {
+					const placeText = `${properties[WALK_PROPERTY_NAME.SCHEMA_FILE]} ${properties[WALK_PROPERTY_NAME.LOCATOR]}`;
+					if (claimingStableIdByPlace.has(placeText)) {
+						faultList.push(`the round trip uses every graph node exactly once, and '${placeText}' is stood for by two graph nodes, '${claimingStableIdByPlace.get(placeText)}' and '${stableId}'`);
+						return;
+					}
+					claimingStableIdByPlace.set(placeText, stableId);
+				});
+
 				// the QName attributes the graph states, gathered for the re-resolution below: { sourceStableId, construct, attributeName, writtenText, atLocator, schemaFile }
 				const statedQNameList = [];
 

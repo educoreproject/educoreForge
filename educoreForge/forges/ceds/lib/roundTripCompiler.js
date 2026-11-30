@@ -260,6 +260,27 @@ const EDIT_HISTORY_ENTRY_FIELDS = [
 // The node properties the reader pulls. Named explicitly rather than with `properties(n)` for one
 // concrete reason: `properties(n)` drags the 1024-float embedding off every one of ~23,000 nodes,
 // which is the single thing that would actually blow memory here.
+// EVERY NODE ROW IS USED EXACTLY ONCE (deep review F-10, Build 5a-2). Each row the reader hands
+// assembleCedsGraph becomes one subject (or one record nested under its owner) named by its uri. The
+// canonicalizer keeps the first copy of a statement and only counts the rest (roundTripCanonical.js,
+// duplicateCount), so two nodes with one uri made one set of statements and passed; a nested record
+// whose owner is no subject was never written. These are the row lists every uri is checked across.
+const NODE_ROW_LIST_NAME_LIST = [
+	'rootNodes',
+	'classNodes',
+	'propertyNodes',
+	'optionSetNodes',
+	'optionValueNodes',
+	'editHistoryEntryNodes',
+	'restrictionNodes',
+	'vocabularyTermNodes',
+];
+// a nested record's uri is `<ownerUri><separator><sequence>`; the owner must be a subject this compile writes
+const NESTED_RECORD_SEPARATOR_BY_ROW_LIST_NAME = {
+	editHistoryEntryNodes: '#editHistory/',
+	restrictionNodes: '#restriction/',
+};
+
 const READ_PROPERTY_NAMES = [
 	'stableId',
 	'uri',
@@ -870,6 +891,45 @@ const moduleFunction =
 		// PURE and callback-shaped, so the hermetic suite can drive it with hand-built rows.
 		// =====================================================================
 
+		// everyNodeUsedOnceFaultListOf — one fault text per node row the compile would not write exactly
+		// once: a uri a second row also carries, a DmeStandardRoot after the first (only the first is
+		// read), a nested record whose uri has no separator or whose owner is no subject. Pure.
+		const everyNodeUsedOnceFaultListOf = ({ rowListByName, subjectUriSet }) => {
+			const faultList = [];
+			const firstStableIdByUri = {};
+			NODE_ROW_LIST_NAME_LIST.forEach((oneRowListName) => {
+				const rowList = Array.isArray(rowListByName[oneRowListName]) ? rowListByName[oneRowListName] : [];
+				const nestedSeparator = NESTED_RECORD_SEPARATOR_BY_ROW_LIST_NAME[oneRowListName];
+				rowList.forEach((oneRow, rowIndex) => {
+					const rowUri = oneRow.uri || oneRow.stableId;
+					if (firstStableIdByUri[rowUri] !== undefined) {
+						faultList.push(
+							`uri '${rowUri}' is carried by two graph nodes, '${firstStableIdByUri[rowUri]}' and '${oneRow.stableId}' (${oneRow.role})`,
+						);
+						return;
+					}
+					firstStableIdByUri[rowUri] = oneRow.stableId;
+					if (oneRowListName === 'rootNodes' && rowIndex > 0) {
+						faultList.push(`'${oneRow.stableId}' is a second DmeStandardRoot; only the first is read`);
+						return;
+					}
+					if (!nestedSeparator) {
+						return;
+					}
+					const separatorAt = typeof rowUri === 'string' ? rowUri.indexOf(nestedSeparator) : -1;
+					if (separatorAt < 1) {
+						faultList.push(`'${oneRow.stableId}' (${oneRow.role}) has no '${nestedSeparator}' in its uri, so it is filed under no owner`);
+						return;
+					}
+					const ownerUri = rowUri.slice(0, separatorAt);
+					if (!subjectUriSet.has(ownerUri)) {
+						faultList.push(`'${oneRow.stableId}' (${oneRow.role}) is filed under '${ownerUri}', which is no subject this compile writes`);
+					}
+				});
+			});
+			return faultList;
+		};
+
 		const assembleCedsGraph = (
 			{
 				rootNodes,
@@ -969,7 +1029,9 @@ const moduleFunction =
 
 			// One pass over the entry nodes; every entity below then looks up its own history.
 			const historyByOwnerUri = editHistoryByOwnerUri(editHistoryEntryNodes);
+			const subjectUriSet = new Set();
 			const attachEditHistory = (entity) => {
+				subjectUriSet.add(entity.uri);
 				const entries = historyByOwnerUri[entity.uri];
 				if (entries && entries.length) {
 					entity.editHistory = entries;
@@ -1102,6 +1164,26 @@ const moduleFunction =
 				return entity;
 			});
 
+			const rowListByName = {
+				rootNodes,
+				classNodes,
+				propertyNodes,
+				optionSetNodes,
+				optionValueNodes,
+				editHistoryEntryNodes,
+				restrictionNodes,
+				vocabularyTermNodes,
+			};
+			const notUsedOnceFaultList = everyNodeUsedOnceFaultListOf({ rowListByName, subjectUriSet });
+			if (notUsedOnceFaultList.length) {
+				callback(
+					`${moduleName}.assembleCedsGraph: the compile uses every graph node exactly once, and ` +
+						`${notUsedOnceFaultList.length} node(s) were not (first: ${notUsedOnceFaultList.slice(0, 3).join('; ')}): ` +
+						`the graph holds what the CEDS ontology does not declare there, so the round trip cannot vouch for it (F-10)`,
+				);
+				return;
+			}
+
 			const rootNode = listOf(rootNodes)[0];
 			const ontology = rootNode
 				? {
@@ -1199,6 +1281,8 @@ const moduleFunction =
 			compileToFile,
 			rawAnchorFrom,
 			GRAPH_PROPERTY_BY_FIELD,
+			READ_PROPERTY_NAMES,
+			NODE_ROW_LIST_NAME_LIST,
 			FIELD_ORDER_BY_KIND,
 			ENTITY_ELEMENT_NAME,
 			CEDS_NAMESPACE,

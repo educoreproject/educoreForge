@@ -411,7 +411,7 @@ const moduleFunction = () => {
 							next(queryError);
 							return;
 						}
-						next('', { ...args, rootRow: rowList[0] });
+						next('', { ...args, rootRow: rowList[0], rootRowList: rowList });
 					},
 				);
 			});
@@ -567,6 +567,7 @@ const moduleFunction = () => {
 				}
 				callback('', {
 					rootRow: args.rootRow,
+					rootRowList: args.rootRowList,
 					constructRowList: args.constructRowList,
 					propertyRowList: args.propertyRowList,
 					optionValueRowList: args.optionValueRowList,
@@ -611,6 +612,38 @@ const moduleFunction = () => {
 			skippedExtendeeEdgeCount: 0,
 		};
 		let faultMessage = '';
+
+		// EVERY NODE ROW IS USED EXACTLY ONCE (deep review F-10, Build 5a-2). A row's statements are about a subject built
+		// from its content, and assembleStatementMap keeps the first copy of a statement and only counts the rest, so a second
+		// node with the same content made the same statements and passed. Each subject is claimed by one row; a second claim,
+		// and a DmeStandardRoot after the first (only the first is read), is a fault naming both nodes.
+		const claimingStableIdBySubject = new Map();
+		const claimSubject = (subject, oneRow) => {
+			if (!claimingStableIdBySubject.has(subject)) {
+				claimingStableIdBySubject.set(subject, oneRow.stableId);
+				return true;
+			}
+			const claimingStableId = claimingStableIdBySubject.get(subject);
+			faultMessage =
+				faultMessage ||
+				`${moduleName}.emitGraphStatements FAULT: the round trip uses every graph node exactly once, and subject ` +
+					`'${subject}' is produced by two graph nodes, '${claimingStableId}' and '${oneRow.stableId}': the graph holds what ` +
+					`the Ed-Fi source does not declare there, so the round trip cannot vouch for it (F-10)`;
+			return false;
+		};
+		if (!Array.isArray(graphRows.rootRowList)) {
+			return {
+				fault: `${moduleName}.emitGraphStatements FAULT: graphRows.rootRowList (every DmeStandardRoot row the reader found) is REQUIRED and has no default`,
+			};
+		}
+		if (graphRows.rootRowList.length > 1) {
+			return {
+				fault:
+					`${moduleName}.emitGraphStatements FAULT: the round trip uses every graph node exactly once, and the graph holds ` +
+					`${graphRows.rootRowList.length} DmeStandardRoot nodes (${graphRows.rootRowList.map((oneRow) => `'${oneRow.stableId}'`).join(', ')}); ` +
+					`only the first is read (F-10)`,
+			};
+		}
 
 		const emit = (subject, predicate, objectValue, locatedDetail) => {
 			statementList.push({
@@ -672,6 +705,9 @@ const moduleFunction = () => {
 				return;
 			}
 			const subject = `edfi://${oneRow.constructType}/${oneRow.name}`;
+			if (!claimSubject(subject, oneRow)) {
+				return;
+			}
 			const locatedDetail = oneRow;
 			emit(subject, 'declaredAs', oneRow.constructType, locatedDetail);
 			emissionCensus.constructStatementCount += 1;
@@ -747,6 +783,9 @@ const moduleFunction = () => {
 			const subject = oneRow.roleNameName
 				? `${ownerSubject}/property/${sourceLocalName}/roleName/${oneRow.roleNameName}`
 				: `${ownerSubject}/property/${sourceLocalName}`;
+			if (!claimSubject(subject, oneRow)) {
+				return;
+			}
 			const locatedDetail = oneRow;
 			emissionCensus.propertyStatementCount += 1;
 
@@ -819,6 +858,9 @@ const moduleFunction = () => {
 			}
 			const trimmedValueText = `${oneRow.name}`.trim();
 			const subject = `edfi://${parentRef.constructType}/${parentRef.constructName}/value/${trimmedValueText}`;
+			if (!claimSubject(subject, oneRow)) {
+				return;
+			}
 			const locatedDetail = oneRow;
 			emissionCensus.optionValueStatementCount += 1;
 

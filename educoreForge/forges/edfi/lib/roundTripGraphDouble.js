@@ -32,13 +32,18 @@ const {
 	ITEM_EDGE_READ_PROPERTY_LIST,
 } = roundTripEdfiCompiler;
 
-const projectRow = ({ nodeProperties, projectionList }) => {
+// a materialized node carries its stableId as a property (replay MERGEs on it), so the bolt reader's rows always hold it; forge
+// output keeps it beside the properties, so it is taken from there (F-10, Build 5a-2: the exactly-once check names rows by it)
+const projectRow = ({ nodeProperties, projectionList, nodeStableId }) => {
 	const row = {};
 	projectionList.forEach((onePropertyName) => {
 		if (nodeProperties[onePropertyName] !== undefined) {
 			row[onePropertyName] = nodeProperties[onePropertyName];
 		}
 	});
+	if (projectionList.includes('stableId')) {
+		row.stableId = nodeStableId;
+	}
 	return row;
 };
 
@@ -60,6 +65,7 @@ const moduleFunction = () => {
 
 			const rowsByFamily = {
 				rootRow: undefined,
+				rootRowList: [],
 				constructRowList: [],
 				propertyRowList: [],
 				optionValueRowList: [],
@@ -72,16 +78,21 @@ const moduleFunction = () => {
 				const role = oneNode.role;
 				rowsByFamily.nodeCountByRole[role] = (rowsByFamily.nodeCountByRole[role] || 0) + 1;
 				if (role === 'DmeStandardRoot') {
-					rowsByFamily.rootRow = projectRow({
+					// every root row, as the bolt reader hands them over; the first is the one read (F-10: a second is refused)
+					const rootRow = projectRow({
 						nodeProperties: oneNode.properties,
+						nodeStableId: oneNode.stableId,
 						projectionList: roundTripEdfiCompiler.ROOT_READ_PROPERTY_LIST,
 					});
+					rowsByFamily.rootRowList.push(rootRow);
+					rowsByFamily.rootRow = rowsByFamily.rootRow || rootRow;
 					return;
 				}
 				if (CONSTRUCT_ROLES.includes(role)) {
 					rowsByFamily.constructRowList.push(
 						projectRow({
 							nodeProperties: oneNode.properties,
+							nodeStableId: oneNode.stableId,
 							projectionList: roundTripEdfiCompiler.CONSTRUCT_READ_PROPERTY_LIST,
 						}),
 					);
@@ -91,6 +102,7 @@ const moduleFunction = () => {
 					rowsByFamily.propertyRowList.push(
 						projectRow({
 							nodeProperties: oneNode.properties,
+							nodeStableId: oneNode.stableId,
 							projectionList: roundTripEdfiCompiler.PROPERTY_READ_PROPERTY_LIST,
 						}),
 					);
@@ -100,6 +112,7 @@ const moduleFunction = () => {
 					rowsByFamily.optionValueRowList.push(
 						projectRow({
 							nodeProperties: oneNode.properties,
+							nodeStableId: oneNode.stableId,
 							projectionList: roundTripEdfiCompiler.OPTION_VALUE_READ_PROPERTY_LIST,
 						}),
 					);
