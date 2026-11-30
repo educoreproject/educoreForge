@@ -24,6 +24,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 // Async style: none needed — every function here is synchronous and pure.
 
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const VOLATILE_SCOPE_LIST = Object.freeze(['graphNode', 'graphEdge', 'storeRow']);
 // a field name is an identifier: anything else (*, ?, [, |, ., ^, $ ...) would read as a pattern and is refused
@@ -321,6 +323,31 @@ const verdictFor = (comparisonList) => {
 		: { verdict: 'fail', detail: `${differingList.length} of ${comparisonList.length} comparison(s) DIFFER: ${differingList.map((oneComparison) => `${oneComparison.kindName} (changed ${oneComparison.changedCount}, only-A ${oneComparison.onlyACount}, only-B ${oneComparison.onlyBCount}${Object.keys(oneComparison.changedPropertyCountByName).length ? `; properties ${Object.keys(oneComparison.changedPropertyCountByName).map((oneName) => `${oneName} ×${oneComparison.changedPropertyCountByName[oneName]}`).join(', ')}` : ''})`).join('; ')}` };
 };
 
+// ⟪guardFixes Build 1b, R12-B3 / R12-B4⟫ summaryVerdictFor — PURE: the -summarize verdict over its report rows. pass only when
+// every required report kind (reforgeEvidenceRules.json) is present, every report passed, and every report was judged by the
+// same rules (its ruleIdentity). A report with no ruleIdentity, or rules that differ, is a REFUSAL (the evidence cannot say
+// what it proves), not a fail.
+const REFORGE_EVIDENCE_RULES = Object.freeze(JSON.parse(fs.readFileSync(path.join(__dirname, 'reforgeEvidenceRules.json'), 'utf8')));
+const ruleIdentityTextOf = (ruleIdentity) => (ruleIdentity && typeof ruleIdentity === 'object' && REFORGE_EVIDENCE_RULES.ruleIdentityFieldList.every((fieldName) => typeof ruleIdentity[fieldName] === 'string' && ruleIdentity[fieldName] !== '') ? JSON.stringify(REFORGE_EVIDENCE_RULES.ruleIdentityFieldList.map((fieldName) => ruleIdentity[fieldName])) : '');
+const summaryVerdictFor = ({ reportRowList }) => {
+	const unidentifiedList = reportRowList.filter((oneRow) => ruleIdentityTextOf(oneRow.ruleIdentity) === '').map((oneRow) => oneRow.filePath);
+	if (unidentifiedList.length) {
+		return { refusal: `${moduleName} REFUSED: report(s) ${unidentifiedList.join(', ')} record no ruleIdentity (${REFORGE_EVIDENCE_RULES.ruleIdentityFieldList.join(', ')}): which rules judged them cannot be read — re-run the comparison with this tool` };
+	}
+	const ruleIdentityTextSet = new Set(reportRowList.map((oneRow) => ruleIdentityTextOf(oneRow.ruleIdentity)));
+	if (ruleIdentityTextSet.size > 1) {
+		return { refusal: `${moduleName} REFUSED: the reports were judged by ${ruleIdentityTextSet.size} different rule sets (${Array.from(ruleIdentityTextSet).join(' | ')}) — one summary stands on one set of rules` };
+	}
+	const missingKindList = REFORGE_EVIDENCE_RULES.requiredReportKindList.filter((reportKind) => !reportRowList.some((oneRow) => oneRow.reportKind === reportKind));
+	const failedList = reportRowList.filter((oneRow) => oneRow.verdict !== 'pass');
+	return {
+		verdict: missingKindList.length === 0 && failedList.length === 0 ? 'pass' : 'fail',
+		missingKindList,
+		failedList,
+		ruleIdentity: reportRowList.length ? reportRowList[0].ruleIdentity : null,
+	};
+};
+
 // reportLineListFor — the readable report: the verdict, then per kind its counts and its first samples
 const reportLineListFor = ({ comparisonList, verdict }) =>
 	[`[reforgeCompare] ${verdict.verdict.toUpperCase()} — ${verdict.detail}`].concat(
@@ -339,6 +366,8 @@ module.exports = {
 	moduleName,
 	FINGERPRINT_FORMAT,
 	REFORGE_EVIDENCE_FORMAT,
+	REFORGE_EVIDENCE_RULES,
+	summaryVerdictFor,
 	VOLATILE_SCOPE_LIST,
 	NO_STABLE_ID_MARK,
 	sha256Of,

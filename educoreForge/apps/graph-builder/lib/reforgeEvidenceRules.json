@@ -1,0 +1,5 @@
+{
+	"_note": "guardFixes Build 1b (R12-B3, R12-B4): what a reforgeCompare -summarize evidence file must stand on. requiredReportKindList: a reforge proof compares the GRAPHS and the STORES of two from-scratch builds, so a summary passes only with at least one report of each kind, every one passing (before, one passing report of either kind was a pass). ruleIdentityFieldList: every report records which rules judged it (the volatile list, the store table rules, the tool's own tree head), and every report of one summary must have been judged by the same rules.",
+	"requiredReportKindList": ["compareGraphs", "compareStores"],
+	"ruleIdentityFieldList": ["volatileFieldListSha256", "storeTableRulesSha256", "toolCodeHead"]
+}

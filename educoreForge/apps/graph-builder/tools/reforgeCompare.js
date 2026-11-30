@@ -156,6 +156,23 @@ const codeHeadOf = (buildTreePath) => {
 	return { codeHead: headRun.stdout.trim(), dirtyPathCount: statusRun.stdout.split('\n').filter((oneLine) => oneLine.trim() !== '').length };
 };
 
+// ⟪guardFixes Build 1b, R12-B4⟫ ruleIdentityFor — which rules judged a report: the volatile list and the store table rules (by
+// sha256 of the files read) and the head of the tree this tool runs from. -summarize requires every report to carry one and all
+// to agree. An unreadable tool tree is a refusal: a report that cannot say what judged it is not evidence.
+const ruleIdentityFor = () => {
+	const toolHead = codeHeadOf(__dirname);
+	if (toolHead.error) {
+		return { error: toolHead.error };
+	}
+	return {
+		ruleIdentity: {
+			volatileFieldListSha256: reforgeCompareLib.sha256Of(fs.readFileSync(VOLATILE_FIELD_LIST_FILE_PATH, 'utf8')),
+			storeTableRulesSha256: reforgeCompareLib.sha256Of(fs.readFileSync(STORE_TABLE_RULES_FILE_PATH, 'utf8')),
+			toolCodeHead: `${toolHead.codeHead}${toolHead.dirtyPathCount ? ` (+${toolHead.dirtyPathCount} uncommitted path(s))` : ''}`,
+		},
+	};
+};
+
 // ===== -fingerprint =====================================================================================================
 // streamCypher — run one query and hand each record to onRecord; the driver's observer API at the leaf (DOCTRINE.md)
 const streamCypher = ({ session, cypherText, onRecord }, callback) => {
@@ -323,6 +340,11 @@ const compareGraphsAction = (callback) => {
 				return { ...reforgeCompareLib.compareRecordSets({ kindName: `graph ${oneKind}s`, recordListA, recordListB, hashFieldName: 'hash', detailLimit }), excludedCountByName: reforgeCompareLib.excludedCensusOf(recordListA.concat(recordListB)) };
 			});
 			const verdict = reforgeCompareLib.verdictFor(comparisonList);
+			const ruleIdentityRead = ruleIdentityFor();
+			if (ruleIdentityRead.error) {
+				callback(ruleIdentityRead.error);
+				return;
+			}
 			const report = {
 				reportKind: 'compareGraphs',
 				verdict,
@@ -330,6 +352,7 @@ const compareGraphsAction = (callback) => {
 				fingerprintA: { filePath: flagValueOf('fingerprintFilePathA'), ...readA.summary },
 				fingerprintB: { filePath: flagValueOf('fingerprintFilePathB'), ...readB.summary },
 				volatileFieldListSha256: reforgeCompareLib.sha256Of(fs.readFileSync(VOLATILE_FIELD_LIST_FILE_PATH, 'utf8')),
+				ruleIdentity: ruleIdentityRead.ruleIdentity,
 			};
 			writeReport({ reportFilePath: flagValueOf('reportFilePath'), report });
 			callback('', verdict.verdict === 'pass' ? 0 : 1);
@@ -367,12 +390,15 @@ const storeRecordListFor = ({ database, filePath, tableRuleByName, volatileField
 	tableNameList.forEach((tableName) => {
 		const tableRule = tableRuleByName[tableName];
 		recordListByTable[tableName] = [];
-		for (const oneRow of database.prepare(`SELECT * FROM "${tableName}"`).iterate()) {
+		// ⟪guardFixes Build 1b, R12-B12⟫ safeIntegers: an INTEGER column arrives as a BigInt (tagged 'int'), a REAL as a number
+		// (tagged 'float'), so sqlite INTEGER 1 and REAL 1.0 no longer digest alike
+		for (const oneRow of database.prepare(`SELECT * FROM "${tableName}"`).safeIntegers(true).iterate()) {
 			const digestedRow = Object.keys(oneRow).reduce((soFar, columnName) => {
 				if (tableRule.digestColumnNameList.indexOf(columnName) === -1) {
 					return Object.assign(soFar, { [columnName]: oneRow[columnName] });
 				}
-				return Object.assign(soFar, { [`${columnName}Sha256`]: reforgeCompareLib.sha256Of(oneRow[columnName] === null ? '' : oneRow[columnName]) });
+				// ⟪guardFixes Build 1b, R12-B11⟫ a NULL large column stays null; it no longer digests as the empty text
+				return Object.assign(soFar, { [`${columnName}Sha256`]: oneRow[columnName] === null ? null : reforgeCompareLib.sha256Of(oneRow[columnName]) });
 			}, {});
 			if (tableRule.contentAddressColumnName && digestedRow[tableRule.contentAddressColumnName] !== digestedRow[`${tableRule.digestColumnNameList[0]}Sha256`]) {
 				contentAddressFaultList.push(`${tableName} ${tableRule.contentAddressColumnName} ${digestedRow[tableRule.contentAddressColumnName]} is not sha256(${tableRule.digestColumnNameList[0]})`);
@@ -437,9 +463,15 @@ const compareStoresAction = (callback) => {
 	// a content-address fault is its own comparison row: a store that breaks its own address rule fails whatever B says
 	const contentAddressComparison = { kindName: 'content addresses (refId = sha256(text), decisionBlockHash = sha256(frozenText))', countA: contentAddressFaultList.length, countB: contentAddressFaultList.length, digestA: reforgeCompareLib.setDigestOf([]), digestB: reforgeCompareLib.setDigestOf([]), identical: contentAddressFaultList.length === 0, changedCount: 0, onlyACount: contentAddressFaultList.length, onlyBCount: 0, changedPropertyCountByName: {}, changedSampleList: [], onlyASampleList: contentAddressFaultList.slice(0, detailLimit), onlyBSampleList: [] };
 	const verdict = reforgeCompareLib.verdictFor(comparisonList.concat([contentAddressComparison]));
+	const ruleIdentityRead = ruleIdentityFor();
+	if (ruleIdentityRead.error) {
+		callback(ruleIdentityRead.error);
+		return;
+	}
 	const report = {
 		reportKind: 'compareStores',
 		verdict,
+		ruleIdentity: ruleIdentityRead.ruleIdentity,
 		comparisonList: comparisonList.concat([contentAddressComparison]),
 		manifestRefIdListA: sideList.reduce((soFar, oneSide) => soFar.concat(oneSide.readA.manifestRefIdList), []),
 		manifestRefIdListB: sideList.reduce((soFar, oneSide) => soFar.concat(oneSide.readB.manifestRefIdList), []),
@@ -476,9 +508,17 @@ const summarizeAction = (callback) => {
 		verdict: oneRead.parsed.verdict.verdict,
 		detail: oneRead.parsed.verdict.detail,
 		graphFingerprintList: oneRead.parsed.reportKind === 'compareGraphs' ? [oneRead.parsed.fingerprintA.graphFingerprint, oneRead.parsed.fingerprintB.graphFingerprint] : [],
+		ruleIdentity: oneRead.parsed.ruleIdentity,
 	}));
 	const manifestRefIdList = Array.from(new Set(readList.reduce((soFar, oneRead) => soFar.concat(oneRead.parsed.manifestRefIdListA || [], oneRead.parsed.manifestRefIdListB || []), []))).sort();
-	const failedList = reportRowList.filter((oneRow) => oneRow.verdict !== 'pass');
+	// ⟪guardFixes Build 1b, R12-B3 / R12-B4⟫ the verdict stands on BOTH report kinds and on one set of rules (reforge-compare.js
+	// summaryVerdictFor); before, one passing report of either kind made a pass
+	const summaryVerdict = reforgeCompareLib.summaryVerdictFor({ reportRowList });
+	if (summaryVerdict.refusal) {
+		callback(summaryVerdict.refusal);
+		return;
+	}
+	const { failedList, missingKindList } = summaryVerdict;
 	const { codeHead, dirtyPathCount } = buildHead;
 	const summary = {
 		summaryFormat: reforgeCompareLib.REFORGE_EVIDENCE_FORMAT,
@@ -486,8 +526,9 @@ const summarizeAction = (callback) => {
 		buildTreePath: flagValueOf('buildTreePath'),
 		codeHead,
 		dirtyPathCount,
-		verdict: failedList.length === 0 && reportRowList.length > 0 ? 'pass' : 'fail',
-		detail: `reforgeCompare run ${flagValueOf('reforgeRunRefId')} on head ${codeHead.slice(0, 12)}${dirtyPathCount ? ` (+${dirtyPathCount} uncommitted path(s))` : ''}: ${reportRowList.length - failedList.length} of ${reportRowList.length} comparison report(s) identical${failedList.length ? `; DIFFERENT: ${failedList.map((oneRow) => path.basename(oneRow.filePath)).join(', ')}` : ''}`,
+		verdict: summaryVerdict.verdict,
+		detail: `reforgeCompare run ${flagValueOf('reforgeRunRefId')} on head ${codeHead.slice(0, 12)}${dirtyPathCount ? ` (+${dirtyPathCount} uncommitted path(s))` : ''}: ${reportRowList.length - failedList.length} of ${reportRowList.length} comparison report(s) identical${failedList.length ? `; DIFFERENT: ${failedList.map((oneRow) => path.basename(oneRow.filePath)).join(', ')}` : ''}${missingKindList.length ? `; MISSING report kind(s): ${missingKindList.join(', ')}` : ''}`,
+		ruleIdentity: summaryVerdict.ruleIdentity,
 		manifestRefIdList,
 		reportRowList,
 	};
