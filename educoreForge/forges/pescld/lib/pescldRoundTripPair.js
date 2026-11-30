@@ -271,6 +271,23 @@ const moduleFunction =
 				const statements = new Map();
 				const nodeById = graph.nodes.reduce((byId, oneNode) => ({ ...byId, [oneNode.stableId]: oneNode }), {});
 				let fault;
+				// EVERY NODE ONCE (F-10, Build 5a-2): a picklist value's statements are placed by its NAME under the shape and property
+				// its stableId names and set into a Map, so a second value node with that name (a same-content copy under a new stableId)
+				// stated the original's statements; a shape is stated only by its HAS_CLASS edge and a picklist only by its values, so
+				// one no edge reaches produced nothing. Each value claims its place once; every source node must produce a statement.
+				const producingStableIdSet = new Set();
+				const claimingStableIdByPlace = new Map();
+				const claimFaultTextList = [];
+				const claimPlace = (placeText, stableId) => {
+					const claimingStableId = claimingStableIdByPlace.get(placeText);
+					if (claimingStableId === undefined) {
+						claimingStableIdByPlace.set(placeText, stableId);
+						return;
+					}
+					if (claimingStableId !== stableId) {
+						claimFaultTextList.push(`'${placeText}' is stood for by two graph nodes, '${claimingStableId}' and '${stableId}'`);
+					}
+				};
 				const readingStatement = ({ prefixText, reading, properties }) => {
 					const propertyValue = properties[reading.propertyName];
 					if (propertyValue === undefined) {
@@ -304,6 +321,7 @@ const moduleFunction =
 							return;
 						}
 						const rowPrefix = `row|${rowMatch[1]}|${rowMatch[2]}`;
+						producingStableIdSet.add(stableId);
 						ROW_PROPERTY_READING_LIST.forEach((reading) => readingStatement({ prefixText: rowPrefix, reading, properties }));
 						if (properties.valueConstraintDeclaredEmpty === true) {
 							statements.set(`${rowPrefix}|valueConstraint|${DECLARED_EMPTY_TEXT}`, {});
@@ -331,6 +349,7 @@ const moduleFunction =
 							fault = `picklist value node '${stableId}' does not read as pescld:picklist/<shapeID>/<propertyID>/<value>`;
 							return;
 						}
+						claimPlace(`picklistValue|${valueMatch[1]}|${valueMatch[2]}|${properties.name}`, stableId);
 						if (properties.listRepeatCount !== undefined) {
 							statements.set(`picklistRepeat|${valueMatch[1]}|${valueMatch[2]}|${properties.name}|${properties.listRepeatCount}`, {});
 						}
@@ -354,6 +373,7 @@ const moduleFunction =
 					}
 					const edgeReadingKey = `${oneEdge.type}|${fromNode.role}|${toNode.role}`;
 					if (edgeReadingKey === `HAS_CLASS|${ROOT_ROLE}|DmeClass`) {
+						producingStableIdSet.add(toNode.stableId);
 						statements.set(`shape|${toNode.stableId.match(SHAPE_STABLE_ID_RE)[1]}|declared|true`, {});
 						return;
 					}
@@ -377,11 +397,26 @@ const moduleFunction =
 							return;
 						}
 						const rowMatch = owningRowEdge.fromStableId.match(ROW_STABLE_ID_RE);
+						producingStableIdSet.add(fromNode.stableId);
+						producingStableIdSet.add(toNode.stableId);
 						statements.set(`picklistValue|${rowMatch[1]}|${rowMatch[2]}|${toNode.properties.name}`, {});
 						return;
 					}
 					fault = `edge ${oneEdge.type} (${fromNode.role} -> ${toNode.role}) ${oneEdge.fromStableId} -> ${oneEdge.toStableId} has no reading`;
 				});
+				const rootNodeList = graph.nodes.filter((oneNode) => oneNode.role === ROOT_ROLE);
+				const silentNodeList = graph.nodes.filter((oneNode) => oneNode.role !== ROOT_ROLE && NOT_SOURCE_ROLE_LIST.indexOf(oneNode.role) === -1 && !producingStableIdSet.has(oneNode.stableId)).sort((left, right) => (left.stableId < right.stableId ? -1 : 1));
+				const everyNodePartList = claimFaultTextList.slice();
+				if (rootNodeList.length > 1) {
+					everyNodePartList.push(`the graph holds ${rootNodeList.length} ${ROOT_ROLE} nodes (${rootNodeList.map((oneNode) => `'${oneNode.stableId}'`).join(', ')}); only the first is read`);
+				}
+				if (silentNodeList.length !== 0) {
+					everyNodePartList.push(`${silentNodeList.length} source node(s) produced no statement (first '${silentNodeList[0].stableId}', ${silentNodeList[0].role}): the graph holds what the CSVs do not state there`);
+				}
+				if (everyNodePartList.length !== 0) {
+					callback('', { fault: `the round trip uses every graph node exactly once, and ${everyNodePartList.join('; and ')} (F-10)` });
+					return;
+				}
 				if (fault !== undefined) {
 					callback('', { fault });
 					return;
