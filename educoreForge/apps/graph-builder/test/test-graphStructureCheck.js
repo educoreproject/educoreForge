@@ -168,8 +168,20 @@ const conjunctJudgeByRefId = {
 		const brokenRefused = !brokenThrowText && !!brokenRead && /PESCBROKEN: .*pescbroken.*releaseCensus\.json does not parse/.test(brokenRead.refusal);
 		done({ pass: presentRead.refusal === '' && presentRead.sourceCodeListCensusByStandard.PESCTOY.optionSetCount === 3 && presentRead.sourceCodeListCensusByStandard.PESCTOY.optionValueCount === 30 && !presentRead.sourceCodeListCensusByStandard.HUBTOY && /PESCGONE: family PESC declares a source census at .*pescgone.*, which is absent/.test(absentRead.refusal) && brokenRefused, detail: `${JSON.stringify(presentRead.sourceCodeListCensusByStandard)} | ${absentRead.refusal || 'not refused'} | broken: ${brokenThrowText ? `THREW ${brokenThrowText}` : (brokenRead.refusal || 'not refused')}` });
 	},
+	// ⟪guardFixes Build 1b, R12-B6⟫ an absent rule section refuses the module by name (was: spread into {}, and the instance
+	// check ran over no declared suffix)
+	l_absentRuleSectionRefused: (mutationList, done) => {
+		let loadErrorText = '';
+		try {
+			checkFor(mutationList.concat([{ find: "const INSTANCE_OWNER_EDGE_TYPE_BY_LABEL_SUFFIX = ruleSectionOf('instanceOwnerEdgeTypeByLabelSuffix');", replace: "const INSTANCE_OWNER_EDGE_TYPE_BY_LABEL_SUFFIX = ruleSectionOf('instanceOwnerEdgeTypeByLabelSuffixMisspelled');" }]));
+		} catch (loadError) {
+			loadErrorText = loadError.message;
+		}
+		done({ pass: /carries no non-empty 'instanceOwnerEdgeTypeByLabelSuffixMisspelled' object/.test(loadErrorText), detail: loadErrorText || 'the module loaded over an absent rule section' });
+	},
 };
 const TWIN_LIST = [
+	{ conjunctRefId: 'l_absentRuleSectionRefused', twinName: 'sectionSpreadSilently', find: '	if (!ruleSection || typeof ruleSection !== \'object\' || Array.isArray(ruleSection) || Object.keys(ruleSection).length === 0) {', replace: '	if (false) {' },
 	{ conjunctRefId: 'i_absentCensusRefusedByName', twinName: 'censusParseUnguarded', find: '		const censusRead = parsedCensusFileFor(censusFilePath);', replace: "		const censusRead = { parsedCensus: JSON.parse(fs.readFileSync(censusFilePath, 'utf8')) };" },
 	{ conjunctRefId: 'b_ownerOrDeclarationShortFails', twinName: 'ownerRuleIgnored', find: '		if (oneRow.oneOwnerInstanceCount !== oneRow.instanceCount) {', replace: '		if (false) {' },
 	{ conjunctRefId: 'c_declarationOwnMatchEdgeFails', twinName: 'ownMatchEdgeIgnored', find: '		if (oneRow.declarationWithOwnMatchEdgeCount > 0) {', replace: '		if (false) {' },

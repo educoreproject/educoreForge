@@ -51,8 +51,17 @@ const path = require('path');
 const vocabulary = require(path.join(__dirname, '..', '..', '..', 'lib', 'vocabulary', 'vocabulary'));
 
 const GRAPH_STRUCTURE_RULES = Object.freeze(JSON.parse(fs.readFileSync(path.join(__dirname, 'graphStructureRules.json'), 'utf8')));
-const INSTANCE_OWNER_EDGE_TYPE_BY_LABEL_SUFFIX = Object.freeze({ ...GRAPH_STRUCTURE_RULES.instanceOwnerEdgeTypeByLabelSuffix });
-const CODE_LIST_SOURCE_CENSUS_RULE_BY_STANDARD_FAMILY = Object.freeze({ ...GRAPH_STRUCTURE_RULES.codeListSourceCensusRuleByStandardFamily });
+// ⟪guardFixes Build 1b, R12-B6⟫ a rule section is REQUIRED as a non-empty object: spreading an absent one gave {}, and the
+// instance check then passed over no declared suffix at all (configuration is refused by name, never quietly emptied)
+const ruleSectionOf = (sectionName) => {
+	const ruleSection = GRAPH_STRUCTURE_RULES[sectionName];
+	if (!ruleSection || typeof ruleSection !== 'object' || Array.isArray(ruleSection) || Object.keys(ruleSection).length === 0) {
+		throw new Error(`${moduleName}: graphStructureRules.json carries no non-empty '${sectionName}' object (${JSON.stringify(ruleSection)}) — the structure checks would run over no rule`);
+	}
+	return Object.freeze({ ...ruleSection });
+};
+const INSTANCE_OWNER_EDGE_TYPE_BY_LABEL_SUFFIX = ruleSectionOf('instanceOwnerEdgeTypeByLabelSuffix');
+const CODE_LIST_SOURCE_CENSUS_RULE_BY_STANDARD_FAMILY = ruleSectionOf('codeListSourceCensusRuleByStandardFamily');
 // the deepest directed path the root-ownership check follows (measured: 14 reaches every SIF and Ed-Fi node, and every
 // PESC node since lane CLEAN). A node only deeper reads as an orphan: the verdict errs toward FAIL, never toward a pass.
 const ROOT_REACH_DEPTH = 14;
