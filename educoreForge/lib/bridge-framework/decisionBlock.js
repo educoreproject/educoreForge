@@ -89,6 +89,10 @@ const HEADER_KEY_ORDER = Object.freeze([
 	'sourceVersion',
 	'hubName',
 	'hubVersion',
+	// ⟪Build 22 part 2, D18⟫ the schema block ids of the source and hub base blocks this block judged (judgedBaseRecord.js).
+	// OPTIONAL: a block frozen before they existed keeps its text and its id; replay lists such a block as unprotected.
+	'sourceBaseBlockRefId',
+	'hubBaseBlockRefId',
 	'sourceChannelDigestByKey',
 	'contentionCensus',
 	'cardinalityCensus',
@@ -96,7 +100,7 @@ const HEADER_KEY_ORDER = Object.freeze([
 ]);
 // OPTIONAL_HEADER_KEY_LIST — header keys that are omitted when absent, never frozen as null, and never required on read.
 // A block frozen before they existed still parses and keeps its id (PLAN small phases §1.6 R1).
-const OPTIONAL_HEADER_KEY_LIST = Object.freeze(['judgeTemperaturePolicy', 'judgeMaxTokens', 'judgeToolSchemaSha256', 'judgeCategoryFloorByCategory']);
+const OPTIONAL_HEADER_KEY_LIST = Object.freeze(['judgeTemperaturePolicy', 'judgeMaxTokens', 'judgeToolSchemaSha256', 'judgeCategoryFloorByCategory', 'sourceBaseBlockRefId', 'hubBaseBlockRefId']);
 const REQUIRED_HEADER_KEY_LIST = Object.freeze(HEADER_KEY_ORDER.filter((oneName) => OPTIONAL_HEADER_KEY_LIST.indexOf(oneName) === -1));
 // instanceStableIdList: the instances a record's answer is written to (materialisationFanout.js; a partitioned unit's share,
 // judgmentPartition.js; phases B4p, B4a), absent from every record of a run that declares no fan-out. This sort is the

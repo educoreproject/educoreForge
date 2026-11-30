@@ -411,6 +411,11 @@ const RUN_CONFIG_KEY_LIST = Object.freeze([
 	'pairWith',
 	'pairWithVersion',
 	'familyStandards',
+	// ⟪Build 22 part 2, D18⟫ the stored refIds of the source's and the hub's base blocks (build.js baseBlockRefIdByToken), frozen into a
+	// re-judged block's header and compared on replay; and the bridges whose changed base the operator confirmed (judgedBaseRecord.js)
+	'sourceBaseBlockRefId',
+	'hubBaseBlockRefId',
+	'confirmJudgedBaseChangeBridgeNameList',
 ]);
 // what run returns (SPEC §5.9) — MIRRORED as data in interfaces.js COMPONENT_SHAPES.bridgeMaker.run.resultKeys (BR-140)
 const RUN_REPORT_RESULT_KEYS = Object.freeze([

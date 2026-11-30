@@ -199,6 +199,21 @@ const harvestedBlockFor = ({ writeLog, nodeByStableId, blockHeaderByStableId, st
 
 const edgeIdentitySetOf = (edgeList) => new Set(edgeList.map(replayEngineLib.edgeConservationIdentityFor));
 
+// runConfigFor — the run config this path hands the bridge framework for one mapping bridge, composed as build.js composes it,
+// the two base block refIds included
+const runConfigFor = ({ bridge, versionByToken, standardNameByToken, baseRefIdByToken }) => ({
+	sourceStandard: bridge.source,
+	sourceStandardName: standardNameByToken[bridge.source],
+	sourceVersion: versionByToken[bridge.source],
+	hubVersion: versionByToken[bridge.hub],
+	hubStandardName: standardNameByToken[bridge.hub],
+	familyStandards: bridge.familyStandards || bridge.dependencies,
+	// ⟪Build 22 part 2, D18⟫ the base blocks the pairing stands on, from the manifest's base members: a decision block that
+	// records the bases it judged is replayed only by a run that names them (judgedBaseRecord.js)
+	sourceBaseBlockRefId: baseRefIdByToken[bridge.source],
+	hubBaseBlockRefId: baseRefIdByToken[bridge.hub],
+});
+
 const materialiseRecipe = ({ recipe, registry, versionByToken, standardNameByToken, standardsDatabaseFilePath, supportStoreFilePath, decisionStoreFilePath, manifestRefId }, callback) => {
 	const standardsDatabase = new Database(standardsDatabaseFilePath, { readonly: true, fileMustExist: true });
 	const decisionDatabase = new Database(decisionStoreFilePath, { readonly: true, fileMustExist: true });
@@ -259,14 +274,7 @@ const materialiseRecipe = ({ recipe, registry, versionByToken, standardNameByTok
 					applyLabel: RELATION_LABEL,
 					rebridge: false,
 					decisionStore: readonlyDecisionStoreFor(decisionDatabase),
-					config: {
-						sourceStandard: bridge.source,
-						sourceStandardName: standardNameByToken[bridge.source],
-						sourceVersion: versionByToken[bridge.source],
-						hubVersion: versionByToken[bridge.hub],
-						hubStandardName: standardNameByToken[bridge.hub],
-						familyStandards: bridge.familyStandards || bridge.dependencies,
-					},
+					config: runConfigFor({ bridge, versionByToken, standardNameByToken, baseRefIdByToken: dependencyTokenList.reduce((soFar, token) => ({ ...soFar, [token]: baseMemberFor(token).refId }), {}) }),
 				},
 				(runError, runReport) => {
 					if (runError) {
@@ -338,6 +346,7 @@ const materialiseRecipe = ({ recipe, registry, versionByToken, standardNameByTok
 
 module.exports = {
 	materialiseRecipe,
+	runConfigFor,
 	VERDICT_PASS,
 	VERDICT_EDGES_EQUAL_BLOCK_DIFFERS,
 	VERDICT_EDGES_DIFFER,

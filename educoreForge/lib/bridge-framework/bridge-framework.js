@@ -74,6 +74,10 @@ const HARVEST_EDGE_TYPE_LIST = Object.freeze(Object.keys(graphSeamRulesLib.PREDI
 const promptIdentifierScanLib = require('./promptIdentifierScan');
 const judgeConfigRecordLib = require('./judgeConfigRecord');
 const judgmentPartitionLib = require('./judgmentPartition');
+const replayDigestComparisonLib = require('./replayDigestComparison');
+const judgedBaseRecordLib = require('./judgedBaseRecord');
+
+const { JUDGED_BASE_HEADER_NAME_LIST } = judgedBaseRecordLib;
 const materialisationFanoutLib = require('./materialisationFanout');
 const owningConstructDefinitionLib = require('./owningConstructDefinition');
 const declaredTargetResolutionLib = require('./declaredTargetResolution');
@@ -305,6 +309,12 @@ const moduleFunction =
 			const unknownConfigKey = Object.keys(spec.config).find((oneName) => RUN_CONFIG_KEY_LIST.indexOf(oneName) === -1);
 			if (unknownConfigKey !== undefined) {
 				refuseRun(`run: spec.config carries key '${unknownConfigKey}', outside RUN_CONFIG_KEY_LIST (${RUN_CONFIG_KEY_LIST.join(', ')})`, 'the recipe\'s bridges[].params channel is CLOSED — nothing a recipe param says reaches the framework (RULING BF11, A6)');
+				return;
+			}
+			// ⟪Build 22 part 2, D18⟫ the base blocks this run stands on: one pair of refIds or none, refused when half given
+			const runJudgedBase = judgedBaseRecordLib.judgedBaseFor({ runConfig: spec.config });
+			if (runJudgedBase.error) {
+				refuseRun(runJudgedBase.error, 'build.js hands sourceBaseBlockRefId and hubBaseBlockRefId from baseBlockRefIdByToken, together');
 				return;
 			}
 			const { sourceStandardName, sourceVersion, hubVersion, hubStandardName } = spec.config;
@@ -550,6 +560,71 @@ const moduleFunction =
 				nextChannel();
 			};
 
+			// -----------------------------------------------------------------
+			// the judged inputs read from the bridge's own files (shared by both modes; F-45, F-17a): the evaluation scope
+			// file, the hub's remodel table and the judgment partition file. The judge path reads them to judge; replay reads
+			// them to show the frozen block was judged over the bytes on disk now. One reader each, so the digest replay
+			// recomputes is the digest the freeze recorded, by construction.
+			// -----------------------------------------------------------------
+			// readScopeFile → { scopeFilePath, scopeStableIdList, scopeDigest } | { error }; all three null when the bridge
+			// declares no scope file (a documentary basis has no subjectSource; a derived one may declare a null path)
+			const readScopeFile = () => {
+				const subjectSource = bridgeDeclaration.subjectSource;
+				if (subjectSource === undefined || subjectSource.scopeStableIdListPath === null) {
+					return { scopeFilePath: null, scopeStableIdList: null, scopeDigest: null };
+				}
+				// RESOLVED RELATIVE TO THE PLUGIN'S OWN FORGE BUNDLE when the declared path is relative,
+				// exactly as remodelTableRef is (STEP 5b). A committed declaration must not carry an
+				// absolute path: the evaluation scope travels WITH the plugin, and a machine-specific
+				// string in a content-addressed declaration would make the block id machine-specific too.
+				// An absolute path is still honoured, for a scope that genuinely lives outside the bundle.
+				if (typeof registry.forgesDirPath !== 'string') {
+					return { error: refuse.byName({ moduleName, what: `plugin declares scopeStableIdListPath '${subjectSource.scopeStableIdListPath}' but the registry names no forgesDirPath`, where: 'a relative scope path is resolved under the registry\'s forges directory, beside the plugin that declares it' }).message };
+				}
+				const scopeFilePath = path.isAbsolute(subjectSource.scopeStableIdListPath) ? subjectSource.scopeStableIdListPath : path.join(registry.forgesDirPath, bridgeDeclaration.standardKey, subjectSource.scopeStableIdListPath);
+				if (!fs.existsSync(scopeFilePath)) {
+					return { error: refuse.byName({ moduleName, what: `subjectSource.scopeStableIdListPath names no file at ${scopeFilePath}`, where: 'the evaluation scope is DATA on disk; declared-but-broken refuses every build (FF §5.4)' }).message };
+				}
+				const scopeBytes = fs.readFileSync(scopeFilePath);
+				const parsedScope = decisionBlockLib.parseJsonText(scopeBytes.toString('utf8'));
+				if (parsedScope.error || !Array.isArray(parsedScope.value) || parsedScope.value.length === 0 || parsedScope.value.some((oneId) => typeof oneId !== 'string' || oneId === '')) {
+					return { error: refuse.byName({ moduleName, what: `the scope list at ${scopeFilePath} is not a non-empty JSON array of stableId strings (${parsedScope.error || 'wrong shape'})`, where: 'the evaluation scope is an explicit list, never a filter expression' }).message };
+				}
+				return { scopeFilePath, scopeStableIdList: parsedScope.value, scopeDigest: sha256Hex(canonicalJson(parsedScope.value.slice().sort(compareStrings))) };
+			};
+			// readRemodelTableBytes → { tablePath, tableBytes, remodelTableDigest } | { error }; all three null when the bridge
+			// declares no remodel table. Parsing and the hubName@hubVersion entry check stay in STEP 5b, which needs the hub's
+			// name from the cards; the digest is over the bytes and needs nothing else.
+			const readRemodelTableBytes = () => {
+				if (bridgeDeclaration.remodelTableRef === null) {
+					return { tablePath: null, tableBytes: null, remodelTableDigest: null };
+				}
+				if (typeof registry.forgesDirPath !== 'string') {
+					return { error: refuse.byName({ moduleName, what: `plugin declares remodelTableRef '${bridgeDeclaration.remodelTableRef}' but the registry names no forgesDirPath`, where: 'the hub bundle is resolved under the registry\'s forges directory' }).message };
+				}
+				const tablePath = path.join(registry.forgesDirPath, hubToken, 'bridgeData', `${bridgeDeclaration.remodelTableRef}.json`);
+				if (!fs.existsSync(tablePath)) {
+					return { error: refuse.byName({ moduleName, what: `remodelTableRef '${bridgeDeclaration.remodelTableRef}' names no table at ${tablePath}`, where: 'the property-side remodel table is HUB-OWNED data under forges/<hub>/bridgeData/ (RULING P11)' }).message };
+				}
+				const tableBytes = fs.readFileSync(tablePath);
+				return { tablePath, tableBytes, remodelTableDigest: crypto.createHash('sha256').update(tableBytes).digest('hex') };
+			};
+			// readPartitionLabels → { partitionFilePath, labelByObjectName } | { error }; both null when the bridge
+			// declares no partition. The reader refuses bytes whose sha256 differs from the one the declaration states, and
+			// the declaration is inside the frozen declarationDigest: that pair is what pins a frozen block to the file.
+			const readPartitionLabels = () => {
+				const partitionDeclaration = bridgeDeclaration.judgmentPartition;
+				if (partitionDeclaration === undefined) {
+					return { partitionFilePath: null, labelByObjectName: null };
+				}
+				const partitionFilePath = judgmentPartitionLib.partitionFilePathFor({ filePath: partitionDeclaration.filePath, forgesDirPath: registry.forgesDirPath, standardKey: bridgeDeclaration.standardKey });
+				const partitionFile = judgmentPartitionLib.JUDGMENT_PARTITION_KIND_REGISTRY[partitionDeclaration.kind].readLabelByObjectName({ partitionDeclaration, filePath: partitionFilePath });
+				if (partitionFile.error) {
+					return { error: partitionFile.error.message };
+				}
+				return { partitionFilePath, labelByObjectName: partitionFile.labelByObjectName };
+			};
+
 			// =================================================================
 			// MATERIALISE (rebridge: false)
 			// =================================================================
@@ -583,6 +658,31 @@ const moduleFunction =
 						verifyDocumentChannels((verifyError, verified) => (verifyError ? next(verifyError) : next('', { ...args, ...verified })));
 					});
 					taskList.push((args, next) => {
+						// RE-READ the judged inputs (F-45, F-17a): the scope file and the remodel table are digested exactly as the
+						// freeze digested them; the partition file is read through its declared-sha256 check
+						const replayScopeRead = readScopeFile();
+						if (replayScopeRead.error) {
+							next(replayScopeRead.error);
+							return;
+						}
+						const replayRemodelRead = readRemodelTableBytes();
+						if (replayRemodelRead.error) {
+							next(replayRemodelRead.error);
+							return;
+						}
+						const replayPartitionRead = readPartitionLabels();
+						if (replayPartitionRead.error) {
+							next(refuse.byName({ moduleName, what: `the frozen block for ${pairKey} cannot be replayed over its judgment partition file: ${replayPartitionRead.error}`, where: 're-judge required (--rebridge); the partition file is pinned by the sha256 its declaration states, and the declaration by the frozen declarationDigest' }).message);
+							return;
+						}
+						const runDigestByHeaderName = {
+							subjectScopeDigest: replayScopeRead.scopeDigest,
+							remodelTableDigest: replayRemodelRead.remodelTableDigest,
+						};
+						const partitionStatement = replayPartitionRead.partitionFilePath === null ? 'no judgment partition declared' : `judgment partition file ${replayPartitionRead.partitionFilePath} matches its declared sha256, pinned through the frozen declarationDigest`;
+						next('', { ...args, runDigestByHeaderName, partitionStatement });
+					});
+					taskList.push((args, next) => {
 						// RE-VERIFY the block against the run: a drifted document, a re-versioned endpoint or a changed
 						// declaration is refused by name ("re-judge required"), never replayed onto the wrong graph
 						const driftList = [];
@@ -600,10 +700,49 @@ const moduleFunction =
 						if (block.header.declarationDigest !== declarationDigest) {
 							driftList.push('declarationDigest');
 						}
+						const digestDrift = replayDigestComparisonLib.replayDigestDriftListFor({ frozenHeader: block.header, runDigestByHeaderName: args.runDigestByHeaderName });
+						if (digestDrift.error) {
+							next(digestDrift.error);
+							return;
+						}
+						digestDrift.driftList.forEach((oneDrift) => driftList.push(oneDrift));
 						if (driftList.length) {
 							next(refuse.byName({ moduleName, what: `the frozen block for ${pairKey} does not match this run: ${driftList.join('; ')}`, where: 're-judge required (--rebridge); a block is never replayed onto a drifted source, endpoint or declaration (BG-REPLAY f)' }).message);
 							return;
 						}
+						say(`replay checks: ${replayDigestComparisonLib.REPLAY_COMPARED_DIGEST_LIST.map((oneEntry) => `${oneEntry.headerName} ${block.header[oneEntry.headerName] === null ? 'null (none declared, none found)' : 'matches'}`).join('; ')}; ${args.partitionStatement}`);
+						next('', args);
+					});
+					taskList.push((args, next) => {
+						// ⟪Build 22 part 2, D18 "record and refuse"⟫ the bases this block judged, against the bases this run stands on.
+						// A block that records none (every block frozen before this build) replays as before and is reported unprotected.
+						const blockRecordsJudgedBase = JUDGED_BASE_HEADER_NAME_LIST.every((oneHeaderName) => Object.prototype.hasOwnProperty.call(block.header, oneHeaderName));
+						if (!blockRecordsJudgedBase) {
+							report.judgedBaseCheck = { status: 'unprotected' };
+							say(`judged bases: NOT RECORDED in block ${stored.decisionBlockHash.slice(0, 12)}… — replayed UNPROTECTED (a changed source or hub base would not be noticed)`);
+							next('', args);
+							return;
+						}
+						if (!runJudgedBase.recorded) {
+							next(refuse.byName({ moduleName, what: `the frozen block for ${pairKey} records the base blocks it judged, but this run names none`, where: 'a protected block is replayed only by a run that says which bases it stands on (sourceBaseBlockRefId, hubBaseBlockRefId)' }).message);
+							return;
+						}
+						const judgedBaseChangedList = JUDGED_BASE_HEADER_NAME_LIST.filter((oneHeaderName) => block.header[oneHeaderName] !== runJudgedBase.baseBlockRefIdByHeaderName[oneHeaderName])
+							.map((oneHeaderName) => ({ headerName: oneHeaderName, frozen: block.header[oneHeaderName], found: runJudgedBase.baseBlockRefIdByHeaderName[oneHeaderName] }));
+						if (judgedBaseChangedList.length === 0) {
+							report.judgedBaseCheck = { status: 'matched' };
+							say('judged bases: source and hub base blocks match the block');
+							next('', args);
+							return;
+						}
+						const changeText = judgedBaseChangedList.map((oneChange) => `${oneChange.headerName} (block ${oneChange.frozen}, run ${oneChange.found})`).join('; ');
+						const changeConfirmed = runJudgedBase.confirmedBridgeNameList.indexOf(bridgeDeclaration.bridgeName) !== -1;
+						if (!changeConfirmed) {
+							next(refuse.byName({ moduleName, what: `the frozen block for ${pairKey}: judged base changed: ${changeText}`, where: `re-judge (--rebridge) or confirm (--confirmJudgedBaseChange=${bridgeDeclaration.bridgeName}) that the change is harmless to these judgments` }).message);
+							return;
+						}
+						report.judgedBaseCheck = { status: 'confirmedChange', changedList: judgedBaseChangedList };
+						say(`judged bases: CHANGED and CONFIRMED by the operator for ${bridgeDeclaration.bridgeName}: ${changeText}`);
 						next('', args);
 					});
 					taskList.push((args, next) => materialiseAndReport({ block, decisionBlockHash: stored.decisionBlockHash, exportSssom: false }, next));
@@ -687,7 +826,7 @@ const moduleFunction =
 										return;
 									}
 									const finish = (sssomExportPath) => {
-										const counts = { cardinalityCensus: block.header.cardinalityCensus, contentionCensus: block.header.contentionCensus, edgesWritten: materialised.edgesWritten, conflictCount: report.conflictCount, judgeSpend: report.judgeSpend, refusalCount: report.refusalList.length, discardedPredicateKeyCount: report.discardedPredicateKeyCount, ...(report.owningConstructDefinitionCoverage === null ? {} : { owningConstructDefinitionCoverage: report.owningConstructDefinitionCoverage }), ...(report.outOfHubScopeList === undefined ? {} : { outOfHubScopeList: report.outOfHubScopeList }) };
+										const counts = { cardinalityCensus: block.header.cardinalityCensus, contentionCensus: block.header.contentionCensus, edgesWritten: materialised.edgesWritten, conflictCount: report.conflictCount, judgeSpend: report.judgeSpend, refusalCount: report.refusalList.length, discardedPredicateKeyCount: report.discardedPredicateKeyCount, ...(report.owningConstructDefinitionCoverage === null ? {} : { owningConstructDefinitionCoverage: report.owningConstructDefinitionCoverage }), ...(report.outOfHubScopeList === undefined ? {} : { outOfHubScopeList: report.outOfHubScopeList }), ...(report.judgedBaseCheck === undefined ? {} : { judgedBaseCheck: report.judgedBaseCheck }) };
 										say(`materialised ${materialised.edgesWritten} edge(s) under ${pairScopedLabel} from block ${decisionBlockHash.slice(0, 12)}… (${mode})`);
 										const note = mode === MODE_MATERIALISE ? `replayed frozen block ${decisionBlockHash} for ${pairKey}` : `re-judged and froze block ${decisionBlockHash} for ${pairKey}`;
 										tailCallback('', { runReport: runReportFor({ decisionBlockHash, blocksDecisionBlock: { decisionBlockHash, pairKey, generation: block.header.generation }, edgesWritten: materialised.edgesWritten, counts, sssomExportPath, note, loadedConservationSummary }), writtenEdgeList: materialised.writtenEdgeList, report });
@@ -1168,39 +1307,24 @@ const moduleFunction =
 						}
 						const labelledByStableId = labelledNodeList.reduce((soFar, oneNode) => ({ ...soFar, [oneNode.stableId]: oneNode }), {});
 						let inScopeNodeList = labelledNodeList;
-						let scopeDigest = null;
-						if (subjectSource.scopeStableIdListPath !== null) {
-							// RESOLVED RELATIVE TO THE PLUGIN'S OWN FORGE BUNDLE when the declared path is relative,
-							// exactly as remodelTableRef is (STEP 5b). A committed declaration must not carry an
-							// absolute path: the evaluation scope travels WITH the plugin, and a machine-specific
-							// string in a content-addressed declaration would make the block id machine-specific too.
-							// An absolute path is still honoured, for a scope that genuinely lives outside the bundle.
-							if (typeof registry.forgesDirPath !== 'string') {
-								next(refuse.byName({ moduleName, what: `plugin declares scopeStableIdListPath '${subjectSource.scopeStableIdListPath}' but the registry names no forgesDirPath`, where: 'a relative scope path is resolved under the registry\'s forges directory, beside the plugin that declares it' }).message);
-								return;
-							}
-							const scopeFilePath = path.isAbsolute(subjectSource.scopeStableIdListPath) ? subjectSource.scopeStableIdListPath : path.join(registry.forgesDirPath, bridgeDeclaration.standardKey, subjectSource.scopeStableIdListPath);
-							if (!fs.existsSync(scopeFilePath)) {
-								next(refuse.byName({ moduleName, what: `subjectSource.scopeStableIdListPath names no file at ${scopeFilePath}`, where: 'the evaluation scope is DATA on disk; declared-but-broken refuses every build (FF §5.4)' }).message);
-								return;
-							}
-							const scopeBytes = fs.readFileSync(scopeFilePath);
-							const parsedScope = decisionBlockLib.parseJsonText(scopeBytes.toString('utf8'));
-							if (parsedScope.error || !Array.isArray(parsedScope.value) || parsedScope.value.length === 0 || parsedScope.value.some((oneId) => typeof oneId !== 'string' || oneId === '')) {
-								next(refuse.byName({ moduleName, what: `the scope list at ${scopeFilePath} is not a non-empty JSON array of stableId strings (${parsedScope.error || 'wrong shape'})`, where: 'the evaluation scope is an explicit list, never a filter expression' }).message);
-								return;
-							}
+						// the scope file is read by the reader replay shares (readScopeFile), so the digest frozen here is the digest replay recomputes
+						const scopeRead = readScopeFile();
+						if (scopeRead.error) {
+							next(scopeRead.error);
+							return;
+						}
+						const scopeDigest = scopeRead.scopeDigest;
+						if (scopeRead.scopeStableIdList !== null) {
 							// EVERY named id must be a node carrying the label. A scope naming something that is not there is a
 							// scope that has drifted from its graph, and silently running the intersection would report a smaller
 							// population as a complete one — the same shape of lie as a gate that shrinks (RULING BR3-6).
-							const absentList = parsedScope.value.filter((oneId) => labelledByStableId[oneId] === undefined);
+							const absentList = scopeRead.scopeStableIdList.filter((oneId) => labelledByStableId[oneId] === undefined);
 							if (absentList.length > 0) {
 								next(refuse.byName({ moduleName, what: `the scope list names ${absentList.length} stableId(s) that are not '${subjectSource.label}' nodes in this graph (sample: ${absentList.slice(0, 3).join(' | ')})`, where: 'the scope and the graph disagree; re-derive the scope against THIS graph or fix the forge — never silently intersect' }).message);
 								return;
 							}
-							const scopeSet = new Set(parsedScope.value);
+							const scopeSet = new Set(scopeRead.scopeStableIdList);
 							inScopeNodeList = labelledNodeList.filter((oneNode) => scopeSet.has(oneNode.stableId));
-							scopeDigest = sha256Hex(canonicalJson(parsedScope.value.slice().sort(compareStrings)));
 						}
 						const sortedNodeList = inScopeNodeList.slice().sort((leftNode, rightNode) => compareStrings(leftNode.stableId, rightNode.stableId));
 						const windowed = sourceWindowLib.applySourceSelection(sortedNodeList.map((oneNode) => ({ stableId: oneNode.stableId, node: oneNode })), { limit: spec.config.limit, offset: spec.config.offset, subjectStableIdList: spec.config.subjectStableIdList });
@@ -1276,12 +1400,13 @@ const moduleFunction =
 						next('', args);
 						return;
 					}
-					const partitionFilePath = judgmentPartitionLib.partitionFilePathFor({ filePath: partitionDeclaration.filePath, forgesDirPath: registry.forgesDirPath, standardKey: bridgeDeclaration.standardKey });
-					const partitionFile = judgmentPartitionLib.JUDGMENT_PARTITION_KIND_REGISTRY[partitionDeclaration.kind].readLabelByObjectName({ partitionDeclaration, filePath: partitionFilePath });
+					// read by the reader replay shares (readPartitionLabels): the declared-sha256 check runs on both paths
+					const partitionFile = readPartitionLabels();
 					if (partitionFile.error) {
-						next(partitionFile.error.message);
+						next(partitionFile.error);
 						return;
 					}
+					const partitionFilePath = partitionFile.partitionFilePath;
 					const partitioned = judgmentPartitionLib.partitionLeafList({ leafList: args.leafList, partitionDeclaration, labelByObjectName: partitionFile.labelByObjectName, subjectNodeByStableId: args.subjectNodeByStableId });
 					if (partitioned.error) {
 						next(partitioned.error.message);
@@ -1295,20 +1420,18 @@ const moduleFunction =
 				// <remodelTableRef>.json keyed hubName@hubVersion, read as data (never required as code), digested into
 				// the header; a declared ref with no table, or a table without this hub@version, is refused by name
 				taskList.push((args, next) => {
-					if (bridgeDeclaration.remodelTableRef === null) {
+					// the bytes and their digest come from the reader replay shares (readRemodelTableBytes)
+					const remodelRead = readRemodelTableBytes();
+					if (remodelRead.error) {
+						next(remodelRead.error);
+						return;
+					}
+					if (remodelRead.tablePath === null) {
 						next('', { ...args, remodelTable: null, remodelTableDigest: null });
 						return;
 					}
-					if (typeof registry.forgesDirPath !== 'string') {
-						next(refuse.byName({ moduleName, what: `plugin declares remodelTableRef '${bridgeDeclaration.remodelTableRef}' but the registry names no forgesDirPath`, where: 'the hub bundle is resolved under the registry\'s forges directory' }).message);
-						return;
-					}
-					const tablePath = path.join(registry.forgesDirPath, hubToken, 'bridgeData', `${bridgeDeclaration.remodelTableRef}.json`);
-					if (!fs.existsSync(tablePath)) {
-						next(refuse.byName({ moduleName, what: `remodelTableRef '${bridgeDeclaration.remodelTableRef}' names no table at ${tablePath}`, where: 'the property-side remodel table is HUB-OWNED data under forges/<hub>/bridgeData/ (RULING P11)' }).message);
-						return;
-					}
-					const tableBytes = fs.readFileSync(tablePath);
+					const tablePath = remodelRead.tablePath;
+					const tableBytes = remodelRead.tableBytes;
 					const parsedTable = decisionBlockLib.parseJsonText(tableBytes.toString('utf8'));
 					if (parsedTable.error || !isPlainObject(parsedTable.value)) {
 						next(refuse.byName({ moduleName, what: `remodel table ${tablePath} is not a JSON object (${parsedTable.error || 'not an object'})`, where: 'keyed hubName@hubVersion → rawCanonicalKey → tuple' }).message);
@@ -1320,7 +1443,7 @@ const moduleFunction =
 						next(refuse.byName({ moduleName, what: `remodel table ${tablePath} carries no entry for ${tableKey} (keys: ${Object.keys(remodelTable).join(', ')})`, where: 'the table is keyed hubName@hubVersion' }).message);
 						return;
 					}
-					next('', { ...args, remodelTable, remodelTableDigest: crypto.createHash('sha256').update(tableBytes).digest('hex') });
+					next('', { ...args, remodelTable, remodelTableDigest: remodelRead.remodelTableDigest });
 				});
 
 				// STEP 6 — CANDIDATE POOLS + classification → decision records. Which producer builds the pool is a
@@ -1962,6 +2085,11 @@ const moduleFunction =
 					};
 					if (recordsJudgeConfig) {
 						Object.assign(header, runJudgeConfigHeader);
+					}
+					// ⟪Build 22 part 2, D18⟫ the judged bases, frozen when the caller named them; a caller that names none freezes a
+					// block without them, which replay reports as unprotected exactly as it does every block frozen before this build
+					if (runJudgedBase.recorded) {
+						Object.assign(header, runJudgedBase.baseBlockRefIdByHeaderName);
 					}
 					const refusalList = report.refusalList.map((oneRefusal) => ({ ...oneRefusal }));
 					const frozen = decisionBlockLib.frozenTextFor({ header, decisionRecordList, refusalList });

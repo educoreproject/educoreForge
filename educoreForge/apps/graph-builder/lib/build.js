@@ -1035,6 +1035,40 @@ const resolveRebridge = (deps) => {
 	return { value: tokens };
 };
 
+// resolveConfirmJudgedBaseChange — ⟪Build 22 part 2, D18⟫ the bridges whose CHANGED judged base the operator confirms as
+// harmless for this run (--confirmJudgedBaseChange=<bridgeName>[,...]): their frozen blocks replay onto the new base, and the
+// build log names each confirmation, the two ids and who ran the build. Same channels and discipline as resolveRebridge: an
+// injected deps.confirmJudgedBaseChange (an array) wins; a blank or repeated name is refused; a name this recipe does not
+// bridge is refused by confirmJudgedBaseChangeRefusalFor below, never ignored. Absent -> [] (nothing confirmed).
+const resolveConfirmJudgedBaseChange = (deps) => {
+	const commandLineParameters =
+		deps.commandLineParameters || (process.global && process.global.commandLineParameters) || { values: {}, switches: {} };
+	const typedValues = deps.confirmJudgedBaseChange !== undefined ? deps.confirmJudgedBaseChange : (commandLineParameters.values || {}).confirmJudgedBaseChange;
+	if (typedValues === undefined) {
+		return { value: [] };
+	}
+	if (!Array.isArray(typedValues)) {
+		return { error: `graphBuilder build: --confirmJudgedBaseChange was given with no value (${JSON.stringify(typedValues)}). Give --confirmJudgedBaseChange=<bridgeName>[,<bridgeName>...], or leave it out.` };
+	}
+	const bridgeNameList = typedValues.reduce((soFar, oneValue) => soFar.concat(`${oneValue}`.split(',')), []).map((oneName) => oneName.trim());
+	if (bridgeNameList.some((oneName) => oneName === '')) {
+		return { error: `graphBuilder build: --confirmJudgedBaseChange carries a blank bridge name (${JSON.stringify(typedValues)}). Name each bridge once, comma-separated.` };
+	}
+	const repeatedName = bridgeNameList.find((oneName, nameIndex) => bridgeNameList.indexOf(oneName) !== nameIndex);
+	if (repeatedName !== undefined) {
+		return { error: `graphBuilder build: --confirmJudgedBaseChange names '${repeatedName}' twice. Name each bridge once.` };
+	}
+	return { value: bridgeNameList };
+};
+const confirmJudgedBaseChangeRefusalFor = ({ confirmedBridgeNameList, bridgeList }) => {
+	const recipeBridgeNameList = bridgeList.map((oneBridge) => oneBridge.bridge).filter((oneName) => typeof oneName === 'string').sort();
+	const unknownName = confirmedBridgeNameList.find((oneName) => recipeBridgeNameList.indexOf(oneName) === -1);
+	if (unknownName !== undefined) {
+		return `graphBuilder build: --confirmJudgedBaseChange names '${unknownName}', which is not a bridge of this recipe (its bridges: ${recipeBridgeNameList.join(', ')}). It was NOT ignored.`;
+	}
+	return '';
+};
+
 // pairInRebridgeScope — is THIS pairing to run the inference pre-pass? The scope match happens HERE, where
 // the recipe pair is known, not guessed inside the plugin (§6 no-silent-default). 'all' rebridges every pair;
 // an array rebridges a pair whose source token is named (case-insensitive). ⟪zeroBacklog B3, ruling Q-B3-1⟫ A PAIR
@@ -1580,6 +1614,17 @@ const build = (recipe, deps, buildCallback) => {
 	const rebridgeScopeRefusal = rebridgeScopeRefusalFor({ rebridgeScope, bridgeList: Array.isArray(recipe.bridges) ? recipe.bridges : [], hubTokenList: (Array.isArray(recipe.hubs) ? recipe.hubs : []).map((oneHub) => oneHub.standard) });
 	if (rebridgeScopeRefusal !== '') {
 		callback(rebridgeScopeRefusal);
+		return;
+	}
+	const confirmJudgedBaseChangeResolution = resolveConfirmJudgedBaseChange(deps);
+	if (confirmJudgedBaseChangeResolution.error) {
+		callback(confirmJudgedBaseChangeResolution.error);
+		return;
+	}
+	const confirmedJudgedBaseBridgeNameList = confirmJudgedBaseChangeResolution.value;
+	const confirmJudgedBaseChangeRefusal = confirmJudgedBaseChangeRefusalFor({ confirmedBridgeNameList: confirmedJudgedBaseBridgeNameList, bridgeList: Array.isArray(recipe.bridges) ? recipe.bridges : [] });
+	if (confirmJudgedBaseChangeRefusal !== '') {
+		callback(confirmJudgedBaseChangeRefusal);
 		return;
 	}
 	// the inferred producer's run resources — injected by the orchestrator for a real reforge (P3b):
@@ -2535,6 +2580,9 @@ const build = (recipe, deps, buildCallback) => {
 							familyStandards: bridge.familyStandards || bridge.dependencies,
 							// ⟪ctdlHub P6⟫ present ONLY on a hubless (structural) bridge: the framework's closed config list never sees it
 							...(bridge.hub === undefined ? { familyStandardNameByToken } : {}),
+							// ⟪Build 22 part 2, D18⟫ a MAPPING bridge is told which base blocks it stands on (frozen into a re-judged block,
+							// compared on replay) and whether the operator confirmed a changed base for it
+							...(bridge.hub === undefined ? {} : { sourceBaseBlockRefId: baseBlockRefIdByToken[bridge.source], hubBaseBlockRefId: baseBlockRefIdByToken[bridge.hub], confirmJudgedBaseChangeBridgeNameList: confirmedJudgedBaseBridgeNameList }),
 						},
 					},
 					(err, runReport) => {
@@ -2557,6 +2605,15 @@ const build = (recipe, deps, buildCallback) => {
 						if (silentZeroRefusal !== '') {
 							next(`bridge ${pairLabel}: ${silentZeroRefusal}`);
 							return;
+						}
+						// ⟪Build 22 part 2, D18⟫ what the replay said about the bases it judged: a confirmation is logged with who ran
+						// the build; an unprotected replay (a block that records no bases) is counted for the phase summary
+						const judgedBaseCheck = runReport && runReport.counts ? runReport.counts.judgedBaseCheck : undefined;
+						if (judgedBaseCheck !== undefined && judgedBaseCheck.status === 'confirmedChange') {
+							xLog.status(`  [judgedBase] CONFIRMED CHANGE for bridge ${bridgeName} by OS user '${os.userInfo().username}' (--confirmJudgedBaseChange=${confirmedJudgedBaseBridgeNameList.join(',')}): ${judgedBaseCheck.changedList.map((oneChange) => `${oneChange.headerName} ${oneChange.frozen} -> ${oneChange.found}`).join('; ')}`);
+						}
+						if (judgedBaseCheck !== undefined && judgedBaseCheck.status === 'unprotected') {
+							unprotectedReplayList.push(`${bridgeName} (block ${runReport.decisionBlock.decisionBlockHash.slice(0, 12)}…)`);
 						}
 						// ⟪spend ledger R1⟫ a MAPPING bridge's spend, as its run report counted it: the bridge framework's report carries
 						// counts.judgeSpend (asked 0 on a plain build) EXCEPT on its no-frozen-block branch, which states that nothing ran:
@@ -2828,7 +2885,15 @@ const build = (recipe, deps, buildCallback) => {
 			return bridgeCollisionRuleLib.collisionRefusalFor({ recipeName: recipe.recipeName, describedBridgeList: describedList });
 		};
 
-		const phaseC = (done) => eachSeries(bridges, bridgeOnePairing, done);
+		// ⟪Build 22 part 2, D18⟫ the decision blocks this build replayed without recorded bases, said once at the end of phase C
+		const unprotectedReplayList = [];
+		const phaseC = (done) =>
+			eachSeries(bridges, bridgeOnePairing, (...phaseCResultList) => {
+				if (unprotectedReplayList.length > 0) {
+					xLog.status(`  [judgedBase] ${unprotectedReplayList.length} decision block(s) replayed UNPROTECTED (no judged base ids recorded; a re-forged source or hub would not be noticed): ${unprotectedReplayList.join(', ')}`);
+				}
+				done(...phaseCResultList);
+			});
 
 		// ---- Finish: compose the manifest, then materialize the eval golden ----
 		const composeAndMaterialize = () => {
@@ -3187,3 +3252,6 @@ module.exports.resolveHeapAdequacy = resolveHeapAdequacy;
 module.exports.resolveBuildLogsDirPath = resolveBuildLogsDirPath;
 module.exports.BUILD_LOGS_SETTING = BUILD_LOGS_SETTING;
 module.exports.resolveJudgeProviderConfigFilePathByProviderName = resolveJudgeProviderConfigFilePathByProviderName;
+// ⟪Build 22 part 2, D18⟫ the --confirmJudgedBaseChange resolution and its recipe check, gated directly (test-judgedBaseFlag)
+module.exports.resolveConfirmJudgedBaseChange = resolveConfirmJudgedBaseChange;
+module.exports.confirmJudgedBaseChangeRefusalFor = confirmJudgedBaseChangeRefusalFor;
