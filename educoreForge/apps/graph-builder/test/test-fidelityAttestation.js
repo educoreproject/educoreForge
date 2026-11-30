@@ -165,7 +165,7 @@ const TWIN_LIST = [
 	{ conjunctRefId: 'b_genuinePassIsPass', twinName: 'everyPassAllowedLoss', target: 'judgment', find: 'const lossWasAllowed = headline.lost > 0;', replace: 'const lossWasAllowed = true;' },
 	{ conjunctRefId: 'c_allowedLossIsPassWithAllowedLoss', twinName: 'derivedPlainPass', target: 'judgment', find: 'const lossWasAllowed = headline.lost > 0;', replace: 'const lossWasAllowed = false;' },
 	{ conjunctRefId: 'd_allowanceNotNeededIsPass', twinName: 'allowanceRuleNotLossRule', target: 'judgment', find: 'const lossWasAllowed = headline.lost > 0;', replace: 'const lossWasAllowed = allowance > 0;' },
-	{ conjunctRefId: 'e_runnerRowReachesTheGraph', twinName: 'tailDropsFidelityRow', target: 'buildJs', find: 'gateResults: [fidelityAttestation, roundTripRow, embeddingCoverageRow, forgeCensusRow],', replace: 'gateResults: [roundTripRow, embeddingCoverageRow, forgeCensusRow],' },
+	{ conjunctRefId: 'e_runnerRowReachesTheGraph', twinName: 'tailDropsFidelityRow', target: 'buildJs', find: 'const gateResultList = [fidelityAttestation, roundTripRow, embeddingCoverageRow, forgeCensusRow];', replace: 'const gateResultList = [roundTripRow, embeddingCoverageRow, forgeCensusRow];' },
 	{ conjunctRefId: 'f_silentRunnerRefused', twinName: 'tailRefusalRemoved', target: 'buildJs', find: '\t\t\t\t\tif (fidelityAttestationFault) {', replace: '\t\t\t\t\tif (false) {' },
 	{ conjunctRefId: 'g_unknownVerdictRefusedByFinisher', twinName: 'finisherVocabularyCheckRemoved', target: 'finisher', find: '\t\t\tif (unknownVerdictList.length) {', replace: '\t\t\tif (false) {' },
 	{ conjunctRefId: 'i_unresolvedStandardRefused', twinName: 'unresolvedReadAsNoDeclarer', target: 'buildJs', find: '\tif (unresolvedList.length) {', replace: '\tif (false) {' },

@@ -92,7 +92,7 @@ const conjunctJudgeByRefId = {
 };
 const TWIN_LIST = [
 	{ conjunctRefId: 'b_oneMissingVectorIsFail', modulePath: GATE_PATH, twinName: 'failBranchRemoved', find: 'verdict: missingVectorTotal === 0 ? vocabulary.BUILD_ATTESTATION_VERDICT.PASS : vocabulary.BUILD_ATTESTATION_VERDICT.FAIL,', replace: 'verdict: vocabulary.BUILD_ATTESTATION_VERDICT.PASS,' },
-	{ conjunctRefId: 'e_tailHandsTheRowToFinish', modulePath: BUILD_JS_PATH, twinName: 'tailDropsCoverageRow', find: 'gateResults: [fidelityAttestation, roundTripRow, embeddingCoverageRow, forgeCensusRow],', replace: 'gateResults: [fidelityAttestation, roundTripRow, forgeCensusRow],' },
+	{ conjunctRefId: 'e_tailHandsTheRowToFinish', modulePath: BUILD_JS_PATH, twinName: 'tailDropsCoverageRow', find: 'const gateResultList = [fidelityAttestation, roundTripRow, embeddingCoverageRow, forgeCensusRow];', replace: 'const gateResultList = [fidelityAttestation, roundTripRow, forgeCensusRow];' },
 	{ conjunctRefId: 'd_mixedOrUnreadableRefused', modulePath: GATE_PATH, twinName: 'identityCheckRemoved', find: '	if (identityTextSet.size > 1) {', replace: '	if (false) {' },
 ];
 
