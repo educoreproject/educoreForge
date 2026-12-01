@@ -33,10 +33,16 @@ const bridgeComposerLib = require(path.join(__dirname, '..', '..', '..', 'lib', 
 
 const NEW_FORM_MARKER_NAME = 'hubs';
 const NEW_FORM_KEY_LIST = Object.freeze(['source', 'hubs', 'dependencies', 'facet', 'params']);
+// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ the REFERENCE form: { source, references: [<standard>, ...], dependencies, facet?, params? }, one
+// expanded entry per referenced standard, each declared by the facet's pairByReferenceToken. A references entry never names hubs.
+const REFERENCE_FORM_MARKER_NAME = 'references';
+const REFERENCE_FORM_KEY_LIST = Object.freeze(['source', 'references', 'dependencies', 'facet', 'params']);
+const REFERENCE_PAIRING_KIND = 'reference';
 
 const OLD_FORM_MARKER_NAME = 'hub';
 
-const isNewFormEntry = (bridgeEntry) => bridgeEntry !== null && typeof bridgeEntry === 'object' && Object.prototype.hasOwnProperty.call(bridgeEntry, NEW_FORM_MARKER_NAME);
+const isNewFormEntry = (bridgeEntry) => bridgeEntry !== null && typeof bridgeEntry === 'object' && (Object.prototype.hasOwnProperty.call(bridgeEntry, NEW_FORM_MARKER_NAME) || Object.prototype.hasOwnProperty.call(bridgeEntry, REFERENCE_FORM_MARKER_NAME));
+const isReferenceFormEntry = (bridgeEntry) => Object.prototype.hasOwnProperty.call(bridgeEntry, REFERENCE_FORM_MARKER_NAME);
 // an old-form entry names a hub by hand (and, in its full shape, the bridge); a new-form entry naming hub is refused by its own rule
 const isOldFormEntry = (bridgeEntry) => bridgeEntry !== null && typeof bridgeEntry === 'object' && !isNewFormEntry(bridgeEntry) && Object.prototype.hasOwnProperty.call(bridgeEntry, OLD_FORM_MARKER_NAME);
 
@@ -51,13 +57,24 @@ const oldFormRefusalText = ({ bridgeEntry, entryIndex }) =>
 // expandedEntryListFor — one new-form entry → its old-form entries, or { error }
 const expandedEntryListFor = ({ bridgeEntry, entryIndex, standardBridgingFor }) => {
 	const whereText = `bridges[${entryIndex}] (source '${bridgeEntry.source}')`;
-	const unknownKeyList = Object.keys(bridgeEntry).filter((oneKey) => NEW_FORM_KEY_LIST.indexOf(oneKey) === -1);
-	if (unknownKeyList.length) {
+	const isReference = isReferenceFormEntry(bridgeEntry);
+	const formKeyList = isReference ? REFERENCE_FORM_KEY_LIST : NEW_FORM_KEY_LIST;
+	const markerName = isReference ? REFERENCE_FORM_MARKER_NAME : NEW_FORM_MARKER_NAME;
+	const unknownKeyList = Object.keys(bridgeEntry).filter((oneKey) => formKeyList.indexOf(oneKey) === -1);
+	if (unknownKeyList.length && !isReference) {
 		return { error: refuse.byName({ moduleName, what: `${whereText} names hubs[] and also [${unknownKeyList.join(', ')}]`, where: `a new-form entry carries only { ${NEW_FORM_KEY_LIST.join(', ')} }; its bridge names are derived, so it never names hub or bridge` }) };
 	}
-	const hubTokenList = bridgeEntry.hubs;
+	if (unknownKeyList.length) {
+		return { error: refuse.byName({ moduleName, what: `${whereText} names references[] and also [${unknownKeyList.join(', ')}]`, where: `a references entry carries only { ${REFERENCE_FORM_KEY_LIST.join(', ')} }; its bridge names are derived, so it never names hub or bridge, and never both hubs and references` }) };
+	}
+	// the recipe states the pairing kind through the form; params may not state it (a hub entry claiming reference is refused here,
+	// and the run refuses any disagreement between recipe and plugin: bridgePluginContract.pairingKindRunRefusal)
+	if (bridgeEntry.params !== undefined && bridgeEntry.params !== null && typeof bridgeEntry.params === 'object' && Object.prototype.hasOwnProperty.call(bridgeEntry.params, 'pairingKind')) {
+		return { error: refuse.byName({ moduleName, what: `${whereText} params states pairingKind ${JSON.stringify(bridgeEntry.params.pairingKind)}`, where: 'the pairing kind is the entry\'s form (hubs[] or references[]), never a param' }) };
+	}
+	const hubTokenList = bridgeEntry[markerName];
 	if (!Array.isArray(hubTokenList) || hubTokenList.length === 0 || !hubTokenList.every((oneHub) => typeof oneHub === 'string' && oneHub !== '') || new Set(hubTokenList).size !== hubTokenList.length) {
-		return { error: refuse.byName({ moduleName, what: `${whereText} hubs ${JSON.stringify(hubTokenList)} is not a non-empty list of distinct hub tokens`, where: 'a new-form recipe entry' }) };
+		return { error: refuse.byName({ moduleName, what: `${whereText} ${markerName} ${JSON.stringify(hubTokenList)} is not a non-empty list of distinct ${isReference ? 'standard' : 'hub'} tokens`, where: isReference ? 'a references recipe entry' : 'a new-form recipe entry' }) };
 	}
 	if (typeof bridgeEntry.source !== 'string' || bridgeEntry.source === '' || !Array.isArray(bridgeEntry.dependencies)) {
 		return { error: refuse.byName({ moduleName, what: `${whereText} needs a source token and a dependencies list`, where: 'a new-form recipe entry' }) };
@@ -76,9 +93,11 @@ const expandedEntryListFor = ({ bridgeEntry, entryIndex, standardBridgingFor }) 
 	if (oneFacet === undefined) {
 		return { error: refuse.byName({ moduleName, what: `${whereText} facet ${JSON.stringify(facetName)} is not declared by '${bridgeEntry.source}' [${facetNameList.map((oneName) => JSON.stringify(oneName)).join(', ')}]`, where: 'the standard bridging file\'s facetList' }) };
 	}
-	const undeclaredHubList = hubTokenList.filter((oneHub) => !Object.prototype.hasOwnProperty.call(oneFacet.pairByHubToken, oneHub));
+	const declaredPairMap = isReference ? oneFacet.pairByReferenceToken || {} : oneFacet.pairByHubToken;
+	const pairMapName = isReference ? 'pairByReferenceToken' : 'pairByHubToken';
+	const undeclaredHubList = hubTokenList.filter((oneHub) => !Object.prototype.hasOwnProperty.call(declaredPairMap, oneHub));
 	if (undeclaredHubList.length) {
-		return { error: refuse.byName({ moduleName, what: `${whereText} facet ${JSON.stringify(facetName)} does not pair with hub(s) [${undeclaredHubList.join(', ')}]; it declares [${Object.keys(oneFacet.pairByHubToken).join(', ')}]`, where: 'a pairing exists only when the standard declares it (pairByHubToken)' }) };
+		return { error: refuse.byName({ moduleName, what: `${whereText} facet ${JSON.stringify(facetName)} does not ${isReference ? 'reference' : 'pair with hub(s)'} [${undeclaredHubList.join(', ')}]; it declares [${Object.keys(declaredPairMap).join(', ')}]`, where: `a pairing exists only when the standard declares it (${pairMapName})` }) };
 	}
 	const entryList = [];
 	const nameErrorList = [];
@@ -88,13 +107,21 @@ const expandedEntryListFor = ({ bridgeEntry, entryIndex, standardBridgingFor }) 
 			nameErrorList.push(`${hubToken}: matchBasis '${oneFacet.declarationTemplate.matchBasis}' has no name suffix`);
 			return;
 		}
+		// ⟪odite DR⟫ For a REFERENCE entry, the expanded entry's `hub` slot carries the TARGET STANDARD token, NOT a hub. It is the
+		// build plumbing's endpoint slot and is used there only for name, version and block address resolution (standardName,
+		// resolved version, base-block refId, relationship subject <target>@v_rel_<source>@v). No hub reader is reached:
+		// hub fingerprints, judge setup and per-hub listings read hub cards, hub blocks and meaning answer edges, never this slot.
+		// The grep of every reader of the slot, each with its verdict, is in zNotesPlansDocs/odite/DR/DEVLOG-DR.md. params.pairingKind
+		// 'reference' rides with it, and the run refuses any disagreement with the plugin (bridgePluginContract.pairingKindRunRefusal).
 		const pairEntry = {
 			source: bridgeEntry.source,
 			hub: hubToken,
 			bridge: bridgeName,
 			dependencies: bridgeEntry.dependencies.filter((oneDependency) => oneDependency === hubToken || hubTokenList.indexOf(oneDependency) === -1),
 		};
-		if (bridgeEntry.params !== undefined) {
+		if (isReference) {
+			pairEntry.params = { ...(bridgeEntry.params || {}), pairingKind: REFERENCE_PAIRING_KIND };
+		} else if (bridgeEntry.params !== undefined) {
 			pairEntry.params = bridgeEntry.params;
 		}
 		entryList.push(pairEntry);
@@ -138,4 +165,4 @@ const expandRecipeBridges = ({ recipe, standardBridgingFor }) => {
 	return { recipe: Object.assign({}, recipe, { bridges: bridgeList }), expandedEntryCount };
 };
 
-module.exports = { expandRecipeBridges, isNewFormEntry, isOldFormEntry, NEW_FORM_KEY_LIST, moduleName };
+module.exports = { expandRecipeBridges, isNewFormEntry, isOldFormEntry, isReferenceFormEntry, NEW_FORM_KEY_LIST, REFERENCE_FORM_KEY_LIST, moduleName };

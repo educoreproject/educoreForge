@@ -66,6 +66,18 @@ bundleNameList.forEach((standardKey) => {
 			}
 			reachedNameList.push(entry.bridgeName);
 		});
+		// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ a facet's REFERENCE pairings expand from references[] (never hubs[]), to a registered
+		// reference pairing carrying params.pairingKind 'reference'; the hub expansion above is unchanged
+		Object.keys(oneFacet.pairByReferenceToken || {}).forEach((targetToken) => {
+			const expanded = recipeBridgeExpansionLib.expandRecipeBridges({ recipe: { bridges: [{ source: standardKey, references: [targetToken], dependencies: [standardKey, targetToken], facet: oneFacet.facetName }] }, standardBridgingFor: shippedStandardBridgingFor });
+			const expandedEntry = expanded.recipe && expanded.recipe.bridges[0];
+			const entry = expandedEntry && registry.entryByBridgeName[expandedEntry.bridge];
+			if (entry === undefined || entry.standardKey !== standardKey || entry.targetHub !== targetToken || entry.bridgeDeclaration.pairingKind !== 'reference' || expandedEntry.params.pairingKind !== 'reference') {
+				unreachedPairList.push(`${standardKey} facet ${JSON.stringify(oneFacet.facetName)} references ${targetToken}: ${expanded.error ? expanded.error.message : JSON.stringify(expandedEntry)}`);
+				return;
+			}
+			reachedNameList.push(entry.bridgeName);
+		});
 	});
 });
 harness.equal('every declared (standard, facet, hub) expands to a registered bridge of that standard and hub', unreachedPairList.join('\n'), '');

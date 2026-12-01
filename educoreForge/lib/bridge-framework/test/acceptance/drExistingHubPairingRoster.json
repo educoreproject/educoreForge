@@ -1,0 +1,334 @@
+{
+	"$comment": "odite DR standing invariant (test-bridgeReferencePairing.js): every HUB pairing registered at main 1ff37cc0 (54), each with its standardKey, targetHub and the sha256 of its canonical declaration, and the sha256 of every hub bridging file. A reference pairing may be ADDED; none of these may move. Re-pin only by a ruling, never to make a red green.",
+	"capturedAtCommit": "1ff37cc0",
+	"hubPairingRowList": [
+		{
+			"bridgeName": "caseCedsDerivedPlugin",
+			"standardKey": "case",
+			"targetHub": "ceds",
+			"declarationDigest": "6d27c3b1a373d5714f48e1f5e5ea8f9bff1dd97b2ea717bcfaf81c494f14fd9a"
+		},
+		{
+			"bridgeName": "caseCtdlDerivedPlugin",
+			"standardKey": "case",
+			"targetHub": "ctdl",
+			"declarationDigest": "5bd23eefbc26fbb5add924eb9f6971282511a1763524fa0db82ae8811f47f20b"
+		},
+		{
+			"bridgeName": "clrCedsDerivedPlugin",
+			"standardKey": "clr",
+			"targetHub": "ceds",
+			"declarationDigest": "b1a4f49be068eccb6d05483d99a5d7025bdd3ca7707f7d85f27e7515fd80f95e"
+		},
+		{
+			"bridgeName": "clrCtdlDerivedPlugin",
+			"standardKey": "clr",
+			"targetHub": "ctdl",
+			"declarationDigest": "5f7cb5f7cc758785d5f1faf5585f73447b36b9b357af1feb366be5215c90e7c5"
+		},
+		{
+			"bridgeName": "ctdlCedsDeclaredCorrespondence",
+			"standardKey": "ctdl",
+			"targetHub": "ceds",
+			"declarationDigest": "044c7828adcb26c2920a641f18fe832fef3ab2bca0fa4f902eed5539271c1685"
+		},
+		{
+			"bridgeName": "ctdlasnCtdlDeclaredCorrespondence",
+			"standardKey": "ctdlasn",
+			"targetHub": "ctdl",
+			"declarationDigest": "910b76ca1867c6a6936e11636fe237d11816424cae61b84eb19ffc28018fbd28"
+		},
+		{
+			"bridgeName": "edfiCedsDerivedPlugin",
+			"standardKey": "edfi",
+			"targetHub": "ceds",
+			"declarationDigest": "ac86e7bee0eb137c13596cc5b7ad81fc4fbda40666d360effe59104102daae1d"
+		},
+		{
+			"bridgeName": "edfiCtdlDerivedPlugin",
+			"standardKey": "edfi",
+			"targetHub": "ctdl",
+			"declarationDigest": "4ad0fc1a232a9346b19bbded0acfd217ef1e81ad0c10290486629ad9b17a9a0b"
+		},
+		{
+			"bridgeName": "eduapiCedsDerivedPlugin",
+			"standardKey": "eduapi",
+			"targetHub": "ceds",
+			"declarationDigest": "9d8679e3673c256e837b9be7d0dea94a505aeb53d619595b21276760782b4182"
+		},
+		{
+			"bridgeName": "eduapiCtdlDerivedPlugin",
+			"standardKey": "eduapi",
+			"targetHub": "ctdl",
+			"declarationDigest": "276fbdc279f9e6759849fafd601e7f8f620aa7c90ca8ea40ad55623494d1cc86"
+		},
+		{
+			"bridgeName": "jedxCedsDerivedPlugin",
+			"standardKey": "jedx",
+			"targetHub": "ceds",
+			"declarationDigest": "f7d74a99eb1b9243c007a3ea74e7c713b54e6d80cbd0eea43ec9b3eddb0aa208"
+		},
+		{
+			"bridgeName": "jedxCtdlDerivedPlugin",
+			"standardKey": "jedx",
+			"targetHub": "ctdl",
+			"declarationDigest": "d912e3da76d3a2b0ec209b2c76a73dfd37e8f6a6402c16d4ae738609086b0043"
+		},
+		{
+			"bridgeName": "lifCedsDerivedPlugin",
+			"standardKey": "lif",
+			"targetHub": "ceds",
+			"declarationDigest": "38acfdada0035b00617f3181224b210f212d44025766b1dc9e3ee52242ae59d7"
+		},
+		{
+			"bridgeName": "lifCtdlDerivedPlugin",
+			"standardKey": "lif",
+			"targetHub": "ctdl",
+			"declarationDigest": "8ed9604ab24a1d2c63e0ad49b62eb038b3e2e975a7fc0a6fb7f1894fa03613c9"
+		},
+		{
+			"bridgeName": "medbiqCedsDerivedPlugin",
+			"standardKey": "medbiq",
+			"targetHub": "ceds",
+			"declarationDigest": "ebf0fcf6c7cc951e1e3e5171eb65ada8bbc1ac8090d2ace415fce53ed4a37140"
+		},
+		{
+			"bridgeName": "medbiqCtdlDerivedPlugin",
+			"standardKey": "medbiq",
+			"targetHub": "ctdl",
+			"declarationDigest": "999b5c318191559d45c92e5ba312fde22d39677f523e794d95c18f4f1ddbc57d"
+		},
+		{
+			"bridgeName": "onerostergradebookCedsDerivedPlugin",
+			"standardKey": "onerostergradebook",
+			"targetHub": "ceds",
+			"declarationDigest": "2cab7ae2b7cb6d2e343ac8a5126f0c4da0f5f12f76939ea60ca29a227b70984e"
+		},
+		{
+			"bridgeName": "onerostergradebookCtdlDerivedPlugin",
+			"standardKey": "onerostergradebook",
+			"targetHub": "ctdl",
+			"declarationDigest": "04f59fa08b21dfbd6c2e5a4125c9728b64d1cde1902cda6c50f68454f477a27e"
+		},
+		{
+			"bridgeName": "onerosterresourcesCedsDerivedPlugin",
+			"standardKey": "onerosterresources",
+			"targetHub": "ceds",
+			"declarationDigest": "386b4d66fca6fb85c67996c44019d6e425d68faf0b8b476feff4147dbd6af7a2"
+		},
+		{
+			"bridgeName": "onerosterresourcesCtdlDerivedPlugin",
+			"standardKey": "onerosterresources",
+			"targetHub": "ctdl",
+			"declarationDigest": "8015fc47a9128266bd24de9a2b8d8f44a1533943416c696e12496e36a4691b8b"
+		},
+		{
+			"bridgeName": "onerosterrosteringCedsDerivedPlugin",
+			"standardKey": "onerosterrostering",
+			"targetHub": "ceds",
+			"declarationDigest": "6ef0d52131bdee633e372c7a35b6c655d7b68443703f62b6ae16e6120a588cf3"
+		},
+		{
+			"bridgeName": "onerosterrosteringCtdlDerivedPlugin",
+			"standardKey": "onerosterrostering",
+			"targetHub": "ctdl",
+			"declarationDigest": "0bcb761129d5df0a6c597fab7ce019ac0f91a0d611b199966dbbb017fb675f4b"
+		},
+		{
+			"bridgeName": "openbadgesCedsDerivedPlugin",
+			"standardKey": "openbadges",
+			"targetHub": "ceds",
+			"declarationDigest": "7811c14be1a42dcbe72aac9513a99068496849d58107bd4d4dfade44a8d6b202"
+		},
+		{
+			"bridgeName": "openbadgesCtdlDerivedPlugin",
+			"standardKey": "openbadges",
+			"targetHub": "ctdl",
+			"declarationDigest": "3b300c024608a79245c2112a26752696b0352aa5d756b3d51b2c4bd214e2bc5c"
+		},
+		{
+			"bridgeName": "pescAcademicEportfolio1v0v0CedsDerivedPlugin",
+			"standardKey": "pescacademiceportfolio1v0v0",
+			"targetHub": "ceds",
+			"declarationDigest": "0155261748d76eca94a4e4b2e56821d1805d1923a7f73133d3a91d63dbd57021"
+		},
+		{
+			"bridgeName": "pescAcademicEportfolio1v0v0CtdlDerivedPlugin",
+			"standardKey": "pescacademiceportfolio1v0v0",
+			"targetHub": "ctdl",
+			"declarationDigest": "a8db44046a720d203a3ec0860e50059617f6d43d715dcb3ea491e882ce82a003"
+		},
+		{
+			"bridgeName": "pescCedsDerivedPlugin",
+			"standardKey": "pesc260805",
+			"targetHub": "ceds",
+			"declarationDigest": "f0448f94e8a6595cf561f48e4d4bd04e3de9c43ae71582dd19ee19da419bac66"
+		},
+		{
+			"bridgeName": "pescCollegeTranscript1v7v0CedsDerivedPlugin",
+			"standardKey": "pesccollegetranscript1v7v0",
+			"targetHub": "ceds",
+			"declarationDigest": "ab781dbc6eba0feec6bd89e93a23779cfa6dfb5040bf9e73ca8685b8ee5c0877"
+		},
+		{
+			"bridgeName": "pescCollegeTranscript1v7v0CtdlDerivedPlugin",
+			"standardKey": "pesccollegetranscript1v7v0",
+			"targetHub": "ctdl",
+			"declarationDigest": "56dce780b26d7abd4b3490dec2284482fc66a3319eb8e1c6e24e14a81abaf89c"
+		},
+		{
+			"bridgeName": "pescCollegeTranscript1v8v0CedsDerivedPlugin",
+			"standardKey": "pesccollegetranscript1v8v0",
+			"targetHub": "ceds",
+			"declarationDigest": "c84cdef1fb2f8f451281cdb9b794d1d7ccf321bc01e319732bfdbf294cf99d16"
+		},
+		{
+			"bridgeName": "pescCollegeTranscript1v8v0CtdlDerivedPlugin",
+			"standardKey": "pesccollegetranscript1v8v0",
+			"targetHub": "ctdl",
+			"declarationDigest": "ca2a403725cf7d584c0ab105968650bd88ada3e1ec73097e09e691ad1a973479"
+		},
+		{
+			"bridgeName": "pescDocumentRequest1v0v0CedsDerivedPlugin",
+			"standardKey": "pescdocumentrequest1v0v0",
+			"targetHub": "ceds",
+			"declarationDigest": "f6e8f02c002f3ca84dcb0daa0621871ec8e4433a92e4e00c57845edb58329b30"
+		},
+		{
+			"bridgeName": "pescDocumentRequest1v0v0CtdlDerivedPlugin",
+			"standardKey": "pescdocumentrequest1v0v0",
+			"targetHub": "ctdl",
+			"declarationDigest": "86432bf453416e7db85dc29ce4c3d5c59ff266adad051581351472b5aa61f219"
+		},
+		{
+			"bridgeName": "pescDocumentResponse1v0v0CedsDerivedPlugin",
+			"standardKey": "pescdocumentresponse1v0v0",
+			"targetHub": "ceds",
+			"declarationDigest": "3e0dd8a7046bc9ced23fb8579af1fa0b1bfde317a73d929b830b23b933012cad"
+		},
+		{
+			"bridgeName": "pescDocumentResponse1v0v0CtdlDerivedPlugin",
+			"standardKey": "pescdocumentresponse1v0v0",
+			"targetHub": "ctdl",
+			"declarationDigest": "d3d152d2ae3a47459f83c94b782dc1bee6f6fb0070a822dc46408a6e28b6a3e6"
+		},
+		{
+			"bridgeName": "pescHighSchoolTranscript1v6v0CedsDerivedPlugin",
+			"standardKey": "peschighschooltranscript1v6v0",
+			"targetHub": "ceds",
+			"declarationDigest": "1599bffb9dd4be6a90b20d6a765e1cb36bb84c228aa63d46fc934bc3843c185e"
+		},
+		{
+			"bridgeName": "pescHighSchoolTranscript1v6v0CtdlDerivedPlugin",
+			"standardKey": "peschighschooltranscript1v6v0",
+			"targetHub": "ctdl",
+			"declarationDigest": "0b6dce4a485a3db8290ad10a4bb28a8e6afdc332c243835e8d0b27f732b70887"
+		},
+		{
+			"bridgeName": "pescLearningRecord1v0v0CedsDerivedPlugin",
+			"standardKey": "pesclearningrecord1v0v0",
+			"targetHub": "ceds",
+			"declarationDigest": "b3c9395b1374c17df9ba6f41eddd665b6e24c852a4299d460a2ccb08229566b3"
+		},
+		{
+			"bridgeName": "pescLearningRecord1v0v0CtdlDerivedPlugin",
+			"standardKey": "pesclearningrecord1v0v0",
+			"targetHub": "ctdl",
+			"declarationDigest": "0b68cc1982f73ac13c335f87229927286fb1cc151fad0572b4afa400ae95144f"
+		},
+		{
+			"bridgeName": "pescOptionSetCedsDerivedPlugin",
+			"standardKey": "pesc260805",
+			"targetHub": "ceds",
+			"declarationDigest": "c939d9aa55d63e16fb51540bfbeb4e9337bfe2ac67dac63666435cc1827d9fa7"
+		},
+		{
+			"bridgeName": "pescTestScoreReport1v1v0CedsDerivedPlugin",
+			"standardKey": "pesctestscorereport1v1v0",
+			"targetHub": "ceds",
+			"declarationDigest": "0f3bb5dcc480988ca1aee3f5ca3a29a9685f5c6cdd517018d5c1c59474219af0"
+		},
+		{
+			"bridgeName": "pescTestScoreReport1v1v0CtdlDerivedPlugin",
+			"standardKey": "pesctestscorereport1v1v0",
+			"targetHub": "ctdl",
+			"declarationDigest": "a4095354a6c18a66d41af473722e85101990da7fc9b77b4a52157b469ed0db33"
+		},
+		{
+			"bridgeName": "pescldCedsDeclaredIdentity",
+			"standardKey": "pescld",
+			"targetHub": "ceds",
+			"declarationDigest": "a5245e6b402c54d1c7572da75ecd7dde6589edb5353e65c04273dff483772595"
+		},
+		{
+			"bridgeName": "pescldCtdlDeclaredIdentity",
+			"standardKey": "pescld",
+			"targetHub": "ctdl",
+			"declarationDigest": "61c6c9cda1b1f7cbca25ecf77f50bdf316c8f685d4447bcc9df5a418c7672ff7"
+		},
+		{
+			"bridgeName": "pescldPescTermRowCedsDerivedPlugin",
+			"standardKey": "pescld",
+			"targetHub": "ceds",
+			"declarationDigest": "cafd1ddf9af7be91d19976e287c89d6eb14913c7f838ca03263553a02c1bd8cf"
+		},
+		{
+			"bridgeName": "pescldPescTermRowCtdlDerivedPlugin",
+			"standardKey": "pescld",
+			"targetHub": "ctdl",
+			"declarationDigest": "418958d892d12f2bbec92aa9f920ef58f4f2a0303ada74ad6c464f79336046cc"
+		},
+		{
+			"bridgeName": "pescldPescTermShapeCedsDerivedPlugin",
+			"standardKey": "pescld",
+			"targetHub": "ceds",
+			"declarationDigest": "41cd786ec6a64f44f077047e7c0e9feff14b6be1e1ba8548a5802dfdeb116129"
+		},
+		{
+			"bridgeName": "pescldPescTermShapeCtdlDerivedPlugin",
+			"standardKey": "pescld",
+			"targetHub": "ctdl",
+			"declarationDigest": "c17102e43c1933c974b190c4e290b319876789f9d0c7f674b73ae58cf7329127"
+		},
+		{
+			"bridgeName": "sedmCedsDeclaredIdentity",
+			"standardKey": "sedm",
+			"targetHub": "ceds",
+			"declarationDigest": "290cd39cabbd9ffd19f26b9d5b954c4c120104f499a17073bb9b73bc2367eac5"
+		},
+		{
+			"bridgeName": "sedmElementCtdlDerivedPlugin",
+			"standardKey": "sedm",
+			"targetHub": "ctdl",
+			"declarationDigest": "fac42e2028d37628aa5b5562990ca2277bf0a9f62a9d8c3e34afbdc916192f32"
+		},
+		{
+			"bridgeName": "sif260928CedsDerivedPlugin",
+			"standardKey": "sif260928",
+			"targetHub": "ceds",
+			"declarationDigest": "6f8edbd00bee3405ec850d089a8b60cf2f322a09eea745ac9482a2b9a82f9610"
+		},
+		{
+			"bridgeName": "sif260928CtdlDerivedPlugin",
+			"standardKey": "sif260928",
+			"targetHub": "ctdl",
+			"declarationDigest": "2d5ec446644592e37d3d3ab76ea41e9d369a9c6c235468fa4137d8a17010499c"
+		},
+		{
+			"bridgeName": "usecaseCedsDeclaredCorrespondence",
+			"standardKey": "usecase",
+			"targetHub": "ceds",
+			"declarationDigest": "9a997267e4dc0e7d829300c3488c3cb43f8bfc0917ecc8ae4af3c90a44957638"
+		},
+		{
+			"bridgeName": "usecaseCtdlCitationCtdlDeclaredCorrespondence",
+			"standardKey": "usecase",
+			"targetHub": "ctdl",
+			"declarationDigest": "7f888ad1c615f12776a6bedc986d999388c8584bfd961702ed857bd6d2f4ac79"
+		}
+	],
+	"hubBridgingDigestByToken": {
+		"ceds": "aadb394455e68951ef3520ceeb76b0890c20d656e1aa8e330dbff19e2286557d",
+		"ctdl": "d979e18eb6b1e9855802c7a89c00ae016f496348f8612616af824c700e634e6b"
+	}
+}

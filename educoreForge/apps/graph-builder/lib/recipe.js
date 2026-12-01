@@ -358,8 +358,14 @@ const referentialErrors = (recipe) => {
 		if (b.source && !stdTokens.has(lc(b.source))) {
 			errors.push(`referential: bridges[${i}].source '${b.source}' is not in standards[]`);
 		}
-		if (b.hub !== undefined && !hubStdSet.has(lc(b.hub))) {
+		// ⟪odite DR⟫ an expanded REFERENCE entry (params.pairingKind 'reference', written only by recipe-bridge-expansion.js) carries
+		// its target STANDARD in the hub slot: that standard must be in standards[], and it is never required to be a hub
+		const isReferencePairing = b.params !== undefined && b.params !== null && b.params.pairingKind === 'reference';
+		if (b.hub !== undefined && !isReferencePairing && !hubStdSet.has(lc(b.hub))) {
 			errors.push(`referential: bridges[${i}].hub '${b.hub}' is not a declared hub`);
+		}
+		if (b.hub !== undefined && isReferencePairing && !stdTokens.has(lc(b.hub))) {
+			errors.push(`referential: bridges[${i}] references '${b.hub}', which is not in standards[]`);
 		}
 		asArray(b.dependencies).forEach((d) => {
 			if (!stdTokens.has(lc(d))) {

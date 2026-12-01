@@ -53,6 +53,10 @@ const registerPlugin = ({ pluginModule, pluginFilePath, bundleDirPath } = {}) =>
 	if (targetError) {
 		return { error: new Error(`${targetError.message} [plugin ${pluginFilePath}]`) };
 	}
+	// ⟪odite DR⟫ the sibling export and the content-addressed declaration must state the same pairing kind (absent on both = hub)
+	if (pluginModule.bridgeTarget.pairingKind !== pluginModule.bridgeDeclaration.pairingKind) {
+		return { error: refuse.byName({ moduleName, what: `plugin ${pluginFilePath}: bridgeTarget.pairingKind ${JSON.stringify(pluginModule.bridgeTarget.pairingKind)} but bridgeDeclaration.pairingKind ${JSON.stringify(pluginModule.bridgeDeclaration.pairingKind)}`, where: 'both state the pairing kind, or neither does (a hub pairing)' }) };
+	}
 	const validated = bridgePluginContractLib.validateBridgeDeclaration({ bridgeDeclaration: pluginModule.bridgeDeclaration, bundleDirPath });
 	if (validated.error) {
 		return { error: new Error(`${validated.error.message} [plugin ${pluginFilePath}]`) };

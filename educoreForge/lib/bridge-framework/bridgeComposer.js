@@ -30,6 +30,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 const path = require('path');
 const refuse = require(path.join(__dirname, '..', 'forge-framework', 'refuse'));
 const standardBridgingContractLib = require('./standardBridgingContract');
+const bridgePluginContractLib = require('./bridgePluginContract');
 
 // the closing word of a bridgeName, by the declaration's matchBasis (the measured names of every frozen bridge, R0 census)
 const BASIS_NAME_SUFFIX_BY_MATCH_BASIS = Object.freeze({
@@ -128,6 +129,28 @@ const composeOne = ({ standardBridging, oneFacet, hubToken, pairRow, hubBridging
 	return { pluginModule: { bridgeDeclaration, bridgeHooks, bridgeTarget: { targetHub: hubToken, judgeWording: { ...hubBridging.judgeWording } } } };
 };
 
+// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ composeReferenceOne — a facet's REFERENCE row (standardBridgingContract pairByReferenceToken)
+// composes with NO hub half: the blinding is the row's own names, the rules are the row's own (resolved against the target
+// standard's base nodes), there is no retrieval, scan, rendering or remodel table, and the declaration says pairingKind 'reference'.
+// targetHub carries the target STANDARD token (the plumbing slot the recipe expansion fills; DEVLOG-DR.md records every reader of
+// it), judgeWording null. A hub row never comes here, so no existing composed declaration moves.
+const composeReferenceOne = ({ standardBridging, oneFacet, targetToken, referenceRow, bridgeHooks }) => {
+	const template = oneFacet.declarationTemplate;
+	const bridgeName = derivedBridgeNameFor({ bridgeNameStem: standardBridging.bridgeNameStem, facetName: oneFacet.facetName, hubToken: targetToken, matchBasis: template.matchBasis });
+	if (bridgeName === undefined) {
+		return { error: refuse.byName({ moduleName, what: `${standardBridging.standardKey} facet '${oneFacet.facetName}' reference → ${targetToken}: matchBasis '${template.matchBasis}' has no bridgeName suffix`, where: `BASIS_NAME_SUFFIX_BY_MATCH_BASIS names ${Object.keys(BASIS_NAME_SUFFIX_BY_MATCH_BASIS).join(', ')}` }) };
+	}
+	const bridgeDeclaration = {
+		...template,
+		bridgeName,
+		pairingKind: bridgePluginContractLib.REFERENCE_PAIRING_KIND,
+		blindingDeclaration: referenceRow.blindingOrder.slice(),
+		remodelTableRef: null,
+		declaredTargetRuleList: referenceRow.declaredTargetRuleList.map((oneRule) => ({ ...oneRule })),
+	};
+	return { pluginModule: { bridgeDeclaration, bridgeHooks, bridgeTarget: { targetHub: targetToken, judgeWording: null, pairingKind: bridgePluginContractLib.REFERENCE_PAIRING_KIND } } };
+};
+
 const composePluginModuleList = ({ standardBridging, bridgeHooksByFacetName, hubBridgingByToken, bundleDirName } = {}) => {
 	const contractError = standardBridgingContractLib.validateStandardBridging({ standardBridging, bridgeHooksByFacetName, bundleDirName });
 	if (contractError) {
@@ -151,6 +174,16 @@ const composePluginModuleList = ({ standardBridging, bridgeHooksByFacetName, hub
 				return { error: refuse.byName({ moduleName, what: `${standardBridging.standardKey} facet '${oneFacet.facetName}' pairs with hub '${hubToken}', whose bridging declaration was not loaded`, where: 'the registry loads every paired hub\'s declaration (hubBridgingLoader) before composing' }) };
 			}
 			const composed = composeOne({ standardBridging, oneFacet, hubToken, pairRow: oneFacet.pairByHubToken[hubToken], hubBridging, pairedHubBridgingList, bridgeHooks: bridgeHooksByFacetName[oneFacet.facetName] });
+			if (composed.error) {
+				return { error: composed.error };
+			}
+			pluginModuleList.push(composed.pluginModule);
+		}
+		// ⟪odite DR⟫ then the facet's references, in token order, AFTER its hub pairs (a facet without them adds nothing here)
+		const referenceTokenList = oneFacet.pairByReferenceToken === undefined ? [] : Object.keys(oneFacet.pairByReferenceToken).sort();
+		for (let referenceIndex = 0; referenceIndex < referenceTokenList.length; referenceIndex++) {
+			const targetToken = referenceTokenList[referenceIndex];
+			const composed = composeReferenceOne({ standardBridging, oneFacet, targetToken, referenceRow: oneFacet.pairByReferenceToken[targetToken], bridgeHooks: bridgeHooksByFacetName[oneFacet.facetName] });
 			if (composed.error) {
 				return { error: composed.error };
 			}

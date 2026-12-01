@@ -95,7 +95,12 @@ harness.ok('an absent noun is refused by name (judge config header)', /toolCandi
 harness.section('(c) the noun travels in bridgeTarget, read from the hub\'s own bridging declaration');
 const registry = pluginRegistryLib.buildRegistryFromDirectory({ forgesDirPath: FORGES_DIR_PATH });
 const mismatchList = [];
-Object.keys(registry.entryByBridgeName).sort().forEach((bridgeName) => {
+// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ a REFERENCE pairing has no hub half and judges nothing: its judgeWording is null BY DESIGN,
+// so it is held apart here and asserted to be EXACTLY the DR four, each null. Every hub pairing keeps the check below, verbatim.
+const DR_REFERENCE_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseReferenceCaseDeclaredCorrespondence', 'usecaseCtdlasnReferenceCtdlasnDeclaredCorrespondence', 'usecaseEdfiReferenceEdfiDeclaredCorrespondence', 'usecaseScdReferenceScdDeclaredCorrespondence']);
+const referencePairingText = Object.keys(registry.entryByBridgeName).sort().filter((bridgeName) => registry.entryByBridgeName[bridgeName].bridgeDeclaration.pairingKind !== undefined).map((bridgeName) => `${bridgeName}:${JSON.stringify(registry.entryByBridgeName[bridgeName].judgeWording)}`).join(',');
+harness.equal('the reference pairings are exactly the DR four, each with judgeWording null', referencePairingText, DR_REFERENCE_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:null`).join(','));
+Object.keys(registry.entryByBridgeName).sort().filter((bridgeName) => registry.entryByBridgeName[bridgeName].bridgeDeclaration.pairingKind === undefined).forEach((bridgeName) => {
 	const entry = registry.entryByBridgeName[bridgeName];
 	const hubLoad = hubBridgingLoaderLib.loadHubBridging({ forgesDirPath: FORGES_DIR_PATH, hubToken: entry.targetHub });
 	const expectedNoun = hubLoad.error ? `(hub load failed: ${hubLoad.error.message})` : hubLoad.hubBridging.judgeWording.toolCandidateNoun;

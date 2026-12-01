@@ -393,6 +393,9 @@ const SEGMENT_RULE_ACTION_LIST = Object.freeze(['stripSuffix', 'stripPrefix', 'i
 const EVIDENCE_HOOK_NAME_LIST = Object.freeze(['nominate', 'walkEvidence', 'globalGuidance']);
 // exactly the `config` keys build.js composes (SPEC §3.3; [code fact] build.js bridgeOnePairing config block)
 const RUN_CONFIG_KEY_LIST = Object.freeze([
+	// ⟪odite DR⟫ the RECIPE's statement of the pairing kind (recipe-bridge-expansion.js writes it into params for a references[]
+	// entry); absent = a hub pairing. pairingKindRunRefusal compares it with the plugin's own declaration.
+	'pairingKind',
 	'limit',
 	'offset',
 	// ⟪2026-09-10, WORKORDER-namedSubjectSet-091026⟫ subjectStableIdList — the NAMED SUBJECT SET, an operator
@@ -487,9 +490,16 @@ const FORBIDDEN_SOURCE_TOKEN_LIST = Object.freeze(['addressSignature', 'HubRefer
 // judge's tool text (and so judgeToolSchemaSha256 and the cache key) by render, never the declarationDigest. Required: a plugin
 // that states no noun is refused by name, never rendered with some hub's word.
 // ---------------------------------------------------------------------
+// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ PAIRING KINDS. A plugin that states no pairingKind is a HUB pairing (every plugin written
+// before DR, byte-unchanged). 'reference' is a declared reference to a named NON-hub standard's base nodes: targetHub then names
+// that STANDARD (the recipe expansion's plumbing slot; DEVLOG-DR.md holds the grep of every reader of it), there is no hub half,
+// so judgeWording is null, and the run admits it only with matchBasis 'declared' (pairingKindRunRefusal below).
+const REFERENCE_PAIRING_KIND = 'reference';
+const PAIRING_KIND_LIST = Object.freeze([REFERENCE_PAIRING_KIND]);
 const BRIDGE_TARGET_CONTRACT = Object.freeze({
 	targetHub: Object.freeze({ required: true, kind: 'lowercaseString' }),
 	judgeWording: Object.freeze({ required: true, kind: 'judgeWording' }),
+	pairingKind: Object.freeze({ optional: true, kind: 'closedValue', allowedValueList: PAIRING_KIND_LIST }),
 });
 const BRIDGE_TARGET_KEY_LIST = Object.freeze(Object.keys(BRIDGE_TARGET_CONTRACT));
 
@@ -505,6 +515,17 @@ const validateBridgeTarget = ({ bridgeTarget } = {}) => {
 	const faultReason = KIND_CHECKER_REGISTRY[BRIDGE_TARGET_CONTRACT.targetHub.kind](bridgeTarget.targetHub, BRIDGE_TARGET_CONTRACT.targetHub);
 	if (faultReason) {
 		return refuse.byName({ moduleName, what: `bridgeTarget.targetHub ${faultReason}`, where: 'the hub standard token the recipe pairs this bridge with (recipe.bridges[].hub), lowercase as every recipe token is' });
+	}
+	if (Object.prototype.hasOwnProperty.call(bridgeTarget, 'pairingKind')) {
+		const pairingKindReason = KIND_CHECKER_REGISTRY.closedValue(bridgeTarget.pairingKind, { contractEntry: BRIDGE_TARGET_CONTRACT.pairingKind, propertyName: 'pairingKind' });
+		if (pairingKindReason) {
+			return refuse.byName({ moduleName, what: `bridgeTarget.pairingKind ${pairingKindReason}`, where: `absent for a hub pairing; one of ${listAsText(PAIRING_KIND_LIST)} otherwise` });
+		}
+		// a reference has no hub half, so no judge words: null, never a borrowed hub's wording (it judges nothing)
+		if (bridgeTarget.judgeWording !== null) {
+			return refuse.byName({ moduleName, what: `bridgeTarget.judgeWording is ${JSON.stringify(bridgeTarget.judgeWording)} on a '${bridgeTarget.pairingKind}' pairing`, where: 'a reference pairing states judgeWording null: there is no hub and nothing is judged' });
+		}
+		return null;
 	}
 	const wordingReason = KIND_CHECKER_REGISTRY[BRIDGE_TARGET_CONTRACT.judgeWording.kind](bridgeTarget.judgeWording, BRIDGE_TARGET_CONTRACT.judgeWording);
 	if (wordingReason) {
@@ -534,6 +555,9 @@ const BRIDGE_DECLARATION_CONTRACT = Object.freeze({
 	// walk ignores, on the one row whose whole point is that absence is legal, would be the most misleading
 	// place in the file to put it. (The inert `required` field is DOCKETED, not fixed here.)
 	subjectDiscriminator: Object.freeze({ optional: true, kind: 'subjectDiscriminator' }),
+	// ⟪odite DR⟫ absent = a hub pairing (every declaration before DR, so no existing digest moves); 'reference' = composed from a
+	// standard facet's pairByReferenceToken row (bridgeComposer.js). Content-addressed, so a reference's frozen block says what it is.
+	pairingKind: Object.freeze({ optional: true, kind: 'closedValue', allowedValueList: PAIRING_KIND_LIST }),
 	matchBasis: Object.freeze({ required: true, kind: 'closedValue', allowedValueList: MATCH_BASIS_LIST }),
 	// basisConditional: presence is ruled by SOURCE_ACQUISITION_REGISTRY[matchBasis]'s required/forbidden lists,
 	// checked in one pass BEFORE the kind walk. matchBasis is validated earlier in contract order, so the row is
@@ -1646,6 +1670,22 @@ const canonicalJsonText = (value) => {
 	return JSON.stringify(value);
 };
 
+// ⟪odite DR⟫ pairingKindRunRefusal — the run's gate between the two pairing kinds: '' or the refusal text. The plugin's declaration
+// and the recipe (run config) must state the SAME kind (absent = hub on both), and a reference must be matchBasis 'declared', so a
+// reference can never reach the judge, a hub-card pool or a term-card pool (those are chosen by matchBasis), and a hub pairing can
+// never pass itself off as a reference. Pure, so its test needs no graph.
+const pairingKindRunRefusal = ({ bridgeDeclaration, runConfig } = {}) => {
+	const declaredPairingKind = bridgeDeclaration.pairingKind === undefined ? 'hub' : bridgeDeclaration.pairingKind;
+	const recipePairingKind = runConfig.pairingKind === undefined ? 'hub' : runConfig.pairingKind;
+	if (declaredPairingKind !== recipePairingKind) {
+		return `plugin '${bridgeDeclaration.bridgeName}' is a ${declaredPairingKind} pairing but the recipe runs it as a ${recipePairingKind} pairing`;
+	}
+	if (declaredPairingKind === REFERENCE_PAIRING_KIND && bridgeDeclaration.matchBasis !== 'declared') {
+		return `plugin '${bridgeDeclaration.bridgeName}' is a reference pairing with matchBasis '${bridgeDeclaration.matchBasis}'; a reference is matchBasis 'declared' only (it judges nothing and reads no hub card)`;
+	}
+	return '';
+};
+
 module.exports = {
 	BRIDGE_DECLARATION_CONTRACT,
 	DERIVED_PLUGIN_PER_STANDARD_KEY_LIST,
@@ -1692,6 +1732,9 @@ module.exports = {
 	SUBJECT_IDENTITY_KIND_LIST,
 	EVIDENCE_HOOK_NAME_LIST,
 	RUN_CONFIG_KEY_LIST,
+	REFERENCE_PAIRING_KIND,
+	PAIRING_KIND_LIST,
+	pairingKindRunRefusal,
 	RUN_REPORT_RESULT_KEYS,
 	RUN_REPORT_OPTIONAL_RESULT_KEYS,
 	WALK_ASSERTION_FORBIDDEN_KEY_LIST,

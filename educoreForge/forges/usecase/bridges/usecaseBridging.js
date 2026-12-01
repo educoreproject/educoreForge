@@ -19,7 +19,15 @@
 // (W3C-VC, W3C-DID), a whole-standard citation, an orphan element-to-be and a 'proposed' identifier are not walked: they stay on the gap
 // list (SPEC §3.3), OpenBadges among them until Phase 2b.
 //
-// walkSourceAssertions — one assertion per reference node of this facet's hub.
+// ⟪odite DR, 2026-12-01; DEVLOG-DR.md; TQ Q17/Q20⟫ REFERENCE FACETS, one per NON-hub standard the use cases cite
+// (usecaseCitationTargetForm.json referenceTargetTokenByCitedStandard): '<Token>Reference' pairs by pairByReferenceToken with that
+// standard, never a hub. Its raw target is the author's identifier VERBATIM, resolved by the data file's referenceTargetRuleList
+// against the TARGET standard's base nodes: the exact forged node, or an orphan named in the frozen block. Edge and predicate as for
+// the hub facets (DECLARED_CORRESPONDENCE, edc:cites). Relationship subject <target>@v_rel_usecase@v_exact (no discriminator: one
+// reference facet per target standard). EVERY facet's walk refuses, by name, a graph-anchored linked element citation whose
+// standard is in NEITHER map, so a citation is a hub assertion, a reference assertion, or a refusal: never a silent skip.
+//
+// walkSourceAssertions — one assertion per reference node of this facet's target (hub or referenced standard).
 // subjectStableIdFor — identity: the reference node IS the subject.
 
 const path = require('path');
@@ -90,6 +98,11 @@ const declarationTemplateFor = ({ subjectDiscriminator }) => Object.freeze({
 	compatibilityDeclarationList: [],
 });
 
+const referenceRowFor = () => ({
+	blindingOrder: [NODE_PROPERTY.citedIdentifier],
+	declaredTargetRuleList: citationTargetForm.referenceTargetRuleList.map((oneRule) => ({ ...oneRule })),
+});
+
 const pairRowFor = () => ({
 	candidateRetrieval: null,
 	candidateRenderingAllowList: null,
@@ -101,49 +114,66 @@ const pairRowFor = () => ({
 	hubRemodelTableListLength: null,
 });
 
+const HUB_PAIRING = 'hub';
+const REFERENCE_PAIRING = 'reference';
+const referenceFacetNameFor = (targetToken) => `${targetToken[0].toUpperCase()}${targetToken.slice(1)}Reference`;
+
 const FACET_ROW_LIST = Object.freeze([
-	Object.freeze({ facetName: '', hubToken: 'ceds', subjectDiscriminator: null }),
-	Object.freeze({ facetName: 'CtdlCitation', hubToken: 'ctdl', subjectDiscriminator: 'ctdlCitation' }),
-]);
+	Object.freeze({ facetName: '', targetToken: 'ceds', pairingKind: HUB_PAIRING, subjectDiscriminator: null }),
+	Object.freeze({ facetName: 'CtdlCitation', targetToken: 'ctdl', pairingKind: HUB_PAIRING, subjectDiscriminator: 'ctdlCitation' }),
+].concat(Array.from(new Set(Object.values(citationTargetForm.referenceTargetTokenByCitedStandard))).sort().map((targetToken) => Object.freeze({ facetName: referenceFacetNameFor(targetToken), targetToken, pairingKind: REFERENCE_PAIRING, subjectDiscriminator: null }))));
+
+// the citation map of each pairing kind: which cited standard belongs to which target token
+const TARGET_TOKEN_MAP_BY_PAIRING_KIND = Object.freeze({
+	[HUB_PAIRING]: citationTargetForm.hubTokenByCitedStandard,
+	[REFERENCE_PAIRING]: citationTargetForm.referenceTargetTokenByCitedStandard,
+});
+
+const facetFor = (facetRow) => ({
+	facetName: facetRow.facetName,
+	declarationTemplate: declarationTemplateFor({ subjectDiscriminator: facetRow.subjectDiscriminator }),
+	subjectRenderingAllowList: null,
+	...(facetRow.pairingKind === HUB_PAIRING ? { pairByHubToken: { [facetRow.targetToken]: pairRowFor() } } : { pairByHubToken: {}, pairByReferenceToken: { [facetRow.targetToken]: referenceRowFor() } }),
+});
 
 const standardBridging = Object.freeze({
 	standardKey: 'usecase',
 	bridgeNameStem: 'usecase',
-	facetList: FACET_ROW_LIST.map((facetRow) => ({
-		facetName: facetRow.facetName,
-		declarationTemplate: declarationTemplateFor({ subjectDiscriminator: facetRow.subjectDiscriminator }),
-		subjectRenderingAllowList: null,
-		pairByHubToken: { [facetRow.hubToken]: pairRowFor() },
-	})),
+	facetList: FACET_ROW_LIST.map(facetFor),
 });
 
-// rawTargetFor — the raw target in the form the paired hub's rules accept, or { error } naming what the data file lacks
-const rawTargetFor = ({ oneNode, hubToken }) => {
-	const template = citationTargetForm.rawTargetTemplateByHubToken[hubToken];
+// rawTargetFor — the raw target in the form the target's rules accept, or { error } naming what the data file lacks
+const rawTargetFor = ({ oneNode, hubToken, pairingKind }) => {
+	const template = pairingKind === REFERENCE_PAIRING ? citationTargetForm.referenceRawTargetTemplate : citationTargetForm.rawTargetTemplateByHubToken[hubToken];
 	if (template === undefined) {
-		return { error: `usecaseBridging: usecaseCitationTargetForm.json names no rawTargetTemplate for hub '${hubToken}'` };
+		return { error: `usecaseBridging: usecaseCitationTargetForm.json names no raw target template for ${pairingKind} '${hubToken}'` };
 	}
 	const localPart = oneNode.stableId.slice(`${REFERENCE_STABLE_ID_PREFIX}${oneNode.properties[NODE_PROPERTY.citedStandard]}/`.length);
 	return { rawTarget: template.replace('{local}', localPart).replace('{identifier}', oneNode.properties[NODE_PROPERTY.citedIdentifier]) };
 };
 
-const walkSourceAssertionsFor = ({ hubToken }) => ({ sourceChannelPathByKey, sourceReader, xLog }, callback) => {
+const walkSourceAssertionsFor = ({ hubToken, pairingKind }) => ({ sourceChannelPathByKey, sourceReader, xLog }, callback) => {
 	void sourceChannelPathByKey; // a forgedGraph channel names no file
 	sourceReader.readSourceNodes({ roleList: [DME_ROLES.EXTERNAL_REFERENCE] }, (readError, nodeList) => {
 		if (readError) {
 			callback(`usecaseBridging walkSourceAssertions: readSourceNodes: ${readError}`);
 			return;
 		}
-		const walkedNodeList = nodeList
-			.filter((oneNode) => Object.keys(WALKED_REFERENCE).every((propertyName) => oneNode.properties[propertyName] === WALKED_REFERENCE[propertyName]))
-			.filter((oneNode) => citationTargetForm.hubTokenByCitedStandard[oneNode.properties[NODE_PROPERTY.citedStandard]] === hubToken);
+		const walkedPopulation = nodeList.filter((oneNode) => Object.keys(WALKED_REFERENCE).every((propertyName) => oneNode.properties[propertyName] === WALKED_REFERENCE[propertyName]));
+		// ⟪odite DR⟫ a citation in the walked population whose standard no map names is REFUSED by name, never skipped in silence
+		const unmappedNodeList = walkedPopulation.filter((oneNode) => Object.values(TARGET_TOKEN_MAP_BY_PAIRING_KIND).every((tokenMap) => tokenMap[oneNode.properties[NODE_PROPERTY.citedStandard]] === undefined));
+		if (unmappedNodeList.length > 0) {
+			callback(`usecaseBridging walkSourceAssertions: ${unmappedNodeList.length} graph-anchored linked element citation(s) cite a standard no map in usecaseCitationTargetForm.json names: ${unmappedNodeList.map((oneNode) => `${oneNode.stableId} (${oneNode.properties[NODE_PROPERTY.citedStandard]})`).join(', ')}. To link them, add a reference facet for each such standard: name it in referenceTargetTokenByCitedStandard (its recipe token), which composes a '<Token>Reference' facet, and add a references[] entry to the recipe; a HUB standard goes in hubTokenByCitedStandard instead`);
+			return;
+		}
+		const walkedNodeList = walkedPopulation.filter((oneNode) => TARGET_TOKEN_MAP_BY_PAIRING_KIND[pairingKind][oneNode.properties[NODE_PROPERTY.citedStandard]] === hubToken);
 		const assertionList = [];
 		let refusal = null;
 		walkedNodeList.forEach((oneNode) => {
 			if (refusal !== null) {
 				return;
 			}
-			const target = rawTargetFor({ oneNode, hubToken });
+			const target = rawTargetFor({ oneNode, hubToken, pairingKind });
 			if (target.error) {
 				refusal = target.error;
 				return;
@@ -165,7 +195,7 @@ const walkSourceAssertionsFor = ({ hubToken }) => ({ sourceChannelPathByKey, sou
 			callback(refusal);
 			return;
 		}
-		xLog.status(`[usecaseBridging ${hubToken}] walked ${nodeList.length} external reference node(s); ${assertionList.length} cite a ${hubToken} element (graph-anchored, linked)`);
+		xLog.status(`[usecaseBridging ${pairingKind} ${hubToken}] walked ${nodeList.length} external reference node(s); ${assertionList.length} cite a ${hubToken} element (graph-anchored, linked)`);
 		callback('', { assertionList, channelReport: { [CHANNEL_CITATION]: { rowsRead: assertionList.length, assertionsYielded: assertionList.length, sentinelDropped: 0, malformedRows: 0, valueTierRows: 0 } } });
 	});
 };
@@ -180,6 +210,6 @@ const subjectStableIdFor = ({ subjectIdentityList, sourceReader, xLog }, callbac
 	callback('', { resolutionBySubjectKey });
 };
 
-const bridgeHooksByFacetName = FACET_ROW_LIST.reduce((byFacetName, facetRow) => ({ ...byFacetName, [facetRow.facetName]: { walkSourceAssertions: walkSourceAssertionsFor({ hubToken: facetRow.hubToken }), subjectStableIdFor } }), {});
+const bridgeHooksByFacetName = FACET_ROW_LIST.reduce((byFacetName, facetRow) => ({ ...byFacetName, [facetRow.facetName]: { walkSourceAssertions: walkSourceAssertionsFor({ hubToken: facetRow.targetToken, pairingKind: facetRow.pairingKind }), subjectStableIdFor } }), {});
 
 module.exports = { standardBridging, bridgeHooksByFacetName };
