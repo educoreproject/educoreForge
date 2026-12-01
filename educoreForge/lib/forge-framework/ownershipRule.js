@@ -78,7 +78,10 @@ const groupedFilingRowListOf = (rawFilingRowList) => {
 	}
 	const rowBySignature = {};
 	rawFilingRowList.forEach((oneRow) => {
-		const parentEdgeTypeList = (oneRow.parentEdgeTypeList || []).slice().sort();
+		if (!Array.isArray(oneRow.parentEdgeTypeList)) {
+			throw refuse.byName({ moduleName, what: `groupedFilingRowListOf: a filing row for ${oneRow.firstStableId} carries parentEdgeTypeList ${JSON.stringify(oneRow.parentEdgeTypeList)}, not an array`, where: 'every filing row lists the types of the edges from its parent ([] when there are none); an absent list is not read as none' });
+		}
+		const parentEdgeTypeList = oneRow.parentEdgeTypeList.slice().sort();
 		const signatureText = JSON.stringify([oneRow.childStandardName, oneRow.childRole, oneRow.filingState, oneRow.parentStandardName, oneRow.parentRole, parentEdgeTypeList]);
 		const existing = rowBySignature[signatureText];
 		if (existing) {

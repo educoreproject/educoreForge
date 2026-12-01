@@ -220,9 +220,13 @@ const conjunctJudgeByRefId = {
 			{ childStandardName: 'T', childRole: 'DmeOptionSet', sourceStandardName: 'T', sourceRole: 'DmeProperty', edgeType: 'HAS_OPTION_SET', edgeCount: 3, firstChildStableId: 't:s1', firstSourceStableId: 't:p8' },
 		];
 		const groupedUse = rule.groupedUseRowListOf(useRowList);
+		// a filing row without its edge-type list is refused, never read as 'no edge' (no silent default for absent input)
+		let listlessRefusal = '';
+		try { rule.groupedFilingRowListOf([{ ...perNode[2], parentEdgeTypeList: undefined }]); } catch (groupingError) { listlessRefusal = groupingError.message; }
 		const pass = JSON.stringify(fromPerNode) === JSON.stringify(fromPreGrouped) && fromPerNode.length === 2 && fromPerNode.some((oneRow) => oneRow.nodeCount === 2 && oneRow.firstStableId === 't:a' && oneRow.parentEdgeTypeList.join(',') === 'HAS_PROPERTY,REFERENCES')
-			&& groupedUse.length === 1 && groupedUse[0].edgeCount === 5 && groupedUse[0].firstChildStableId === 't:s1' && groupedUse[0].firstSourceStableId === 't:p8';
-		done({ pass, detail: `${JSON.stringify(fromPerNode)} | ${JSON.stringify(groupedUse)}` });
+			&& groupedUse.length === 1 && groupedUse[0].edgeCount === 5 && groupedUse[0].firstChildStableId === 't:s1' && groupedUse[0].firstSourceStableId === 't:p8'
+			&& /groupedFilingRowListOf: a filing row for t:c carries parentEdgeTypeList undefined, not an array/.test(listlessRefusal);
+		done({ pass, detail: `${JSON.stringify(fromPerNode)} | ${JSON.stringify(groupedUse)} | listless: ${listlessRefusal || 'accepted'}` });
 	},
 	l_malformedDeclarationRefusedByName: (mutationList, done) => {
 		const rule = ruleFor(mutationList);
@@ -271,7 +275,8 @@ const TWIN_LIST = [
 	{ conjunctRefId: 'i_undeclaredStandardAndEmptyCensusFail', twinName: 'emptyCensusPassed', find: '		verdict: findingList.length === 0 && standardNameList.length > 0 ? BUILD_ATTESTATION_VERDICT.PASS : BUILD_ATTESTATION_VERDICT.FAIL,', replace: '		verdict: findingList.length === 0 ? BUILD_ATTESTATION_VERDICT.PASS : BUILD_ATTESTATION_VERDICT.FAIL,' },
 	{ conjunctRefId: 'i_undeclaredStandardAndEmptyCensusFail', twinName: 'loadRefusalDropped', find: "	const findingList = declarationRefusal === '' ? [] : [`the declarations did not all load: ${declarationRefusal}`];", replace: '	const findingList = [];' },
 	{ conjunctRefId: 'j_undeclaredContainmentShapeFails', twinName: 'anyParentShapeAllowed', find: '		if (!declaredShape) {', replace: '		if (false) {' },
-	{ conjunctRefId: 'k_groupingIsCanonical', twinName: 'edgeTypeListUnsorted', find: '		const parentEdgeTypeList = (oneRow.parentEdgeTypeList || []).slice().sort();', replace: '		const parentEdgeTypeList = (oneRow.parentEdgeTypeList || []).slice();' },
+	{ conjunctRefId: 'k_groupingIsCanonical', twinName: 'edgeTypeListUnsorted', find: '		const parentEdgeTypeList = oneRow.parentEdgeTypeList.slice().sort();', replace: '		const parentEdgeTypeList = oneRow.parentEdgeTypeList.slice();' },
+	{ conjunctRefId: 'k_groupingIsCanonical', twinName: 'listlessRowReadAsNone', find: '		if (!Array.isArray(oneRow.parentEdgeTypeList)) {', replace: '		if (false) {' },
 	{ conjunctRefId: 'l_malformedDeclarationRefusedByName', twinName: 'extraMemberAllowed', find: "	memberNameList.filter((oneMember) => DECLARATION_MEMBER_LIST.indexOf(oneMember) === -1).forEach((oneMember) => faultList.push(`member '${oneMember}' is not part of the declaration (${DECLARATION_MEMBER_LIST.join(', ')})`));", replace: '' },
 	{ conjunctRefId: 'l_malformedDeclarationRefusedByName', twinName: 'absentFileSkipped', find: "			refusalList.push(`${standardName}: no ownership declaration at ${path.relative(treeRootPath, declarationFilePath)} (every bundle declares its containment shapes; an undeclared standard is never passed)`);", replace: '' },
 ];
