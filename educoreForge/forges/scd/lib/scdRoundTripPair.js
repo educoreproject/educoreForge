@@ -103,6 +103,8 @@ const accountedPropertyNameSetByRole = Object.freeze(Object.keys(READ_PROPERTY_N
 const OWNING_EDGE_TYPE_BY_ROLE = Object.freeze({ DmeClass: 'HAS_CLASS', DmeProperty: 'HAS_PROPERTY', DmeOptionSet: 'HAS_OPTION_SET', DmeOptionValue: 'HAS_VALUE', DmeSupport: 'HAS_SUPPORT' });
 const PER_STANDARD_LABEL_BY_ROLE = Object.freeze({ DmeClass: 'ScdClass', DmeProperty: 'ScdProperty', DmeOptionSet: 'ScdOptionSet', DmeOptionValue: 'ScdOptionValue', DmeSupport: 'ScdNamespace' });
 const FORGED_NODE_LABEL = 'ForgedNode';
+// the labels replay stamps on a block's nodes when it materializes them (lib/vocabulary/graph-contract.js producer-local list)
+const REPLAY_BLOCK_LABEL_LIST = Object.freeze(['StandardBase', 'StandardLayer']);
 // AMENDMENT 3: what every edge may carry, by type (the kit stamps provenanceTier 'structural' on every forge edge; the walk adds a
 // locator only to a term's REFERENCES to its namespace). Any other edge property, or another value, is an emission fault.
 const STRUCTURAL_PROVENANCE_TIER = 'structural';
@@ -405,9 +407,12 @@ const moduleFunction =
 					if (properties.crossRefs !== undefined && properties.crossRefs !== NO_CROSS_REFS_TEXT) {
 						faultList.push(`node '${stableId}' carries crossRefs ${String(properties.crossRefs).slice(0, 80)}: the SCD forge declares no cross-reference (FBB-001; the bridge relates SCD to other standards)`);
 					}
+					// labels are a SET (a materialized graph returns them in its own order), and replay stamps the block-membership label
+					// (StandardBase on a base block's nodes; graph-contract.js names it producer-local); any other label is a fault
 					const expectedLabelList = [FORGED_NODE_LABEL, PER_STANDARD_LABEL_BY_ROLE[role], role];
-					if (JSON.stringify(oneNode.labels) !== JSON.stringify(expectedLabelList)) {
-						faultList.push(`node '${stableId}' has labels ${JSON.stringify(oneNode.labels)}, not ${JSON.stringify(expectedLabelList)}`);
+					const actualLabelList = oneNode.labels.filter((oneLabel) => REPLAY_BLOCK_LABEL_LIST.indexOf(oneLabel) === -1).slice().sort();
+					if (JSON.stringify(actualLabelList) !== JSON.stringify(expectedLabelList.slice().sort())) {
+						faultList.push(`node '${stableId}' has labels ${JSON.stringify(oneNode.labels)}, not ${JSON.stringify(expectedLabelList)} (plus a replay block label)`);
 					}
 					const owningEdgeList = owningEdgeListByChild.get(stableId) || [];
 					if (owningEdgeList.length !== 1) {

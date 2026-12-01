@@ -429,6 +429,9 @@ const graphFaultTwinList = Object.freeze([
 	{ twinName: 'f4c_omittedNoteAttached', redPattern: null, mutate: (graph) => { graph.nodes.find((candidate) => candidate.stableId === 'scd:CompetencyDefinition/id').properties.referencedNotes = 'NOTE 1—The controlled vocabulary terms in Table 5 can be used in expressing either direct associations (i.e., as properties) or indirect associations using the ResourceAssociation (i.e., as concepts).'; } },
 	{ twinName: 'f26_parentIdChanged', redPattern: /has parentId/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/name').properties.parentId = 'scd:CompetencyDefinition'; } },
 	{ twinName: 'f30_pathChanged', redPattern: /has path/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/name').properties.path = 'Rubric.title'; } },
+	// odite/p1fix: labels are a SET; a materialized graph returns them in its own order and adds the replay block label (found by DEV_scdLook)
+	{ twinName: 'k1_labelsShuffledPlusStandardBase_isClean', expectClean: true, mutate: (graph) => { graph.nodes.filter((oneNode) => oneNode.role !== 'DmeStandardRoot').forEach((oneNode) => { oneNode.labels = [oneNode.labels[2], oneNode.labels[0], 'StandardBase', oneNode.labels[1]]; }); } },
+	{ twinName: 'k2_unknownExtraLabel', redPattern: /has labels .*"ScdMystery"/, mutate: (graph) => { const oneNode = graph.nodes.find((candidate) => candidate.stableId === 'scd:Rubric/name'); oneNode.labels = oneNode.labels.concat(['ScdMystery']); } },
 	{ twinName: 'f33_labelChanged', redPattern: /has labels/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/name').labels = ['ForgedNode', 'ScdClass', 'DmeProperty']; } },
 ]);
 const sourceFaultTwinList = Object.freeze([
@@ -438,7 +441,7 @@ const sourceFaultTwinList = Object.freeze([
 	{ twinName: 's32_emptyNamespaceStandard', faultFrom: (sourceText) => sourceText.replace('<tr><td>ceds</td><td><code>https://w3id.org/CEDStandards/terms/</code></td><td>Common Education Data Standards (CEDS) Ontology</td></tr>', '<tr><td>ceds</td><td><code>https://w3id.org/CEDStandards/terms/</code></td><td></td></tr>'), refusalPattern: /Table 11 line \d+ \(row 'ceds'\) has an empty Standard cell/ },
 ]);
 const AMENDMENT2_LABEL_LIST = Object.freeze(['j_clean the untouched graph round-trips clean, every node accounted for', 'j_pinned the declared omissions per kind are exactly the pinned counts', 'j_namespaceNotes the two Table 11 NOTEs ride on their namespace nodes']
-	.concat(graphFaultTwinList.map((oneTwin) => `j_graphTwin ${oneTwin.twinName} observed RED`))
+	.concat(graphFaultTwinList.map((oneTwin) => (oneTwin.expectClean === true ? `j_graphTwin ${oneTwin.twinName} round-trips CLEAN` : `j_graphTwin ${oneTwin.twinName} observed RED`)))
 	.concat(sourceFaultTwinList.map((oneTwin) => `j_sourceTwin ${oneTwin.twinName} refused by name`)));
 taskList.push((args, next) => {
 	harness.section('(j) AMENDMENT 2: nodes and properties accounted for, NOTEs by node, pinned omissions, the critic\'s faults as twins');
@@ -462,8 +465,9 @@ taskList.push((args, next) => {
 		oneTwin.mutate(mutatedGraph);
 		verdictOverDouble({ forgeResult: mutatedGraph, outputName: `amendment2-${oneTwin.twinName}` }, (verdictError, verdict) => {
 			const faultText = String(verdictError || '');
-			const isRed = oneTwin.redPattern === null ? (faultText !== '' || verdict.roundTripClean === false) : oneTwin.redPattern.test(faultText);
-			harness.ok(AMENDMENT2_LABEL_LIST[3 + twinIndex], isRed, faultText !== '' ? faultText.slice(0, 300) : JSON.stringify({ roundTripClean: verdict.roundTripClean, inventedTotal: verdict.inventedTotal, lostTotal: verdict.lostTotal }));
+			const isClean = faultText === '' && verdict.roundTripClean === true && verdict.inventedTotal === 0 && verdict.lostTotal === 0;
+			const isRed = oneTwin.expectClean === true ? false : (oneTwin.redPattern === null ? (faultText !== '' || verdict.roundTripClean === false) : oneTwin.redPattern.test(faultText));
+			harness.ok(AMENDMENT2_LABEL_LIST[3 + twinIndex], oneTwin.expectClean === true ? isClean : isRed, faultText !== '' ? faultText.slice(0, 300) : JSON.stringify({ roundTripClean: verdict.roundTripClean, inventedTotal: verdict.inventedTotal, lostTotal: verdict.lostTotal }));
 			twinNext('', twinArgs);
 		});
 	}));
