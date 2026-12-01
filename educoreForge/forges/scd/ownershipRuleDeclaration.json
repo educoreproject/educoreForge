@@ -1,0 +1,14 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the SCD forge (forges/scd/lib/scdWalk.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. A term's REFERENCES to its namespace is no containment edge type here, so this rule does not read it. Not in the gold of pass2/T2 (the forge is newer); measured 2026-12-01 in memory: every node filed under one parent by one declared edge; nothing shared.",
+	"kitName": "scdForge",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every class under the root (scdWalk.js:256)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_SUPPORT", "childRole": "DmeSupport", "why": "each namespace under the root (scdWalk.js:133)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a class's properties (scdWalk.js:285)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "a property's vocabulary (scdWalk.js:313)" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "a vocabulary's values" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": []
+}

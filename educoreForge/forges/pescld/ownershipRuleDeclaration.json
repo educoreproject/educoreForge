@@ -1,0 +1,13 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the PESC_LD forge (forges/pescld/lib/pescldWalk.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. A property's valueShape REFERENCES edge is no containment edge type here, so this rule does not read it. pass2/T2-ownershipInvariant-forRuling.md S2: every edge agrees with parentId; nothing is shared.",
+	"kitName": "pescldForge",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every shape under the root (pescldWalk.js:157)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a shape's properties (pescldWalk.js:269)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "a property's picklist (pescldWalk.js:293)" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "a picklist's values" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": []
+}

@@ -1,0 +1,13 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the OpenAPI kit's REFERENCED layout (lib/openapi-forge/openapiWalk.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. Every bundle of this layout carries this same file (openbadges, case, clr, eduapi and the three OneRoster bundles). Edges (openapiWalk.js:14): root HAS_CLASS schema; schema HAS_PROPERTY property; property HAS_OPTION_SET its own enum; enum HAS_VALUE member; and a property's REFERENCES to the schema it names, which is no containment edge type in this layout, so this rule does not read it. pass2/T2-ownershipInvariant-forRuling.md S2: every edge agrees with parentId in these standards; nothing is shared, so nothing is declared shareable.",
+	"kitName": "openapiKitReferencedLayout",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every component schema under the root (openapiWalk.js:266)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a schema's properties (openapiWalk.js:323)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "a property's own enum (openapiWalk.js:351)" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "an enum's members (openapiWalk.js:354, kit.emitOptionValue)" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": []
+}

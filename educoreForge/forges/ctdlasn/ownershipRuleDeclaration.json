@@ -1,0 +1,20 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph', rider 1 'leave as the publisher lists', rider 2 'allow within a declared family'): what the CTDL family kit (lib/ctdl-family-forge/jsonLdVocabularyWalk.js) forges for CTDL, CTDL-ASN and CTDL-QData, checked by lib/forge-framework/ownershipRule.js at every build. Every bundle of the family carries this same file. RIDER 1, in words: a Property with several domain Classes is filed under the FIRST Class the publisher lists (jsonLdVocabularyWalk.js:155, nativeTargetsOf(...)[0]); its other domain Classes reach it by HAS_PROPERTY as uses, declared shareable below. If the publisher reorders that array, the Property's parentId, path and owningName change with no change of meaning; ruled acceptable (D16 rider 1) and revisited at CTDL's next re-key. RIDER 2, in words: a HAS_PROPERTY or HAS_OPTION_SET use may arrive from another member of the family (the family-structure edges the CTDL family's structural bridges write between members), never from outside it; parentId stays inside one standard (R1). Measured 2026-12-01 in memory and matching pass2/T2-ownershipInvariant-forRuling.md S1 and S2: CTDL 5 shared option sets filed under the root with no edge; 12 HAS_OPTION_SET uses; 7,073 in-standard HAS_PROPERTY uses (T2's 7,266 for CTDL adds the 193 that reach another member).",
+	"kitName": "ctdlFamilyKit",
+	"familyStandardNameList": ["CTDL", "CTDLASN", "CTDLQData"],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every class hangs from the root (jsonLdVocabularyWalk.js:74, :225-226)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a property under its FIRST listed domain class (jsonLdVocabularyWalk.js:155, :220; schema:domainIncludes, from 'target', :38) (rider 1)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a property with no domain class under the root (jsonLdVocabularyWalk.js:228-229, domainlessPropertyRootEdge). T2 S3 counts these in its root-to-Property 5,034" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "a concept scheme one property targets (meta:targetScheme, :39) is re-parented to it by the structural-contract finalizer (lib/structural-contract/structural-contract.js:79-106, M8)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "a concept scheme no property targets is anchored from the root (jsonLdVocabularyWalk.js:248-251, the July orphan pass)" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "a concept under its scheme (skos:inScheme, :42 and :70)" }
+	],
+	"rootFiledWithoutEdgeRoleList": [
+		{ "childRole": "DmeOptionSet", "why": "a concept scheme targeted by more than one property keeps parentId the root (jsonLdVocabularyWalk.js:220; M8 re-parents single-owner sets only) and is not an orphan, so the root has no edge to it. T2 S1: CTDL 5" }
+	],
+	"shareableShapeList": [
+		{ "sourceRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "acrossStandardsInFamily": true, "why": "every domain class of a multi-domain property but the first (rider 1), and the family-structure HAS_PROPERTY edges between members (rider 2). T2 S2: CTDL 7,266, CTDL-ASN 197, CTDL-QData 78; 336 of them cross members" },
+		{ "sourceRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "acrossStandardsInFamily": true, "why": "each property targeting a shared concept scheme (jsonLdVocabularyWalk.js:39), and one family-structure edge from CTDL-ASN (rider 2). T2 S2: CTDL 12, CTDL-ASN 1" }
+	]
+}

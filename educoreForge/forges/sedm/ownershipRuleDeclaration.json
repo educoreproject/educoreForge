@@ -1,0 +1,15 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the SEDM forge (forges/sedm/lib/sedmWalk.js, sedmStructuresWalk.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. REFERENCES (an element to its ETL template column, a structure item to its section) is no containment edge type here, so this rule does not read it. pass2/T2-ownershipInvariant-forRuling.md S2: every edge agrees with parentId; nothing is shared.",
+	"kitName": "sedmForge",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every entity under the root (sedmWalk.js:212)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_SUPPORT", "childRole": "DmeSupport", "why": "the structure sections' items and sub-items under the root (sedmStructuresWalk.js:142, :176)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "a declared option set under the root (sedmStructuresWalk.js:236-239)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "an entity's elements (sedmWalk.js:242)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "an element's inline option set (sedmWalk.js:280)" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "an option set's values" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": []
+}
