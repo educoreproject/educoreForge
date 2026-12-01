@@ -1160,7 +1160,13 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // gate's paths (numstat from the postDeepReview tag): lib/vocabulary/graph-contract.js 3/1 (stem Scd), lib/vocabulary/vocabulary.js 2/1
 // (STANDARD_FAMILY.SCD); and lib/bridge-framework/test/test-bgNosub.js (this commit's own seam re-anchors). No bridge-framework, bridge-maker,
 // build or interfaces source.
-const P1_BASELINE_COMMIT = 'postOditeP1PescCompose-113026'; // re-anchored by STAID_INKWELL (odite P1; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-11-30 (STAID_HYACINTH; guardFixes merges F-1, F-3, F-10, F-45, granted by TQ 2026-11-30, Q10) ═══ postOditeP1PescCompose-113026 ->
+// postGuardFixesPescCompose-113026, tag cut ON this commit. Observed RED first by the full suite on guardFixes/integration b365cb27 and again after
+// the odite merge 0c178c54 (25/26). CENSUS over this gate's paths (numstat from the postOditeP1 tag): apps/graph-builder/lib/build.js 114/3 (Builds 1 and
+// 22); lib/bridge-framework/bridge-framework.js 168/40, bridgePluginContract.js 5/0, decisionBlock.js 5/1, judgedBaseRecord.js 51/0 (NEW),
+// replayDigestComparison.js 63/0 (NEW), test/test-bgJudgedBaseIds.js 182/0 (NEW), test/test-bgReplayDigests.js 265/0 (NEW) (Build 22, F-45: replay
+// checks the digests and the base blocks it judged). No bridge-maker, interfaces or vocabulary source. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postGuardFixesPescCompose-113026'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 

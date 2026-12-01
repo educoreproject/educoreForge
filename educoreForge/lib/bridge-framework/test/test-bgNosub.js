@@ -576,7 +576,11 @@ const POST_D1_BASE_TAG = 'postOditeP1VocabularyIi-113026'; // re-anchored by STA
 // same commit) ═══ PHASE0_ANCHOR_TAG postUcForgeFrameworkIii-102926 -> postDeepReviewForgeFrameworkIii-112226, tag cut ON this commit. Observed RED
 // first at f2c1b8a4, the first cut of this commit, amended before use. CENSUS over lib/forge-framework/ (numstat from the postUc tag): test/test-gSeamUntouched.js 6/1 ONLY (its PRE_MIGRATION_REF
 // re-anchor). No forge-framework source.
-const PHASE0_ANCHOR_TAG = 'postDeepReviewForgeFrameworkIii-112226'; // re-anchored by SINCERE_STATUETTE (deep review fixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-11-30 (STAID_HYACINTH; guardFixes merges, granted by TQ 2026-11-30, Q10; the follow-on of G-SEAM-UNTOUCHED's re-anchor in the
+// same commit) ═══ PHASE0_ANCHOR_TAG postDeepReviewForgeFrameworkIii-112226 -> postGuardFixesForgeFrameworkIii-113026, tag cut ON this commit. Observed
+// RED first at c7a39b26, the first cut of this commit, amended before use. CENSUS over lib/forge-framework/ (numstat from the postDeepReview tag):
+// test/test-gSeamUntouched.js 6/1 ONLY (its PRE_MIGRATION_REF re-anchor). No forge-framework source.
+const PHASE0_ANCHOR_TAG = 'postGuardFixesForgeFrameworkIii-113026'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
 // PHASE 1 RE-ANCHOR — RULING FJ-P1-1, and it moves seamDiffEmpty ALONE.
 //
 // WHY IT HAD TO MOVE. SEAM_PATH_LIST watches forges/*/forge*.js, forges/*/lib/*Declaration.js and
@@ -1215,7 +1219,14 @@ const PHASE1_ANCHOR_TAG = 'postCedsForgeMigration-082926'; // superseded as seam
 // 51/0, forges/scd/lib/scdHooks.js 68/0 (NEW: a new forge's entry, declaration and hooks are inside SEAM_PATH_LIST by its globs, as every new
 // forge's were); apps/graph-builder/apps/replay-manager/lib/finishing/test/test-schemaViewContractProjection.js 2/1 ONLY (its (e) twin admits the
 // Scd* residue, as Uc's row did). No build, forger, replay or replay-manager source. Allowed-path list NOT widened.
-const PHASE3_ANCHOR_TAG = 'postOditeP1SeamDiffEmpty-113026'; // re-anchored by STAID_INKWELL (odite P1; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-11-30 (STAID_HYACINTH; guardFixes merges F-1, F-3, F-10, F-45, granted by TQ 2026-11-30, Q10) ═══ PHASE3_ANCHOR_TAG
+// postOditeP1SeamDiffEmpty-113026 -> postGuardFixesSeamDiffEmpty-113026, tag cut ON this commit. Observed RED first by the full suite on
+// guardFixes/integration b365cb27 (59/64) and again after the odite merge 0c178c54. CENSUS (numstat from the postOditeP1 tag):
+// apps/graph-builder/lib/build.js 114/3 (Build 1, F-1: a failed gate row stops the build and the gate rows file; Build 22: base block ids and
+// --confirmJudgedBaseChange); apps/graph-builder/apps/replay-manager/lib/finishing/promotion-stamp.js 141/75 and test/test-promotionStamp.js 54/7 (Build 1b,
+// F-3: the stamp refuses any row that is not pass and is bound to the graph's rows). No forger, replay or replay-manager source besides the stamp.
+// Allowed-path list NOT widened.
+const PHASE3_ANCHOR_TAG = 'postGuardFixesSeamDiffEmpty-113026'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
 const GIT_PREFIX = String(spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: TREE_ROOT, encoding: 'utf8' }).stdout || '').trim();
 const cloneJson = scenarioLib.cloneJson;
 const CROSSWALK_PLUGIN_PATH = path.join(scenarioLib.FIXTURE_FORGES_DIR, 'toy', 'bridges', 'toyCrosswalkPlugin.js');

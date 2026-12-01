@@ -263,7 +263,12 @@ const TREE_ROOT = path.resolve(toyScenario.FRAMEWORK_DIR, '..', '..');
 // fix/operatorInput f4bfd079 (8/13) and on main a6280299. CENSUS over the 7 seam files: apps/graph-builder/lib/build.js 92/29 ONLY (Build 2: the
 // operator-input check at graphBuilder's entry; Build 13, F-37: buildLogsDirPath and the judge provider config paths become required settings).
 // Other six untouched; seam file list unchanged.
-const PRE_MIGRATION_REF = 'postDeepReviewGSeamUntouched-112226'; // re-anchored by SINCERE_STATUETTE (deep review fixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-11-30 (STAID_HYACINTH; guardFixes merges F-1, F-3, F-10, F-45, granted by TQ 2026-11-30, Q10) ═══ 
+// postDeepReviewGSeamUntouched-112226 -> postGuardFixesGSeamUntouched-113026, tag cut ON this commit. Observed RED first by the full suite on
+// guardFixes/integration b365cb27 (8/13). CENSUS over the 7 seam files: apps/graph-builder/lib/build.js 114/3 (Builds 1 and 22) and
+// apps/graph-builder/lib/round-trip-stage.js 9/0 (Build 1, T4 new 7: the stage summary carries statement counts). Other five untouched; seam
+// file list unchanged.
+const PRE_MIGRATION_REF = 'postGuardFixesGSeamUntouched-113026'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
 const SEAM_FILE_LIST = Object.freeze([
 	'apps/graph-builder/apps/forger/forger.js',
 	'apps/graph-builder/lib/build.js',
