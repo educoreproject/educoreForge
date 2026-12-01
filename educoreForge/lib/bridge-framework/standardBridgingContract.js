@@ -109,32 +109,32 @@ const PAIR_ROW_OPTIONAL_CONTRACT = Object.freeze({
 const PAIR_ROW_OPTIONAL_KEY_LIST = Object.freeze(Object.keys(PAIR_ROW_OPTIONAL_CONTRACT));
 const STANDARD_BRIDGING_KEY_LIST = Object.freeze(['standardKey', 'bridgeNameStem', 'facetList']);
 const FACET_KEY_LIST = Object.freeze(['facetName', 'declarationTemplate', 'subjectRenderingAllowList', 'pairByHubToken']);
-// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ ONE OPTIONAL facet key, so no existing bridging file changes: pairByReferenceToken, one row per
-// NON-hub standard this facet's subjects declare a reference to. A REFERENCE ROW names no hub and takes nothing from one:
+// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ ONE OPTIONAL facet key, so no existing bridging file changes: pairByCitationToken, one row per
+// NON-hub standard this facet's subjects declare a citation to. A CITATION ROW names no hub and takes nothing from one:
 //   blindingOrder            the standard's own blinded field names (plain names; there is no hub anchor to reference)
 //   declaredTargetRuleList   its OWN ordered rule list (declaredTargetResolution.js kinds), resolved against the TARGET standard's
 //                            base nodes: general, not use-case specific (a declared identity of another standard may reuse it)
-// A facet carrying reference rows is matchBasis 'declared' (a reference judges nothing); a token is a hub pair OR a reference, never
-// both; pairByHubToken may be {} only when the facet declares at least one reference.
-const FACET_OPTIONAL_KEY_LIST = Object.freeze(['pairByReferenceToken']);
-const REFERENCE_ROW_KEY_LIST = Object.freeze(['blindingOrder', 'declaredTargetRuleList']);
-const REFERENCE_MATCH_BASIS = 'declared';
+// A facet carrying citation rows is matchBasis 'declared' (a citation judges nothing); a token is a hub pair OR a citation, never
+// both; pairByHubToken may be {} only when the facet declares at least one citation.
+const FACET_OPTIONAL_KEY_LIST = Object.freeze(['pairByCitationToken']);
+const CITATION_ROW_KEY_LIST = Object.freeze(['blindingOrder', 'declaredTargetRuleList']);
+const CITATION_MATCH_BASIS = 'declared';
 
 const refusal = (whatText, whereText) => refuse.byName({ moduleName, what: whatText, where: whereText });
 const declaredTargetResolutionLib = require('./declaredTargetResolution');
 
-const referenceRowRefusal = ({ referenceRow, whatName }) => {
-	if (!isPlainObject(referenceRow)) {
-		return refusal(`${whatName} is not an object`, `a reference row is { ${REFERENCE_ROW_KEY_LIST.join(', ')} }`);
+const citationRowRefusal = ({ citationRow, whatName }) => {
+	if (!isPlainObject(citationRow)) {
+		return refusal(`${whatName} is not an object`, `a citation row is { ${CITATION_ROW_KEY_LIST.join(', ')} }`);
 	}
-	const keyError = exactKeyRefusal({ value: referenceRow, keyList: REFERENCE_ROW_KEY_LIST, whatName });
+	const keyError = exactKeyRefusal({ value: citationRow, keyList: CITATION_ROW_KEY_LIST, whatName });
 	if (keyError) {
 		return keyError;
 	}
-	if (!isNameList(referenceRow.blindingOrder)) {
-		return refusal(`${whatName}.blindingOrder must be a list of plain field names (got ${JSON.stringify(referenceRow.blindingOrder)})`, 'a reference has no hub, so no { hubAnchor } reference');
+	if (!isNameList(citationRow.blindingOrder)) {
+		return refusal(`${whatName}.blindingOrder must be a list of plain field names (got ${JSON.stringify(citationRow.blindingOrder)})`, 'a citation has no hub, so no { hubAnchor } reference');
 	}
-	const ruleListReason = declaredTargetResolutionLib.declaredTargetRuleListRefusal(referenceRow.declaredTargetRuleList);
+	const ruleListReason = declaredTargetResolutionLib.declaredTargetRuleListRefusal(citationRow.declaredTargetRuleList);
 	return ruleListReason === '' ? null : refusal(`${whatName}.declaredTargetRuleList ${ruleListReason}`, 'declaredTargetResolution.js DECLARED_TARGET_RULE_KIND_REGISTRY');
 };
 const exactKeyRefusal = ({ value, keyList, whatName, optionalKeyList = [] }) => {
@@ -223,29 +223,29 @@ const validateStandardBridging = ({ standardBridging, bridgeHooksByFacetName, bu
 		if (KIND_CHECKER_REGISTRY.nameListOrNone(oneFacet.subjectRenderingAllowList) !== '') {
 			return refusal(`${facetWhat}.subjectRenderingAllowList ${KIND_CHECKER_REGISTRY.nameListOrNone(oneFacet.subjectRenderingAllowList)}`, 'the source fields a judge may see, or null');
 		}
-		const hasReferences = Object.prototype.hasOwnProperty.call(oneFacet, 'pairByReferenceToken');
-		if (hasReferences && (!isPlainObject(oneFacet.pairByReferenceToken) || Object.keys(oneFacet.pairByReferenceToken).length === 0)) {
-			return refusal(`${facetWhat}.pairByReferenceToken is not a non-empty object`, 'state it only for a facet that declares at least one reference, each named by the target standard\'s token');
+		const hasCitations = Object.prototype.hasOwnProperty.call(oneFacet, 'pairByCitationToken');
+		if (hasCitations && (!isPlainObject(oneFacet.pairByCitationToken) || Object.keys(oneFacet.pairByCitationToken).length === 0)) {
+			return refusal(`${facetWhat}.pairByCitationToken is not a non-empty object`, 'state it only for a facet that declares at least one citation, each named by the target standard\'s token');
 		}
-		if (!isPlainObject(oneFacet.pairByHubToken) || (Object.keys(oneFacet.pairByHubToken).length === 0 && !hasReferences)) {
-			return refusal(`${facetWhat}.pairByHubToken is not a non-empty object`, 'a facet bridges to at least one hub, each named by its token ({} only beside a pairByReferenceToken)');
+		if (!isPlainObject(oneFacet.pairByHubToken) || (Object.keys(oneFacet.pairByHubToken).length === 0 && !hasCitations)) {
+			return refusal(`${facetWhat}.pairByHubToken is not a non-empty object`, 'a facet bridges to at least one hub, each named by its token ({} only beside a pairByCitationToken)');
 		}
-		if (hasReferences) {
-			if (oneFacet.declarationTemplate.matchBasis !== REFERENCE_MATCH_BASIS) {
-				return refusal(`${facetWhat} declares references with matchBasis ${JSON.stringify(oneFacet.declarationTemplate.matchBasis)}`, `a reference is matchBasis '${REFERENCE_MATCH_BASIS}' only: it judges nothing and reads no hub card`);
+		if (hasCitations) {
+			if (oneFacet.declarationTemplate.matchBasis !== CITATION_MATCH_BASIS) {
+				return refusal(`${facetWhat} declares citations with matchBasis ${JSON.stringify(oneFacet.declarationTemplate.matchBasis)}`, `a citation is matchBasis '${CITATION_MATCH_BASIS}' only: it judges nothing and reads no hub card`);
 			}
-			const referenceTokenList = Object.keys(oneFacet.pairByReferenceToken);
-			for (let referenceIndex = 0; referenceIndex < referenceTokenList.length; referenceIndex++) {
-				const targetToken = referenceTokenList[referenceIndex];
+			const citationTokenList = Object.keys(oneFacet.pairByCitationToken);
+			for (let citationIndex = 0; citationIndex < citationTokenList.length; citationIndex++) {
+				const targetToken = citationTokenList[citationIndex];
 				if (!/^[a-z][a-z0-9]*$/.test(targetToken)) {
-					return refusal(`${facetWhat}.pairByReferenceToken names '${targetToken}', which is not a bundle token`, 'a reference is keyed by the target standard\'s recipe token');
+					return refusal(`${facetWhat}.pairByCitationToken names '${targetToken}', which is not a bundle token`, 'a citation is keyed by the target standard\'s recipe token');
 				}
 				if (Object.prototype.hasOwnProperty.call(oneFacet.pairByHubToken, targetToken)) {
-					return refusal(`${facetWhat} names '${targetToken}' as both a hub pair and a reference`, 'a token is one pairing kind or the other, never both');
+					return refusal(`${facetWhat} names '${targetToken}' as both a hub pair and a citation`, 'a token is one pairing kind or the other, never both');
 				}
-				const referenceError = referenceRowRefusal({ referenceRow: oneFacet.pairByReferenceToken[targetToken], whatName: `${facetWhat}.pairByReferenceToken.${targetToken}` });
-				if (referenceError) {
-					return referenceError;
+				const citationError = citationRowRefusal({ citationRow: oneFacet.pairByCitationToken[targetToken], whatName: `${facetWhat}.pairByCitationToken.${targetToken}` });
+				if (citationError) {
+					return citationError;
 				}
 			}
 		}
@@ -271,7 +271,7 @@ module.exports = {
 	STANDARD_BRIDGING_KEY_LIST,
 	FACET_KEY_LIST,
 	FACET_OPTIONAL_KEY_LIST,
-	REFERENCE_ROW_KEY_LIST,
+	CITATION_ROW_KEY_LIST,
 	PROMPT_IDENTIFIER_SCAN_FROM_HUB,
 	PROMPT_IDENTIFIER_SCAN_HUB_OWN,
 	isUnionBlindingOrder,

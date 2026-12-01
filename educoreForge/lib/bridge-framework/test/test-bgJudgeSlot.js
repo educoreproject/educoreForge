@@ -80,8 +80,8 @@ const JUDGE_SLOT_PREDICATE_ENUM_LITERAL = Object.freeze(['exactMatch', 'closeMat
 // every bridge plugin shipped under forges/ on 2026-09-28, with the variant and renderer version each resolves to
 // ⟪zeroBacklog lane D, 2026-10-22 (IVORY_SPIRE's note)⟫ since deCeds R3 a plugin is COMPOSED from its standard's bridging file, so each row
 // names that file (composedFromBridgingFilePath, a label read by nothing); the per-plugin files the old pluginPath named are gone.
-// ⟪odite DR⟫ the reference pairings the shipped tree composes (forges/usecase/bridges/usecaseCitationTargetForm.json)
-const DR_REFERENCE_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseReferenceCaseDeclaredCorrespondence', 'usecaseCtdlasnReferenceCtdlasnDeclaredCorrespondence', 'usecaseEdfiReferenceEdfiDeclaredCorrespondence', 'usecaseScdReferenceScdDeclaredCorrespondence']);
+// ⟪odite DR⟫ the citation pairings the shipped tree composes (forges/usecase/bridges/usecaseCitationTargetForm.json)
+const DR_CITATION_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseCitationCaseDeclaredCorrespondence', 'usecaseCtdlasnCitationCtdlasnDeclaredCorrespondence', 'usecaseEdfiCitationEdfiDeclaredCorrespondence', 'usecaseScdCitationScdDeclaredCorrespondence']);
 const SHIPPED_PLUGIN_LIST = [
 	// RETIRED 2026-10-22 (zeroBacklog lane D, D3-6; TQ ruling Q-Z4 under the mandate): sifCedsStandardPlugin left with the old SIF forge
 	// (codeAttic/forges/sif). It was the one shipped 'standard'-basis plugin; that registry row is now exercised by no shipped plugin.
@@ -433,15 +433,15 @@ const judgeSlotConjunctList = [
 			if (registry === null) {
 				return { pass: false, detail: `discovery THREW: ${thrownText.slice(0, 300)}` };
 			}
-			// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ the registry now also holds REFERENCE pairings (pairingKind 'reference', composed from a
-			// facet's pairByReferenceToken): they are not judged and have no judge slot, so they are not SHIPPED_PLUGIN_LIST members. The
-			// filter keeps the hub roster asserted verbatim; the references are asserted to be EXACTLY the DR list, each with no judge words.
+			// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ the registry now also holds CITATION pairings (pairingKind 'citation', composed from a
+			// facet's pairByCitationToken): they are not judged and have no judge slot, so they are not SHIPPED_PLUGIN_LIST members. The
+			// filter keeps the hub roster asserted verbatim; the citations are asserted to be EXACTLY the DR list, each with no judge words.
 			const registeredNameList = Object.keys(registry.entryByBridgeName).filter((oneName) => registry.entryByBridgeName[oneName].bridgeDeclaration.pairingKind === undefined).sort();
 			const expectedNameList = SHIPPED_PLUGIN_LIST.map((onePlugin) => onePlugin.bridgeName).sort();
-			const referenceEntryList = Object.keys(registry.entryByBridgeName).sort().map((oneName) => registry.entryByBridgeName[oneName]).filter((oneEntry) => oneEntry.bridgeDeclaration.pairingKind !== undefined);
-			const referenceText = referenceEntryList.map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.bridgeDeclaration.pairingKind}:${oneEntry.bridgeDeclaration.matchBasis}:${JSON.stringify(oneEntry.judgeWording)}`).join(',');
-			const expectedReferenceText = DR_REFERENCE_PAIRING_NAME_LIST.map((oneName) => `${oneName}:reference:declared:null`).join(',');
-			return { pass: JSON.stringify(registeredNameList) === JSON.stringify(expectedNameList) && referenceText === expectedReferenceText, detail: `registered hub pairings [${registeredNameList.join(', ')}]; reference pairings [${referenceText}]` };
+			const citationEntryList = Object.keys(registry.entryByBridgeName).sort().map((oneName) => registry.entryByBridgeName[oneName]).filter((oneEntry) => oneEntry.bridgeDeclaration.pairingKind !== undefined);
+			const citationText = citationEntryList.map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.bridgeDeclaration.pairingKind}:${oneEntry.bridgeDeclaration.matchBasis}:${JSON.stringify(oneEntry.judgeWording)}`).join(',');
+			const expectedCitationText = DR_CITATION_PAIRING_NAME_LIST.map((oneName) => `${oneName}:citation:declared:null`).join(',');
+			return { pass: JSON.stringify(registeredNameList) === JSON.stringify(expectedNameList) && citationText === expectedCitationText, detail: `registered hub pairings [${registeredNameList.join(', ')}]; citation pairings [${citationText}]` };
 		},
 	}),
 	pureConjunct({

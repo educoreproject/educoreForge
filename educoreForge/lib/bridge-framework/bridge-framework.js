@@ -364,11 +364,11 @@ const moduleFunction =
 				refuseRun(`run: spec.config carries key '${unknownConfigKey}', outside RUN_CONFIG_KEY_LIST (${RUN_CONFIG_KEY_LIST.join(', ')})`, 'the recipe\'s bridges[].params channel is CLOSED — nothing a recipe param says reaches the framework (RULING BF11, A6)');
 				return;
 			}
-			// ⟪odite DR⟫ the pairing kind: the plugin and the recipe agree, and a reference is matchBasis 'declared' (so it reaches only
+			// ⟪odite DR⟫ the pairing kind: the plugin and the recipe agree, and a citation is matchBasis 'declared' (so it reaches only
 			// the declaredTargetIndex pool: never the judge, a hub-card pool or a term-card pool, which matchBasis selects below)
 			const pairingKindFault = bridgePluginContractLib.pairingKindRunRefusal({ bridgeDeclaration, runConfig: spec.config });
 			if (pairingKindFault) {
-				refuseRun(`run: ${pairingKindFault}`, 'a reference pairing is composed from pairByReferenceToken and named in the recipe by references[]; a hub pairing by hubs[] (DEVLOG-DR.md)');
+				refuseRun(`run: ${pairingKindFault}`, 'a citation pairing is composed from pairByCitationToken and named in the recipe by citations[]; a hub pairing by hubs[] (DEVLOG-DR.md)');
 				return;
 			}
 			// ⟪Build 22 part 2, D18⟫ the base blocks this run stands on: one pair of refIds or none, refused when half given

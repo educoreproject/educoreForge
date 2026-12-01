@@ -212,7 +212,7 @@ const runConfigFor = ({ bridge, versionByToken, standardNameByToken, baseRefIdBy
 	// records the bases it judged is replayed only by a run that names them (judgedBaseRecord.js)
 	sourceBaseBlockRefId: baseRefIdByToken[bridge.source],
 	hubBaseBlockRefId: baseRefIdByToken[bridge.hub],
-	// ⟪odite DR⟫ a reference pairing's kind, as build.js passes it (its params spread into config); absent for a hub pairing
+	// ⟪odite DR⟫ a citation pairing's kind, as build.js passes it (its params spread into config); absent for a hub pairing
 	...(bridge.params !== undefined && bridge.params !== null && bridge.params.pairingKind !== undefined ? { pairingKind: bridge.params.pairingKind } : {}),
 });
 

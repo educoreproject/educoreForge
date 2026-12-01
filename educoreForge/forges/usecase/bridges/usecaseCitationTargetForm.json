@@ -1,5 +1,5 @@
 {
-	"$comment": "usecaseCitationTargetForm.json — DATA for bridges/usecaseBridging.js (useCaseForge-102926 Phase 2a). Which hub a citation's registry key belongs to, and the raw-target form that hub's OWN declaredTargetRuleList accepts, so no hub file is touched (SPEC §3.3, Phase 2a; C4: a rule added to forges/ceds/lib/cedsHubBridging.js would re-key every pair that takes its rules). '{local}' is the reference node's registry-relative local part (C200079, NI001943162284: DESIGN-0 §3), '{identifier}' the author's identifier verbatim. CTDL is listed although the resolution registry has no CTDL key yet (TQ, Q15, 2026-10-29: the coalition is to be asked to add one): until it does, the CTDL facet carries zero assertions, and when it does the next release's snapshot carries the new registry and the facet picks the citations up with no code change. ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ referenceTargetTokenByCitedStandard: a graph-anchored element citation of a NON-hub standard is a DECLARED REFERENCE to that standard's exact forged node (TQ Q17/Q20): one reference facet per target token, its raw target the author's identifier VERBATIM ('{identifier}': never the reference node's percent-encoded local part), resolved by referenceTargetRuleList against the target standard's base nodes (exact node or a named orphan). A graph-anchored, linked element citation whose standard is in neither map is REFUSED by name (never a silent skip).",
+	"$comment": "usecaseCitationTargetForm.json — DATA for bridges/usecaseBridging.js (useCaseForge-102926 Phase 2a). Which hub a citation's registry key belongs to, and the raw-target form that hub's OWN declaredTargetRuleList accepts, so no hub file is touched (SPEC §3.3, Phase 2a; C4: a rule added to forges/ceds/lib/cedsHubBridging.js would re-key every pair that takes its rules). '{local}' is the citation node's registry-relative local part (C200079, NI001943162284: DESIGN-0 §3), '{identifier}' the author's identifier verbatim. CTDL is listed although the resolution registry has no CTDL key yet (TQ, Q15, 2026-10-29: the coalition is to be asked to add one): until it does, the CTDL facet carries zero assertions, and when it does the next release's snapshot carries the new registry and the facet picks the citations up with no code change. ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ citationTargetTokenByCitedStandard: a graph-anchored element citation of a NON-hub standard is a DECLARED CITATION to that standard's exact forged node (TQ Q17/Q20): one citation facet per target token, its raw target the author's identifier VERBATIM ('{identifier}': never the citation node's percent-encoded local part), resolved by citationTargetRuleList against the target standard's base nodes (exact node or a named orphan). A graph-anchored, linked element citation whose standard is in neither map is REFUSED by name (never a silent skip).",
 	"hubTokenByCitedStandard": {
 		"CEDS": "ceds",
 		"CTDL": "ctdl"
@@ -8,14 +8,14 @@
 		"ceds": "ceds:{local}",
 		"ctdl": "{identifier}"
 	},
-	"referenceTargetTokenByCitedStandard": {
+	"citationTargetTokenByCitedStandard": {
 		"CASE": "case",
 		"CTDLASN": "ctdlasn",
 		"EdFi": "edfi",
 		"SCD": "scd"
 	},
-	"referenceRawTargetTemplate": "{identifier}",
-	"referenceTargetRuleList": [
+	"citationRawTargetTemplate": "{identifier}",
+	"citationTargetRuleList": [
 		{
 			"ruleKind": "stableIdTemplate",
 			"pattern": "^(.+)$",

@@ -1,5 +1,5 @@
 {
-	"$comment": "odite DR standing invariant (test-bridgeReferencePairing.js): every HUB pairing registered at main 1ff37cc0 (54), each with its standardKey, targetHub and the sha256 of its canonical declaration, and the sha256 of every hub bridging file. A reference pairing may be ADDED; none of these may move. Re-pin only by a ruling, never to make a red green.",
+	"$comment": "odite DR standing invariant (test-bridgeCitationPairing.js): every HUB pairing registered at main 1ff37cc0 (54), each with its standardKey, targetHub and the sha256 of its canonical declaration, and the sha256 of every hub bridging file. A citation pairing may be ADDED; none of these may move. Re-pin only by a ruling, never to make a red green.",
 	"capturedAtCommit": "1ff37cc0",
 	"hubPairingRowList": [
 		{

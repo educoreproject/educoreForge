@@ -117,8 +117,8 @@ const ADDED_USE_CASE_FORGE = Object.freeze({
 	usecaseCedsDeclaredCorrespondence: { standardKey: 'usecase', targetHub: 'ceds', declarationDigest: '9a997267e4dc0e7d829300c3488c3cb43f8bfc0917ecc8ae4af3c90a44957638', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'useCaseForge Phase 2a: the case authors\' CEDS element citations, declared (edc:cites), to the CEDS base nodes (forges/usecase)' },
 	usecaseCtdlCitationCtdlDeclaredCorrespondence: { standardKey: 'usecase', targetHub: 'ctdl', declarationDigest: '7f888ad1c615f12776a6bedc986d999388c8584bfd961702ed857bd6d2f4ac79', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'useCaseForge Phase 2a: the case authors\' CTDL citations (none until the registry gains a CTDL key), declared, to the CTDL base nodes (forges/usecase)' },
 });
-// ⟪odite DR⟫ the reference pairings the shipped tree composes (forges/usecase/bridges/usecaseCitationTargetForm.json)
-const DR_REFERENCE_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseReferenceCaseDeclaredCorrespondence', 'usecaseCtdlasnReferenceCtdlasnDeclaredCorrespondence', 'usecaseEdfiReferenceEdfiDeclaredCorrespondence', 'usecaseScdReferenceScdDeclaredCorrespondence']);
+// ⟪odite DR⟫ the citation pairings the shipped tree composes (forges/usecase/bridges/usecaseCitationTargetForm.json)
+const DR_CITATION_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseCitationCaseDeclaredCorrespondence', 'usecaseCtdlasnCitationCtdlasnDeclaredCorrespondence', 'usecaseEdfiCitationEdfiDeclaredCorrespondence', 'usecaseScdCitationScdDeclaredCorrespondence']);
 const ADDED_SINCE_R3_START = Object.freeze({
 	pescldCtdlDeclaredIdentity: { standardKey: 'pescld', targetHub: 'ctdl', declarationDigest: '61c6c9cda1b1f7cbca25ecf77f50bdf316c8f685d4447bcc9df5a418c7672ff7', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'lane C2: PESC_LD declared identity to the CTDL hub (forges/pescld)' },
 	pescldCedsDeclaredIdentity: { standardKey: 'pescld', targetHub: 'ceds', declarationDigest: 'a5245e6b402c54d1c7572da75ecd7dde6589edb5353e65c04273dff483772595', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'lane C3: PESC_LD declared identity to the CEDS hub, its stableIdTemplate rules only (forges/pescld)' },
@@ -172,10 +172,10 @@ if (digestFilePath !== '' && fs.existsSync(digestFilePath)) {
 	});
 	harness.equal('no added entry was already in the roster', Object.keys(ADDED_SINCE_R3_START).filter((bridgeName) => atStart[bridgeName] !== undefined).join(','), '');
 	// ⟪zeroBacklog B3 + lane C, rebase 2026-10-23⟫ both lanes' named departures: lane C's ADDED_SINCE_R3_START, B3's judged bridges toward ctdl
-	// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ the DR reference pairings are named departures too: EXACTLY these four, each a reference
-	// (pairingKind 'reference', matchBasis 'declared', judgeWording null). Every hub pairing is still held to the roster above.
-	harness.equal('no bridge registered now that was not registered at the start, except those added by name and B3\'s derived bridges toward ctdl', Object.keys(registry.entryByBridgeName).filter((bridgeName) => atStart[bridgeName] === undefined && ADDED_SINCE_R3_START[bridgeName] === undefined && DR_REFERENCE_PAIRING_NAME_LIST.indexOf(bridgeName) === -1 && !(ZERO_BACKLOG_B3_BRIDGE_NAME_LIST.indexOf(bridgeName) !== -1 && registry.entryByBridgeName[bridgeName].targetHub === 'ctdl')).join(','), '');
-	harness.equal('the reference pairings are exactly the DR four, each declared, with no judge words', Object.keys(registry.entryByBridgeName).sort().map((bridgeName) => registry.entryByBridgeName[bridgeName]).filter((oneEntry) => oneEntry.bridgeDeclaration.pairingKind !== undefined).map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.bridgeDeclaration.pairingKind}:${oneEntry.bridgeDeclaration.matchBasis}:${JSON.stringify(oneEntry.judgeWording)}`).join(','), DR_REFERENCE_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:reference:declared:null`).join(','));
+	// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ the DR citation pairings are named departures too: EXACTLY these four, each a citation
+	// (pairingKind 'citation', matchBasis 'declared', judgeWording null). Every hub pairing is still held to the roster above.
+	harness.equal('no bridge registered now that was not registered at the start, except those added by name and B3\'s derived bridges toward ctdl', Object.keys(registry.entryByBridgeName).filter((bridgeName) => atStart[bridgeName] === undefined && ADDED_SINCE_R3_START[bridgeName] === undefined && DR_CITATION_PAIRING_NAME_LIST.indexOf(bridgeName) === -1 && !(ZERO_BACKLOG_B3_BRIDGE_NAME_LIST.indexOf(bridgeName) !== -1 && registry.entryByBridgeName[bridgeName].targetHub === 'ctdl')).join(','), '');
+	harness.equal('the citation pairings are exactly the DR four, each declared, with no judge words', Object.keys(registry.entryByBridgeName).sort().map((bridgeName) => registry.entryByBridgeName[bridgeName]).filter((oneEntry) => oneEntry.bridgeDeclaration.pairingKind !== undefined).map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.bridgeDeclaration.pairingKind}:${oneEntry.bridgeDeclaration.matchBasis}:${JSON.stringify(oneEntry.judgeWording)}`).join(','), DR_CITATION_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:citation:declared:null`).join(','));
 }
 
 harness.section('(a2) zeroBacklog B3: all ten judged bridges toward the CTDL hub are registered, each a derived bridge carrying the hub\'s prose rule');
@@ -249,9 +249,9 @@ composedEntryList.forEach((oneEntry) => {
 	const bridgingModule = require(oneEntry.pluginFilePath);
 	const facet = bridgingModule.standardBridging.facetList.find((oneFacet) => composerLib.derivedBridgeNameFor({ bridgeNameStem: bridgingModule.standardBridging.bridgeNameStem, facetName: oneFacet.facetName, hubToken: oneEntry.targetHub, matchBasis: oneFacet.declarationTemplate.matchBasis }) === oneEntry.bridgeName);
 	harness.ok(`${oneEntry.bridgeName}: the name rule reproduces it from its facet`, facet !== undefined);
-	// ⟪odite DR⟫ a reference pairing has NO hub half: its target is a standard, and the loader must refuse it as a hub (it has none)
+	// ⟪odite DR⟫ a citation pairing has NO hub half: its target is a standard, and the loader must refuse it as a hub (it has none)
 	if (oneEntry.bridgeDeclaration.pairingKind !== undefined) {
-		harness.ok(`${oneEntry.bridgeName}: a reference, so its target '${oneEntry.targetHub}' is NOT loadable as a hub`, hubBridgingLoaderLib.loadHubBridging({ forgesDirPath: FORGES_DIR_PATH, hubToken: oneEntry.targetHub }).error !== undefined);
+		harness.ok(`${oneEntry.bridgeName}: a citation, so its target '${oneEntry.targetHub}' is NOT loadable as a hub`, hubBridgingLoaderLib.loadHubBridging({ forgesDirPath: FORGES_DIR_PATH, hubToken: oneEntry.targetHub }).error !== undefined);
 		return;
 	}
 	harness.ok(`${oneEntry.bridgeName}: its hub's declaration loads`, hubBridgingLoaderLib.loadHubBridging({ forgesDirPath: FORGES_DIR_PATH, hubToken: oneEntry.targetHub }).error === undefined);
@@ -349,7 +349,7 @@ harness.section('(i) a declared-identity pair takes the hub\'s stableIdTemplate 
 harness.section('(f) a hub\'s identifier names are never rendered, supplied through the composer');
 const bridgePluginContractLib = require('../bridgePluginContract');
 const evidenceRendererLib = require('../evidenceRenderer');
-// ⟪odite DR⟫ hub pairings only: a reference pairing's targetHub slot names a standard, which has no hub half and no anchors
+// ⟪odite DR⟫ hub pairings only: a citation pairing's targetHub slot names a standard, which has no hub half and no anchors
 const shippedHubTokenList = Array.from(new Set(Object.keys(registry.entryByBridgeName).filter((bridgeName) => registry.entryByBridgeName[bridgeName].bridgeDeclaration.pairingKind === undefined).map((bridgeName) => registry.entryByBridgeName[bridgeName].targetHub))).sort();
 const hubAnchorNameList = [].concat(...shippedHubTokenList.map((hubToken) => {
 	const loaded = hubBridgingLoaderLib.loadHubBridging({ forgesDirPath: FORGES_DIR_PATH, hubToken });

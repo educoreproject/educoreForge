@@ -19,15 +19,15 @@
 // (W3C-VC, W3C-DID), a whole-standard citation, an orphan element-to-be and a 'proposed' identifier are not walked: they stay on the gap
 // list (SPEC §3.3), OpenBadges among them until Phase 2b.
 //
-// ⟪odite DR, 2026-12-01; DEVLOG-DR.md; TQ Q17/Q20⟫ REFERENCE FACETS, one per NON-hub standard the use cases cite
-// (usecaseCitationTargetForm.json referenceTargetTokenByCitedStandard): '<Token>Reference' pairs by pairByReferenceToken with that
-// standard, never a hub. Its raw target is the author's identifier VERBATIM, resolved by the data file's referenceTargetRuleList
+// ⟪odite DR, 2026-12-01; DEVLOG-DR.md; TQ Q17/Q20⟫ CITATION FACETS, one per NON-hub standard the use cases cite
+// (usecaseCitationTargetForm.json citationTargetTokenByCitedStandard): '<Token>Citation' pairs by pairByCitationToken with that
+// standard, never a hub. Its raw target is the author's identifier VERBATIM, resolved by the data file's citationTargetRuleList
 // against the TARGET standard's base nodes: the exact forged node, or an orphan named in the frozen block. Edge and predicate as for
 // the hub facets (DECLARED_CORRESPONDENCE, edc:cites). Relationship subject <target>@v_rel_usecase@v_exact (no discriminator: one
-// reference facet per target standard). EVERY facet's walk refuses, by name, a graph-anchored linked element citation whose
-// standard is in NEITHER map, so a citation is a hub assertion, a reference assertion, or a refusal: never a silent skip.
+// citation facet per target standard). EVERY facet's walk refuses, by name, a graph-anchored linked element citation whose
+// standard is in NEITHER map, so a citation is a hub assertion, a citation assertion, or a refusal: never a silent skip.
 //
-// walkSourceAssertions — one assertion per reference node of this facet's target (hub or referenced standard).
+// walkSourceAssertions — one assertion per reference node of this facet's target (hub or cited standard).
 // subjectStableIdFor — identity: the reference node IS the subject.
 
 const path = require('path');
@@ -98,9 +98,9 @@ const declarationTemplateFor = ({ subjectDiscriminator }) => Object.freeze({
 	compatibilityDeclarationList: [],
 });
 
-const referenceRowFor = () => ({
+const citationRowFor = () => ({
 	blindingOrder: [NODE_PROPERTY.citedIdentifier],
-	declaredTargetRuleList: citationTargetForm.referenceTargetRuleList.map((oneRule) => ({ ...oneRule })),
+	declaredTargetRuleList: citationTargetForm.citationTargetRuleList.map((oneRule) => ({ ...oneRule })),
 });
 
 const pairRowFor = () => ({
@@ -115,25 +115,25 @@ const pairRowFor = () => ({
 });
 
 const HUB_PAIRING = 'hub';
-const REFERENCE_PAIRING = 'reference';
-const referenceFacetNameFor = (targetToken) => `${targetToken[0].toUpperCase()}${targetToken.slice(1)}Reference`;
+const CITATION_PAIRING = 'citation';
+const citationFacetNameFor = (targetToken) => `${targetToken[0].toUpperCase()}${targetToken.slice(1)}Citation`;
 
 const FACET_ROW_LIST = Object.freeze([
 	Object.freeze({ facetName: '', targetToken: 'ceds', pairingKind: HUB_PAIRING, subjectDiscriminator: null }),
 	Object.freeze({ facetName: 'CtdlCitation', targetToken: 'ctdl', pairingKind: HUB_PAIRING, subjectDiscriminator: 'ctdlCitation' }),
-].concat(Array.from(new Set(Object.values(citationTargetForm.referenceTargetTokenByCitedStandard))).sort().map((targetToken) => Object.freeze({ facetName: referenceFacetNameFor(targetToken), targetToken, pairingKind: REFERENCE_PAIRING, subjectDiscriminator: null }))));
+].concat(Array.from(new Set(Object.values(citationTargetForm.citationTargetTokenByCitedStandard))).sort().map((targetToken) => Object.freeze({ facetName: citationFacetNameFor(targetToken), targetToken, pairingKind: CITATION_PAIRING, subjectDiscriminator: null }))));
 
 // the citation map of each pairing kind: which cited standard belongs to which target token
 const TARGET_TOKEN_MAP_BY_PAIRING_KIND = Object.freeze({
 	[HUB_PAIRING]: citationTargetForm.hubTokenByCitedStandard,
-	[REFERENCE_PAIRING]: citationTargetForm.referenceTargetTokenByCitedStandard,
+	[CITATION_PAIRING]: citationTargetForm.citationTargetTokenByCitedStandard,
 });
 
 const facetFor = (facetRow) => ({
 	facetName: facetRow.facetName,
 	declarationTemplate: declarationTemplateFor({ subjectDiscriminator: facetRow.subjectDiscriminator }),
 	subjectRenderingAllowList: null,
-	...(facetRow.pairingKind === HUB_PAIRING ? { pairByHubToken: { [facetRow.targetToken]: pairRowFor() } } : { pairByHubToken: {}, pairByReferenceToken: { [facetRow.targetToken]: referenceRowFor() } }),
+	...(facetRow.pairingKind === HUB_PAIRING ? { pairByHubToken: { [facetRow.targetToken]: pairRowFor() } } : { pairByHubToken: {}, pairByCitationToken: { [facetRow.targetToken]: citationRowFor() } }),
 });
 
 const standardBridging = Object.freeze({
@@ -144,7 +144,7 @@ const standardBridging = Object.freeze({
 
 // rawTargetFor — the raw target in the form the target's rules accept, or { error } naming what the data file lacks
 const rawTargetFor = ({ oneNode, hubToken, pairingKind }) => {
-	const template = pairingKind === REFERENCE_PAIRING ? citationTargetForm.referenceRawTargetTemplate : citationTargetForm.rawTargetTemplateByHubToken[hubToken];
+	const template = pairingKind === CITATION_PAIRING ? citationTargetForm.citationRawTargetTemplate : citationTargetForm.rawTargetTemplateByHubToken[hubToken];
 	if (template === undefined) {
 		return { error: `usecaseBridging: usecaseCitationTargetForm.json names no raw target template for ${pairingKind} '${hubToken}'` };
 	}
@@ -163,7 +163,7 @@ const walkSourceAssertionsFor = ({ hubToken, pairingKind }) => ({ sourceChannelP
 		// ⟪odite DR⟫ a citation in the walked population whose standard no map names is REFUSED by name, never skipped in silence
 		const unmappedNodeList = walkedPopulation.filter((oneNode) => Object.values(TARGET_TOKEN_MAP_BY_PAIRING_KIND).every((tokenMap) => tokenMap[oneNode.properties[NODE_PROPERTY.citedStandard]] === undefined));
 		if (unmappedNodeList.length > 0) {
-			callback(`usecaseBridging walkSourceAssertions: ${unmappedNodeList.length} graph-anchored linked element citation(s) cite a standard no map in usecaseCitationTargetForm.json names: ${unmappedNodeList.map((oneNode) => `${oneNode.stableId} (${oneNode.properties[NODE_PROPERTY.citedStandard]})`).join(', ')}. To link them, add a reference facet for each such standard: name it in referenceTargetTokenByCitedStandard (its recipe token), which composes a '<Token>Reference' facet, and add a references[] entry to the recipe; a HUB standard goes in hubTokenByCitedStandard instead`);
+			callback(`usecaseBridging walkSourceAssertions: ${unmappedNodeList.length} graph-anchored linked element citation(s) cite a standard no map in usecaseCitationTargetForm.json names: ${unmappedNodeList.map((oneNode) => `${oneNode.stableId} (${oneNode.properties[NODE_PROPERTY.citedStandard]})`).join(', ')}. To link them, add a citation facet for each such standard: name it in citationTargetTokenByCitedStandard (its recipe token), which composes a '<Token>Citation' facet, and add a citations[] entry to the recipe; a HUB standard goes in hubTokenByCitedStandard instead`);
 			return;
 		}
 		const walkedNodeList = walkedPopulation.filter((oneNode) => TARGET_TOKEN_MAP_BY_PAIRING_KIND[pairingKind][oneNode.properties[NODE_PROPERTY.citedStandard]] === hubToken);
