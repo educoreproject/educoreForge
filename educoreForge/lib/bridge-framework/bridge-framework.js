@@ -2130,8 +2130,7 @@ const moduleFunction =
 							prePassDone('', staleHitList.length > 0);
 						});
 					};
-					const judgeConcurrency = Math.min(JUDGE_CONCURRENCY, judgeClient.maxConcurrency);
-					boundedRunnerLib.runBounded({ itemList: args.judgedTaskList, concurrency: judgeConcurrency, oneItem: renderOneTask }, (renderError, renderedTaskList) => {
+					boundedRunnerLib.runBounded({ itemList: args.judgedTaskList, concurrency: Math.min(JUDGE_CONCURRENCY, judgeClient.maxConcurrency), oneItem: renderOneTask }, (renderError, renderedTaskList) => {
 						if (renderError) {
 							next(renderError);
 							return;
@@ -2141,7 +2140,7 @@ const moduleFunction =
 								next(prePassError);
 								return;
 							}
-							boundedRunnerLib.runBounded({ itemList: renderedTaskList.map((renderedTask) => ({ ...renderedTask, staleHitReaskApproved })), concurrency: judgeConcurrency, oneItem: judgeRenderedTask }, (runnerError, judgedRecordList) => {
+							boundedRunnerLib.runBounded({ itemList: renderedTaskList.map((renderedTask) => ({ ...renderedTask, staleHitReaskApproved })), concurrency: Math.min(JUDGE_CONCURRENCY, judgeClient.maxConcurrency), oneItem: judgeRenderedTask }, (runnerError, judgedRecordList) => {
 								if (runnerError) {
 									next(runnerError);
 									return;
