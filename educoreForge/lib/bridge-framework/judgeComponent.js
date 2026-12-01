@@ -28,7 +28,9 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 // REFUSED by name, never defaulted. confidence is DERIVED from category by CONFIDENCE_BAND_TABLE.
 //
 // Cache (BR-069, BR-120): key (promptHash, model, rendererVersion); a hit is RE-VERIFIED (its chosenStableId
-// present in the CURRENT rendered list) else refused and re-asked; putJudgment BEFORE delivery with exactly
+// present in the CURRENT rendered list) else it is STALE: served from its supersession for this pool, re-asked only on
+// the caller's staleHitReaskApproved, else refused (⟪F-4, Build 3⟫; until then it was refused with no re-ask, whatever this
+// line said); putJudgment BEFORE delivery with exactly
 // { choice, category, rationale, chosenStableId } (what judgment-cache.js putJudgment REQUIRES), plus predicate
 // under a rule with a predicate slot (the abstain value on an abstention, so a hit rebuilds the same judgment and
 // passes the same verification); a put failure is FATAL. ⟪B3b, 2026-09-28⟫ When the caller passes a judgeConfigCacheDigest,
@@ -319,6 +321,14 @@ const sameAnswer = ({ storedJudgment, putPayload }) => isPlainObject(storedJudgm
 // nothing: the bridge's pre-pass counts and prices its stale hits with it BEFORE any paid call. staleFillingSpendCallList is what
 // the stale row's answer cost (null when the row predates the filling-spend sidecar: the caller names it unpriced, never zero).
 //   cacheStatusFor({ question, judgeClient, judgmentCache, judgeConfigCacheDigest }, cb(errString, { cacheStatus, staleFillingSpendCallList }))
+//
+// THE JUDGMENT CACHE SEAM (the shape judgeOne and cacheStatusFor are handed; lib/judgment-cache is the forge's, educore's
+// rosettaJobStore.judgmentCacheFor another):
+//   getJudgment({ promptHash, model, rendererVersion }, cb(errString, { judgment | null, fillingSpendCallList? }))   required
+//   putJudgment({ promptHash, model, rendererVersion, generation, judgment, fillingSpendCallList }, cb(errString, { stored, alreadyPresent }))   required
+//   getSupersedingJudgment({ ...address, renderedPoolDigest }, cb(errString, { judgment | null, fillingSpendCallList }))   optional, with
+//   putSupersedingJudgment({ ...address, renderedPoolDigest, generation, judgment, supersededJudgment, fillingSpendCallList }, cb(errString, { stored, alreadyPresent }))
+//   A cache without the two supersession members cannot hold a re-asked stale hit, so for it every stale hit is refused by name.
 const CACHE_STATUS_NAME_LIST = Object.freeze(['miss', 'hit', 'supersededHit', 'staleHit']);
 const cacheStatusFor = ({ question, judgeClient, judgmentCache, judgeConfigCacheDigest } = {}, callback) => {
 	if (!isPlainObject(question) || !Array.isArray(question.renderedPoolStableIdList) || typeof question.promptHash !== 'string' || typeof question.rendererVersion !== 'string') {
@@ -333,8 +343,8 @@ const cacheStatusFor = ({ question, judgeClient, judgmentCache, judgeConfigCache
 		callback(refuse.byName({ moduleName, what: `judgeConfigCacheDigest is ${JSON.stringify(judgeConfigCacheDigest)}`, where: 'null or the sha256 hex the caller folds into the key — there is no default' }).message);
 		return;
 	}
-	const cacheKey = { promptHash: question.promptHash, model: cacheModelFor({ model: judgeClient.model, judgeConfigCacheDigest }), rendererVersion: question.rendererVersion };
-	judgmentCache.getJudgment(cacheKey, (getError, cached) => {
+	const cacheAddress = { promptHash: question.promptHash, model: cacheModelFor({ model: judgeClient.model, judgeConfigCacheDigest }), rendererVersion: question.rendererVersion };
+	judgmentCache.getJudgment(cacheAddress, (getError, cached) => {
 		if (getError) {
 			callback(`${moduleName}: getJudgment failed for promptHash ${question.promptHash}: ${getError}`);
 			return;
@@ -352,7 +362,7 @@ const cacheStatusFor = ({ question, judgeClient, judgmentCache, judgeConfigCache
 			callback('', { cacheStatus: 'staleHit', staleFillingSpendCallList });
 			return;
 		}
-		judgmentCache.getSupersedingJudgment({ ...cacheKey, renderedPoolDigest: renderedPoolDigestFor(question.renderedPoolStableIdList) }, (supersessionError, superseding) => {
+		judgmentCache.getSupersedingJudgment({ ...cacheAddress, renderedPoolDigest: renderedPoolDigestFor(question.renderedPoolStableIdList) }, (supersessionError, superseding) => {
 			if (supersessionError) {
 				callback(`${moduleName}: getSupersedingJudgment failed for promptHash ${question.promptHash}: ${supersessionError}`);
 				return;
