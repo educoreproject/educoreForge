@@ -21,7 +21,9 @@ const hubBridging = Object.freeze({
 			{ patternName: 'cedsPropertyId', regexSource: 'P\\d{6}' },
 			{ patternName: 'cedsClassId', regexSource: 'C\\d{6}' },
 		],
-		// ONE list (2,731 CEDS ids), byte-equal to the ten per-plugin copies it replaces in R3 (sha256 a5863edc…)
+		// ONE list, byte-equal to the ten per-plugin copies it replaced in R3. ⟪guardFixes Build 4, F-9⟫ DERIVED from the forged CEDS graph
+		// (lib/cedsHubIdentifierDerivation.js; tools/writeCedsHubIdentifierList.js writes it and the copies), and test-cedsHubIdentifierList
+		// refuses any drift. Only this PATH is in the composed declarations' digests; the list's content is in no digest and no block.
 		identifierListPath: 'lib/cedsHubIdentifierList.json',
 	},
 	// the names a source forge stamps when it carries CEDS anchors, in the order the plugins blind them
