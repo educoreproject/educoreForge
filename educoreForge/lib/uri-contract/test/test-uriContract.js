@@ -409,7 +409,10 @@ sameValue('6 manifestInventoryFor: standards, hubs, the wholly-cited layer versi
 sameValue('7 rootCountsFor', callOf(relationReader.rootCountsFor).answer, { manifestCount: 1, layerCount: 2, layerVersionCount: 3, agentCount: 3 });
 sameValue('8 publishedManifestListFor, page 1', callOf(relationReader.publishedManifestListFor, { pageNumber: 1, pageSize: 10 }).answer, { totalCount: 1, manifestList: [{ manifestRefId, publicLabel: 'educore-2026-10', publishedAt: '2026-10-26T00:00:00Z', latestStatus: { registrationStatus: 'Candidate', changedAt: '2026-10-26T00:00:00Z' } }] });
 harness.match('…page 0 is refused (pages are numbered from 1)', callOf(relationReader.publishedManifestListFor, { pageNumber: 0, pageSize: 10 }).errorText, /pages are numbered from 1/);
-sameValue('9 manifestStandardListFor: one row per base block with its element count', callOf(relationReader.manifestStandardListFor, { manifestRefId }).answer.standardList, [{ standardName: 'Toy', standardVersion: '1', standardKey: 'toy', elementCount: 2, schemaBlockRefId: sha256Hex(baseText) }, { standardName: 'Toy', standardVersion: '1', standardKey: 'toy2', elementCount: 2, schemaBlockRefId: sha256Hex(secondText) }, { standardName: 'ToyHub', standardVersion: '1.0', standardKey: 'toyhub', elementCount: 2, schemaBlockRefId: sha256Hex(hubBaseText) }]);
+// ⟪F-8 R11-H5⟫ elementCount counts the elements that HAVE an element address: ToyHub's two nodes are a card and its HubDefinition, both
+// absolute IRIs that edcUri.mint refuses as element paths (as CTDL's and CEDS's cards are), so ToyHub counts 0 (it counted 2 before the fix)
+sameValue('9 manifestStandardListFor: one row per base block with the count of its elements that have an element address', callOf(relationReader.manifestStandardListFor, { manifestRefId }).answer.standardList, [{ standardName: 'Toy', standardVersion: '1', standardKey: 'toy', elementCount: 2, schemaBlockRefId: sha256Hex(baseText) }, { standardName: 'Toy', standardVersion: '1', standardKey: 'toy2', elementCount: 2, schemaBlockRefId: sha256Hex(secondText) }, { standardName: 'ToyHub', standardVersion: '1.0', standardKey: 'toyhub', elementCount: 0, schemaBlockRefId: sha256Hex(hubBaseText) }]);
+sameValue('10 manifestElementListFor (F-8 R11-H5): a held standard none of whose elements has an element address answers an EMPTY page, never its cards, never null', callOf(relationReader.manifestElementListFor, { manifestRefId }, { standardName: 'ToyHub', standardVersion: '1.0', pageNumber: 1, pageSize: 10 }).answer, { totalCount: 0, elementList: [] });
 sameValue('10 manifestElementListFor: distinct elements in code-point order, paged', callOf(relationReader.manifestElementListFor, { manifestRefId }, { standardName: 'Toy', standardVersion: '1', pageNumber: 2, pageSize: 2 }).answer, { totalCount: 3, elementList: [{ elementStableId: 'toy:c', role: null }] });
 sameValue('11 agentListFor: profiles in registration order', callOf(relationReader.agentListFor, { pageNumber: 1, pageSize: 2 }).answer, { totalCount: 3, agentList: [{ profile: agentRegistry.agentList[0] }, { profile: agentRegistry.agentList[1] }] });
 sameValue('13 manifestHubListFor: the hub, its card and domain counts (the HubDefinition node, whose id parses as a meaning, is NOT a card)', callOf(relationReader.manifestHubListFor, { manifestRefId }).answer.hubList, [{ hubName: 'ToyHub', hubVersion: '1.0', hubSegment: 'ToyHub', hubReleaseSegment: '1.0', cardCount: 1, domainCount: 1 }]);
@@ -432,6 +435,26 @@ sameValue('12 layerListFor: each layer, its version count, its current Standard 
 sameValue('the derived tables verify: every source recomputes to its stored rows, none absent', reader.uriContract.verifyDerivedIndexes(), { verifiedSourceCount: 12, absentSourceCount: 0, differenceList: [] });
 harness.match('the reader factory refuses an absent file', uriContractLib.uriContractReaderFor({ uriContractFilePath: path.join(scratchDirPath, 'absent.sqlite') }).error, /does not exist/);
 reader.uriContract.close();
+
+// =====================================================================
+harness.section('F-8 R11-H5: a standard\'s element listing and count hold only the elements that have an element address (the CEDS shape)');
+// =====================================================================
+// a CEDS base block as production's holds it: one terms element (spelled ceds:P000001 in its URI), one meaning-shaped node and one rdf
+// vocabulary term. edcUri's elementPathPrefixDeclaration gives CEDS element addresses only inside https://w3id.org/CEDStandards/terms/.
+const CEDS_TERM_STABLE_ID = 'https://w3id.org/CEDStandards/terms/P000001';
+const cedsNodeFor = (stableId) => ({ ref: { source: 'CEDS', id: stableId }, labels: ['ForgedNode', 'CedsNode'], stableId, properties: { name: [stableId] } });
+const cedsBaseText = replayBlock.serializeBlock({ header: { blockType: 'standardBase', standardKey: 'ceds', version: '14.0.0.0', stableUriPropertyName: 'stableId', resolutionKey: 'stableId' }, nodes: [cedsNodeFor(CEDS_TERM_STABLE_ID), cedsNodeFor(`https://w3id.org/EDUcore/CEDStandards/hub/14.0.0.0/${'b'.repeat(64)}`), cedsNodeFor('rdf:Property')], edges: [] });
+const cedsMemberList = [{ position: 0, schemaBlock: { refId: sha256Hex(cedsBaseText), kind: 'standardBase', subject: 'ceds@14_0_0_0_base', version: '14.0.0.0', requires: [], text: cedsBaseText, producedBy: 'fixture' } }];
+const cedsManifestRefId = contentAddress.manifestKeyForMembership([{ blockId: sha256Hex(cedsBaseText), position: 0 }]);
+const cedsWorld = createContract();
+cedsWorld.uriContract.appendAgent(agentRegistry.agentList[0]);
+sameValue('the CEDS-shaped manifest publishes', cedsWorld.uriContract.publishManifest({ ...publishArgs, manifestRefId: cedsManifestRefId, publicLabel: 'ceds-listing', memberList: cedsMemberList, frozenVectorList: [], decisionSchemaBlockList: [], manifestRecord: { ...toyManifestRecord, refId: cedsManifestRefId }, recordedNodeCount: 3, recordedEdgeCount: 0 }).alreadyPresent, false);
+cedsWorld.uriContract.close();
+const cedsReader = uriContractLib.uriContractReaderFor({ uriContractFilePath: cedsWorld.uriContractFilePath });
+sameValue('9 manifestStandardListFor: CEDS counts its ONE element with an element address, not its three nodes', callOf(cedsReader.uriContractReader.manifestStandardListFor, { manifestRefId: cedsManifestRefId }).answer.standardList.map((oneStandard) => [oneStandard.standardName, oneStandard.elementCount]), [['CEDS', 1]]);
+sameValue('10 manifestElementListFor: CEDS lists only its terms element; the meaning-shaped node and rdf:Property are not listed', callOf(cedsReader.uriContractReader.manifestElementListFor, { manifestRefId: cedsManifestRefId }, { standardName: 'CEDS', standardVersion: '14.0.0.0', pageNumber: 1, pageSize: 10 }).answer, { totalCount: 1, elementList: [{ elementStableId: CEDS_TERM_STABLE_ID, role: null }] });
+sameValue('…a standard this manifest does not hold still answers null', callOf(cedsReader.uriContractReader.manifestElementListFor, { manifestRefId: cedsManifestRefId }, { standardName: 'Toy', standardVersion: '1', pageNumber: 1, pageSize: 10 }).answer, null);
+cedsReader.uriContract.close();
 
 // =====================================================================
 harness.section('appendManifestStatusChange: a published manifest\'s status is a NEW history row; the effective status is the latest');

@@ -20,9 +20,10 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //   7  rootCountsFor() → { manifestCount, layerCount, layerVersionCount, agentCount }
 //   8  publishedManifestListFor({ pageNumber, pageSize }) → { totalCount, manifestList: [{ manifestRefId, publicLabel, publishedAt, latestStatus }] }
 //   9  manifestStandardListFor(manifestSelector) → { manifestRefId, publicLabel, standardList: [{ standardName, standardVersion, standardKey,
-//        elementCount, schemaBlockRefId }] }
+//        elementCount, schemaBlockRefId }] }   elementCount: the block's elements that HAVE an element address (F-8 R11-H5)
 //   10 manifestElementListFor(manifestSelector, { standardName, standardVersion, pageNumber, pageSize }) → { totalCount, elementList:
-//        [{ elementStableId, role | null }] }   ordered by elementStableId in code-point order (SQLite BINARY), so pages are stable
+//        [{ elementStableId, role | null }] }   ordered by elementStableId in code-point order (SQLite BINARY), so pages are stable; only
+//        elements that have an element address are listed (F-8 R11-H5), so a held standard with none answers an empty page, never null
 //   11 agentListFor({ pageNumber, pageSize }) → { totalCount, agentList: [{ profile }] }
 //   12 layerListFor() → [{ layerKey, displayName, layerKind, versionCount, currentStandardVersionTag | null }]
 //   13 manifestHubListFor(manifestSelector) → { manifestRefId, publicLabel, hubList: [{ hubName, hubVersion, hubSegment, hubReleaseSegment, cardCount, domainCount }] }
@@ -49,6 +50,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const path = require('path');
 const refuse = require(path.join(__dirname, '..', 'forge-framework', 'refuse'));
+const edcUri = require(path.join(__dirname, '..', 'edc-uri', 'edcUri'));
 
 const refusalText = (what, where) => refuse.byName({ moduleName, what, where }).message;
 const isPlainObject = (candidate) => candidate !== null && typeof candidate === 'object' && !Array.isArray(candidate);
@@ -57,7 +59,15 @@ const PAGE_SIZE_LIMIT = 1000;
 
 const pageRefusal = ({ pageNumber, pageSize } = {}) => (Number.isInteger(pageNumber) && pageNumber >= 1 && Number.isInteger(pageSize) && pageSize >= 1 && pageSize <= PAGE_SIZE_LIMIT ? '' : refusalText(`pageNumber ${JSON.stringify(pageNumber)} and pageSize ${JSON.stringify(pageSize)}: pages are numbered from 1 and hold 1 to ${PAGE_SIZE_LIMIT}`, 'a paged listing names its page; nothing is defaulted'));
 
+// ⟪F-8 R11-H5⟫ ELEMENT_HAS_ADDRESS_SQL_FUNCTION_NAME — an element is listed and counted only when it HAS an element address: when edcUri.mint
+// spells one for it. The rule stays edcUri's (uriScheme.json: the CEDS terms prefix, the path-piece encoding); SQL calls it through this
+// connection-local function, so a page and its totalCount filter alike. Measured on the 2026-10-30 manifest: CEDS lists 31,882 of its 149,726
+// nodes (117,844 are hub cards and vocabulary terms outside https://w3id.org/CEDStandards/terms/), CTDL 2,130 of 16,127 (absolute-IRI cards).
+const ELEMENT_HAS_ADDRESS_SQL_FUNCTION_NAME = 'edcElementHasAddress';
+const elementHasAddress = (standardName, standardVersion, elementStableId) => (edcUri.mint({ kind: 'element', standardName, standardVersion, elementStableId }).error ? 0 : 1);
+
 const uriContractRelationsFor = ({ database, uriContract }) => {
+	database.function(ELEMENT_HAS_ADDRESS_SQL_FUNCTION_NAME, { deterministic: true }, elementHasAddress);
 	// manifestStatusHistoryOf — every status row of one manifest, oldest first (the history; the last is the effective status)
 	const manifestStatusHistoryOf = (manifestRefId) => database.prepare('SELECT registrationStatus, changedAt, changedByAgentIri AS changedBy, note FROM manifestStatusChanges WHERE manifestRefId = ? ORDER BY rowId').all(manifestRefId);
 	const latestManifestStatusOf = (manifestRefId) => database.prepare('SELECT registrationStatus, changedAt FROM manifestStatusChanges WHERE manifestRefId = ? ORDER BY rowId DESC LIMIT 1').get(manifestRefId);
@@ -167,10 +177,12 @@ const uriContractRelationsFor = ({ database, uriContract }) => {
 		return { answer: { authorAgentIri: found.version.authorAgentIri, publishedAt: found.version.administrationRecord.publishedAt, latestStatus: { registrationStatus: latestRow.registrationStatus, changedAt: latestRow.changedAt }, countByStandard: countsOf('standard'), countByHub: countsOf('hub'), abstentionRate: totalRowCount === 0 ? null : totalAbstainedCount / totalRowCount, agreementScores: found.version.scoreList === undefined ? null : found.version.scoreList } };
 	};
 
-	// the base members of a manifest: one row per standardBase schema block, with its header standardKey and its element count
-	const baseMemberListFor = (manifestRefId) =>
+	// the base members of a manifest: one row per standardBase schema block, with its header standardKey and the count of its elements that have an element address
+	// (the inventory reads only the standards' names, so it asks for the plain row count and never pays for the address rule: measured 0.4 s against 3.5 s)
+	const ELEMENT_COUNT_SQL_BY_PURPOSE = Object.freeze({ addressedElementCount: `SUM(${ELEMENT_HAS_ADDRESS_SQL_FUNCTION_NAME}(elements.standardName, elements.standardVersion, elements.elementStableId))`, standardNamesOnly: 'COUNT(*)' });
+	const baseMemberListFor = (manifestRefId, countPurpose) =>
 		database
-			.prepare("SELECT elements.standardName AS standardName, elements.standardVersion AS standardVersion, elements.standardKey AS standardKey, COUNT(*) AS elementCount, elements.schemaBlockRefId AS schemaBlockRefId FROM publishedManifestMembers AS members JOIN schemaBlocks AS blocks ON blocks.refId = members.schemaBlockRefId JOIN derivedElementIndex AS elements ON elements.schemaBlockRefId = members.schemaBlockRefId WHERE members.manifestRefId = ? AND blocks.kind = 'standardBase' GROUP BY elements.schemaBlockRefId, elements.standardName, elements.standardVersion, elements.standardKey ORDER BY MIN(members.position), elements.standardName")
+			.prepare(`SELECT elements.standardName AS standardName, elements.standardVersion AS standardVersion, elements.standardKey AS standardKey, ${ELEMENT_COUNT_SQL_BY_PURPOSE[countPurpose]} AS elementCount, elements.schemaBlockRefId AS schemaBlockRefId FROM publishedManifestMembers AS members JOIN schemaBlocks AS blocks ON blocks.refId = members.schemaBlockRefId JOIN derivedElementIndex AS elements ON elements.schemaBlockRefId = members.schemaBlockRefId WHERE members.manifestRefId = ? AND blocks.kind = 'standardBase' GROUP BY elements.schemaBlockRefId, elements.standardName, elements.standardVersion, elements.standardKey ORDER BY MIN(members.position), elements.standardName`)
 			.all(manifestRefId);
 
 	// 6
@@ -191,7 +203,7 @@ const uriContractRelationsFor = ({ database, uriContract }) => {
 			.forEach((oneLayer) => oneLayer.versionList.filter((oneVersion) => oneVersion.memberBlockList.every((oneMember) => citedHashSet.has(oneMember.decisionBlockHash))).forEach((oneVersion) => layerVersionList.push({ layerKey: oneLayer.layerKey, versionTag: oneVersion.administrationRecord.versionTag })));
 		const hubList = database.prepare('SELECT DISTINCT edges.hubName AS hubName, edges.hubVersion AS hubVersion FROM derivedAnswerEdges AS edges JOIN publishedManifestMembers AS members ON members.schemaBlockRefId = edges.schemaBlockRefId WHERE members.manifestRefId = ? ORDER BY edges.hubName, edges.hubVersion').all(manifestRow.manifestRefId);
 		const latestRow = latestManifestStatusOf(manifestRow.manifestRefId);
-		return { answer: { manifestRefId: manifestRow.manifestRefId, publicLabel: manifestRow.publicLabel, publishedAt: manifestRow.publishedAt, latestStatus: { registrationStatus: latestRow.registrationStatus, changedAt: latestRow.changedAt }, statusHistory: manifestStatusHistoryOf(manifestRow.manifestRefId), standardList: baseMemberListFor(manifestRow.manifestRefId).reduce((soFar, oneStandard) => (soFar.some((oneSeen) => oneSeen.standardName === oneStandard.standardName && oneSeen.standardVersion === oneStandard.standardVersion) ? soFar : soFar.concat([{ standardName: oneStandard.standardName, standardVersion: oneStandard.standardVersion }])), []), hubList, layerVersionList, nodeCount: manifestRow.recordedNodeCount, edgeCount: manifestRow.recordedEdgeCount } };
+		return { answer: { manifestRefId: manifestRow.manifestRefId, publicLabel: manifestRow.publicLabel, publishedAt: manifestRow.publishedAt, latestStatus: { registrationStatus: latestRow.registrationStatus, changedAt: latestRow.changedAt }, statusHistory: manifestStatusHistoryOf(manifestRow.manifestRefId), standardList: baseMemberListFor(manifestRow.manifestRefId, 'standardNamesOnly').reduce((soFar, oneStandard) => (soFar.some((oneSeen) => oneSeen.standardName === oneStandard.standardName && oneSeen.standardVersion === oneStandard.standardVersion) ? soFar : soFar.concat([{ standardName: oneStandard.standardName, standardVersion: oneStandard.standardVersion }])), []), hubList, layerVersionList, nodeCount: manifestRow.recordedNodeCount, edgeCount: manifestRow.recordedEdgeCount } };
 	};
 
 	// 7
@@ -213,7 +225,7 @@ const uriContractRelationsFor = ({ database, uriContract }) => {
 		if (found.error || found.manifestRow === null) {
 			return found.error ? found : { answer: null };
 		}
-		return { answer: { manifestRefId: found.manifestRow.manifestRefId, publicLabel: found.manifestRow.publicLabel, standardList: baseMemberListFor(found.manifestRow.manifestRefId) } };
+		return { answer: { manifestRefId: found.manifestRow.manifestRefId, publicLabel: found.manifestRow.publicLabel, standardList: baseMemberListFor(found.manifestRow.manifestRefId, 'addressedElementCount') } };
 	};
 
 	// 10
@@ -226,12 +238,14 @@ const uriContractRelationsFor = ({ database, uriContract }) => {
 		if (found.error || found.manifestRow === null) {
 			return found.error ? found : { answer: null };
 		}
-		const fromSql = 'FROM derivedElementIndex AS elements JOIN publishedManifestMembers AS members ON members.schemaBlockRefId = elements.schemaBlockRefId WHERE members.manifestRefId = ? AND elements.standardName = ? AND elements.standardVersion = ?';
+		const heldSql = 'FROM derivedElementIndex AS elements JOIN publishedManifestMembers AS members ON members.schemaBlockRefId = elements.schemaBlockRefId WHERE members.manifestRefId = ? AND elements.standardName = ? AND elements.standardVersion = ?';
 		const parameterList = [found.manifestRow.manifestRefId, standardName, standardVersion];
-		const totalCount = database.prepare(`SELECT COUNT(DISTINCT elements.elementStableId) AS rowCount ${fromSql}`).get(...parameterList).rowCount;
-		if (totalCount === 0) {
+		if (database.prepare(`SELECT 1 AS isHeld ${heldSql} LIMIT 1`).get(...parameterList) === undefined) {
 			return { answer: null };
 		}
+		// ⟪F-8 R11-H5⟫ a held standard lists only its elements that have an element address; one with none answers an empty page
+		const fromSql = `${heldSql} AND ${ELEMENT_HAS_ADDRESS_SQL_FUNCTION_NAME}(elements.standardName, elements.standardVersion, elements.elementStableId) = 1`;
+		const totalCount = database.prepare(`SELECT COUNT(DISTINCT elements.elementStableId) AS rowCount ${fromSql}`).get(...parameterList).rowCount;
 		const elementList = database.prepare(`SELECT DISTINCT elements.elementStableId AS elementStableId, json_extract(elements.nodeJson, '$.properties.role[0]') AS role ${fromSql} ORDER BY elements.elementStableId LIMIT ? OFFSET ?`).all(...parameterList, pageSize, (pageNumber - 1) * pageSize).map((oneRow) => ({ elementStableId: oneRow.elementStableId, role: oneRow.role === undefined ? null : oneRow.role }));
 		return { answer: { totalCount, elementList } };
 	};
