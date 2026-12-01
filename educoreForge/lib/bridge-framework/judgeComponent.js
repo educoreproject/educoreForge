@@ -28,7 +28,9 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 // REFUSED by name, never defaulted. confidence is DERIVED from category by CONFIDENCE_BAND_TABLE.
 //
 // Cache (BR-069, BR-120): key (promptHash, model, rendererVersion); a hit is RE-VERIFIED (its chosenStableId
-// present in the CURRENT rendered list) else refused and re-asked; putJudgment BEFORE delivery with exactly
+// present in the CURRENT rendered list) else it is STALE: served from its supersession for this pool, re-asked only on
+// the caller's staleHitReaskApproved, else refused (⟪F-4, Build 3⟫; until then it was refused with no re-ask, whatever this
+// line said); putJudgment BEFORE delivery with exactly
 // { choice, category, rationale, chosenStableId } (what judgment-cache.js putJudgment REQUIRES), plus predicate
 // under a rule with a predicate slot (the abstain value on an abstention, so a hit rebuilds the same judgment and
 // passes the same verification); a put failure is FATAL. ⟪B3b, 2026-09-28⟫ When the caller passes a judgeConfigCacheDigest,
@@ -50,6 +52,7 @@ const { confidenceForCategory, ABSTAIN_CATEGORY, PICK_CATEGORY_LIST } = require(
 const { PREDICATE_FIELD_BY_PREDICATE_RULE } = require(path.join(__dirname, '..', '..', 'apps', 'graph-builder', 'apps', 'bridge-maker', 'lib', 'selectCandidateSchema'));
 const { judgeSummaryRefusal } = require(path.join(__dirname, '..', 'vocabulary', 'vocabulary'));
 const spendRecordLib = require(path.join(__dirname, '..', 'spend-ledger', 'spendRecord'));
+const contentAddress = require(path.join(__dirname, '..', 'content-address', 'content-address'))();
 
 // judgeSummaryOf — ⟪campaign P3, W-B-3 (V1-C08)⟫ the provider's own numbers, carried VERBATIM from its return to the cache
 // row, the forensic record and the frozen record. An ABSENT member is null (a provider that reports none); a present one
@@ -300,7 +303,76 @@ const REASK_INSTRUCTION_BY_FAULT = Object.freeze({
 const REASKABLE_FAULT_NAME_LIST = Object.freeze(Object.keys(REASK_INSTRUCTION_BY_FAULT));
 const reaskableFaultNameOf = (judged) => REASKABLE_FAULT_NAME_LIST.find((oneFaultName) => judged[oneFaultName] === true);
 
-const judgeOne = ({ question, judgeClient, judgmentCache, matchForensics, budget, pairKey, generation, debugMark, reaskPromptRefusalFor, judgeConfigCacheDigest, spendPricer } = {}, callback) => {
+// ⟪F-4, Build 3, 2026-11-30⟫ cachedJudgmentIsCurrent — a remembered judgment still names, at its ordinal, the card it chose in
+// the CURRENT rendered pool (or it abstained). The ONE predicate for a cache hit, a supersession and cacheStatusFor.
+const cachedJudgmentIsCurrent = ({ remembered, question }) =>
+	(remembered.chosenStableId === null && remembered.choice === ABSTAIN_TOKEN) ||
+	(typeof remembered.chosenStableId === 'string' && question.renderedPoolStableIdList[Number(remembered.choice) - 1] === remembered.chosenStableId);
+
+// renderedPoolDigestFor — a supersession's fourth address part: the content address of the rendered pool, in rendered order
+const renderedPoolDigestFor = (renderedPoolStableIdList) => contentAddress.blockIdForText(JSON.stringify(renderedPoolStableIdList));
+
+// ⟪R08-B2, Build 3, ruled 2026-11-30⟫ JUDGMENT_ANSWER_FIELD_LIST — what makes two stored payloads THE SAME JUDGMENT: the pick, its
+// card, its category and its relation. A rationale or the judge's own numbers in other words are not a different answer.
+const JUDGMENT_ANSWER_FIELD_LIST = Object.freeze(['choice', 'chosenStableId', 'category', 'predicate']);
+const sameAnswer = ({ storedJudgment, putPayload }) => isPlainObject(storedJudgment) && JUDGMENT_ANSWER_FIELD_LIST.every((fieldName) => JSON.stringify(storedJudgment[fieldName]) === JSON.stringify(putPayload[fieldName]));
+
+// ⟪F-4, Build 3⟫ CACHE_STATUS_NAME_LIST / cacheStatusFor — what a question would meet in the cache, asking nobody and writing
+// nothing: the bridge's pre-pass counts and prices its stale hits with it BEFORE any paid call. staleFillingSpendCallList is what
+// the stale row's answer cost (null when the row predates the filling-spend sidecar: the caller names it unpriced, never zero).
+//   cacheStatusFor({ question, judgeClient, judgmentCache, judgeConfigCacheDigest }, cb(errString, { cacheStatus, staleFillingSpendCallList }))
+//
+// THE JUDGMENT CACHE SEAM (the shape judgeOne and cacheStatusFor are handed; lib/judgment-cache is the forge's, educore's
+// rosettaJobStore.judgmentCacheFor another):
+//   getJudgment({ promptHash, model, rendererVersion }, cb(errString, { judgment | null, fillingSpendCallList? }))   required
+//   putJudgment({ promptHash, model, rendererVersion, generation, judgment, fillingSpendCallList }, cb(errString, { stored, alreadyPresent }))   required
+//   getSupersedingJudgment({ ...address, renderedPoolDigest }, cb(errString, { judgment | null, fillingSpendCallList }))   optional, with
+//   putSupersedingJudgment({ ...address, renderedPoolDigest, generation, judgment, supersededJudgment, fillingSpendCallList }, cb(errString, { stored, alreadyPresent }))
+//   A cache without the two supersession members cannot hold a re-asked stale hit, so for it every stale hit is refused by name.
+const CACHE_STATUS_NAME_LIST = Object.freeze(['miss', 'hit', 'supersededHit', 'staleHit']);
+const cacheStatusFor = ({ question, judgeClient, judgmentCache, judgeConfigCacheDigest } = {}, callback) => {
+	if (!isPlainObject(question) || !Array.isArray(question.renderedPoolStableIdList) || typeof question.promptHash !== 'string' || typeof question.rendererVersion !== 'string') {
+		callback(refuse.byName({ moduleName, what: 'question is not a renderQuestion result', where: 'cacheStatusFor takes { question, judgeClient, judgmentCache, judgeConfigCacheDigest }' }).message);
+		return;
+	}
+	if (!judgeClient || typeof judgeClient.model !== 'string' || !judgmentCache || typeof judgmentCache.getJudgment !== 'function') {
+		callback(refuse.byName({ moduleName, what: 'judgeClient or judgmentCache is absent', where: 'cacheStatusFor reads the cache a real judge would read' }).message);
+		return;
+	}
+	if (judgeConfigCacheDigest !== null && !JUDGE_CONFIG_CACHE_DIGEST_RE.test(String(judgeConfigCacheDigest))) {
+		callback(refuse.byName({ moduleName, what: `judgeConfigCacheDigest is ${JSON.stringify(judgeConfigCacheDigest)}`, where: 'null or the sha256 hex the caller folds into the key — there is no default' }).message);
+		return;
+	}
+	const cacheAddress = { promptHash: question.promptHash, model: cacheModelFor({ model: judgeClient.model, judgeConfigCacheDigest }), rendererVersion: question.rendererVersion };
+	judgmentCache.getJudgment(cacheAddress, (getError, cached) => {
+		if (getError) {
+			callback(`${moduleName}: getJudgment failed for promptHash ${question.promptHash}: ${getError}`);
+			return;
+		}
+		if (!cached || cached.judgment === null || cached.judgment === undefined) {
+			callback('', { cacheStatus: 'miss', staleFillingSpendCallList: null });
+			return;
+		}
+		if (cachedJudgmentIsCurrent({ remembered: cached.judgment, question })) {
+			callback('', { cacheStatus: 'hit', staleFillingSpendCallList: null });
+			return;
+		}
+		const staleFillingSpendCallList = cached.fillingSpendCallList === undefined ? null : cached.fillingSpendCallList;
+		if (typeof judgmentCache.getSupersedingJudgment !== 'function') {
+			callback('', { cacheStatus: 'staleHit', staleFillingSpendCallList });
+			return;
+		}
+		judgmentCache.getSupersedingJudgment({ ...cacheAddress, renderedPoolDigest: renderedPoolDigestFor(question.renderedPoolStableIdList) }, (supersessionError, superseding) => {
+			if (supersessionError) {
+				callback(`${moduleName}: getSupersedingJudgment failed for promptHash ${question.promptHash}: ${supersessionError}`);
+				return;
+			}
+			callback('', superseding.judgment === null || superseding.judgment === undefined ? { cacheStatus: 'staleHit', staleFillingSpendCallList } : { cacheStatus: 'supersededHit', staleFillingSpendCallList: null });
+		});
+	});
+};
+
+const judgeOne = ({ question, judgeClient, judgmentCache, matchForensics, budget, pairKey, generation, debugMark, reaskPromptRefusalFor, judgeConfigCacheDigest, spendPricer, staleHitReaskApproved } = {}, callback) => {
 	if (!isPlainObject(question) || !Array.isArray(question.renderedPoolStableIdList) || !Array.isArray(question.choiceEnum) || typeof question.promptHash !== 'string') {
 		callback(refuse.byName({ moduleName, what: 'question is not a renderQuestion result', where: 'judgeOne takes { question, judgeClient, judgmentCache, matchForensics, budget, pairKey, generation, debugMark, reaskPromptRefusalFor, judgeConfigCacheDigest }' }).message);
 		return;
@@ -323,6 +395,13 @@ const judgeOne = ({ question, judgeClient, judgmentCache, matchForensics, budget
 	}
 	if (judgeConfigCacheDigest !== null && !JUDGE_CONFIG_CACHE_DIGEST_RE.test(String(judgeConfigCacheDigest))) {
 		callback(refuse.byName({ moduleName, what: `judgeConfigCacheDigest is ${JSON.stringify(judgeConfigCacheDigest)}`, where: 'the caller passes null (its block states no judge configuration) or the sha256 hex of the configuration it states — there is no default' }).message);
+		return;
+	}
+	// ⟪F-4, Build 3⟫ the operator's approval to re-ask a stale hit, decided by the caller (bridge-framework's pre-pass counts and
+	// prices a bridge's stale hits against --approveStaleHitReask). ABSENT IS NOT APPROVED: a caller that says nothing (educore's
+	// Rosetta, every caller written before this) keeps today's refusal, so a paid re-ask is never automatic.
+	if (staleHitReaskApproved !== undefined && typeof staleHitReaskApproved !== 'boolean') {
+		callback(refuse.byName({ moduleName, what: `staleHitReaskApproved is ${JSON.stringify(staleHitReaskApproved)}`, where: 'true (the operator approved this bridge\'s stale-hit re-asks), false, or absent (not approved)' }).message);
 		return;
 	}
 	if (!judgeClient || typeof judgeClient.rerank !== 'function' || typeof judgeClient.model !== 'string') {
@@ -366,7 +445,11 @@ const judgeOne = ({ question, judgeClient, judgmentCache, matchForensics, budget
 	// question was recoverable from nowhere. The original STAYS in userPrompt (it is the promptHash's preimage
 	// and the cache key's basis); the re-ask text rides beside it, null when there was no re-ask, so a reader
 	// can always see the text that was actually answered.
-	const deliver = ({ judgment, cacheHit, attempts, usage, reaskUserPrompt }) => {
+	// ⟪F-4, Build 3⟫ staleHitReasked / servedFromSupersession say which of the two new kinds of unit this is, on the result only (the
+	// bridge counts each under its own word; the forensic record's declared shape is unchanged). ⟪R08-B2⟫ deliveredJudgment is the
+	// stored first writer's judgment when it is delivered in place of this ask's: the trail still records `judgment`, the answer
+	// this ask's judge actually gave.
+	const deliver = ({ judgment, deliveredJudgment, cacheHit, attempts, usage, reaskUserPrompt, staleHitReasked, servedFromSupersession }) => {
 		const delivered = deliveredSpendRecordFor({ cacheHit });
 		if (delivered.error) {
 			callback(delivered.error);
@@ -420,12 +503,14 @@ const judgeOne = ({ question, judgeClient, judgmentCache, matchForensics, budget
 					callback(`${moduleName}: forensic record failed for promptHash ${question.promptHash}: ${forensicsError}`);
 					return;
 				}
-				callback('', { ...judgment, promptHash: question.promptHash, cacheHit, judgeModel: judgeClient.model, attempts, usage: usage === undefined ? null : usage, spendRecordList });
+				callback('', { ...(deliveredJudgment === undefined ? judgment : deliveredJudgment), promptHash: question.promptHash, cacheHit, judgeModel: judgeClient.model, attempts, usage: usage === undefined ? null : usage, spendRecordList, staleHitReasked: staleHitReasked === true, servedFromSupersession: servedFromSupersession === true });
 			},
 		);
 	};
 
-	const askLive = () => {
+	// askLive(supersession) — supersession is null for a plain miss, or { supersessionAddress, supersededJudgment } for an
+	// approved stale hit (F-4, Build 3), whose answer is stored beside the old row
+	const askLive = (supersession) => {
 		if (budget.judgmentCountSoFar >= budget.maxJudgmentCount) {
 			callback(refuse.byName({ moduleName, what: `the run's declared maxJudgmentCount (${budget.maxJudgmentCount}) is reached before promptHash ${question.promptHash}`, where: 'the budget guard HALTS the run by name; it never trims the pool or the subject list (BR-069, BR-120)' }).message);
 			return;
@@ -504,29 +589,36 @@ const judgeOne = ({ question, judgeClient, judgmentCache, matchForensics, budget
 			// decided = persisted: putJudgment BEFORE delivery, exactly the payload the cache requires
 			// W-B-3: judgeSummary rides in the cache row so a HIT freezes the same record text as the fresh judgment did
 			const putPayload = { choice: judged.choice, category: judged.reportedCategoryOnAbstain === undefined || judged.reportedCategoryOnAbstain === null ? judged.category : judged.reportedCategoryOnAbstain, rationale: judged.rationale, chosenStableId: judged.chosenCardStableId, judgeSummary: judged.judgeSummary, ...predicateByFieldNameOf(judged) };
-			judgmentCache.putJudgment(
-				{ ...cacheKey, generation, judgment: putPayload, fillingSpendCallList: unitSpendCallList() },
+			// ⟪F-4, Build 3⟫ an approved stale hit's answer is stored as a SUPERSESSION beside the old row (the old row's address is
+			// held, so a plain put would only report alreadyPresent); a plain miss is stored exactly as before
+			const putDecided = (putDone) => (supersession === null ? judgmentCache.putJudgment({ ...cacheKey, generation, judgment: putPayload, fillingSpendCallList: unitSpendCallList() }, putDone) : judgmentCache.putSupersedingJudgment({ ...supersession.supersessionAddress, generation, judgment: putPayload, supersededJudgment: supersession.supersededJudgment, fillingSpendCallList: unitSpendCallList() }, putDone));
+			const rereadDecided = (rereadDone) => (supersession === null ? judgmentCache.getJudgment(cacheKey, rereadDone) : judgmentCache.getSupersedingJudgment(supersession.supersessionAddress, rereadDone));
+			const staleHitReasked = supersession !== null;
+			putDecided(
 				(putError, putReport) => {
 					if (putError) {
 						callback(`${moduleName}: putJudgment FAILED for promptHash ${question.promptHash} (FATAL, never a warning): ${putError}`);
 						return;
 					}
 					if (!putReport.alreadyPresent) {
-						deliver({ judgment: judged, cacheHit: false, attempts: clientReturn.attempts, usage: clientReturn.usage, reaskUserPrompt });
+						deliver({ judgment: judged, cacheHit: false, attempts: clientReturn.attempts, usage: clientReturn.usage, reaskUserPrompt, staleHitReasked });
 						return;
 					}
 					// W-B-7 (2026-10-06): another writer stored this address between our miss and our put, and first write
-					// wins. The same answer is harmless; a different one would be delivered here and replayed differently later.
-					judgmentCache.getJudgment(cacheKey, (rereadError, stored) => {
+					// wins. ⟪R08-B2, Build 3, ruled 2026-11-30⟫ The ANSWER decides whether that is harmless: the same answer in other
+					// words (a rationale, the judge's own numbers) delivers the STORED judgment, so this run freezes what a later
+					// cached replay freezes; a different answer would be delivered here and replayed differently later, and halts.
+					rereadDecided((rereadError, stored) => {
 						if (rereadError) {
 							callback(`${moduleName}: getJudgment after an alreadyPresent put failed for promptHash ${question.promptHash}: ${rereadError}`);
 							return;
 						}
-						if (sortedJsonText(stored.judgment) !== sortedJsonText(putPayload)) {
+						if (!sameAnswer({ storedJudgment: stored.judgment, putPayload })) {
 							callback(`${moduleName}: promptHash ${question.promptHash} was already judged by another writer in this run and the answers differ (first-writer-wins is the cache's rule; this run's answer is discarded, not stored)`);
 							return;
 						}
-						deliver({ judgment: judged, cacheHit: false, attempts: clientReturn.attempts, usage: clientReturn.usage, reaskUserPrompt });
+						const storedJudged = { ...judged, rationale: stored.judgment.rationale, judgeSummary: stored.judgment.judgeSummary === undefined ? null : stored.judgment.judgeSummary };
+						deliver({ judgment: judged, deliveredJudgment: storedJudged, cacheHit: false, attempts: clientReturn.attempts, usage: clientReturn.usage, reaskUserPrompt, staleHitReasked });
 					});
 				},
 			);
@@ -534,35 +626,66 @@ const judgeOne = ({ question, judgeClient, judgmentCache, matchForensics, budget
 	};
 
 	if (isDebugClient) {
-		askLive();
+		askLive(null);
 		return;
 	}
+	// ⟪F-4, Build 3⟫ a hit whose chosen card is not in today's rendered pool: served from its supersession for this pool when
+	// one is stored; else re-asked ONLY when the caller passes the operator's approval; else refused by name, asking nothing
+	const staleHitAnswer = ({ remembered }) => {
+		const staleRefusalText = refuse.byName({ moduleName, what: `cache hit for promptHash ${question.promptHash} remembers chosenStableId ${JSON.stringify(remembered.chosenStableId)} at ordinal ${remembered.choice}, which is not the CURRENT rendered candidate`, where: `a stale hit is refused, never served (SPEC §5.6 step 2); its paid re-ask runs only on the operator's approval (--approveStaleHitReask=<bridgeName>:<count>)${staleHitReaskApproved === true ? ', and this judgment cache records no supersessions' : ''}` }).message;
+		if (typeof judgmentCache.getSupersedingJudgment !== 'function' || typeof judgmentCache.putSupersedingJudgment !== 'function') {
+			callback(staleRefusalText);
+			return;
+		}
+		const supersessionAddress = { ...cacheKey, renderedPoolDigest: renderedPoolDigestFor(question.renderedPoolStableIdList) };
+		judgmentCache.getSupersedingJudgment(supersessionAddress, (supersessionError, superseding) => {
+			if (supersessionError) {
+				callback(`${moduleName}: getSupersedingJudgment failed for promptHash ${question.promptHash}: ${supersessionError}`);
+				return;
+			}
+			if (superseding.judgment !== null && superseding.judgment !== undefined) {
+				if (!cachedJudgmentIsCurrent({ remembered: superseding.judgment, question })) {
+					callback(refuse.byName({ moduleName, what: `the supersession for promptHash ${question.promptHash} over pool ${supersessionAddress.renderedPoolDigest} remembers chosenStableId ${JSON.stringify(superseding.judgment.chosenStableId)} at ordinal ${superseding.judgment.choice}, which is not the CURRENT rendered candidate`, where: 'a supersession is addressed by the very pool it answered over, so it cannot be stale: the row is corrupt' }).message);
+					return;
+				}
+				serveCached({ remembered: superseding.judgment, fillingSpendCallList: superseding.fillingSpendCallList, servedFromSupersession: true });
+				return;
+			}
+			if (staleHitReaskApproved !== true) {
+				callback(staleRefusalText);
+				return;
+			}
+			askLive({ supersessionAddress, supersededJudgment: remembered });
+		});
+	};
+	// serveCached — a verified hit (the cache row, or a supersession for this pool), rebuilt through the same verification a fresh answer meets
+	const serveCached = ({ remembered, fillingSpendCallList, servedFromSupersession }) => {
+		const judged = judgmentFromReturn({ clientReturn: { choice: remembered.choice, category: remembered.category, rationale: remembered.rationale, judgeSummary: remembered.judgeSummary === undefined ? null : remembered.judgeSummary, ...predicateByFieldNameOf(remembered), model: judgeClient.model, attempts: 0 }, question, isDebugClient: false });
+		if (judged.error) {
+			callback(judged.error.message);
+			return;
+		}
+		hitFillingSpendCallList = fillingSpendCallList === undefined ? null : fillingSpendCallList;
+		deliver({ judgment: judged, cacheHit: true, attempts: 0, usage: null, servedFromSupersession });
+	};
 	judgmentCache.getJudgment(cacheKey, (getError, cached) => {
 		if (getError) {
 			callback(`${moduleName}: getJudgment failed for promptHash ${question.promptHash}: ${getError}`);
 			return;
 		}
 		if (!cached || cached.judgment === null || cached.judgment === undefined) {
-			askLive();
+			askLive(null);
 			return;
 		}
 		const remembered = cached.judgment;
 		// a hit is RE-VERIFIED: the remembered chosenStableId must be in the CURRENT rendered list (or null with NONE)
-		const stillValid =
-			(remembered.chosenStableId === null && remembered.choice === ABSTAIN_TOKEN) ||
-			(typeof remembered.chosenStableId === 'string' && question.renderedPoolStableIdList[Number(remembered.choice) - 1] === remembered.chosenStableId);
+		const stillValid = cachedJudgmentIsCurrent({ remembered, question });
 		if (!stillValid) {
-			callback(refuse.byName({ moduleName, what: `cache hit for promptHash ${question.promptHash} remembers chosenStableId ${JSON.stringify(remembered.chosenStableId)} at ordinal ${remembered.choice}, which is not the CURRENT rendered candidate`, where: 'a stale hit is refused, never served (SPEC §5.6 step 2)' }).message);
+			staleHitAnswer({ remembered });
 			return;
 		}
-		const judged = judgmentFromReturn({ clientReturn: { choice: remembered.choice, category: remembered.category, rationale: remembered.rationale, judgeSummary: remembered.judgeSummary === undefined ? null : remembered.judgeSummary, ...predicateByFieldNameOf(remembered), model: judgeClient.model, attempts: 0 }, question, isDebugClient: false });
-		if (judged.error) {
-			callback(judged.error.message);
-			return;
-		}
-		hitFillingSpendCallList = cached.fillingSpendCallList === undefined ? null : cached.fillingSpendCallList;
-		deliver({ judgment: judged, cacheHit: true, attempts: 0, usage: null });
+		serveCached({ remembered, fillingSpendCallList: cached.fillingSpendCallList, servedFromSupersession: false });
 	});
 };
 
-module.exports = { judgeOne, mapChoiceToStableId, judgmentFromReturn, predicateVerdictFor, cacheModelFor, JUDGE_CONFIG_CACHE_MODEL_SEPARATOR, ORDINAL_RATIONALE_RE, rationaleNamesOwnChoiceByOrdinal, rationaleNamesPickOnlyByOrdinal, ABSENT_CATEGORY_MARK, REASK_INSTRUCTION_BY_FAULT, moduleName };
+module.exports = { judgeOne, cacheStatusFor, cachedJudgmentIsCurrent, renderedPoolDigestFor, sameAnswer, CACHE_STATUS_NAME_LIST, JUDGMENT_ANSWER_FIELD_LIST, mapChoiceToStableId, judgmentFromReturn, predicateVerdictFor, cacheModelFor, JUDGE_CONFIG_CACHE_MODEL_SEPARATOR, ORDINAL_RATIONALE_RE, rationaleNamesOwnChoiceByOrdinal, rationaleNamesPickOnlyByOrdinal, ABSENT_CATEGORY_MARK, REASK_INSTRUCTION_BY_FAULT, moduleName };

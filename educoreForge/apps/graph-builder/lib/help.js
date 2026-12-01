@@ -373,6 +373,20 @@ OPTIONS
                            REFUSED without an active --rebridge scope (nothing would be judged) and with
                            --useDebugJudge (the debug judge never reads the cache). Only 'true' and
                            'false' are accepted.
+     --approveStaleHitReask=<bridgeName>:<count>[,<bridgeName>:<count>...]
+                           THE OPERATOR'S APPROVAL TO RE-ASK STALE CACHE HITS (F-4). A stale hit is a
+                           cached judgment whose chosen card is no longer in today's rendered pool (the
+                           same prompt text over changed card identities, as a hub version or redesign
+                           makes). It is a miss, but its re-ask is a PAID call and never automatic: before
+                           any paid call, each re-judged bridge counts its stale hits and prices them from
+                           what their rows cost to fill (rows older than the filling-spend record are
+                           named UNPRICED, never zero), and REFUSES BY NAME with the count, the price and
+                           this flag. OPTIONAL, DEFAULTS TO NONE APPROVED. The count must be EXACTLY the
+                           one the refusal named; more or fewer is refused. The new answer is stored
+                           BESIDE the old row (judgmentSupersessions), never over it, and a later run over
+                           the same pool is served from it free. REFUSED for a bridge the recipe lacks or
+                           no --rebridge scope reaches, and with --useDebugJudge. The approval is written
+                           to the build log with the OS user who gave it.
      --subjectListFilePath=<absolute path>
                            THE NAMED SUBJECT SET -- judge EXACTLY the subjects named in a JSON file
                            (a flat array of stableId strings), and nothing else. Where --limit/--offset

@@ -1069,6 +1069,59 @@ const confirmJudgedBaseChangeRefusalFor = ({ confirmedBridgeNameList, bridgeList
 	return '';
 };
 
+// resolveApproveStaleHitReask — ⟪F-4, Build 3, ruled by STAID_HYACINTH 2026-11-30⟫ the operator's approval to re-ask a bridge's
+// STALE cache hits (a cached judgment whose chosen card is not in today's rendered pool), which are paid calls:
+// --approveStaleHitReask=<bridgeName>:<count>[,<bridgeName>:<count>...]. The bridge framework's pre-pass counts and prices each
+// bridge's stale hits before any paid call and refuses unless the approved count is EXACTLY what it found. Same channels and
+// discipline as resolveConfirmJudgedBaseChange: an injected deps.approveStaleHitReask (an array) wins; a blank, malformed or
+// repeated entry is refused by name. Absent -> {} (nothing approved).
+const APPROVE_STALE_HIT_REASK_ENTRY_RE = /^([^:\s]+):([1-9][0-9]*)$/;
+const resolveApproveStaleHitReask = (deps) => {
+	const commandLineParameters =
+		deps.commandLineParameters || (process.global && process.global.commandLineParameters) || { values: {}, switches: {} };
+	const typedValues = deps.approveStaleHitReask !== undefined ? deps.approveStaleHitReask : (commandLineParameters.values || {}).approveStaleHitReask;
+	if (typedValues === undefined) {
+		return { value: {} };
+	}
+	if (!Array.isArray(typedValues)) {
+		return { error: `graphBuilder build: --approveStaleHitReask was given with no value (${JSON.stringify(typedValues)}). Give --approveStaleHitReask=<bridgeName>:<count>[,<bridgeName>:<count>...], or leave it out.` };
+	}
+	const entryTextList = typedValues.reduce((soFar, oneValue) => soFar.concat(`${oneValue}`.split(',')), []).map((oneEntry) => oneEntry.trim());
+	const approvalCountByBridgeName = {};
+	for (let entryIndex = 0; entryIndex < entryTextList.length; entryIndex += 1) {
+		const entryMatch = APPROVE_STALE_HIT_REASK_ENTRY_RE.exec(entryTextList[entryIndex]);
+		if (entryMatch === null) {
+			return { error: `graphBuilder build: --approveStaleHitReask entry '${entryTextList[entryIndex]}' is not <bridgeName>:<count> with a positive whole count (${JSON.stringify(typedValues)}). The count is the exact number of stale hits the refusal named.` };
+		}
+		if (Object.prototype.hasOwnProperty.call(approvalCountByBridgeName, entryMatch[1])) {
+			return { error: `graphBuilder build: --approveStaleHitReask names '${entryMatch[1]}' twice. Name each bridge once.` };
+		}
+		approvalCountByBridgeName[entryMatch[1]] = Number(entryMatch[2]);
+	}
+	return { value: approvalCountByBridgeName };
+};
+// approveStaleHitReaskRefusalFor — '' or why the approval cannot be used: a bridge this recipe does not have, a bridge this run does
+// not re-judge (no active --rebridge scope reaches it), or --useDebugJudge (it reads no cache). Never ignored.
+const approveStaleHitReaskRefusalFor = ({ approvalCountByBridgeName, bridgeList, rebridgeScope, debugJudgeRule }) => {
+	const approvedBridgeNameList = Object.keys(approvalCountByBridgeName);
+	if (approvedBridgeNameList.length === 0) {
+		return '';
+	}
+	if (debugJudgeRule) {
+		return `graphBuilder build: --approveStaleHitReask was given with --useDebugJudge='${debugJudgeRule}': the debug judge never reads the judgment cache, so it has no stale hits to re-ask. Pass one or the other.`;
+	}
+	const recipeBridgeNameList = bridgeList.map((oneBridge) => oneBridge.bridge).filter((oneName) => typeof oneName === 'string').sort();
+	const unknownName = approvedBridgeNameList.find((oneName) => recipeBridgeNameList.indexOf(oneName) === -1);
+	if (unknownName !== undefined) {
+		return `graphBuilder build: --approveStaleHitReask names '${unknownName}', which is not a bridge of this recipe (its bridges: ${recipeBridgeNameList.join(', ')}). It was NOT ignored.`;
+	}
+	const unjudgedName = approvedBridgeNameList.find((oneName) => !bridgeList.some((oneBridge) => oneBridge.bridge === oneName && pairInRebridgeScope(rebridgeScope, oneBridge)));
+	if (unjudgedName !== undefined) {
+		return `graphBuilder build: --approveStaleHitReask names '${unjudgedName}', but no --rebridge scope of this run re-judges it, so the approval would sit idle. Name what to rebridge, or drop the approval.`;
+	}
+	return '';
+};
+
 // pairInRebridgeScope — is THIS pairing to run the inference pre-pass? The scope match happens HERE, where
 // the recipe pair is known, not guessed inside the plugin (§6 no-silent-default). 'all' rebridges every pair;
 // an array rebridges a pair whose source token is named (case-insensitive). ⟪zeroBacklog B3, ruling Q-B3-1⟫ A PAIR
@@ -1718,6 +1771,22 @@ const build = (recipe, deps, buildCallback) => {
 		return;
 	}
 	const debugJudgeRule = debugJudgeResolution.value;
+	// ⟪F-4, Build 3⟫ --approveStaleHitReask: resolved and checked against the recipe, the rebridge scope and the debug judge here;
+	// recorded in the build log; handed to the framework in inferenceConfig (its stale-hit pre-pass is what uses it)
+	const approveStaleHitReaskResolution = resolveApproveStaleHitReask(deps);
+	if (approveStaleHitReaskResolution.error) {
+		callback(approveStaleHitReaskResolution.error);
+		return;
+	}
+	const staleHitReaskApprovalCountByBridgeName = approveStaleHitReaskResolution.value;
+	const approveStaleHitReaskRefusal = approveStaleHitReaskRefusalFor({ approvalCountByBridgeName: staleHitReaskApprovalCountByBridgeName, bridgeList: Array.isArray(recipe.bridges) ? recipe.bridges : [], rebridgeScope, debugJudgeRule });
+	if (approveStaleHitReaskRefusal !== '') {
+		callback(approveStaleHitReaskRefusal);
+		return;
+	}
+	Object.keys(staleHitReaskApprovalCountByBridgeName).forEach((bridgeName) => {
+		xLog.status(`graphBuilder build: [staleHit] APPROVED by OS user '${os.userInfo().username}': re-ask of exactly ${staleHitReaskApprovalCountByBridgeName[bridgeName]} stale cache hit(s) of bridge ${bridgeName} (--approveStaleHitReask=${bridgeName}:${staleHitReaskApprovalCountByBridgeName[bridgeName]}); paid calls, refused unless the count found is exactly this`);
+	});
 	if (debugJudgeRule) {
 		xLog.status(
 			`graphBuilder build: --useDebugJudge='${debugJudgeRule}' — THE REAL RERANKER IS NOT BEING USED. ` +
@@ -1749,7 +1818,8 @@ const build = (recipe, deps, buildCallback) => {
 				next(metered.error);
 				return;
 			}
-			next('', { ...args, inferenceConfig: metered.inferenceConfig });
+			// ⟪F-4, Build 3⟫ the approval rides in inferenceConfig only when one was given, so an ordinary run's config is what it was
+			next('', { ...args, inferenceConfig: Object.keys(staleHitReaskApprovalCountByBridgeName).length === 0 ? metered.inferenceConfig : { ...metered.inferenceConfig, staleHitReaskApprovalCountByBridgeName } });
 		});
 	});
 	pipeRunner(judgeConstructionTaskList.getList(), {}, (judgeConstructionError, judgeConstructionResult) => {
@@ -3255,3 +3325,6 @@ module.exports.resolveJudgeProviderConfigFilePathByProviderName = resolveJudgePr
 // ⟪Build 22 part 2, D18⟫ the --confirmJudgedBaseChange resolution and its recipe check, gated directly (test-judgedBaseFlag)
 module.exports.resolveConfirmJudgedBaseChange = resolveConfirmJudgedBaseChange;
 module.exports.confirmJudgedBaseChangeRefusalFor = confirmJudgedBaseChangeRefusalFor;
+// ⟪F-4, Build 3⟫ the --approveStaleHitReask resolution and its recipe check, gated directly (test-approveStaleHitReaskFlag)
+module.exports.resolveApproveStaleHitReask = resolveApproveStaleHitReask;
+module.exports.approveStaleHitReaskRefusalFor = approveStaleHitReaskRefusalFor;

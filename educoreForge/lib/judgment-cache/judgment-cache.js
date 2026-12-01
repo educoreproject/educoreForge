@@ -63,6 +63,41 @@ const RAW_OPTS = { noTableNameOk: true, suppressStatementLog: true };
 // are read off the insert's own changes() count, never assumed. Until 2026-10-06 every put answered { stored: true }.
 const PUT_JUDGMENT_RESULT_NAME_LIST = Object.freeze(['stored', 'alreadyPresent']);
 
+// judgmentPayloadFault — '' when judgment is a storable decided payload, else why not. putJudgment's checks, shared with
+// putSupersedingJudgment (F-4, Build 3) so a superseding answer meets exactly the bar the first answer met.
+const judgmentPayloadFault = ({ judgment, who }) => {
+	if (!judgment || typeof judgment !== 'object' || Array.isArray(judgment)) {
+		return `judgmentCache.${who}: judgment is required and must be a plain object`;
+	}
+	if (typeof judgment.choice !== 'string' || judgment.choice.trim() === '') {
+		return `judgmentCache.${who}: judgment.choice is required and must be a non-empty string (a 1-based candidate ordinal, or 'NONE' for an abstain)`;
+	}
+	if (typeof judgment.category !== 'string' || judgment.category.trim() === '') {
+		return `judgmentCache.${who}: judgment.category is required and must be a non-empty string`;
+	}
+	if (typeof judgment.rationale !== 'string' || judgment.rationale.trim() === '') {
+		return `judgmentCache.${who}: judgment.rationale is required and must be a non-empty string`;
+	}
+	if (judgment.predicate !== undefined && (typeof judgment.predicate !== 'string' || judgment.predicate.trim() === '')) {
+		return `judgmentCache.${who}: judgment.predicate, when present, must be a non-empty string`;
+	}
+	// W-B-3 (campaign P3): the judge's own numbers ride in the row, so a hit freezes what the fresh judgment froze. Optional
+	// (a row written before carries none); when present it is null or the declared shape (vocabulary.judgeSummaryRefusal).
+	if (judgment.judgeSummary !== undefined) {
+		const summaryRefusal = judgeSummaryRefusal(judgment.judgeSummary);
+		if (summaryRefusal) {
+			return `judgmentCache.${who}: judgment.${summaryRefusal}`;
+		}
+	}
+	if (judgment.chosenStableId === undefined) {
+		return `judgmentCache.${who}: judgment.chosenStableId is required (null for an abstain) — a hit verifies the stored ordinal still names the same candidate through it`;
+	}
+	return '';
+};
+
+// RENDERED_POOL_DIGEST_RE — a supersession's fourth address part: the sha256 hex of the rendered pool (judgeComponent)
+const RENDERED_POOL_DIGEST_RE = /^[0-9a-f]{64}$/;
+
 // START OF moduleFunction() ============================================================
 
 const judgmentCache = () => {
@@ -172,7 +207,34 @@ const buildSchema = ({ runSql }, callback) => {
 								fillingSpendCallListJson TEXT NOT NULL,
 								UNIQUE (promptHash, model, rendererVersion)
 							);`,
-							(sidecarErr) => callback(sidecarErr || ''),
+							(sidecarErr) => {
+								if (sidecarErr) {
+									callback(sidecarErr);
+									return;
+								}
+								// ⟪F-4, Build 3, 2026-11-30⟫ THE SUPERSESSIONS, BESIDE THE KEY. A cached judgment whose chosen card is not in today's
+								// rendered pool (the same prompt text over changed card identities) is re-asked only on the operator's approval, and the
+								// new answer is stored HERE, never over the old row: judgmentCacheEntries, its unique index and every row in it stay as
+								// they were, and a delta cache can supersede a row that lives in its read-only reference. A row is superseded when a row
+								// here names its address; supersededJudgmentJson is the old payload verbatim and createdAt says when. renderedPoolDigest
+								// is part of the address, so each pool keeps its own answer.
+								runSql(
+									`CREATE TABLE IF NOT EXISTS judgmentSupersessions (
+										seq                      INTEGER PRIMARY KEY AUTOINCREMENT,
+										promptHash               TEXT NOT NULL,
+										model                    TEXT NOT NULL,
+										rendererVersion          TEXT NOT NULL,
+										renderedPoolDigest       TEXT NOT NULL,
+										judgmentJson             TEXT NOT NULL,
+										supersededJudgmentJson   TEXT NOT NULL,
+										fillingSpendCallListJson TEXT,
+										generation               TEXT,
+										createdAt                TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+										UNIQUE (promptHash, model, rendererVersion, renderedPoolDigest)
+									);`,
+									(supersessionErr) => callback(supersessionErr || ''),
+								);
+							},
 						);
 					},
 				);
@@ -273,43 +335,9 @@ const makeApi = ({ esc, runSql, getRows, databaseFilePath, referenceLayer }) => 
 			callback(keyErr);
 			return;
 		}
-		if (!judgment || typeof judgment !== 'object' || Array.isArray(judgment)) {
-			callback('judgmentCache.putJudgment: judgment is required and must be a plain object');
-			return;
-		}
-		if (typeof judgment.choice !== 'string' || judgment.choice.trim() === '') {
-			callback(
-				`judgmentCache.putJudgment: judgment.choice is required and must be a non-empty string ` +
-					`(a 1-based candidate ordinal, or 'NONE' for an abstain)`,
-			);
-			return;
-		}
-		if (typeof judgment.category !== 'string' || judgment.category.trim() === '') {
-			callback('judgmentCache.putJudgment: judgment.category is required and must be a non-empty string');
-			return;
-		}
-		if (typeof judgment.rationale !== 'string' || judgment.rationale.trim() === '') {
-			callback('judgmentCache.putJudgment: judgment.rationale is required and must be a non-empty string');
-			return;
-		}
-		if (judgment.predicate !== undefined && (typeof judgment.predicate !== 'string' || judgment.predicate.trim() === '')) {
-			callback('judgmentCache.putJudgment: judgment.predicate, when present, must be a non-empty string');
-			return;
-		}
-		// W-B-3 (campaign P3): the judge's own numbers ride in the row, so a hit freezes what the fresh judgment froze. Optional
-		// (a row written before carries none); when present it is null or the declared shape (vocabulary.judgeSummaryRefusal).
-		if (judgment.judgeSummary !== undefined) {
-			const summaryRefusal = judgeSummaryRefusal(judgment.judgeSummary);
-			if (summaryRefusal) {
-				callback(`judgmentCache.putJudgment: judgment.${summaryRefusal}`);
-				return;
-			}
-		}
-		if (judgment.chosenStableId === undefined) {
-			callback(
-				`judgmentCache.putJudgment: judgment.chosenStableId is required (null for an abstain) — ` +
-					`a hit verifies the stored ordinal still names the same candidate through it`,
-			);
+		const payloadFault = judgmentPayloadFault({ judgment, who: 'putJudgment' });
+		if (payloadFault) {
+			callback(payloadFault);
 			return;
 		}
 		const fillingFault = fillingSpendCallList === undefined ? '' : spendCallListViolation(fillingSpendCallList);
@@ -381,10 +409,136 @@ const makeApi = ({ esc, runSql, getRows, databaseFilePath, referenceLayer }) => 
 		);
 	};
 
+	// -----
+	// ⟪F-4, Build 3, 2026-11-30⟫ the supersessions (see buildSchema). Read and written in THIS store only: a delta cache records
+	// its own supersessions, and its reference, opened read-only, is never asked for them.
+	// supersessionAddressFault — the four-part address: the cache's three, plus the digest of the pool the answer was given over
+	const supersessionAddressFault = ({ promptHash, model, rendererVersion, renderedPoolDigest }, who) => validateKey({ promptHash, model, rendererVersion }, who) || (typeof renderedPoolDigest === 'string' && RENDERED_POOL_DIGEST_RE.test(renderedPoolDigest) ? '' : `judgmentCache.${who}: renderedPoolDigest is ${JSON.stringify(renderedPoolDigest)}; a supersession is addressed by the sha256 hex of the rendered pool it answered over. There is no default.`);
+	const supersessionFromRow = (row, who, rowDone) => {
+		const parsedByName = {};
+		let parseFault = '';
+		const attempt = () => {
+			parsedByName.judgment = JSON.parse(row.judgmentJson);
+			parsedByName.supersededJudgment = JSON.parse(row.supersededJudgmentJson);
+			parsedByName.fillingSpendCallList = row.fillingSpendCallListJson === null || row.fillingSpendCallListJson === undefined ? null : JSON.parse(row.fillingSpendCallListJson);
+		};
+		try {
+			attempt();
+		} catch (parseError) {
+			parseFault = parseError.message;
+		}
+		if (parseFault) {
+			rowDone(`judgmentCache.${who}: the supersession for promptHash ${row.promptHash} (pool ${row.renderedPoolDigest}) is not valid JSON (${parseFault}). The row is corrupt; refusing to return it.`);
+			return;
+		}
+		rowDone('', { renderedPoolDigest: row.renderedPoolDigest, judgment: parsedByName.judgment, supersededJudgment: parsedByName.supersededJudgment, fillingSpendCallList: parsedByName.fillingSpendCallList, generation: row.generation, createdAt: row.createdAt });
+	};
+
+	// getSupersedingJudgment — the answer stored for this address over this pool, or { judgment: null } (absence is an answer)
+	const getSupersedingJudgment = ({ promptHash, model, rendererVersion, renderedPoolDigest } = {}, callback) => {
+		const addressFault = supersessionAddressFault({ promptHash, model, rendererVersion, renderedPoolDigest }, 'getSupersedingJudgment');
+		if (addressFault) {
+			callback(addressFault);
+			return;
+		}
+		getRows(
+			`SELECT * FROM judgmentSupersessions WHERE promptHash=${esc(promptHash)} AND model=${esc(model)} AND rendererVersion=${esc(rendererVersion)} AND renderedPoolDigest=${esc(renderedPoolDigest)} LIMIT 1;`,
+			(err, rows) => {
+				if (err) {
+					callback(`judgmentCache.getSupersedingJudgment: ${err}`);
+					return;
+				}
+				if (!rows || rows.length === 0) {
+					callback('', { judgment: null });
+					return;
+				}
+				supersessionFromRow(rows[0], 'getSupersedingJudgment', callback);
+			},
+		);
+	};
+
+	// putSupersedingJudgment — store the answer that supersedes supersededJudgment for this pool. INSERT OR IGNORE across the
+	// four-part address, first write wins, reported as putJudgment reports ({ stored, alreadyPresent }).
+	const putSupersedingJudgment = ({ promptHash, model, rendererVersion, renderedPoolDigest, generation, judgment, supersededJudgment, fillingSpendCallList } = {}, callback) => {
+		const addressFault = supersessionAddressFault({ promptHash, model, rendererVersion, renderedPoolDigest }, 'putSupersedingJudgment');
+		if (addressFault) {
+			callback(addressFault);
+			return;
+		}
+		const payloadFault = judgmentPayloadFault({ judgment, who: 'putSupersedingJudgment' });
+		if (payloadFault) {
+			callback(payloadFault);
+			return;
+		}
+		if (!supersededJudgment || typeof supersededJudgment !== 'object' || Array.isArray(supersededJudgment)) {
+			callback('judgmentCache.putSupersedingJudgment: supersededJudgment is required: the old payload, verbatim, so the record says what it replaced');
+			return;
+		}
+		const fillingFault = fillingSpendCallList === undefined ? '' : spendCallListViolation(fillingSpendCallList);
+		if (fillingFault) {
+			callback(`judgmentCache.putSupersedingJudgment: the filling ${fillingFault}`);
+			return;
+		}
+		runSql(
+			`INSERT OR IGNORE INTO judgmentSupersessions
+			 (promptHash, model, rendererVersion, renderedPoolDigest, judgmentJson, supersededJudgmentJson, fillingSpendCallListJson, generation)
+			 VALUES (${esc(promptHash)}, ${esc(model)}, ${esc(rendererVersion)}, ${esc(renderedPoolDigest)}, ${esc(JSON.stringify(judgment))},
+			         ${esc(JSON.stringify(supersededJudgment))}, ${esc(fillingSpendCallList === undefined ? null : JSON.stringify(fillingSpendCallList))}, ${esc(generation == null ? null : generation)});`,
+			(err) => {
+				if (err) {
+					callback(`judgmentCache.putSupersedingJudgment: ${err}`);
+					return;
+				}
+				getRows('SELECT changes() AS changeCount;', (changesErr, rows) => {
+					if (changesErr) {
+						callback(`judgmentCache.putSupersedingJudgment: changes() failed after the insert: ${changesErr}`);
+						return;
+					}
+					const changeCount = Number(rows[0].changeCount);
+					callback('', { stored: changeCount === 1, alreadyPresent: changeCount === 0 });
+				});
+			},
+		);
+	};
+
+	// listSupersessions — every supersession of one cache address, oldest first: what each replaced, by what, and when
+	const listSupersessions = ({ promptHash, model, rendererVersion } = {}, callback) => {
+		const keyErr = validateKey({ promptHash, model, rendererVersion }, 'listSupersessions');
+		if (keyErr) {
+			callback(keyErr);
+			return;
+		}
+		getRows(`SELECT * FROM judgmentSupersessions WHERE promptHash=${esc(promptHash)} AND model=${esc(model)} AND rendererVersion=${esc(rendererVersion)} ORDER BY seq;`, (err, rows) => {
+			if (err) {
+				callback(`judgmentCache.listSupersessions: ${err}`);
+				return;
+			}
+			const supersessionList = [];
+			const nextRow = (rowIndex) => {
+				if (rowIndex >= rows.length) {
+					callback('', supersessionList);
+					return;
+				}
+				supersessionFromRow(rows[rowIndex], 'listSupersessions', (rowErr, supersession) => {
+					if (rowErr) {
+						callback(rowErr);
+						return;
+					}
+					supersessionList.push(supersession);
+					nextRow(rowIndex + 1);
+				});
+			};
+			nextRow(0);
+		});
+	};
+
 	return {
 		databaseFilePath,
 		getJudgment,
 		putJudgment,
+		getSupersedingJudgment,
+		putSupersedingJudgment,
+		listSupersessions,
 	};
 };
 

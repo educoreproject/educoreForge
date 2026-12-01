@@ -101,6 +101,59 @@ const {
 } = bridgePluginContractLib;
 
 const DEP_NAME_LIST = Object.freeze(['graphReaderFactory', 'graphWriterFactory', 'pluginRegistry', 'xLog', 'conflictDetector', 'judgeBudgetOverride']);
+// ⟪F-4, Build 3, 2026-11-30⟫ staleHitApprovalCountFor — the operator's approved stale-hit count for one bridge, from
+// inferenceConfig.staleHitReaskApprovalCountByBridgeName (build.js resolves --approveStaleHitReask into it). Absent map or
+// absent bridge -> { count: null } (nothing approved); anything else that is not a positive integer is refused by name.
+const staleHitApprovalCountFor = ({ inferenceConfig, bridgeName }) => {
+	const approvalCountByBridgeName = isPlainObject(inferenceConfig) ? inferenceConfig.staleHitReaskApprovalCountByBridgeName : undefined;
+	if (approvalCountByBridgeName === undefined) {
+		return { count: null };
+	}
+	if (!isPlainObject(approvalCountByBridgeName)) {
+		return { error: refuse.byName({ moduleName, what: `inferenceConfig.staleHitReaskApprovalCountByBridgeName is ${JSON.stringify(approvalCountByBridgeName)}`, where: 'absent, or { <bridgeName>: <approved count> } as build.js resolves --approveStaleHitReask' }).message };
+	}
+	if (!Object.prototype.hasOwnProperty.call(approvalCountByBridgeName, bridgeName)) {
+		return { count: null };
+	}
+	const approvedCount = approvalCountByBridgeName[bridgeName];
+	if (!Number.isInteger(approvedCount) || approvedCount < 1) {
+		return { error: refuse.byName({ moduleName, what: `the approved stale-hit count for bridge ${bridgeName} is ${JSON.stringify(approvedCount)}`, where: 'a positive integer: the exact count of stale hits the operator approves for re-asking' }).message };
+	}
+	return { count: approvedCount };
+};
+
+// countStaleHitKind — ⟪F-4, Build 3⟫ the two new kinds of judged unit are counted on judgeSpend only when one occurs
+// (staleHitReasked, servedFromSupersession; staleHitApprovedCount is set by the pre-pass), so an ordinary run's report and
+// every report pinned before this build are exactly what they were
+const countStaleHitKind = ({ judgeSpend, countName }) => {
+	judgeSpend[countName] = Object.prototype.hasOwnProperty.call(judgeSpend, countName) ? judgeSpend[countName] + 1 : 1;
+};
+
+// staleHitPriceFor — what re-asking the stale hits would cost, priced from what their rows cost to fill: { pricedUsd,
+// unpricedCount } | { error }. A row with no filling spend (it predates the record) is counted, never priced at zero.
+const staleHitPriceFor = ({ staleHitList, spendPricer }) => {
+	if (!spendPricer || typeof spendPricer.usdFor !== 'function') {
+		return { error: 'spendPricer is absent' };
+	}
+	let pricedUsd = 0;
+	let unpricedCount = 0;
+	for (let staleIndex = 0; staleIndex < staleHitList.length; staleIndex += 1) {
+		const fillingSpendCallList = staleHitList[staleIndex].staleFillingSpendCallList;
+		if (!Array.isArray(fillingSpendCallList)) {
+			unpricedCount += 1;
+			continue;
+		}
+		for (let callIndex = 0; callIndex < fillingSpendCallList.length; callIndex += 1) {
+			const priced = spendPricer.usdFor(fillingSpendCallList[callIndex]);
+			if (priced.error) {
+				return { error: `promptHash ${staleHitList[staleIndex].promptHash}: ${priced.error}` };
+			}
+			pricedUsd += priced.usd;
+		}
+	}
+	return { pricedUsd, unpricedCount };
+};
+
 const SEAM_SPEC_KEY_LIST = Object.freeze(['inGraph', 'bridge', 'source', 'hub', 'applyLabel', 'rebridge', 'decisionStore', 'judgmentCache', 'matchForensics', 'inferenceConfig', 'config']);
 const PROPERTY_TIER = 'property';
 // ⟪JOB 4, 2026-09-07⟫ the ceiling is DERIVED from its one home rather than restated. It used to be a
@@ -1754,6 +1807,12 @@ const moduleFunction =
 						return;
 					}
 					if (args.judgedTaskList.length === 0) {
+						// ⟪F-4, Build 3⟫ an approval for a bridge that judges nothing names a count it cannot meet: refused, never ignored
+						const unusedApproval = staleHitApprovalCountFor({ inferenceConfig: spec.inferenceConfig, bridgeName: bridgeDeclaration.bridgeName });
+						if (unusedApproval.error || unusedApproval.count !== null) {
+							next(unusedApproval.error || refuse.byName({ moduleName, what: `--approveStaleHitReask approves ${unusedApproval.count} stale hit(s) for bridge ${bridgeDeclaration.bridgeName}, but it has no judged subject`, where: 'an approval names the exact count it approves; one that cannot be used is refused' }).message);
+							return;
+						}
 						next('', { ...args, judgedRecordList: [], judgeKind: RUN_KIND_NONE });
 						return;
 					}
@@ -1796,7 +1855,9 @@ const moduleFunction =
 							? ''
 							: refuse.byName({ moduleName, what: `prompt identifier scan hit for subject ${subjectStableId}: pattern '${hit.patternName}' matched '${hit.matchedText}' in the ${hit.surfaceName}`, where: 'a hub identifier must never reach the judge (SPEC-sifStructuralBridge-replacement §9 A19); remove it from the source text or the rendering, never from the scan' }).message;
 					};
-					const judgeOneTask = (oneTask, taskIndex, taskDone) => {
+					// renderOneTask — the rendering half of a judged task: its question, scanned, ready to ask (⟪F-4, Build 3⟫ split from the
+					// judging half, judgeRenderedTask, so the stale-hit pre-pass sees every question first; the text below is unchanged)
+					const renderOneTask = (oneTask, taskIndex, taskDone) => {
 						const subjectNode = args.subjectNodeByStableId[oneTask.baseRecord.subjectStableId];
 						// the source's own material is MERGED over every row of the group in LOCATOR order (never walk order —
 						// BG-DET c): per column, the distinct values sorted and joined, so the rendered question is order-free
@@ -1912,83 +1973,96 @@ const moduleFunction =
 								return;
 							}
 							const reaskPromptRefusalFor = (reaskUserPrompt) => promptScanRefusalFor({ subjectStableId: oneTask.baseRecord.subjectStableId, surfaceTextByName: () => ({ reaskUserPrompt }) });
-							judgeComponentLib.judgeOne({ question, judgeClient, judgmentCache: spec.judgmentCache, matchForensics: spec.matchForensics, budget, pairKey, generation, debugMark, reaskPromptRefusalFor, judgeConfigCacheDigest, spendPricer: spec.inferenceConfig.spendPricer }, (judgeError, judged, judgeFault) => {
-								if (judgeError) {
-									// ⟪RULING 14:55 (a) THE NET⟫ a rationale-FORM refusal after its one re-ask names the SUBJECT in
-									// refusalList and the run CARRIES ON. No edge, no default, and explicitly NOT recorded as an
-									// abstention — the judge HAD an opinion and it is preserved in forensics; filing it as "no
-									// opinion" would put a falsehood in the graph. Every other judge error still stops the run.
-									if (isPlainObject(judgeFault) && judgeFault.kind === 'rationaleFormRefusedTwice') {
-										report.refusalList.push({ kind: 'rationaleFormRefusedTwice', subjectStableId: oneTask.baseRecord.subjectStableId, promptHash: question.promptHash, detail: judgeError });
-										taskDone('');
-										return;
-									}
-									taskDone(judgeError);
+							taskDone('', { oneTask, question, orderedAssertionList, reaskPromptRefusalFor });
+						});
+					};
+					// ⟪F-4, Build 3⟫ judgeRenderedTask — the judging half of a judged task, over the question renderOneTask rendered. The render
+					// half is unchanged (every prompt byte-identical); the split lets the stale-hit pre-pass see every question before any is asked.
+					const judgeRenderedTask = ({ oneTask, question, orderedAssertionList, reaskPromptRefusalFor, staleHitReaskApproved }, taskIndex, taskDone) => {
+						judgeComponentLib.judgeOne({ question, judgeClient, judgmentCache: spec.judgmentCache, matchForensics: spec.matchForensics, budget, pairKey, generation, debugMark, reaskPromptRefusalFor, judgeConfigCacheDigest, spendPricer: spec.inferenceConfig.spendPricer, staleHitReaskApproved }, (judgeError, judged, judgeFault) => {
+							if (judgeError) {
+								// ⟪RULING 14:55 (a) THE NET⟫ a rationale-FORM refusal after its one re-ask names the SUBJECT in
+								// refusalList and the run CARRIES ON. No edge, no default, and explicitly NOT recorded as an
+								// abstention — the judge HAD an opinion and it is preserved in forensics; filing it as "no
+								// opinion" would put a falsehood in the graph. Every other judge error still stops the run.
+								if (isPlainObject(judgeFault) && judgeFault.kind === 'rationaleFormRefusedTwice') {
+									report.refusalList.push({ kind: 'rationaleFormRefusedTwice', subjectStableId: oneTask.baseRecord.subjectStableId, promptHash: question.promptHash, detail: judgeError });
+									taskDone('');
 									return;
 								}
-								report.discardedPredicateKeyCount += judged.discardedPredicateKeyCount;
-								// ⟪spend ledger R1, 2026-10-21⟫ the money beside the counts: each paid attempt's spend record (a re-asked unit has two)
-								report.judgeSpend = judged.spendRecordList.reduce((judgeSpend, spendRecord) => spendRecordLib.judgeSpendTotalsWith({ judgeSpend, spendRecord }), report.judgeSpend);
-								if (judged.cacheHit) {
-									report.judgeSpend.servedFromCache += 1;
+								taskDone(judgeError);
+								return;
+							}
+							report.discardedPredicateKeyCount += judged.discardedPredicateKeyCount;
+							// ⟪spend ledger R1, 2026-10-21⟫ the money beside the counts: each paid attempt's spend record (a re-asked unit has two)
+							report.judgeSpend = judged.spendRecordList.reduce((judgeSpend, spendRecord) => spendRecordLib.judgeSpendTotalsWith({ judgeSpend, spendRecord }), report.judgeSpend);
+							// ⟪F-4, Build 3⟫ a hit served from a supersession and an approved stale hit's re-ask are each counted under their own
+							// word, never under servedFromCache or asked
+							if (judged.servedFromSupersession === true) {
+								countStaleHitKind({ judgeSpend: report.judgeSpend, countName: 'servedFromSupersession' });
+							} else if (judged.cacheHit) {
+								report.judgeSpend.servedFromCache += 1;
+							} else {
+								if (judged.staleHitReasked === true) {
+									countStaleHitKind({ judgeSpend: report.judgeSpend, countName: 'staleHitReasked' });
 								} else {
 									report.judgeSpend.asked += 1;
-									if (Number.isInteger(judged.reaskCount) && judged.reaskCount > 0) {
-										report.judgeSpend.rationaleReaskCount += judged.reaskCount;
-									}
 								}
-								// the FROZEN judge record: evidence BY REFERENCE (promptHash, rendererVersion, judgeModel) + the ordinal and
-								// category — never cacheHit / usage / attempts (run-variable; they live in the report and forensics)
-								const judgeRecord = { promptHash: judged.promptHash, rendererVersion: runRendererVersion, judgeModel: judged.judgeModel, choice: judged.choice, category: judged.category };
-								// a real abstention's SCHEMA-FORCED category rides in the frozen record only when present (RULING 2026-08-16, judgeComponent)
-								if (judged.reportedCategoryOnAbstain !== undefined && judged.reportedCategoryOnAbstain !== null) {
-									judgeRecord.reportedCategoryOnAbstain = judged.reportedCategoryOnAbstain;
+								if (Number.isInteger(judged.reaskCount) && judged.reaskCount > 0) {
+									report.judgeSpend.rationaleReaskCount += judged.reaskCount;
 								}
-								// the judge's rationale word for word, picks and abstentions alike, when the plugin opts in
-								if (recordsJudgeConfig) {
-									judgeRecord.rationale = judged.rationale;
-								}
-								// ⟪campaign P3, W-B-3 (V1-C08, G7)⟫ the judge's own numbers, verbatim, when its provider reports any
-								// (Jev); omitted when null, so a text judge's block text is what it was
-								if (judged.judgeSummary !== null && judged.judgeSummary !== undefined) {
-									judgeRecord.judgeSummary = judged.judgeSummary;
-								}
-								// the relation the judge itself named, on a pick under a rule with a predicate slot (phase B3b,
-								// 2026-09-28). An abstention names none, and under categoryTable-v1 the answer carries no predicate at all.
-								if (judged.chosenCardStableId !== null && judged.predicate !== undefined) {
-									judgeRecord.predicate = judged.predicate;
-								}
-								// ⟪lane QUAL, 2026-10-13⟫ the rendering's provenance rides on every record of a pool it touched: the cards
-								// whose qualifier was rendered into the name, and the identical cards collapsed into one choice. Omitted when
-								// both are empty, so a record from an untouched pool freezes exactly as it did.
-								const cardRenderingMarker = {
-									...(question.qualifiedCardStableIdList.length > 0 ? { qualifiedCardStableIdList: question.qualifiedCardStableIdList } : {}),
-									...(question.cardCollapseList.length > 0 ? { cardCollapseList: question.cardCollapseList } : {}),
-								};
-								if (judged.chosenCardStableId === null) {
-									report.judgeSpend.abstained += 1;
-									taskDone('', { ...oneTask.baseRecord, objectStableId: null, predicate: null, predicateAssertedBy: null, sourceLabel: null, confidence: null, abstained: true, judge: judgeRecord, renderedPoolStableIdList: question.renderedPoolStableIdList, ...cardRenderingMarker });
-									return;
-								}
-								// WHERE A PICK'S PREDICATE COMES FROM is a registry keyed by the declared predicateSource.kind —
-								// never a branch on matchBasis. For the three documentary kinds it comes from the SOURCE ROW
-								// that named the picked card (a tentative row's predicateIfPicked, a predicate row's
-								// predicate); the judge never names the relation. For kind 'judge' there IS no source row,
-								// and the declared predicate rule decides (JUDGE_PICK_PREDICATE_BY_PREDICATE_RULE; the rule is
-								// named in the block header). Under 'categoryTable-v1' the plugin's predicateByCategory table maps the
-								// judge's CATEGORY to a relation — a v1 approximation (RULING §11.7 (a)), total by construction
-								// because the table is refused at declaration time unless it names every judge category. Under
-								// 'judgeSlot-v1' the judge names the relation itself (SPEC §9 A11).
-								const pickPredicateResolved = PICK_PREDICATE_RESOLVER_BY_SOURCE_KIND[bridgeDeclaration.predicateSource.kind]({ judged, oneTask, orderedAssertionList });
-								if (pickPredicateResolved.error) {
-									taskDone(pickPredicateResolved.error.message);
-									return;
-								}
-								// ⟪lane QUAL⟫ A PICK ON A COLLAPSED CARD RESOLVES TO EVERY MEMBER: one record per member, each carrying the
-								// same judgment and the collapse that explains it. An uncollapsed pick is the one record it always was.
-								const memberStableIdList = evidenceRendererLib.memberStableIdListFor({ cardCollapseList: question.cardCollapseList, chosenCardStableId: judged.chosenCardStableId });
-								taskDone('', memberStableIdList.map((memberStableId) => ({ ...oneTask.baseRecord, objectStableId: memberStableId, predicate: pickPredicateResolved.predicate, predicateAssertedBy: pickPredicateResolved.predicateAssertedBy, sourceLabel: pickPredicateResolved.sourceLabel, confidence: judged.confidence, abstained: false, judge: judgeRecord, renderedPoolStableIdList: question.renderedPoolStableIdList, ...cardRenderingMarker })));
-							});
+							}
+							// the FROZEN judge record: evidence BY REFERENCE (promptHash, rendererVersion, judgeModel) + the ordinal and
+							// category — never cacheHit / usage / attempts (run-variable; they live in the report and forensics)
+							const judgeRecord = { promptHash: judged.promptHash, rendererVersion: runRendererVersion, judgeModel: judged.judgeModel, choice: judged.choice, category: judged.category };
+							// a real abstention's SCHEMA-FORCED category rides in the frozen record only when present (RULING 2026-08-16, judgeComponent)
+							if (judged.reportedCategoryOnAbstain !== undefined && judged.reportedCategoryOnAbstain !== null) {
+								judgeRecord.reportedCategoryOnAbstain = judged.reportedCategoryOnAbstain;
+							}
+							// the judge's rationale word for word, picks and abstentions alike, when the plugin opts in
+							if (recordsJudgeConfig) {
+								judgeRecord.rationale = judged.rationale;
+							}
+							// ⟪campaign P3, W-B-3 (V1-C08, G7)⟫ the judge's own numbers, verbatim, when its provider reports any
+							// (Jev); omitted when null, so a text judge's block text is what it was
+							if (judged.judgeSummary !== null && judged.judgeSummary !== undefined) {
+								judgeRecord.judgeSummary = judged.judgeSummary;
+							}
+							// the relation the judge itself named, on a pick under a rule with a predicate slot (phase B3b,
+							// 2026-09-28). An abstention names none, and under categoryTable-v1 the answer carries no predicate at all.
+							if (judged.chosenCardStableId !== null && judged.predicate !== undefined) {
+								judgeRecord.predicate = judged.predicate;
+							}
+							// ⟪lane QUAL, 2026-10-13⟫ the rendering's provenance rides on every record of a pool it touched: the cards
+							// whose qualifier was rendered into the name, and the identical cards collapsed into one choice. Omitted when
+							// both are empty, so a record from an untouched pool freezes exactly as it did.
+							const cardRenderingMarker = {
+								...(question.qualifiedCardStableIdList.length > 0 ? { qualifiedCardStableIdList: question.qualifiedCardStableIdList } : {}),
+								...(question.cardCollapseList.length > 0 ? { cardCollapseList: question.cardCollapseList } : {}),
+							};
+							if (judged.chosenCardStableId === null) {
+								report.judgeSpend.abstained += 1;
+								taskDone('', { ...oneTask.baseRecord, objectStableId: null, predicate: null, predicateAssertedBy: null, sourceLabel: null, confidence: null, abstained: true, judge: judgeRecord, renderedPoolStableIdList: question.renderedPoolStableIdList, ...cardRenderingMarker });
+								return;
+							}
+							// WHERE A PICK'S PREDICATE COMES FROM is a registry keyed by the declared predicateSource.kind —
+							// never a branch on matchBasis. For the three documentary kinds it comes from the SOURCE ROW
+							// that named the picked card (a tentative row's predicateIfPicked, a predicate row's
+							// predicate); the judge never names the relation. For kind 'judge' there IS no source row,
+							// and the declared predicate rule decides (JUDGE_PICK_PREDICATE_BY_PREDICATE_RULE; the rule is
+							// named in the block header). Under 'categoryTable-v1' the plugin's predicateByCategory table maps the
+							// judge's CATEGORY to a relation — a v1 approximation (RULING §11.7 (a)), total by construction
+							// because the table is refused at declaration time unless it names every judge category. Under
+							// 'judgeSlot-v1' the judge names the relation itself (SPEC §9 A11).
+							const pickPredicateResolved = PICK_PREDICATE_RESOLVER_BY_SOURCE_KIND[bridgeDeclaration.predicateSource.kind]({ judged, oneTask, orderedAssertionList });
+							if (pickPredicateResolved.error) {
+								taskDone(pickPredicateResolved.error.message);
+								return;
+							}
+							// ⟪lane QUAL⟫ A PICK ON A COLLAPSED CARD RESOLVES TO EVERY MEMBER: one record per member, each carrying the
+							// same judgment and the collapse that explains it. An uncollapsed pick is the one record it always was.
+							const memberStableIdList = evidenceRendererLib.memberStableIdListFor({ cardCollapseList: question.cardCollapseList, chosenCardStableId: judged.chosenCardStableId });
+							taskDone('', memberStableIdList.map((memberStableId) => ({ ...oneTask.baseRecord, objectStableId: memberStableId, predicate: pickPredicateResolved.predicate, predicateAssertedBy: pickPredicateResolved.predicateAssertedBy, sourceLabel: pickPredicateResolved.sourceLabel, confidence: judged.confidence, abstained: false, judge: judgeRecord, renderedPoolStableIdList: question.renderedPoolStableIdList, ...cardRenderingMarker })));
 						});
 					};
 					// ⟪JOB 1, 2026-09-07⟫ THE JUDGE RUNS AT THE SLOWER OF TWO CEILINGS. JUDGE_CONCURRENCY is what this
@@ -2000,30 +2074,98 @@ const moduleFunction =
 						next(refuse.byName({ moduleName, what: `judge provider '${judgeClient.model}' declares maxConcurrency ${JSON.stringify(judgeClient.maxConcurrency)}`, where: 'every judge provider declares a positive-integer maxConcurrency (JUDGE_PROVIDER_SHAPE); the run drives the judge at min(JUDGE_CONCURRENCY, maxConcurrency) and there is no default' }).message);
 						return;
 					}
-					boundedRunnerLib.runBounded({ itemList: args.judgedTaskList, concurrency: Math.min(JUDGE_CONCURRENCY, judgeClient.maxConcurrency), oneItem: judgeOneTask }, (runnerError, judgedRecordList) => {
-						if (runnerError) {
-							next(runnerError);
+					// ⟪F-4, Build 3, ruled by STAID_HYACINTH 2026-11-30⟫ THE STALE-HIT PRE-PASS. A stale hit (a cached judgment whose
+					// chosen card is not in today's rendered pool: the same prompt text over changed card identities) is a miss, but its
+					// paid re-ask is never automatic. Before ANY question of this bridge is asked, every rendered question is looked up
+					// (cacheStatusFor: asks nobody, writes nothing); the stale hits are counted and priced from what their rows cost
+					// to fill (a row that predates the filling-spend record is counted UNPRICED, by name, never as zero). Any stale hit
+					// without the operator's approval for exactly that count (--approveStaleHitReask=<bridgeName>:<count>, which reaches
+					// here as inferenceConfig.staleHitReaskApprovalCountByBridgeName) refuses the run by name. The debug judge reads no
+					// cache, so it has no stale hits and no pre-pass.
+					const approvedStaleHitCount = staleHitApprovalCountFor({ inferenceConfig: spec.inferenceConfig, bridgeName: bridgeDeclaration.bridgeName });
+					const staleHitPrePassFor = ({ renderedTaskList }, prePassDone) => {
+						if (approvedStaleHitCount.error) {
+							prePassDone(approvedStaleHitCount.error);
 							return;
 						}
-						// ⟪RULING 14:55 (a)⟫ a subject refused for rationale FORM yields NO decision record — it is named in
-						// refusalList instead — so the runner's slot for it is empty. Drop the empty slots BY NAME here
-						// rather than letting an undefined ride into decisionRecordList, where it reaches the freeze and
-						// the materialiser as a record with no fields. The count is reconciled against refusalList so a
-						// hole from any OTHER cause cannot hide in this filter.
-						// a judged task yields ONE record, or (lane QUAL) a LIST of them for a pick on a collapsed card, one per member;
-						// concat takes either
-						const yieldedTaskYieldList = judgedRecordList.filter((oneTaskYield) => oneTaskYield !== undefined && oneTaskYield !== null);
-						const namedRefusalCount = report.refusalList.filter((oneRefusal) => oneRefusal.kind === 'rationaleFormRefusedTwice').length;
-						if (judgedRecordList.length - yieldedTaskYieldList.length !== namedRefusalCount) {
-							next(refuse.byName({ moduleName, what: `${judgedRecordList.length - yieldedTaskYieldList.length} judged task(s) yielded no record but only ${namedRefusalCount} subject(s) are named in refusalList`, where: 'every missing decision record must be accounted for by a NAMED refusal; an unexplained hole is refused, never filtered away' }).message);
+						if (debugMark !== undefined && debugMark !== null) {
+							prePassDone(approvedStaleHitCount.count === null ? '' : refuse.byName({ moduleName, what: `--approveStaleHitReask approves ${approvedStaleHitCount.count} stale hit(s) for bridge ${bridgeDeclaration.bridgeName}, but the debug judge reads no judgment cache`, where: 'an approval that cannot be used is refused, never ignored' }).message, false);
 							return;
 						}
-						const yieldedRecordList = yieldedTaskYieldList.reduce((soFar, oneTaskYield) => soFar.concat(oneTaskYield), []);
-						say(`judged: ${yieldedTaskYieldList.length} (asked ${report.judgeSpend.asked}, cache ${report.judgeSpend.servedFromCache}, abstained ${report.judgeSpend.abstained}, rationaleForm refused ${namedRefusalCount}; judge ${judgeKind})`);
-						if (report.owningConstructDefinitionCoverage !== null) {
-							say(`owning-construct definitions (lane JEVQ): rendered ${report.owningConstructDefinitionCoverage.renderedCount}; absent ${JSON.stringify(report.owningConstructDefinitionCoverage.absentCountByReason)}`);
+						const staleHitList = [];
+						const lookUpOne = (renderedTask, taskIndex, lookUpDone) =>
+							judgeComponentLib.cacheStatusFor({ question: renderedTask.question, judgeClient, judgmentCache: spec.judgmentCache, judgeConfigCacheDigest }, (statusError, cacheStatus) => {
+								if (statusError) {
+									lookUpDone(statusError);
+									return;
+								}
+								if (cacheStatus.cacheStatus === 'staleHit') {
+									staleHitList.push({ subjectStableId: renderedTask.oneTask.baseRecord.subjectStableId, promptHash: renderedTask.question.promptHash, staleFillingSpendCallList: cacheStatus.staleFillingSpendCallList });
+								}
+								lookUpDone('');
+							});
+						boundedRunnerLib.runBounded({ itemList: renderedTaskList, concurrency: 1, oneItem: lookUpOne }, (lookUpError) => {
+							if (lookUpError) {
+								prePassDone(lookUpError);
+								return;
+							}
+							const staleHitPrice = staleHitPriceFor({ staleHitList, spendPricer: spec.inferenceConfig.spendPricer });
+							if (staleHitPrice.error) {
+								prePassDone(refuse.byName({ moduleName, what: `the stale hits of bridge ${bridgeDeclaration.bridgeName} could not be priced: ${staleHitPrice.error}`, where: 'a stale hit is priced from what its row cost to fill, before any paid call' }).message);
+								return;
+							}
+							const staleHitText = `${staleHitList.length} stale cache hit(s) (a cached judgment whose chosen card is not in today's rendered pool; first: subject ${staleHitList.length > 0 ? staleHitList[0].subjectStableId : 'none'}); re-asking them costs about $${staleHitPrice.pricedUsd.toFixed(4)} for ${staleHitList.length - staleHitPrice.unpricedCount}, and ${staleHitPrice.unpricedCount} more are UNPRICED (their rows predate the filling-spend record)`;
+							if (approvedStaleHitCount.count === null && staleHitList.length > 0) {
+								prePassDone(refuse.byName({ moduleName, what: `bridge ${bridgeDeclaration.bridgeName} has ${staleHitText}; nothing was asked`, where: `a paid re-ask is never automatic: approve exactly this count with --approveStaleHitReask=${bridgeDeclaration.bridgeName}:${staleHitList.length}, or leave the cache as it is` }).message);
+								return;
+							}
+							if (approvedStaleHitCount.count !== null && approvedStaleHitCount.count !== staleHitList.length) {
+								prePassDone(refuse.byName({ moduleName, what: `--approveStaleHitReask approves ${approvedStaleHitCount.count} stale hit(s) for bridge ${bridgeDeclaration.bridgeName}, but it has ${staleHitText}; nothing was asked`, where: `an approval names the exact count it approves (--approveStaleHitReask=${bridgeDeclaration.bridgeName}:${staleHitList.length}); more or fewer is refused` }).message);
+								return;
+							}
+							if (staleHitList.length > 0) {
+								report.judgeSpend.staleHitApprovedCount = staleHitList.length;
+								say(`stale-hit pre-pass: APPROVED re-ask of ${staleHitText} (--approveStaleHitReask=${bridgeDeclaration.bridgeName}:${approvedStaleHitCount.count})`);
+							}
+							prePassDone('', staleHitList.length > 0);
+						});
+					};
+					boundedRunnerLib.runBounded({ itemList: args.judgedTaskList, concurrency: Math.min(JUDGE_CONCURRENCY, judgeClient.maxConcurrency), oneItem: renderOneTask }, (renderError, renderedTaskList) => {
+						if (renderError) {
+							next(renderError);
+							return;
 						}
-						next('', { ...args, judgedRecordList: yieldedRecordList, judgeKind });
+						staleHitPrePassFor({ renderedTaskList }, (prePassError, staleHitReaskApproved) => {
+							if (prePassError) {
+								next(prePassError);
+								return;
+							}
+							boundedRunnerLib.runBounded({ itemList: renderedTaskList.map((renderedTask) => ({ ...renderedTask, staleHitReaskApproved })), concurrency: Math.min(JUDGE_CONCURRENCY, judgeClient.maxConcurrency), oneItem: judgeRenderedTask }, (runnerError, judgedRecordList) => {
+								if (runnerError) {
+									next(runnerError);
+									return;
+								}
+								// ⟪RULING 14:55 (a)⟫ a subject refused for rationale FORM yields NO decision record — it is named in
+								// refusalList instead — so the runner's slot for it is empty. Drop the empty slots BY NAME here
+								// rather than letting an undefined ride into decisionRecordList, where it reaches the freeze and
+								// the materialiser as a record with no fields. The count is reconciled against refusalList so a
+								// hole from any OTHER cause cannot hide in this filter.
+								// a judged task yields ONE record, or (lane QUAL) a LIST of them for a pick on a collapsed card, one per member;
+								// concat takes either
+								const yieldedTaskYieldList = judgedRecordList.filter((oneTaskYield) => oneTaskYield !== undefined && oneTaskYield !== null);
+								const namedRefusalCount = report.refusalList.filter((oneRefusal) => oneRefusal.kind === 'rationaleFormRefusedTwice').length;
+								if (judgedRecordList.length - yieldedTaskYieldList.length !== namedRefusalCount) {
+									next(refuse.byName({ moduleName, what: `${judgedRecordList.length - yieldedTaskYieldList.length} judged task(s) yielded no record but only ${namedRefusalCount} subject(s) are named in refusalList`, where: 'every missing decision record must be accounted for by a NAMED refusal; an unexplained hole is refused, never filtered away' }).message);
+									return;
+								}
+								const yieldedRecordList = yieldedTaskYieldList.reduce((soFar, oneTaskYield) => soFar.concat(oneTaskYield), []);
+								say(`judged: ${yieldedTaskYieldList.length} (asked ${report.judgeSpend.asked}, cache ${report.judgeSpend.servedFromCache}${report.judgeSpend.staleHitReasked === undefined ? '' : `, stale re-asked ${report.judgeSpend.staleHitReasked}`}${report.judgeSpend.servedFromSupersession === undefined ? '' : `, from supersession ${report.judgeSpend.servedFromSupersession}`}, abstained ${report.judgeSpend.abstained}, rationaleForm refused ${namedRefusalCount}; judge ${judgeKind})`);
+								if (report.owningConstructDefinitionCoverage !== null) {
+									say(`owning-construct definitions (lane JEVQ): rendered ${report.owningConstructDefinitionCoverage.renderedCount}; absent ${JSON.stringify(report.owningConstructDefinitionCoverage.absentCountByReason)}`);
+								}
+								next('', { ...args, judgedRecordList: yieldedRecordList, judgeKind });
+							});
+						});
 					});
 				});
 

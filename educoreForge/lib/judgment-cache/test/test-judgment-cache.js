@@ -16,6 +16,8 @@
 //     DIFFERENT model or rendererVersion is a MISS (never served across the boundary); idempotent
 //     re-put is a no-op and FIRST WRITE WINS (decided-time truth); each put REPORTS what it did,
 //     { stored, alreadyPresent } (W-B-7, 2026-10-06).
+//   SECTION 7 — ⟪F-4, Build 3⟫ the supersessions: a four-part address, first write wins, the superseded row untouched,
+//     malformed digests / payloads / a missing superseded payload refused by name.
 //   SECTION 5 — DISK TRUTH: the row is visible to a FRESH connection on the same file immediately
 //     after putJudgment's callback fires (the decided = persisted contract), and the database is
 //     in WAL journal mode.
@@ -67,6 +69,46 @@ const GOOD_JUDGMENT = {
 
 // ⟪spend ledger R1, 2026-10-21⟫ SECTION 6 — the filling spend rides BESIDE the key; the key, its table and its index do not move
 const FILLING_SPEND_CALL_LIST = [{ provider: 'jev', model: 'jev-1.13.0', inputTokens: 4000, outputTokens: 200 }, { provider: 'jev', model: 'jev-1.13.0', inputTokens: 900, outputTokens: 30 }];
+// ⟪F-4, Build 3, 2026-11-30⟫ SECTION 7 — the supersessions: beside the key, never over a row; refused by name when malformed
+const POOL_DIGEST = 'c'.repeat(64);
+const SUPERSEDING_JUDGMENT = { ...GOOD_JUDGMENT, chosenStableId: 'cedsHubRef:addr3@hubV2' };
+const supersessionSection = (cache, sectionDone) => {
+	harness.section('SECTION 7 — the supersessions (F-4): a fourth address part, the old row untouched, refusals by name');
+	const supersessionAddress = { ...GOOD_KEY, renderedPoolDigest: POOL_DIGEST };
+	cache.getJudgment(GOOD_KEY, (beforeErr, beforeRow) => {
+		cache.putSupersedingJudgment({ ...supersessionAddress, renderedPoolDigest: 'not-a-digest', judgment: SUPERSEDING_JUDGMENT, supersededJudgment: GOOD_JUDGMENT }, (badDigestErr) => {
+			harness.ok('a malformed renderedPoolDigest is refused by name', /renderedPoolDigest is "not-a-digest"/.test(String(badDigestErr)), String(badDigestErr));
+			cache.putSupersedingJudgment({ ...supersessionAddress, judgment: SUPERSEDING_JUDGMENT }, (noSupersededErr) => {
+				harness.ok('a supersession without the payload it replaces is refused by name', /supersededJudgment is required/.test(String(noSupersededErr)), String(noSupersededErr));
+				cache.putSupersedingJudgment({ ...supersessionAddress, judgment: { ...SUPERSEDING_JUDGMENT, rationale: ' ' }, supersededJudgment: GOOD_JUDGMENT }, (badPayloadErr) => {
+					harness.ok('a superseding payload meets putJudgment\'s bar (blank rationale refused)', /judgmentCache.putSupersedingJudgment: judgment.rationale is required/.test(String(badPayloadErr)), String(badPayloadErr));
+					cache.putSupersedingJudgment({ ...supersessionAddress, generation: 'gen-F4', judgment: SUPERSEDING_JUDGMENT, supersededJudgment: GOOD_JUDGMENT, fillingSpendCallList: FILLING_SPEND_CALL_LIST }, (putErr, putReport) => {
+						harness.accepts('a well-formed supersession is stored', putErr ? [putErr] : []);
+						harness.equal('the put reports stored', JSON.stringify(putReport), JSON.stringify({ stored: true, alreadyPresent: false }));
+						cache.putSupersedingJudgment({ ...supersessionAddress, judgment: { ...SUPERSEDING_JUDGMENT, rationale: 'a second writer' }, supersededJudgment: GOOD_JUDGMENT }, (againErr, againReport) => {
+							harness.equal('a second put at the same four-part address is alreadyPresent, first write wins', JSON.stringify(againReport), JSON.stringify({ stored: false, alreadyPresent: true }));
+							cache.getSupersedingJudgment(supersessionAddress, (getErr, superseding) => {
+								harness.equal('the supersession reads back the first answer verbatim', JSON.stringify(superseding && superseding.judgment), JSON.stringify(SUPERSEDING_JUDGMENT));
+								harness.equal('with the filling spend beside it', JSON.stringify(superseding && superseding.fillingSpendCallList), JSON.stringify(FILLING_SPEND_CALL_LIST));
+								cache.getSupersedingJudgment({ ...supersessionAddress, renderedPoolDigest: 'd'.repeat(64) }, (otherPoolErr, otherPool) => {
+									harness.equal('another pool is a miss (an answer, not an error)', JSON.stringify(otherPool), JSON.stringify({ judgment: null }));
+									cache.getJudgment(GOOD_KEY, (afterErr, afterRow) => {
+										harness.equal('the superseded row reads back exactly as before', JSON.stringify(afterRow && afterRow.judgment), JSON.stringify(beforeRow && beforeRow.judgment));
+										cache.listSupersessions(GOOD_KEY, (listErr, supersessionList) => {
+											harness.ok('listSupersessions names what was replaced, by what, and when', Array.isArray(supersessionList) && supersessionList.length === 1 && JSON.stringify(supersessionList[0].supersededJudgment) === JSON.stringify(GOOD_JUDGMENT) && supersessionList[0].generation === 'gen-F4' && typeof supersessionList[0].createdAt === 'string', JSON.stringify(supersessionList));
+											sectionDone();
+										});
+									});
+								});
+							});
+						});
+					});
+				});
+			});
+		});
+	});
+};
+
 const fillingSpendSection = (cache, sectionDone) => {
 	harness.section('SECTION 6 — the filling spend sidecar (spend ledger R1): beside the key, never in it');
 	const Database = require('better-sqlite3');
@@ -240,7 +282,7 @@ judgmentCacheModule.open({ databaseFilePath }, (openErr, cache) => {
 									const journalMode = rawDb.pragma('journal_mode', { simple: true });
 									rawDb.close();
 									harness.equal('the database is in WAL journal mode', `${journalMode}`.toLowerCase(), 'wal');
-									fillingSpendSection(freshCache, () => harness.report());
+									fillingSpendSection(freshCache, () => supersessionSection(freshCache, () => harness.report()));
 								});
 							});
 						});
