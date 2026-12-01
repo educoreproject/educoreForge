@@ -24,6 +24,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //     assertionRowFor({ decisionBlockHash, assertionIri })  → { assertionRow } | { error }   the first addressable row with that id, or null
 //     curatedAssertionRowFor({ decisionBlockHash, assertionIri, layerKey, versionTag }) → { assertionRow } | { error }   by that version's R-c' id
 //     elementAssertionRowListFor({ decisionBlockHash, subjectStableIdList }) → { assertionRowList } | { error }   in the block's own order
+//     ⟪F-8 R11-H4, TQ D8b⟫ abstentionRowFor({ decisionBlockHash, assertionIri }) → { abstentionRow } | { error }   the abstaining row with
+//                                            that id and its record (derivedAbstentionRecords), or null; a file older than that table refuses by name
 //     schemaBlockFor(refId)                  → { schemaBlock } | { error }       schemaBlock null when absent; VERIFIED
 //     frozenVectorFor(vectorId)              → { frozenVector } | { error }      the vector-store getVector record shape; VERIFIED
 //     publishedManifestFor({ publicLabel } | { manifestRefId }) → { publishedManifest } | { error }   null when absent
@@ -303,7 +305,12 @@ const ASSERTION_INDEX_SQL_BY_NAME = Object.freeze({
 	assertionRow: 'SELECT * FROM derivedAssertions INDEXED BY derivedAssertionsByAssertion WHERE decisionBlockHash = ? AND assertionId = ? AND assertionRecordJson IS NOT NULL ORDER BY rowOrdinal LIMIT 1',
 	curatedAssertionRow: 'SELECT stored.* FROM derivedCuratedAssertionIds AS curated INDEXED BY derivedCuratedAssertionIdsByAssertion JOIN derivedAssertions AS stored ON stored.decisionBlockHash = curated.decisionBlockHash AND stored.rowOrdinal = curated.rowOrdinal WHERE curated.decisionBlockHash = ? AND curated.assertionId = ? AND curated.layerKey = ? AND curated.versionTag = ? ORDER BY curated.rowOrdinal LIMIT 1',
 	elementAssertionRowList: (subjectCount) => `SELECT * FROM derivedAssertions INDEXED BY derivedAssertionsBySubject WHERE decisionBlockHash = ? AND subjectStableId IN (${Array.from({ length: subjectCount }, () => '?').join(', ')}) ORDER BY rowOrdinal`,
+	abstainingAssertionRow: 'SELECT * FROM derivedAssertions INDEXED BY derivedAssertionsByAssertion WHERE decisionBlockHash = ? AND assertionId = ? AND assertionRecordJson IS NULL ORDER BY rowOrdinal LIMIT 1',
+	abstentionRecord: 'SELECT abstentionRecordJson FROM derivedAbstentionRecords WHERE decisionBlockHash = ? AND rowOrdinal = ?',
 });
+// ⟪F-8 R11-H4⟫ the derived tables of the abstention records: a file indexed before them still answers everything else, and only what reads them
+// refuses, by name, until -rebuildUriContractIndexes adds and fills them
+const ABSTENTION_TABLE_NAME_LIST = Object.freeze(['derivedAbstentionSources', 'derivedAbstentionRecords']);
 
 const insertSqlFor = (tableName, row) => `INSERT INTO ${tableName} (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map((columnName) => `@${columnName}`).join(', ')})`;
 
@@ -342,6 +349,12 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 	// a read-only open of a file older than a derived table: what needs the table says so, naming the action that adds it
 	const absentDerivedTableNameList = absentDerivedTableNameListOf(database);
 	const absentDerivedTablesFault = () => (absentDerivedTableNameList.length === 0 ? '' : refusalText(`this uriContract predates the derived tables ${absentDerivedTableNameList.join(', ')}`, 'graphBuilder -rebuildUriContractIndexes adds and fills them'));
+	// absentTablesFaultFor(tableNameList) — the same refusal, for a read that needs only the named tables
+	const absentTablesFaultFor = (tableNameList) => {
+		const absentNeededList = absentDerivedTableNameList.filter((tableName) => tableNameList.indexOf(tableName) !== -1);
+		return absentNeededList.length === 0 ? '' : refusalText(`this uriContract predates the derived tables ${absentNeededList.join(', ')}`, 'graphBuilder -rebuildUriContractIndexes adds and fills them');
+	};
+	const PRE_ABSTENTION_DERIVED_TABLE_NAME_LIST = URI_CONTRACT_SCHEMA.tableList.filter((oneTable) => oneTable.rowRole === 'derived' && ABSTENTION_TABLE_NAME_LIST.indexOf(oneTable.tableName) === -1).map((oneTable) => oneTable.tableName);
 
 	// ----- READERS
 	const registryShape = () => {
@@ -400,8 +413,8 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 		return read.error ? { error: refusalText(`assertion index row of decision block ${decisionBlockHash} does not read (${read.error})`, 'a corrupted row is a defect to report; -rebuildUriContractIndexes names it; this file is never repaired') } : read.result;
 	};
 	const decisionBlockFormFor = (decisionBlockHash) => {
-		if (absentDerivedTablesFault()) {
-			return { error: absentDerivedTablesFault() };
+		if (absentTablesFaultFor(PRE_ABSTENTION_DERIVED_TABLE_NAME_LIST)) {
+			return { error: absentTablesFaultFor(PRE_ABSTENTION_DERIVED_TABLE_NAME_LIST) };
 		}
 		const row = database.prepare('SELECT blockForm, subjectStandardName, subjectStandardVersion, edgeShapeFault, objectSourceVersionJson FROM derivedAssertionBlocks WHERE decisionBlockHash = ?').get(decisionBlockHash);
 		if (row !== undefined) {
@@ -418,6 +431,21 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 	const assertionRowFor = ({ decisionBlockHash, assertionIri }) => {
 		const row = database.prepare(ASSERTION_INDEX_SQL_BY_NAME.assertionRow).get(decisionBlockHash, assertionIri);
 		return indexReadOf(decisionBlockHash, () => ({ assertionRow: row === undefined ? null : assertionRowFrom(row) }));
+	};
+	// an id no abstaining row carries is null on every store; only an id that IS an abstention needs the newer tables, and refuses by name without them
+	const abstentionRowFor = ({ decisionBlockHash, assertionIri }) => {
+		const row = database.prepare(ASSERTION_INDEX_SQL_BY_NAME.abstainingAssertionRow).get(decisionBlockHash, assertionIri);
+		if (row === undefined) {
+			return { abstentionRow: null };
+		}
+		if (absentTablesFaultFor(ABSTENTION_TABLE_NAME_LIST)) {
+			return { error: absentTablesFaultFor(ABSTENTION_TABLE_NAME_LIST) };
+		}
+		const recordRow = database.prepare(ASSERTION_INDEX_SQL_BY_NAME.abstentionRecord).get(decisionBlockHash, row.rowOrdinal);
+		if (recordRow === undefined) {
+			return { error: refusalText(`decision block ${decisionBlockHash} row ${row.rowOrdinal} abstains but has no abstention record`, 'graphBuilder -rebuildUriContractIndexes fills a source never indexed') };
+		}
+		return indexReadOf(decisionBlockHash, () => ({ abstentionRow: { ...assertionRowFrom(row), abstentionRecord: JSON.parse(recordRow.abstentionRecordJson) } }));
 	};
 	const curatedAssertionRowFor = ({ decisionBlockHash, assertionIri, layerKey, versionTag }) => {
 		const row = database.prepare(ASSERTION_INDEX_SQL_BY_NAME.curatedAssertionRow).get(decisionBlockHash, assertionIri, layerKey, versionTag);
@@ -515,7 +543,8 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 		const versionSourceList = layerVersionPairList.map(({ layer, version }) => ({ sourceKind: 'layerVersion', sourceIdentity: `${layer.layerKey}\u0000${version.administrationRecord.versionTag}`, layer, version }));
 		const decisionBlockSourceList = database.prepare('SELECT decisionSchemaBlockHash FROM decisionSchemaBlocks ORDER BY rowid').all().map((oneRow) => ({ sourceKind: 'decisionBlock', sourceIdentity: oneRow.decisionSchemaBlockHash }));
 		const curatedVersionSourceList = versionSourceList.filter(({ version }) => isCuratedVersion(version)).map((oneSource) => ({ ...oneSource, sourceKind: 'curatedVersion' }));
-		return { error: loaded.error, sourceList: database.prepare('SELECT refId FROM schemaBlocks ORDER BY rowid').all().map((oneRow) => ({ sourceKind: 'schemaBlock', sourceIdentity: oneRow.refId })).concat(versionSourceList, decisionBlockSourceList, curatedVersionSourceList) };
+		const abstentionSourceList = decisionBlockSourceList.map((oneSource) => ({ ...oneSource, sourceKind: 'decisionBlockAbstentions' }));
+		return { error: loaded.error, sourceList: database.prepare('SELECT refId FROM schemaBlocks ORDER BY rowid').all().map((oneRow) => ({ sourceKind: 'schemaBlock', sourceIdentity: oneRow.refId })).concat(versionSourceList, decisionBlockSourceList, curatedVersionSourceList, abstentionSourceList) };
 	};
 	// a curated version's ids read ITS OWN row's standardList and hubList, so a later version of the layer can never disturb them
 	const curatedVersionRowsFor = ({ layerKey, versionTag, wholeSetBlock, standardList, hubList }) => {
@@ -569,6 +598,19 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 			},
 			storedRowsFor: (oneSource, tableName) => database.prepare(`SELECT * FROM ${tableName} WHERE layerKey = ? AND versionTag = ?`).all(oneSource.layer.layerKey, oneSource.version.administrationRecord.versionTag),
 		},
+		// ⟪F-8 R11-H4⟫ a decision block's abstention records: their own source kind, so a store indexed before them is FILLED, never changed
+		decisionBlockAbstentions: {
+			completenessTableName: 'derivedAbstentionSources',
+			computedRowsFor: (oneSource) => {
+				const read = decisionSchemaBlockTextFor(oneSource.sourceIdentity);
+				if (read.error) {
+					return read;
+				}
+				const derived = derivedIndexesLib.derivedRowsForDecisionBlockAbstentions({ decisionBlockHash: oneSource.sourceIdentity, frozenText: read.frozenText });
+				return derived.error ? derived : { rowListByTable: { derivedAbstentionRecords: derived.abstentionRowList } };
+			},
+			storedRowsFor: (oneSource, tableName) => database.prepare(`SELECT * FROM ${tableName} WHERE decisionBlockHash = ?`).all(oneSource.sourceIdentity),
+		},
 	};
 	const derivedComparisonFor = () => {
 		if (absentDerivedTablesFault()) {
@@ -607,7 +649,7 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 		return compared.error ? compared : { verifiedSourceCount: compared.verifiedSourceCount, absentSourceCount: compared.absentSourceList.length, differenceList: compared.differenceList };
 	};
 
-	const coreReaderApi = { accessMode, registryShape, loadRegistry, verifyDerivedIndexes, decisionSchemaBlockTextFor, decisionSchemaBlockFor, decisionBlockFormFor, assertionRowFor, curatedAssertionRowFor, elementAssertionRowListFor, schemaBlockFor, frozenVectorFor, agentRecordFor, publishedManifestFor, publishedManifestList, close: () => database.close() };
+	const coreReaderApi = { accessMode, registryShape, loadRegistry, verifyDerivedIndexes, decisionSchemaBlockTextFor, decisionSchemaBlockFor, decisionBlockFormFor, assertionRowFor, abstentionRowFor, curatedAssertionRowFor, elementAssertionRowListFor, schemaBlockFor, frozenVectorFor, agentRecordFor, publishedManifestFor, publishedManifestList, close: () => database.close() };
 	const readerApi = { ...coreReaderApi, relations: uriContractRelationsFor({ database, uriContract: coreReaderApi }) };
 	if (accessMode === 'read') {
 		return { uriContract: readerApi };
@@ -678,13 +720,16 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 
 	const isIndexedAssertionSource = (sourceKind, sourceIdentity) => database.prepare('SELECT derivedRowCount FROM derivedAssertionSources WHERE sourceKind = ? AND sourceIdentity = ?').get(sourceKind, sourceIdentity) !== undefined;
 	const writeDerivedRowsForDecisionBlock = ({ decisionBlockHash, frozenText }) => {
-		const derived = derivedIndexesLib.derivedRowsForDecisionBlock({ decisionBlockHash, frozenText });
+		const derived = derivedIndexesLib.derivedRowsForDecisionBlockAndAbstentions({ decisionBlockHash, frozenText });
 		if (derived.error) {
 			return derived;
 		}
 		insertDerivedRows('derivedAssertionBlocks', [derived.blockFormRow]);
 		insertDerivedRows('derivedAssertions', derived.assertionRowList);
 		insertDerivedRows('derivedAssertionSources', [{ sourceKind: 'decisionBlock', sourceIdentity: decisionBlockHash, derivedRowCount: 1 + derived.assertionRowList.length }]);
+		// ⟪F-8 R11-H4⟫ its abstention records, after the assertion rows they point at
+		insertDerivedRows('derivedAbstentionRecords', derived.abstentionRowList);
+		insertDerivedRows('derivedAbstentionSources', [{ sourceKind: 'decisionBlockAbstentions', sourceIdentity: decisionBlockHash, derivedRowCount: derived.abstentionRowList.length }]);
 		return { alreadyPresent: false };
 	};
 	const writeDerivedRowsForCuratedVersion = ({ layer, version }) => {
@@ -1030,6 +1075,8 @@ const uriContractReaderFor = ({ uriContractFilePath } = {}) => {
 		schemaBlockFor: (schemaBlockRefId, callback) => answerWith(uriContract.schemaBlockFor(schemaBlockRefId), ({ schemaBlock }) => (schemaBlock === null ? null : { schemaBlockRefId: schemaBlock.refId, blockKind: schemaBlock.kind, subject: schemaBlock.subject, version: schemaBlock.version, text: schemaBlock.text }), callback),
 		decisionBlockFormFor: (decisionBlockHash, callback) => answerWith(uriContract.decisionBlockFormFor(decisionBlockHash), ({ blockForm }) => blockForm, callback),
 		assertionRowFor: (assertionSelector, callback) => answerWith(uriContract.assertionRowFor(assertionSelector), ({ assertionRow }) => assertionRow, callback),
+		abstentionRowFor: (assertionSelector, callback) => answerWith(uriContract.abstentionRowFor(assertionSelector), ({ abstentionRow }) => abstentionRow, callback),
+		decisionBlockPublicationFor: (decisionBlockHash, callback) => answerWith(uriContract.relations.decisionBlockPublicationFor(decisionBlockHash), ({ answer }) => answer, callback),
 		curatedAssertionRowFor: (assertionSelector, callback) => answerWith(uriContract.curatedAssertionRowFor(assertionSelector), ({ assertionRow }) => assertionRow, callback),
 		elementAssertionRowListFor: (elementSelector, callback) => answerWith(uriContract.elementAssertionRowListFor(elementSelector), ({ assertionRowList }) => assertionRowList, callback),
 		decisionSchemaBlockFor: (decisionBlockHash, callback) => answerWith(uriContract.decisionSchemaBlockFor(decisionBlockHash), ({ decisionSchemaBlock }) => (decisionSchemaBlock === null ? null : { decisionBlockHash: decisionSchemaBlock.decisionSchemaBlockHash, pairKey: decisionSchemaBlock.pairKey, frozenText: decisionSchemaBlock.frozenText }), callback),

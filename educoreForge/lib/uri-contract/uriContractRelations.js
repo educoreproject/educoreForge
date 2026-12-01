@@ -37,6 +37,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //        elementStableId, elementName, relationType, layerKey | null, versionTag | null, manifestRefIdList }] }   ordered by standard, then elementStableId
 //   18 manifestListHoldingElementFor({ standardName, standardVersion, elementStableId }) → [{ manifestRefId, publicLabel }]   empty: no published block holds it
 //   19 manifestHoldsHubFor({ manifestRefId }, { hubSegment }) → boolean
+//   20 decisionBlockPublicationFor(decisionBlockHash) → { publishedAt, publishedAtSource: 'layerVersion' | 'manifest', layerKey | null, versionTag | null,
+//        manifestRefId | null, publicLabel | null } | null   where a decision block was FIRST published (F-8 R11-H4); a publication date, never a judgment date
 //
 // WHAT "THE STORE KNOWS" MEANS. A card or element is known when a schema block a published manifest lists holds it. Manifests are only ever added and a block
 // never changes, so a thing once known stays known: a card that a later manifest leaves out still answers from the manifest that held it, and it names which do.
@@ -79,7 +81,7 @@ const uriContractRelationsFor = ({ database, uriContract }) => {
 		return { manifestRow: row === undefined ? null : row };
 	};
 	const loadedRegistry = () => uriContract.loadRegistry();
-	// firstPublishingVersionByHash — decisionBlockHash → { layerKey, versionTag } of the earliest-published non-copy version holding it
+	// firstPublishingVersionByHash — decisionBlockHash → { layerKey, versionTag, publishedAt } of the earliest-published non-copy version holding it
 	const firstPublishingVersionByHash = (registry) => {
 		const candidateList = [];
 		registry.layerRegistry.layerList
@@ -87,7 +89,7 @@ const uriContractRelationsFor = ({ database, uriContract }) => {
 			.forEach((oneLayer) => oneLayer.versionList.forEach((oneVersion) => candidateList.push({ layerKey: oneLayer.layerKey, versionTag: oneVersion.administrationRecord.versionTag, publishedAt: oneVersion.administrationRecord.publishedAt, hashList: oneVersion.memberBlockList.map((oneMember) => oneMember.decisionBlockHash) })));
 		return candidateList
 			.sort((left, right) => (left.publishedAt < right.publishedAt ? -1 : left.publishedAt > right.publishedAt ? 1 : 0))
-			.reduce((soFar, oneCandidate) => oneCandidate.hashList.reduce((inner, oneHash) => (inner[oneHash] === undefined ? { ...inner, [oneHash]: { layerKey: oneCandidate.layerKey, versionTag: oneCandidate.versionTag } } : inner), soFar), {});
+			.reduce((soFar, oneCandidate) => oneCandidate.hashList.reduce((inner, oneHash) => (inner[oneHash] === undefined ? { ...inner, [oneHash]: { layerKey: oneCandidate.layerKey, versionTag: oneCandidate.versionTag, publishedAt: oneCandidate.publishedAt } } : inner), soFar), {});
 	};
 
 	// 1
@@ -367,7 +369,23 @@ const uriContractRelationsFor = ({ database, uriContract }) => {
 		answer: database.prepare('SELECT 1 AS isHeld FROM derivedHubCards AS cards WHERE cards.hubSegment = ? AND EXISTS (SELECT 1 FROM publishedManifestMembers AS members WHERE members.manifestRefId = ? AND members.schemaBlockRefId = cards.schemaBlockRefId) LIMIT 1').get(hubSegment, manifestRefId) !== undefined,
 	});
 
-	return { meaningCardFor, mappedElementPageFor, manifestListHoldingElementFor, manifestHoldsHubFor, manifestHubListFor, hubDomainListFor, hubDomainCardListFor, layerListFor, elementRecordFor, publishedLayerVersionListForStandard, mappingsToMeaningFor, layerHistoryFor, layerVersionRecordFor, manifestInventoryFor, rootCountsFor, publishedManifestListFor, manifestStandardListFor, manifestElementListFor, agentListFor };
+	// 20 ⟪F-8 R11-H4, TQ D8b⟫ decisionBlockPublicationFor(decisionBlockHash) → when and where a decision block was FIRST published: the earliest
+	// non-copy layer version holding it (the rule of 3), else the earliest published manifest whose answer edges cite it, else null. It is a
+	// PUBLICATION date, never a judgment date: no decision record or block header records when a judgment was made
+	const decisionBlockPublicationFor = (decisionBlockHash) => {
+		const loaded = loadedRegistry();
+		if (loaded.error) {
+			return loaded;
+		}
+		const firstVersion = firstPublishingVersionByHash(loaded.registry)[decisionBlockHash];
+		if (firstVersion !== undefined) {
+			return { answer: { publishedAt: firstVersion.publishedAt, publishedAtSource: 'layerVersion', layerKey: firstVersion.layerKey, versionTag: firstVersion.versionTag, manifestRefId: null, publicLabel: null } };
+		}
+		const manifestRow = database.prepare('SELECT manifests.manifestRefId AS manifestRefId, manifests.publicLabel AS publicLabel, manifests.publishedAt AS publishedAt FROM derivedAnswerEdges AS edges JOIN publishedManifestMembers AS members ON members.schemaBlockRefId = edges.schemaBlockRefId JOIN publishedManifests AS manifests ON manifests.manifestRefId = members.manifestRefId WHERE edges.decisionBlockHash = ? ORDER BY manifests.publishedAt, manifests.rowid LIMIT 1').get(decisionBlockHash);
+		return { answer: manifestRow === undefined ? null : { publishedAt: manifestRow.publishedAt, publishedAtSource: 'manifest', layerKey: null, versionTag: null, manifestRefId: manifestRow.manifestRefId, publicLabel: manifestRow.publicLabel } };
+	};
+
+	return { decisionBlockPublicationFor, meaningCardFor, mappedElementPageFor, manifestListHoldingElementFor, manifestHoldsHubFor, manifestHubListFor, hubDomainListFor, hubDomainCardListFor, layerListFor, elementRecordFor, publishedLayerVersionListForStandard, mappingsToMeaningFor, layerHistoryFor, layerVersionRecordFor, manifestInventoryFor, rootCountsFor, publishedManifestListFor, manifestStandardListFor, manifestElementListFor, agentListFor };
 };
 
 module.exports = { uriContractRelationsFor, PAGE_SIZE_LIMIT, moduleName };

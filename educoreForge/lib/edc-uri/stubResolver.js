@@ -20,6 +20,9 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //       assertionRowFor({ decisionBlockHash, assertionIri }, cb(err, assertionRow | null))
 //       curatedAssertionRowFor({ decisionBlockHash, assertionIri, layerKey, versionTag }, cb(err, assertionRow | null))
 //       elementAssertionRowListFor({ decisionBlockHash, subjectStableIdList }, cb(err, [assertionRow]))    in the block's own order
+//       ⟪F-8 R11-H4⟫ abstentionRowFor({ decisionBlockHash, assertionIri }, cb(err, { ...assertionRow, abstentionRecord } | null))   an abstaining row
+//       ⟪F-8 R11-H4⟫ decisionBlockPublicationFor(decisionBlockHash, cb(err, { publishedAt, publishedAtSource, layerKey, versionTag, manifestRefId,
+//           publicLabel } | null))   where the block was first published (a publication date, never a judgment date)
 //           assertionRow: { rowOrdinal, subjectStableId, assertionId | null, assertionRecord | null, interpretationEntry | null }
 //       schemaBlockFor(schemaBlockRefId, cb(err, { schemaBlockRefId, blockKind, subject, version, text } | null))
 //       decisionSchemaBlockFor(decisionBlockHash, cb(err, { decisionBlockHash, pairKey, frozenText } | null))
@@ -68,7 +71,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //
 // ANSWERS: layer → its current STANDARD version (never merely the newest); layerVersion / layerVersionByContent → the version's
 // administration record, status and member blocks; assertion → the one record of its block whose recomputed assertion id is this
-// URI; agent kinds → the agent registry row; element / meaning without a reader → the parse; ⟪cardUriAnswers⟫ meaning with a reader → what the card is and who
+// URI, ⟪F-8 R11-H4, TQ D8b⟫ an abstention's id included: it answers the abstention itself (abstentionAnswer.json says what each kind of
+// record states; its own judge, or in words why none; when its block was first published, never a judgment date); agent kinds → the agent registry row; element / meaning without a reader → the parse; ⟪cardUriAnswers⟫ meaning with a reader → what the card is and who
 // maps to it, or 404 for a card no published manifest holds; ⟪ML3⟫ interpretation (pinned and floating) → the version's assertions for the element, an explicit NoTermFound
 // for a real element it does not map, or 404 for an element nothing holds; ⟪ML3.1⟫ question kinds (by label or
 // by manifest hash, with or without a hub) → the rows of the manifest's OWN relationship schema blocks whose from-node is the element,
@@ -84,6 +88,7 @@ const assertionIdentity = require(path.join(__dirname, 'assertionIdentity'));
 const refuse = require(path.join(__dirname, '..', 'forge-framework', 'refuse'));
 const derivedIndexesLib = require(path.join(__dirname, '..', 'uri-contract', 'derivedIndexes'));
 const wholeBlockOracle = require(path.join(__dirname, 'wholeBlockOracle'));
+const ABSTENTION_ANSWER = require(path.join(__dirname, 'abstentionAnswer.json'));
 
 const { URI_SCHEME } = edcUri;
 // ⟪ML3.1, Q51⟫ which standards' texts are withheld, read as DATA from the same list the downloads obey (JEDx leaves it in Part C)
@@ -580,6 +585,51 @@ const ASSERTION_LOOKUP_BY_BLOCK_FORM = Object.freeze({
 		},
 	},
 });
+// ⟪F-8 R11-H4, TQ D8b⟫ abstentionAnswerFor — an abstention's issued address answers the abstention itself: what the record says (abstentionAnswer.json
+// by its classification and reason), its judge or in words why it has none, and when its decision block was first PUBLISHED, never a judgment date
+const abstentionRecordKindOf = (abstentionRecord) => (abstentionRecord.reason === null ? String(abstentionRecord.classification) : `${abstentionRecord.classification}/${abstentionRecord.reason}`);
+const abstentionAnswerFor = ({ iri, decisionBlockHash, abstentionRecord, uriContractReader }, done) => {
+	const recordKind = abstentionRecordKindOf(abstentionRecord);
+	const kindRule = ABSTENTION_ANSWER.statementByRecordKind[recordKind];
+	if (kindRule === undefined) {
+		done(answer(500, { kind: 'assertion', assertionId: iri, error: `${moduleName}: the abstention's record kind '${recordKind}' is not listed in abstentionAnswer.json statementByRecordKind (${Object.keys(ABSTENTION_ANSWER.statementByRecordKind).join(', ')}); it is refused, never guessed` }));
+		return;
+	}
+	const recordJudge = abstentionRecord.judge;
+	if (kindRule.judged && (recordJudge === null || typeof recordJudge.judgeModel !== 'string' || recordJudge.judgeModel.length === 0)) {
+		done(answer(500, { kind: 'assertion', assertionId: iri, error: `${moduleName}: a '${recordKind}' abstention must carry its judge's judgeModel, and this record carries none` }));
+		return;
+	}
+	if (uriContractReader === undefined) {
+		done(answer(501, { kind: 'assertion', assertionId: iri, error: 'an abstention answers when its decision block was published, which only a uriContract reader knows; this resolver was started without one' }));
+		return;
+	}
+	uriContractReader.decisionBlockPublicationFor(decisionBlockHash, (readError, publication) => {
+		if (readError) {
+			done(answer(500, { kind: 'assertion', assertionId: iri, error: readError }));
+			return;
+		}
+		const judgeAgentUri = kindRule.judged ? mintUriOf({ kind: 'agentJudge', judgeIdentity: recordJudge.judgeModel }) : undefined;
+		const judgeFields = kindRule.judged ? { judge: { judgeModel: recordJudge.judgeModel, judgeAgent: judgeAgentUri === undefined ? null : judgeAgentUri, category: recordJudge.category, choice: recordJudge.choice, rationale: recordJudge.rationale }, judgeStatement: `judged by ${recordJudge.judgeModel}` } : { judgeStatement: kindRule.noJudgeText };
+		const publishedIn = publication === null ? null : publication.publishedAtSource === 'layerVersion' ? mintUriOf({ kind: 'layerVersion', layerKey: publication.layerKey, versionTag: publication.versionTag }) : mintUriOf({ kind: 'manifestByContent', manifestRefId: publication.manifestRefId });
+		done(
+			answer(200, {
+				kind: 'assertion',
+				assertionId: iri,
+				decisionBlockHash,
+				answer: ABSTENTION_ANSWER.answerObject,
+				statement: kindRule.statement,
+				judged: kindRule.judged,
+				...judgeFields,
+				abstention: abstentionRecord,
+				publishedAt: publication === null ? null : publication.publishedAt,
+				publishedAtSource: publication === null ? 'none' : publication.publishedAtSource,
+				publishedIn,
+				publishedAtNote: publication === null ? ABSTENTION_ANSWER.noPublicationNote : ABSTENTION_ANSWER.publishedAtNote,
+			}),
+		);
+	});
+};
 const indexedAssertionAnswerFor = ({ partByName, iri, registry, uriContractReader }, done) => {
 	const { decisionBlockHash } = partByName;
 	uriContractReader.decisionBlockFormFor(decisionBlockHash, (formError, blockForm) => {
@@ -593,6 +643,17 @@ const indexedAssertionAnswerFor = ({ partByName, iri, registry, uriContractReade
 		}
 		const lookup = ASSERTION_LOOKUP_BY_BLOCK_FORM[blockForm.blockForm];
 		lookup.rowFor({ decisionBlockHash, iri, registry, uriContractReader }, (readError, assertionRow, assertionRecord) => {
+			if (!readError && assertionRow === null && blockForm.blockForm === 'machine') {
+				// ⟪F-8 R11-H4⟫ no edge has this id: it may be an abstention the block issued an address to
+				uriContractReader.abstentionRowFor({ decisionBlockHash, assertionIri: iri }, (abstentionError, abstentionRow) => {
+					if (abstentionError || abstentionRow === null) {
+						done(abstentionError ? answer(500, { kind: 'assertion', assertionId: iri, error: abstentionError }) : answer(404, { error: lookup.missText }));
+						return;
+					}
+					abstentionAnswerFor({ iri, decisionBlockHash, abstentionRecord: abstentionRow.abstentionRecord, uriContractReader }, done);
+				});
+				return;
+			}
 			if (readError || assertionRow === null) {
 				done(answer(404, { error: readError || lookup.missText }));
 				return;
@@ -654,6 +715,11 @@ const RESOLUTION_BY_KIND = Object.freeze({
 				return;
 			}
 			const found = wholeBlockOracle.assertionRecordFor({ frozenText, assertionIri: iri, decisionBlockHash: partByName.decisionBlockHash, registry });
+			const abstention = found.error ? wholeBlockOracle.abstentionRecordFor({ frozenText, assertionIri: iri, decisionBlockHash: partByName.decisionBlockHash }) : { error: 'an edge' };
+			if (!abstention.error) {
+				abstentionAnswerFor({ iri, decisionBlockHash: partByName.decisionBlockHash, abstentionRecord: abstention.record, uriContractReader }, done);
+				return;
+			}
 			done(found.error ? answer(404, { error: found.error }) : answer(200, { kind: 'assertion', assertionId: iri, decisionBlockHash: partByName.decisionBlockHash, assertion: found.record }));
 		});
 	},

@@ -1,0 +1,11 @@
+{
+	"about": "F-8 R11-H4, TQ ruling D8b (2026-11-30): an abstention's issued assertion address answers the abstention itself. One row per kind of record that names no object, keyed by its classification, or classification/reason where the reason changes what is true. A record whose kind is not listed is refused by name (500), never answered with a guess. 'judged' says whether a judge saw the subject: when true the record's own judge is answered and its absence is refused; when false, noJudgeText says in words why there is none. Measured on the 2026-11-02 uriContract (a clone): 50,963 judged, 9 orphan/noCandidate, 18 orphan/noCardUnderKey, 50,990 in all.",
+	"answerObject": "sssom:NoTermFound",
+	"publishedAtNote": "publishedAt is when this decision block was first published, in publishedIn; no decision record or block header holds when the judgment itself was made",
+	"noPublicationNote": "no layer version or published manifest names this decision block, so no publication date is known; no decision record or block header holds when the judgment itself was made",
+	"statementByRecordKind": {
+		"judged": { "statement": "judged, no match", "judged": true },
+		"orphan/noCandidate": { "statement": "not judged: candidate retrieval offered no card for this subject, so no judge was asked", "judged": false, "noJudgeText": "no judge: retrieval found no candidate card to put to one" },
+		"orphan/noCardUnderKey": { "statement": "authored, not judged: the key this subject declares names no card in the hub", "judged": false, "noJudgeText": "no judge: this mapping is authored by declaration, not judged" }
+	}
+}
