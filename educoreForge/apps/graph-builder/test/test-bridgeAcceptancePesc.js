@@ -1166,7 +1166,15 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // 22); lib/bridge-framework/bridge-framework.js 168/40, bridgePluginContract.js 5/0, decisionBlock.js 5/1, judgedBaseRecord.js 51/0 (NEW),
 // replayDigestComparison.js 63/0 (NEW), test/test-bgJudgedBaseIds.js 182/0 (NEW), test/test-bgReplayDigests.js 265/0 (NEW) (Build 22, F-45: replay
 // checks the digests and the base blocks it judged). No bridge-maker, interfaces or vocabulary source. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postGuardFixesPescCompose-113026'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-01 (STAID_HYACINTH; guardFixes merges F-4 and F-9, granted by TQ 2026-12-01, Q11) ═══ postGuardFixesPescCompose-113026 ->
+// postGuardFixes2PescCompose-120126, tag cut ON this commit. Observed RED first on guardFixes/integration2 07704898 (25/26). CENSUS over this
+// gate's paths (numstat from the postGuardFixes tag): apps/graph-builder/lib/build.js 74/1; lib/bridge-framework/bridge-framework.js 233/91,
+// judgeComponent.js 149/26, test/test-bgJudgeConfig.js 2/1, test/test-bgJudgeSummary.js 2/2, test/test-bgReplay.js 14/9,
+// test/test-judgeCacheCardChange.js 326/0 (NEW) (Build 3, F-4: the judgment cache survives a card change); lib/bridge-framework/promptIdentifierScan.js
+// 61/20 and test/test-promptScanIdentifierForms.js 110/0 (NEW) (Build 4, F-9: the blinding rule lives in the scanner, the list is derived from the
+// forged CEDS graph); and lib/bridge-framework/test/test-bgNosub.js (this commit's own seam re-anchor). No bridge-maker, interfaces or vocabulary
+// source. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postGuardFixes2PescCompose-120126'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 

@@ -268,7 +268,11 @@ const TREE_ROOT = path.resolve(toyScenario.FRAMEWORK_DIR, '..', '..');
 // guardFixes/integration b365cb27 (8/13). CENSUS over the 7 seam files: apps/graph-builder/lib/build.js 114/3 (Builds 1 and 22) and
 // apps/graph-builder/lib/round-trip-stage.js 9/0 (Build 1, T4 new 7: the stage summary carries statement counts). Other five untouched; seam
 // file list unchanged.
-const PRE_MIGRATION_REF = 'postGuardFixesGSeamUntouched-113026'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-01 (STAID_HYACINTH; guardFixes merges F-4 and F-9, granted by TQ 2026-12-01, Q11) ═══ 
+// postGuardFixesGSeamUntouched-113026 -> postGuardFixes2GSeamUntouched-120126, tag cut ON this commit. Observed RED first on
+// guardFixes/integration2 07704898 (8/13). CENSUS over the 7 seam files: apps/graph-builder/lib/build.js 74/1 ONLY (Build 3, F-4). Other six
+// untouched; seam file list unchanged.
+const PRE_MIGRATION_REF = 'postGuardFixes2GSeamUntouched-120126'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
 const SEAM_FILE_LIST = Object.freeze([
 	'apps/graph-builder/apps/forger/forger.js',
 	'apps/graph-builder/lib/build.js',
