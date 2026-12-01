@@ -142,7 +142,8 @@ const judgeConfigRecordFor = (mutationList) => (mutationList.length ? moduleDoub
 const expectedToolSchemaSha256 = () => require('../judgeConfigRecord').judgeConfigHeaderFor({ judgeClient: { judgeConfig: {} }, predicateRule: 'categoryTable-v1', toolCandidateNoun: 'CEDS candidate' }).judgeToolSchemaSha256;
 
 // the rationale drop, used by both (a0) and (a1): opted in, the record carries no rationale
-const RATIONALE_FIND = '\t\t\t\t\t\t\t\t\tjudgeRecord.rationale = judged.rationale;\n';
+// ⟪F-4, Build 3⟫ one tab shallower: the judging half moved into judgeRenderedTask (the render/judge split)
+const RATIONALE_FIND = '\t\t\t\t\t\t\t\tjudgeRecord.rationale = judged.rationale;\n';
 // forcing the keys on for an undeclared plugin, used by (b) and (m)
 const OPT_IN_FIND = 'const recordsJudgeConfig = bridgeDeclaration.blockRecordsJudgeConfig === true;';
 const OPT_IN_FORCED = 'const recordsJudgeConfig = true;';
