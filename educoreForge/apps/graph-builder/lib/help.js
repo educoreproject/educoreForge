@@ -526,7 +526,8 @@ OPTIONS
                   1 a plan with conflicts, or refused.
      -truncateStore [--standardsDatabaseFilePath=<path>]
                   EMPTY the support store's tables (blocks, manifests, manifestBlocks, decisionBlocks,
-                  vectors, vectorCacheEntries, judgmentCacheEntries) behind a PROVEN backup: it takes a
+                  vectors, vectorCacheEntries, judgmentCacheEntries, judgmentFillingSpend,
+                  judgmentSupersessions) behind a PROVEN backup: it takes a
                   timestamped VACUUM INTO copy beside the store (<store>.beforeTruncate-<time>.backup),
                   OPENS the copy, counts every table it is about to empty, and requires the counts to
                   equal the live store's. A copy that cannot be opened, a missing table or one count

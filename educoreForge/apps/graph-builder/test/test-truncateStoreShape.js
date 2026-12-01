@@ -54,7 +54,7 @@ const actions = require('../lib/actions')();
 
 const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'edfTruncateShapeGate-'));
 
-const EMPTIED_TABLE_NAME_LIST = ['blocks', 'manifests', 'manifestBlocks', 'decisionBlocks', 'vectors', 'judgmentCacheEntries', 'judgmentFillingSpend'];
+const EMPTIED_TABLE_NAME_LIST = ['blocks', 'manifests', 'manifestBlocks', 'decisionBlocks', 'vectors', 'judgmentCacheEntries', 'judgmentFillingSpend', 'judgmentSupersessions'];
 const RETAINED_TABLE_NAME_LIST = ['standardsDatabaseOps', 'decisionStoreOps', 'vectorStoreOps', 'judgmentCacheOps'];
 const STRANGER_TABLE_NAME = 'strangerTableNobodyDeclared';
 
@@ -118,6 +118,7 @@ const buildTodayShapedStore = ({ storeFilePath }, callback) => {
 		seed.prepare(`INSERT INTO vectors (vectorId, modelVersion, dims, dtype, inputText, vector, vectorHash) VALUES ('v','m',1,'float32','t',X'00000000','h')`).run();
 		seed.prepare(`INSERT INTO judgmentCacheEntries (promptHash, model, rendererVersion, judgmentJson) VALUES ('h','m','r','{}')`).run();
 		seed.prepare(`INSERT INTO judgmentFillingSpend (promptHash, model, rendererVersion, fillingSpendCallListJson) VALUES ('h','m','r','[]')`).run();
+		seed.prepare(`INSERT INTO judgmentSupersessions (promptHash, model, rendererVersion, renderedPoolDigest, judgmentJson, supersededJudgmentJson) VALUES ('h','m','r','d','{}','{}')`).run();
 		RETAINED_TABLE_NAME_LIST.forEach((oneTableName) => seed.prepare(`INSERT INTO ${oneTableName} (refId) VALUES ('seedOpsRow')`).run());
 		seed.close();
 		callback('');

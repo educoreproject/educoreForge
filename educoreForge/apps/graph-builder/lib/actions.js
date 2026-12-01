@@ -1886,6 +1886,8 @@ const truncateStoreAction = (callback, injectedDeps = {}) => {
 	// Row order is the DELETE order: manifestBlocks before the blocks and manifests it refers to.
 	//   truncate  the families' data. judgmentFillingSpend is the judgment cache's spend sidecar: kept beside an emptied cache
 	//             it would hold stale cost rows that its INSERT OR IGNORE then protects from the refill's true cost.
+	//             judgmentSupersessions (F-4, Build 3) is emptied with the cache too: each row replaces a cache row by its address,
+	//             so kept beside an emptied cache it would name answers that are no longer there.
 	//   retain    the *Ops operation logs (an audit trail of the store, not its data) and sqlite_sequence (sqlite's
 	//             AUTOINCREMENT registry; emptying it would restart the seq numbering decision-store reads as an append order).
 	const TRUNCATE_STORE_TABLE_REGISTRY = Object.freeze([
@@ -1897,6 +1899,7 @@ const truncateStoreAction = (callback, injectedDeps = {}) => {
 		{ tableName: 'vectorCacheEntries', owningFamily: 'vectorCache', disposition: 'truncate' },
 		{ tableName: 'judgmentCacheEntries', owningFamily: 'judgment-cache', disposition: 'truncate' },
 		{ tableName: 'judgmentFillingSpend', owningFamily: 'judgment-cache', disposition: 'truncate' },
+		{ tableName: 'judgmentSupersessions', owningFamily: 'judgment-cache', disposition: 'truncate' },
 		{ tableName: 'standardsDatabaseOps', owningFamily: 'standards-database', disposition: 'retain' },
 		{ tableName: 'decisionStoreOps', owningFamily: 'decision-store', disposition: 'retain' },
 		{ tableName: 'vectorStoreOps', owningFamily: 'vector-store', disposition: 'retain' },
