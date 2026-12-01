@@ -70,11 +70,12 @@ fs.writeFileSync(path.join(censusTreeRootPath, 'forges', 'pesctoy', 'ownershipRu
 }));
 // the filing rows OWNERSHIP_FILING_CYPHER answers for PESC_TOY: every set under the root by its edge; every value under its set,
 // except (when faulted) one value whose set has no edge to it
+const BASE_MARKS = Object.freeze({ standardLayerLabelled: false, standardBaseLabelled: true, layerKey: null, layerVersion: null });
 const ownershipFilingRowListFor = ({ faulted }) => [
-	{ childStandardName: 'PESC_TOY', childRole: 'DmeStandardRoot', filingState: 'parentIdAbsent', parentStandardName: null, parentRole: null, parentEdgeTypeList: [], nodeCount: 1, firstStableId: 'pt:root' },
-	{ childStandardName: 'PESC_TOY', childRole: 'DmeOptionSet', filingState: 'parentIdResolved', parentStandardName: 'PESC_TOY', parentRole: 'DmeStandardRoot', parentEdgeTypeList: ['HAS_OPTION_SET'], nodeCount: 3, firstStableId: 'pt:s1' },
-	{ childStandardName: 'PESC_TOY', childRole: 'DmeOptionValue', filingState: 'parentIdResolved', parentStandardName: 'PESC_TOY', parentRole: 'DmeOptionSet', parentEdgeTypeList: ['HAS_VALUE'], nodeCount: faulted ? 39 : 40, firstStableId: 'pt:s1/v01' },
-].concat(faulted ? [{ childStandardName: 'PESC_TOY', childRole: 'DmeOptionValue', filingState: 'parentIdResolved', parentStandardName: 'PESC_TOY', parentRole: 'DmeOptionSet', parentEdgeTypeList: [], nodeCount: 1, firstStableId: 'pt:s2/v07' }] : []);
+	{ childStandardName: 'PESC_TOY', childRole: 'DmeStandardRoot', filingState: 'parentIdAbsent', parentStandardName: null, parentRole: null, parentEdgeTypeList: [], ...BASE_MARKS, nodeCount: 1, firstStableId: 'pt:root' },
+	{ childStandardName: 'PESC_TOY', childRole: 'DmeOptionSet', filingState: 'parentIdResolved', parentStandardName: 'PESC_TOY', parentRole: 'DmeStandardRoot', parentEdgeTypeList: ['HAS_OPTION_SET'], ...BASE_MARKS, nodeCount: 3, firstStableId: 'pt:s1' },
+	{ childStandardName: 'PESC_TOY', childRole: 'DmeOptionValue', filingState: 'parentIdResolved', parentStandardName: 'PESC_TOY', parentRole: 'DmeOptionSet', parentEdgeTypeList: ['HAS_VALUE'], ...BASE_MARKS, nodeCount: faulted ? 39 : 40, firstStableId: 'pt:s1/v01' },
+].concat(faulted ? [{ childStandardName: 'PESC_TOY', childRole: 'DmeOptionValue', filingState: 'parentIdResolved', parentStandardName: 'PESC_TOY', parentRole: 'DmeOptionSet', parentEdgeTypeList: [], ...BASE_MARKS, nodeCount: 1, firstStableId: 'pt:s2/v07' }] : []);
 
 const conjunctJudgeByRefId = {
 	a_equalCountsPass: (mutationList, done) => {

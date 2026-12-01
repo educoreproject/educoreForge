@@ -21,6 +21,10 @@
 //   (j) a parent edge of a shape the declaration does not list fails (R2)
 //   (k) the grouping is canonical: per-node rows and pre-grouped rows (unsorted edge-type lists, split groups) give the
 //       same census, so the in-memory producer and the Cypher producer judge alike
+//   (m) the layer scope (STAID_HYACINTH ruling, 2026-12-01): a layer block's nodes (StandardLayer, not StandardBase, a layer
+//       role, a layerKey) are not judged and are COUNTED per standard and block in the row; a StandardLayer node from a forge
+//       block (it also carries StandardBase), a forge-labelled node in a layer role, and a forge role labelled StandardLayer
+//       each FAIL by name
 //   (l) a malformed declaration is refused by name (absent, extra or mistyped members; a role outside DME_ROLES; a row
 //       without why; a shareable edge type that is no containment edge type; the framework's own row repeated; a repeated
 //       row; a family of one; acrossStandardsInFamily with no family); declarationsFor refuses an absent file, a file
@@ -60,7 +64,9 @@ process.on('exit', (exitCode) => {
 // the toy: one standard TOY. root R; Classes C1 (p1, p2) and C2 (p3, p4); S1 a single-use set under p1; S2 a shared set
 // filed under the root WITH NO EDGE, used by p2 and p3; one value per set; one embed text under the root
 // ---------------------------------------------------------------------------------------------------------------------
-const toyNode = (stableId, role, parentId, standardName = 'TOY') => ({ stableId, standardName, role, parentId, standardKey: role === 'DmeStandardRoot' ? standardName.toLowerCase() : undefined });
+const toyNode = (stableId, role, parentId, standardName = 'TOY') => ({ stableId, standardName, role, parentId, labelList: ['ForgedNode', 'StandardBase'], standardKey: role === 'DmeStandardRoot' ? standardName.toLowerCase() : undefined });
+// a node of a layer block: StandardLayer, a layer role, a layerKey, no parentId (the CEDS guide and textRepair layers' shape)
+const layerNode = (stableId, role, labelList = ['ForgedNode', 'StandardLayer'], layerKey = 'guide') => ({ stableId, standardName: 'TOY', role, parentId: undefined, labelList, layerKey, layerVersion: '14' });
 const toyEdge = (edgeType, fromStableId, toStableId) => ({ edgeType, fromStableId, toStableId });
 const TOY_NODE_LIST = Object.freeze([
 	toyNode('toy:root', 'DmeStandardRoot', undefined),
@@ -201,12 +207,28 @@ const conjunctJudgeByRefId = {
 		const { row } = judge({ rule: ruleFor(mutationList), nodeList, edgeList });
 		done({ pass: row.verdict === 'fail' && /R2 — 1 DmeClass node\(s\) are reached from their DmeProperty parent by REFERENCES, a containment shape DmeProperty-REFERENCES->DmeClass the declaration does not list \(first: toy:C1\)/.test(row.detail), detail: rowText(row) });
 	},
+	// ⟪STAID_HYACINTH ruling, 2026-12-01⟫ a layer block's nodes are outside the rule and COUNTED; the exclusion needs the whole
+	// mark (StandardLayer, not StandardBase, a layer role, a layerKey), so neither half of it can hide a node
+	m_layerScope: (mutationList, done) => {
+		const rule = ruleFor(mutationList);
+		const wellFormedLayerList = [layerNode('toy:layer/guide/', 'DmeLayerRoot'), layerNode('toy:layer/guide/concept/A', 'DmeConcept'), layerNode('toy:layer/guide/concept/B', 'DmeConcept')];
+		const counted = judge({ rule, nodeList: TOY_NODE_LIST.concat(wellFormedLayerList), edgeList: TOY_EDGE_LIST.concat([toyEdge('HAS_LAYER', 'toy:root', 'toy:layer/guide/'), toyEdge('DECLARES_CONCEPT', 'toy:layer/guide/', 'toy:layer/guide/concept/A')]) }).row;
+		const layerLabelOnForgeNode = judge({ rule, nodeList: TOY_NODE_LIST.concat([layerNode('toy:layer/guide/concept/C', 'DmeConcept', ['ForgedNode', 'StandardBase', 'StandardLayer'])]) }).row;
+		const forgeLabelOnLayerNode = judge({ rule, nodeList: TOY_NODE_LIST.concat([layerNode('toy:layer/guide/concept/D', 'DmeConcept', ['ForgedNode', 'StandardBase'])]) }).row;
+		const layerLabelOnForgeRole = judge({ rule, nodeList: TOY_NODE_LIST.map((oneNode) => (oneNode.stableId === 'toy:p4' ? { ...oneNode, labelList: ['ForgedNode', 'StandardLayer'], layerKey: 'guide', layerVersion: '14' } : oneNode)) }).row;
+		const pass = counted.verdict === 'pass' && /not judged: 3 StandardLayer nodes of TOY, layer blocks guide@14 \(3\)/.test(counted.detail)
+			&& layerLabelOnForgeNode.verdict === 'fail' && /LAYER SCOPE — 1 DmeConcept node\(s\) carry StandardLayer but not the whole mark of a layer-block node[\s\S]*here StandardLayer, StandardBase,[\s\S]*\(first: toy:layer\/guide\/concept\/C\)/.test(layerLabelOnForgeNode.detail)
+			&& forgeLabelOnLayerNode.verdict === 'fail' && /LAYER SCOPE — 1 DmeConcept node\(s\) carry a layer role without StandardLayer[\s\S]*\(first: toy:layer\/guide\/concept\/D\)/.test(forgeLabelOnLayerNode.detail)
+			&& layerLabelOnForgeRole.verdict === 'fail' && /LAYER SCOPE — 1 DmeProperty node\(s\) carry StandardLayer but not the whole mark[\s\S]*\(first: toy:p4\)/.test(layerLabelOnForgeRole.detail);
+		done({ pass, detail: [counted, layerLabelOnForgeNode, forgeLabelOnLayerNode, layerLabelOnForgeRole].map(rowText).join(' || ') });
+	},
 	k_groupingIsCanonical: (mutationList, done) => {
 		const rule = ruleFor(mutationList);
+		const marks = { standardLayerLabelled: false, standardBaseLabelled: true, layerKey: null, layerVersion: null };
 		const perNode = [
-			{ childStandardName: 'T', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'T', parentRole: 'DmeClass', parentEdgeTypeList: ['REFERENCES', 'HAS_PROPERTY'], nodeCount: 1, firstStableId: 't:b' },
-			{ childStandardName: 'T', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'T', parentRole: 'DmeClass', parentEdgeTypeList: ['HAS_PROPERTY', 'REFERENCES'], nodeCount: 1, firstStableId: 't:a' },
-			{ childStandardName: 'T', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'T', parentRole: 'DmeClass', parentEdgeTypeList: ['HAS_PROPERTY'], nodeCount: 1, firstStableId: 't:c' },
+			{ childStandardName: 'T', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'T', parentRole: 'DmeClass', parentEdgeTypeList: ['REFERENCES', 'HAS_PROPERTY'], ...marks, nodeCount: 1, firstStableId: 't:b' },
+			{ childStandardName: 'T', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'T', parentRole: 'DmeClass', parentEdgeTypeList: ['HAS_PROPERTY', 'REFERENCES'], ...marks, nodeCount: 1, firstStableId: 't:a' },
+			{ childStandardName: 'T', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'T', parentRole: 'DmeClass', parentEdgeTypeList: ['HAS_PROPERTY'], ...marks, nodeCount: 1, firstStableId: 't:c' },
 		];
 		const preGrouped = [
 			{ ...perNode[2], nodeCount: 1 },
@@ -275,6 +297,9 @@ const TWIN_LIST = [
 	{ conjunctRefId: 'i_undeclaredStandardAndEmptyCensusFail', twinName: 'emptyCensusPassed', find: '		verdict: findingList.length === 0 && standardNameList.length > 0 ? BUILD_ATTESTATION_VERDICT.PASS : BUILD_ATTESTATION_VERDICT.FAIL,', replace: '		verdict: findingList.length === 0 ? BUILD_ATTESTATION_VERDICT.PASS : BUILD_ATTESTATION_VERDICT.FAIL,' },
 	{ conjunctRefId: 'i_undeclaredStandardAndEmptyCensusFail', twinName: 'loadRefusalDropped', find: "	const findingList = declarationRefusal === '' ? [] : [`the declarations did not all load: ${declarationRefusal}`];", replace: '	const findingList = [];' },
 	{ conjunctRefId: 'j_undeclaredContainmentShapeFails', twinName: 'anyParentShapeAllowed', find: '		if (!declaredShape) {', replace: '		if (false) {' },
+	{ conjunctRefId: 'm_layerScope', twinName: 'layerLabelAloneExcludes', find: "			const carriesWholeLayerMark = oneRow.standardLayerLabelled && !oneRow.standardBaseLabelled && isLayerRole && typeof oneRow.layerKey === 'string' && oneRow.layerKey !== '';", replace: '			const carriesWholeLayerMark = oneRow.standardLayerLabelled;' },
+	{ conjunctRefId: 'm_layerScope', twinName: 'layerRoleAloneExcludes', find: "			const carriesWholeLayerMark = oneRow.standardLayerLabelled && !oneRow.standardBaseLabelled && isLayerRole && typeof oneRow.layerKey === 'string' && oneRow.layerKey !== '';", replace: '			const carriesWholeLayerMark = isLayerRole;' },
+	{ conjunctRefId: 'm_layerScope', twinName: 'layerNodesNotCounted', find: "	const notJudgedText = notJudgedTextList.length ? `; not judged: ${notJudgedTextList.join('; ')}` : '';", replace: "	const notJudgedText = '';" },
 	{ conjunctRefId: 'k_groupingIsCanonical', twinName: 'edgeTypeListUnsorted', find: '		const parentEdgeTypeList = oneRow.parentEdgeTypeList.slice().sort();', replace: '		const parentEdgeTypeList = oneRow.parentEdgeTypeList.slice();' },
 	{ conjunctRefId: 'k_groupingIsCanonical', twinName: 'listlessRowReadAsNone', find: '		if (!Array.isArray(oneRow.parentEdgeTypeList)) {', replace: '		if (false) {' },
 	{ conjunctRefId: 'l_malformedDeclarationRefusedByName', twinName: 'extraMemberAllowed', find: "	memberNameList.filter((oneMember) => DECLARATION_MEMBER_LIST.indexOf(oneMember) === -1).forEach((oneMember) => faultList.push(`member '${oneMember}' is not part of the declaration (${DECLARATION_MEMBER_LIST.join(', ')})`));", replace: '' },

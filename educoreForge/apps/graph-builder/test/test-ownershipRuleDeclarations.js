@@ -64,6 +64,7 @@ const graphOf = (nodeEdges) => ({
 		standardName: scalarOf(oneNode.properties._source),
 		role: scalarOf(oneNode.properties.role),
 		parentId: scalarOf(oneNode.properties.parentId),
+		labelList: oneNode.labels,
 		standardKey: scalarOf(oneNode.properties.standardKey),
 	})),
 	edgeList: nodeEdges.edges.map((oneEdge) => ({ edgeType: oneEdge.type, fromStableId: oneEdge.fromRef.id, toStableId: oneEdge.toRef.id })),

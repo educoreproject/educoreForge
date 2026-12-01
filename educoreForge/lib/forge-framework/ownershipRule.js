@@ -19,15 +19,26 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 // Each bundle declares its shapes as DATA in forges/<standardKey>/ownershipRuleDeclaration.json (the root's standardKey
 // names the bundle). A standard with no declaration fails by name: an undeclared standard is never passed.
 //
+// SCOPE (STAID_HYACINTH ruling, 2026-12-01, on the 844 CEDS layer nodes the gold proof found): the rule judges the FORGE's
+// nodes. A layer block's nodes (guide, textRepair: no parentId by design, hung by HAS_LAYER and DECLARES_* edges) are outside
+// it, as the hub cards are (T2 S4), and are COUNTED in the row per standard and block, never silently dropped. A node is out
+// of scope only when it carries the whole mark of a layer-block node: the label StandardLayer (vocabulary.STANDARD_LAYER_LABEL,
+// which a layer block stamps on every node it holds), NOT the label StandardBase (which a base block stamps on every node it
+// holds, build.js BASE_GRAPH_LABEL), a layer role (vocabulary.LAYER_ROLE_LIST) and a layerKey. A StandardLayer node without
+// that whole mark, or a layer-role node without StandardLayer, FAILS by name, so the exclusion cannot become a hiding place.
+// Edges are not scoped: a containment-type edge into or out of a layer node is judged as a use, and fails unless declared.
+//
 // The check reads a CENSUS, not a graph, so the same judge serves an in-memory graph (ownershipCensusFromGraph, the unit
 // suites) and a materialised one (graph-structure-check.js reads the same rows by Cypher). Two row kinds, each grouped:
-//   filing row  { childStandardName, childRole, filingState, parentStandardName, parentRole, parentEdgeTypeList, nodeCount, firstStableId }
+//   filing row  { childStandardName, childRole, filingState, parentStandardName, parentRole, parentEdgeTypeList,
+//                 standardLayerLabelled, standardBaseLabelled, layerKey, layerVersion, nodeCount, firstStableId }
 //   use row     { childStandardName, childRole, sourceStandardName, sourceRole, edgeType, edgeCount, firstChildStableId, firstSourceStableId }
 // The in-memory census also lists the roots { standardName, standardKey, standardFamily }, for declarationsFor. A use row is any edge of a listed edge type whose source is
 // not the child's parent; the judge reads only those of the child's own containment edge types.
 //
 //   ownershipCensusFromGraph({ nodeList, edgeList, containmentEdgeTypeList }) -> census (pure)
-//       nodeList [{ stableId, standardName, role, parentId, standardKey?, standardFamily? }]; edgeList [{ edgeType, fromStableId, toStableId }]
+//       nodeList [{ stableId, standardName, role, parentId, labelList, layerKey?, layerVersion?, standardKey?, standardFamily? }]
+//       edgeList [{ edgeType, fromStableId, toStableId }]
 //   groupedFilingRowListOf(rawFilingRowList) / groupedUseRowListOf(rawUseRowList) -> the canonical grouping both producers use
 //   declarationRefusalFor({ declaration, declarationFilePath }) -> '' or the refusal text
 //   declarationsFor({ treeRootPath, rootRowList }) -> { declarationByStandardName, refusal }
@@ -40,7 +51,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const fs = require('fs');
 const path = require('path');
-const { DME_ROLES, BUILD_ATTESTATION_VERDICT } = require(path.join(__dirname, '..', 'vocabulary', 'vocabulary'));
+const { DME_ROLES, BUILD_ATTESTATION_VERDICT, LAYER_ROLE_LIST, STANDARD_LAYER_LABEL } = require(path.join(__dirname, '..', 'vocabulary', 'vocabulary'));
 const refuse = require('./refuse');
 
 const CHECK_NAME = 'ownershipRule';
@@ -51,6 +62,10 @@ const ROOT_ROLE = DME_ROLES.STANDARD_ROOT;
 const FRAMEWORK_ROOT_FILED_WITHOUT_EDGE_ROLE_LIST = Object.freeze([DME_ROLES.EMBED_TEXT]);
 const FILING_STATE = Object.freeze({ ABSENT: 'parentIdAbsent', UNRESOLVED: 'parentIdUnresolved', RESOLVED: 'parentIdResolved' });
 const DME_ROLE_VALUE_LIST = Object.freeze(Object.values(DME_ROLES));
+// the label every node of a base block carries (apps/graph-builder/lib/build.js BASE_GRAPH_LABEL; vocabulary names none)
+const STANDARD_BASE_LABEL = 'StandardBase';
+const FILING_ROW_FLAG_MEMBER_LIST = Object.freeze(['standardLayerLabelled', 'standardBaseLabelled']);
+const nullWhenAbsent = (memberValue) => (memberValue === undefined ? null : memberValue);
 
 // the declaration's closed shape: every member required, no other member allowed
 const DECLARATION_MEMBER_LIST = Object.freeze(['_note', 'kitName', 'familyStandardNameList', 'containmentShapeList', 'rootFiledWithoutEdgeRoleList', 'shareableShapeList']);
@@ -81,8 +96,11 @@ const groupedFilingRowListOf = (rawFilingRowList) => {
 		if (!Array.isArray(oneRow.parentEdgeTypeList)) {
 			throw refuse.byName({ moduleName, what: `groupedFilingRowListOf: a filing row for ${oneRow.firstStableId} carries parentEdgeTypeList ${JSON.stringify(oneRow.parentEdgeTypeList)}, not an array`, where: 'every filing row lists the types of the edges from its parent ([] when there are none); an absent list is not read as none' });
 		}
+		FILING_ROW_FLAG_MEMBER_LIST.filter((oneMember) => typeof oneRow[oneMember] !== 'boolean').forEach((oneMember) => {
+			throw refuse.byName({ moduleName, what: `groupedFilingRowListOf: a filing row for ${oneRow.firstStableId} carries ${oneMember} ${JSON.stringify(oneRow[oneMember])}, not a boolean`, where: 'every filing row says whether its nodes carry StandardLayer and StandardBase; an absent mark is not read as no mark' });
+		});
 		const parentEdgeTypeList = oneRow.parentEdgeTypeList.slice().sort();
-		const signatureText = JSON.stringify([oneRow.childStandardName, oneRow.childRole, oneRow.filingState, oneRow.parentStandardName, oneRow.parentRole, parentEdgeTypeList]);
+		const signatureText = JSON.stringify([oneRow.childStandardName, oneRow.childRole, oneRow.filingState, oneRow.parentStandardName, oneRow.parentRole, parentEdgeTypeList, oneRow.standardLayerLabelled, oneRow.standardBaseLabelled, nullWhenAbsent(oneRow.layerKey), nullWhenAbsent(oneRow.layerVersion)]);
 		const existing = rowBySignature[signatureText];
 		if (existing) {
 			existing.nodeCount += Number(oneRow.nodeCount);
@@ -96,6 +114,10 @@ const groupedFilingRowListOf = (rawFilingRowList) => {
 			parentStandardName: oneRow.parentStandardName === undefined ? null : oneRow.parentStandardName,
 			parentRole: oneRow.parentRole === undefined ? null : oneRow.parentRole,
 			parentEdgeTypeList,
+			standardLayerLabelled: oneRow.standardLayerLabelled,
+			standardBaseLabelled: oneRow.standardBaseLabelled,
+			layerKey: nullWhenAbsent(oneRow.layerKey),
+			layerVersion: nullWhenAbsent(oneRow.layerVersion),
 			nodeCount: Number(oneRow.nodeCount),
 			firstStableId: oneRow.firstStableId,
 		};
@@ -142,6 +164,9 @@ const ownershipCensusFromGraph = ({ nodeList, edgeList, containmentEdgeTypeList 
 	}
 	const nodeByStableId = {};
 	nodeList.forEach((oneNode) => {
+		if (!Array.isArray(oneNode.labelList)) {
+			throw refuse.byName({ moduleName, what: `ownershipCensusFromGraph: node '${oneNode.stableId}' carries no labelList`, where: 'every node carries its labels: the rule tells a layer-block node from a forge node by them' });
+		}
 		if (nodeByStableId[oneNode.stableId]) {
 			throw refuse.byName({ moduleName, what: `ownershipCensusFromGraph: two nodes carry stableId '${oneNode.stableId}'`, where: 'a graph holds one node per stableId (replay MERGEs on it); the census is not taken over a duplicate' });
 		}
@@ -179,7 +204,9 @@ const ownershipCensusFromGraph = ({ nodeList, edgeList, containmentEdgeTypeList 
 		return {
 			childStandardName: oneNode.standardName, childRole: oneNode.role, filingState: filingStateFor(),
 			parentStandardName: parentNode ? parentNode.standardName : null, parentRole: parentNode ? parentNode.role : null,
-			parentEdgeTypeList: parentEdgeTypeListByChildStableId[oneNode.stableId] || [], nodeCount: 1, firstStableId: oneNode.stableId,
+			parentEdgeTypeList: parentEdgeTypeListByChildStableId[oneNode.stableId] || [],
+			standardLayerLabelled: oneNode.labelList.indexOf(STANDARD_LAYER_LABEL) !== -1, standardBaseLabelled: oneNode.labelList.indexOf(STANDARD_BASE_LABEL) !== -1,
+			layerKey: nullWhenAbsent(oneNode.layerKey), layerVersion: nullWhenAbsent(oneNode.layerVersion), nodeCount: 1, firstStableId: oneNode.stableId,
 		};
 	});
 	const rootRowList = nodeList.filter((oneNode) => oneNode.role === ROOT_ROLE).map((oneNode) => ({ standardName: oneNode.standardName, standardKey: oneNode.standardKey, standardFamily: oneNode.standardFamily }));
@@ -344,6 +371,7 @@ const ownershipRuleRowFor = ({ ownershipCensus, declarationByStandardName, decla
 				rootFiledWithoutEdgeCountByRole: {},
 				useEdgeCountByShape: {},
 				crossStandardUseEdgeCount: 0,
+				notJudgedLayerNodeCountByBlock: {},
 				findingCount: 0,
 			};
 		}
@@ -373,6 +401,17 @@ const ownershipRuleRowFor = ({ ownershipCensus, declarationByStandardName, decla
 		}
 		const countText = `${oneRow.nodeCount} ${oneRow.childRole} node(s)`;
 		const firstText = `(first: ${oneRow.firstStableId})`;
+		// the layer scope (see the header): out of the rule only with the whole mark of a layer-block node
+		const isLayerRole = LAYER_ROLE_LIST.indexOf(oneRow.childRole) !== -1;
+		if (oneRow.standardLayerLabelled || isLayerRole) {
+			const carriesWholeLayerMark = oneRow.standardLayerLabelled && !oneRow.standardBaseLabelled && isLayerRole && typeof oneRow.layerKey === 'string' && oneRow.layerKey !== '';
+			if (carriesWholeLayerMark) {
+				countInto(measured.notJudgedLayerNodeCountByBlock, `${oneRow.layerKey}@${oneRow.layerVersion}`, oneRow.nodeCount);
+				return;
+			}
+			findingFor(standardName, `LAYER SCOPE — ${countText} carry ${oneRow.standardLayerLabelled ? STANDARD_LAYER_LABEL : `a layer role without ${STANDARD_LAYER_LABEL}`} but not the whole mark of a layer-block node (${STANDARD_LAYER_LABEL}, not ${STANDARD_BASE_LABEL}, a layer role, a layerKey: here ${oneRow.standardLayerLabelled ? '' : 'no '}${STANDARD_LAYER_LABEL}, ${oneRow.standardBaseLabelled ? '' : 'no '}${STANDARD_BASE_LABEL}, role ${oneRow.childRole}, layerKey ${JSON.stringify(oneRow.layerKey)}); a forge node is judged, a layer node is counted, nothing is both ${firstText}`);
+			return;
+		}
 		if (oneRow.childRole === ROOT_ROLE) {
 			if (oneRow.filingState !== FILING_STATE.ABSENT) {
 				findingFor(standardName, `R1 — ${countText} that are roots carry a parentId ${firstText}`);
@@ -444,14 +483,20 @@ const ownershipRuleRowFor = ({ ownershipCensus, declarationByStandardName, decla
 	});
 
 	const standardNameList = Object.keys(measuredByStandard).sort();
+	const notJudgedTextList = standardNameList.filter((standardName) => Object.keys(measuredByStandard[standardName].notJudgedLayerNodeCountByBlock).length > 0).map((standardName) => {
+		const countByBlock = measuredByStandard[standardName].notJudgedLayerNodeCountByBlock;
+		const blockNameList = Object.keys(countByBlock).sort();
+		return `${blockNameList.reduce((soFar, blockName) => soFar + countByBlock[blockName], 0)} ${STANDARD_LAYER_LABEL} nodes of ${standardName}, layer blocks ${blockNameList.map((blockName) => `${blockName} (${countByBlock[blockName]})`).join(' and ')}`;
+	});
+	const notJudgedText = notJudgedTextList.length ? `; not judged: ${notJudgedTextList.join('; ')}` : '';
 	return {
 		checkName: CHECK_NAME,
 		verdict: findingList.length === 0 && standardNameList.length > 0 ? BUILD_ATTESTATION_VERDICT.PASS : BUILD_ATTESTATION_VERDICT.FAIL,
 		detail: findingList.length === 0
 			? (standardNameList.length > 0
-				? `${standardNameList.length} standard(s) (${standardNameList.join(', ')}): every node is filed under one parent of its standard by one declared containment edge, or is a declared root-filed role; every other containment-type edge is a declared use`
+				? `${standardNameList.length} standard(s) (${standardNameList.join(', ')}): every node is filed under one parent of its standard by one declared containment edge, or is a declared root-filed role; every other containment-type edge is a declared use${notJudgedText}`
 				: 'FAILED — the census holds no forged node, so the ownership rule judged nothing')
-			: `FAILED — ${cappedText(findingList)}`,
+			: `FAILED — ${cappedText(findingList)}${notJudgedText}`,
 		measuredByStandard,
 	};
 };
@@ -462,6 +507,7 @@ module.exports = {
 	DECLARATION_FILE_NAME,
 	FILING_STATE,
 	FRAMEWORK_ROOT_FILED_WITHOUT_EDGE_ROLE_LIST,
+	STANDARD_BASE_LABEL,
 	ownershipCensusFromGraph,
 	groupedFilingRowListOf,
 	groupedUseRowListOf,

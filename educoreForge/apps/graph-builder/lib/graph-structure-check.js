@@ -300,14 +300,17 @@ const FULLTEXT_INDEX_CYPHER = `SHOW INDEXES YIELD name, type, entityType, labels
 // ⟪guardFixes Build 5b⟫ the ownership census, grouped server-side into the rows ownershipRule.js judges (its grouping
 // re-sorts each parentEdgeTypeList and merges the groups, so the order Cypher builds a list in does not split a group).
 // Filing: every forged node (hub cards and the hub definition are outside the rule: they carry no parentId, T2 S4), its
-// parent found by stableId (an index, replay-engine.js), and the types of every edge from that parent to it.
+// parent found by stableId (an index, replay-engine.js), the types of every edge from that parent to it, and the marks the
+// judge tells a layer-block node by (StandardLayer, StandardBase, layerKey, layerVersion: ownershipRule.js SCOPE).
 const OWNERSHIP_FILING_CYPHER = `
 	MATCH (n:ForgedNode) WHERE NOT n:HubReference AND NOT n:HubDefinition
 	OPTIONAL MATCH (p:ForgedNode) WHERE p.stableId = n.parentId AND NOT p:HubReference AND NOT p:HubDefinition
 	WITH n, p, CASE WHEN p IS NULL THEN [] ELSE [(p)-[parentEdge]->(n) | type(parentEdge)] END AS parentEdgeTypeList
 	RETURN n._source AS childStandardName, n.role AS childRole,
 	       CASE WHEN n.parentId IS NULL THEN $parentIdAbsentState WHEN p IS NULL THEN $parentIdUnresolvedState ELSE $parentIdResolvedState END AS filingState,
-	       p._source AS parentStandardName, p.role AS parentRole, parentEdgeTypeList, count(n) AS nodeCount, min(n.stableId) AS firstStableId`;
+	       p._source AS parentStandardName, p.role AS parentRole, parentEdgeTypeList,
+	       $standardLayerLabel IN labels(n) AS standardLayerLabelled, $standardBaseLabel IN labels(n) AS standardBaseLabelled, n.layerKey AS layerKey, n.layerVersion AS layerVersion,
+	       count(n) AS nodeCount, min(n.stableId) AS firstStableId`;
 // Uses: every edge of a declared containment edge type whose source is not its target's parent; the first (child, source)
 // pair of each group in stableId order names the group in a failure
 const OWNERSHIP_USE_CYPHER = `
@@ -388,6 +391,8 @@ const CYPHER_PARAMETERS = Object.freeze({
 	parentIdAbsentState: ownershipRule.FILING_STATE.ABSENT,
 	parentIdUnresolvedState: ownershipRule.FILING_STATE.UNRESOLVED,
 	parentIdResolvedState: ownershipRule.FILING_STATE.RESOLVED,
+	standardLayerLabel: vocabulary.STANDARD_LAYER_LABEL,
+	standardBaseLabel: ownershipRule.STANDARD_BASE_LABEL,
 });
 
 // each check: the Cyphers it reads (by the row-list name its row builder takes) and the builder

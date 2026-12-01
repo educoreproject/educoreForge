@@ -179,11 +179,12 @@ const conjunctJudgeByRefId = {
 	m_ownershipRuleIsAVerdict: (mutationList, done) => {
 		const check = checkFor(mutationList);
 		const declarationLoad = { refusal: '', declarationByStandardName: { TOY: { kitName: 'toyKit', familyStandardNameList: [], rootFiledWithoutEdgeRoleList: [], shareableShapeList: [], containmentShapeList: [{ parentRole: 'DmeStandardRoot', edgeType: 'HAS_CLASS', childRole: 'DmeClass', why: 'toy' }, { parentRole: 'DmeClass', edgeType: 'HAS_PROPERTY', childRole: 'DmeProperty', why: 'toy' }] } } };
+		const BASE_MARKS = { standardLayerLabelled: false, standardBaseLabelled: true, layerKey: null, layerVersion: null };
 		const filingRowList = [
-			{ childStandardName: 'TOY', childRole: 'DmeStandardRoot', filingState: 'parentIdAbsent', parentStandardName: null, parentRole: null, parentEdgeTypeList: [], nodeCount: 1, firstStableId: 't:root' },
-			{ childStandardName: 'TOY', childRole: 'DmeClass', filingState: 'parentIdResolved', parentStandardName: 'TOY', parentRole: 'DmeStandardRoot', parentEdgeTypeList: ['HAS_CLASS'], nodeCount: 2, firstStableId: 't:C1' },
-			{ childStandardName: 'TOY', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'TOY', parentRole: 'DmeClass', parentEdgeTypeList: ['HAS_PROPERTY'], nodeCount: 3, firstStableId: 't:C1/p2' },
-			{ childStandardName: 'TOY', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'TOY', parentRole: 'DmeClass', parentEdgeTypeList: ['HAS_PROPERTY'], nodeCount: 1, firstStableId: 't:C1/p1' },
+			{ childStandardName: 'TOY', childRole: 'DmeStandardRoot', filingState: 'parentIdAbsent', parentStandardName: null, parentRole: null, parentEdgeTypeList: [], ...BASE_MARKS, nodeCount: 1, firstStableId: 't:root' },
+			{ childStandardName: 'TOY', childRole: 'DmeClass', filingState: 'parentIdResolved', parentStandardName: 'TOY', parentRole: 'DmeStandardRoot', parentEdgeTypeList: ['HAS_CLASS'], ...BASE_MARKS, nodeCount: 2, firstStableId: 't:C1' },
+			{ childStandardName: 'TOY', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'TOY', parentRole: 'DmeClass', parentEdgeTypeList: ['HAS_PROPERTY'], ...BASE_MARKS, nodeCount: 3, firstStableId: 't:C1/p2' },
+			{ childStandardName: 'TOY', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'TOY', parentRole: 'DmeClass', parentEdgeTypeList: ['HAS_PROPERTY'], ...BASE_MARKS, nodeCount: 1, firstStableId: 't:C1/p1' },
 		];
 		const cleanRow = check.ownershipRuleCheckRowFor({ filingRowList, useRowList: [], ownershipDeclarationLoad: declarationLoad });
 		const useRow = check.ownershipRuleCheckRowFor({ filingRowList, useRowList: [{ childStandardName: 'TOY', childRole: 'DmeProperty', sourceStandardName: 'TOY', sourceRole: 'DmeClass', edgeType: 'HAS_PROPERTY', edgeCount: 2, firstChildStableId: 't:C1/p1', firstSourceStableId: 't:C2' }], ownershipDeclarationLoad: declarationLoad });
