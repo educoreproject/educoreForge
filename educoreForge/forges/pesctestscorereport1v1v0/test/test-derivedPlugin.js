@@ -10,7 +10,7 @@
 // no spend. Every conjunct is observed RED under its own twin before the family counts as green (gateSuiteRunner).
 //
 //   B1-REGISTER (a)  the registry discovers and accepts the plugin at zero spend. Twin: neighbourVote removed.
-//               (a′) the id list holds 2,731 unique bare six-digit ids, sorted. Twin: the list emptied.
+//               (a′) the id list holds the derived CEDS hub list's ids, sorted. Twin: the list emptied.
 //               (a″) a listed bare id planted in a subject's documentation refuses the run by the identifierList pattern.
 //                    Twin: the planted id dropped from the list.
 //               (B3) P000505 planted in a subject's documentation refuses the run by the cedsPropertyId pattern (phase B3's
@@ -97,7 +97,9 @@ const SUBJECT_LABEL = 'PescTestScoreReport1v1v0Element';
 const OCCURRENCE_LABEL = 'PescTestScoreReport1v1v0Occurrence';
 const MATERIALISER_FILE = 'materialiser.js';
 // the SIF list copied whole (DESIGN-pescBridge §2.3): every bare id the live hub's cards carry, measured 2026-09-29
-const IDENTIFIER_LIST_COUNT = 2731;
+// ⟪guardFixes Build 4, F-9⟫ the list is the CEDS hub's, DERIVED from the forged CEDS graph (forges/ceds/test/test-cedsHubIdentifierList.js
+// proves the derivation and that this copy is byte-equal to the hub's); it was a hand-kept 2,731 bare six-digit ids
+const IDENTIFIER_LIST_COUNT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ceds', 'lib', 'cedsHubIdentifierList.json'), 'utf8')).length;
 // this release's literals, measured from its own forge output (pinned snapshot, no embedding) on 2026-10-01 by a script
 // that reads the forge's nodes and HAS_INSTANCE edges and the section file only (DEVLOG-B-pescBridges.md); the same script
 // reproduced College Transcript 1.8.0's 375 / 539 / 1,367 / 22 / 303 / 68 before it was pointed here
@@ -429,13 +431,13 @@ const buildGateDeclarationList = ({ forgedGraph, runDouble }) => {
 		}),
 		pureConjunct({
 			conjunctId: 'aPrime_identifierListShape',
-			title: `(a′) the identifier list holds ${IDENTIFIER_LIST_COUNT} unique bare six-digit ids, sorted: never empty (an empty list matches every prompt), never the P-form the pattern already catches`,
+			title: `(a′) the identifier list holds the derived CEDS hub list's ${IDENTIFIER_LIST_COUNT} unique ids, each one alphanumeric token, sorted: never empty (an empty list matches every prompt)`,
 			twinNameList: ['identifierListEmptied'],
 			judge: (scenario) => {
 				const identifierList = scenario.identifierListTransform === undefined ? shippedIdentifierList() : scenario.identifierListTransform(shippedIdentifierList());
-				const allBare = identifierList.every((oneId) => typeof oneId === 'string' && /^\d{6}$/.test(oneId));
+				const allOneToken = identifierList.length > 0 && identifierList.every((oneId) => typeof oneId === 'string' && /^[A-Za-z0-9]+$/.test(oneId));
 				const sortedUnique = identifierList.every((oneId, idIndex) => idIndex === 0 || identifierList[idIndex - 1] < oneId);
-				return { pass: identifierList.length === IDENTIFIER_LIST_COUNT && allBare && sortedUnique, detail: `${identifierList.length} id(s); all bare six digits ${allBare}; sorted and unique ${sortedUnique}` };
+				return { pass: identifierList.length === IDENTIFIER_LIST_COUNT && allOneToken && sortedUnique, detail: `${identifierList.length} id(s); all one alphanumeric token ${allOneToken}; sorted and unique ${sortedUnique}` };
 			},
 		}),
 		runConjunct({

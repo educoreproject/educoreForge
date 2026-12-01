@@ -80,7 +80,9 @@ const REAL_FORGES_DIR = path.join(TREE_ROOT, 'forges');
 const SHIPPED_BRIDGES_DIR = path.join(BUNDLE_DIR, 'bridges');
 const IDENTIFIER_LIST_FILE_NAME = 'sif260928CedsIdList.json';
 // 354 SIF-column ids widened to every hub id (phase D4, RULING EBONY_DREAM 2026-09-29): a ruled data change, not a measurement
-const IDENTIFIER_LIST_COUNT = 2731;
+// ⟪guardFixes Build 4, F-9⟫ the list is the CEDS hub's, DERIVED from the forged CEDS graph (forges/ceds/test/test-cedsHubIdentifierList.js
+// proves the derivation and that this copy is byte-equal to the hub's); it was a hand-kept 2,731 bare six-digit ids
+const IDENTIFIER_LIST_COUNT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ceds', 'lib', 'cedsHubIdentifierList.json'), 'utf8')).length;
 const SOURCE_STANDARD_NAME = 'SIF260928';
 const SOURCE_VERSION = '4.3';
 const MATERIALISER_FILE = 'materialiser.js';
@@ -318,13 +320,13 @@ const registerConjunctList = [
 	}),
 	pureConjunct({
 		conjunctId: 'aPrime_identifierListShape',
-		title: `(a′) the identifier list holds ${IDENTIFIER_LIST_COUNT} unique bare six-digit ids, sorted: never empty (an empty list matches every prompt), never the P-form the pattern already catches`,
+		title: `(a′) the identifier list holds the derived CEDS hub list's ${IDENTIFIER_LIST_COUNT} unique ids, each one alphanumeric token, sorted: never empty (an empty list matches every prompt)`,
 		twinNameList: ['identifierListEmptied'],
 		judge: (scenario) => {
 			const identifierList = scenario.identifierListTransform === undefined ? shippedIdentifierList() : scenario.identifierListTransform(shippedIdentifierList());
-			const allBare = identifierList.every((oneId) => typeof oneId === 'string' && /^\d{6}$/.test(oneId));
+			const allOneToken = identifierList.length > 0 && identifierList.every((oneId) => typeof oneId === 'string' && /^[A-Za-z0-9]+$/.test(oneId));
 			const sortedUnique = identifierList.every((oneId, idIndex) => idIndex === 0 || identifierList[idIndex - 1] < oneId);
-			return { pass: identifierList.length === IDENTIFIER_LIST_COUNT && allBare && sortedUnique, detail: `${identifierList.length} id(s); all bare six digits ${allBare}; sorted and unique ${sortedUnique}` };
+			return { pass: identifierList.length === IDENTIFIER_LIST_COUNT && allOneToken && sortedUnique, detail: `${identifierList.length} id(s); all one alphanumeric token ${allOneToken}; sorted and unique ${sortedUnique}` };
 		},
 	}),
 	pureConjunct({
