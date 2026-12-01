@@ -1,6 +1,6 @@
 {
-	"$comment": "odite DR standing invariant (test-bridgeCitationPairing.js): every HUB pairing registered at main 1ff37cc0 (54), each with its standardKey, targetHub and the sha256 of its canonical declaration, and the sha256 of every hub bridging file. A citation pairing may be ADDED; none of these may move. Re-pin only by a ruling, never to make a red green.",
-	"capturedAtCommit": "1ff37cc0",
+	"$comment": "odite DR standing invariant (test-bridgeCitationPairing.js): every HUB pairing registered at main dac026d7 (54; re-pinned from 1ff37cc0 by ruling, DECOROUS_INKWELL 2026-12-01: main F-9 rewrote forges/ceds/lib/cedsHubBridging.js, so its file sha256 moved; no hub declaration digest moved), each with its standardKey, targetHub and the sha256 of its canonical declaration, and the sha256 of every hub bridging file. A citation pairing may be ADDED; none of these may move. Re-pin only by a ruling, never to make a red green.",
+	"capturedAtCommit": "dac026d7",
 	"hubPairingRowList": [
 		{
 			"bridgeName": "caseCedsDerivedPlugin",
@@ -328,7 +328,7 @@
 		}
 	],
 	"hubBridgingDigestByToken": {
-		"ceds": "aadb394455e68951ef3520ceeb76b0890c20d656e1aa8e330dbff19e2286557d",
+		"ceds": "5bd9f930abcbef9ee5a2c0a56a34ffb136eed6f46206d3cca0daeb177a3a01d5",
 		"ctdl": "d979e18eb6b1e9855802c7a89c00ae016f496348f8612616af824c700e634e6b"
 	}
 }

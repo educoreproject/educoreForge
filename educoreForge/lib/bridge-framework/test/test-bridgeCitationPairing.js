@@ -8,7 +8,7 @@ NAME
 SYNOPSIS
      ${moduleName} [-verbose] [-quiet] [-help]
 DESCRIPTION
-     (a) STANDING: every hub pairing registered at main 1ff37cc0 is registered now with the SAME standardKey, targetHub and
+     (a) STANDING: every hub pairing registered at the pinned main commit (acceptance/drExistingHubPairingRoster.json capturedAtCommit) is registered now with the SAME standardKey, targetHub and
          canonical-declaration sha256, no other hub pairing exists, and every hub bridging file is byte-identical
          (test/acceptance/drExistingHubPairingRoster.json). Re-pin only by a ruling, never to turn a red green.
      (b) the run refuses a citation unless the plugin AND the recipe say 'citation' AND matchBasis is 'declared', and refuses
@@ -44,7 +44,7 @@ const sha256Hex = (text) => crypto.createHash('sha256').update(text).digest('hex
 const DR_CITATION_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseCitationCaseDeclaredCorrespondence', 'usecaseCtdlasnCitationCtdlasnDeclaredCorrespondence', 'usecaseEdfiCitationEdfiDeclaredCorrespondence', 'usecaseScdCitationScdDeclaredCorrespondence']);
 
 // ---------------------------------------------------------------------------------------------------------------------------
-harness.section('(a) STANDING: every hub pairing and hub bridging file is byte-identical to the 1ff37cc0 roster');
+harness.section('(a) STANDING: every hub pairing and hub bridging file is byte-identical to the pinned roster');
 // hubRosterDriftList — every way the registered hub pairings and hub bridging files differ from the fixture ([] when none)
 const hubRosterDriftList = ({ hubPairingRowList, hubBridgingDigestByToken, fixture }) => {
 	const driftList = [];
