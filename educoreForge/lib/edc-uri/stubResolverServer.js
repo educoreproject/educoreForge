@@ -13,7 +13,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 // cases read schema blocks, manifests, computed relations and (assertionIndex-110226) one assertion row at a time through. No support store,
 // no decision store, no registry JSON is read. uriContract is opened READ-ONLY; this shell is the only place a store is touched
 // (stubResolver.js is pure). A JSON body always, with the HTTP status the resolution chose. The request path is passed VERBATIM
-// (never decoded). -help prints this header.
+// (never decoded). ⟪F-8 R11-M5⟫ A request whose resolution throws answers 500 naming the failure, and the process serves on.
+// -help prints this header.
 
 const http = require('http');
 const path = require('path');
@@ -45,16 +46,38 @@ if (loaded.error) {
 	process.exit(1);
 }
 const { uriContractReader } = openedContract;
-const server = http.createServer((request, response) => {
-	if (request.method !== 'GET') {
-		response.writeHead(405, { 'Content-Type': 'application/json' });
-		response.end(JSON.stringify({ error: `${request.method} is not served; the resolver answers GET` }));
+// answerOnceFor(response) → answer(httpStatus, body): a request is answered once; a second answer (a throw after the first) is dropped
+const answerOnceFor = (response) => (httpStatus, body) => {
+	if (response.headersSent) {
 		return;
 	}
-	resolveEdcUri({ uriOrPath: request.url, registry: loaded.registry, uriContractReader }, (resolveError, resolved) => {
-		const httpStatus = resolveError ? 500 : resolved.httpStatus;
-		response.writeHead(httpStatus, { 'Content-Type': 'application/json; charset=utf-8' });
-		response.end(`${JSON.stringify(resolveError ? { error: resolveError } : resolved.body, null, 2)}\n`);
-	});
+	response.writeHead(httpStatus, { 'Content-Type': 'application/json; charset=utf-8' });
+	response.end(`${JSON.stringify(body, null, 2)}\n`);
+};
+// ⟪F-8 R11-M5⟫ requestBoundary — the ONE place a throw inside a request's resolution (SQLITE_BUSY while a publish holds the lock, a fault
+// in any kind case) becomes that request's 500, named; without it one request ended the process and every address went dark
+const requestBoundary = (requestUrl, answer, resolveWork) => {
+	const caught = { didThrow: false, thrownText: '' };
+	try {
+		resolveWork();
+	} catch (requestException) {
+		caught.didThrow = true;
+		caught.thrownText = requestException instanceof Error ? requestException.message : String(requestException);
+	}
+	if (caught.didThrow) {
+		const thrownText = caught.thrownText;
+		process.stderr.write(`${moduleName}: request ${JSON.stringify(requestUrl)} threw: ${thrownText}\n`);
+		answer(500, { error: `${moduleName}: resolving ${requestUrl} failed: ${thrownText}` });
+	}
+};
+const server = http.createServer((request, response) => {
+	const answer = answerOnceFor(response);
+	if (request.method !== 'GET') {
+		answer(405, { error: `${request.method} is not served; the resolver answers GET` });
+		return;
+	}
+	requestBoundary(request.url, answer, () =>
+		resolveEdcUri({ uriOrPath: request.url, registry: loaded.registry, uriContractReader }, (resolveError, resolved) => answer(resolveError ? 500 : resolved.httpStatus, resolveError ? { error: resolveError } : resolved.body)),
+	);
 });
 server.listen(Number(parameterValueFor('port')), '127.0.0.1', () => process.stdout.write(`${moduleName}: listening on 127.0.0.1:${parameterValueFor('port')} (serve as http://edc.local:${parameterValueFor('port')}/EDUcore/<edc path>)\n`));
