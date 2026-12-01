@@ -20,6 +20,9 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 // on a content node its standard's root does not reach (the orphans' stableIds in the detail). ⟪lane FIX, Fix 3⟫ dmeTextField joins
 // them: a standard whose text the DME cannot read (no description) fails the build by name. ⟪lane BM25⟫ fulltextIndex joins them:
 // a graph without the declared FULLTEXT index, or with a vector-searched node no keyword can reach, fails the row by name.
+// ⟪guardFixes Build 5b, F-10⟫ ownershipRule joins them: a node filed under a parent with no declared containment edge to it,
+// or reached by an undeclared use of a containment edge type, fails the row (and so the build) by name. The declarations
+// are read here, by the graph's own standard roots, beside the source census.
 // ⟪guardFixes Build 1a, F-1⟫ a row that says fail now stops the build (build.js failedGateRefusalFor); before, it was recorded
 // and the build exited 0. The source-census half of codeListStructure is compared HERE as well as by tools/graphStructureCheck.js:
 // the runner reads the graph's standard roots and hands the structure checks the frozen source census of every standard whose
@@ -42,7 +45,7 @@ const vocabulary = require(path.join(__dirname, '..', '..', '..', 'lib', 'vocabu
 const graphStructureCheck = require(path.join(__dirname, 'graph-structure-check'));
 
 const GATE_NAME = 'forgeCensus';
-const STRUCTURE_CHECK_NAME_LIST = Object.freeze(['instanceStructure', 'codeListStructure', 'rootOwnership', 'dmeTextField', 'fulltextIndex']);
+const STRUCTURE_CHECK_NAME_LIST = Object.freeze(['instanceStructure', 'codeListStructure', 'rootOwnership', 'dmeTextField', 'fulltextIndex', 'ownershipRule']);
 const OUTSIDE_THE_KIT_LABEL_LIST = Object.freeze(['HubReference', 'HubDefinition']);
 const NODE_CENSUS_CYPHER = `
 	MATCH (n:ForgedNode) WHERE n._source = $standardName AND ${OUTSIDE_THE_KIT_LABEL_LIST.map((oneLabel) => `NOT n:\`${oneLabel}\``).join(' AND ')}
@@ -121,7 +124,8 @@ const runForgeCensusGateOnSession = ({ session, forgeCensusSpec, treeRootPath },
 					callback(`${moduleName}: the frozen source census cannot be read: ${refusal}`);
 					return;
 				}
-				graphStructureCheck.runGraphStructureCheck({ session, checkNameList: STRUCTURE_CHECK_NAME_LIST, sourceCodeListCensusByStandard }, (structureError, structureCheckRowList) => {
+				const ownershipDeclarationLoad = graphStructureCheck.ownershipDeclarationLoadFor({ treeRootPath, standardDefinitionRowList: standardRootRowList });
+				graphStructureCheck.runGraphStructureCheck({ session, checkNameList: STRUCTURE_CHECK_NAME_LIST, sourceCodeListCensusByStandard, ownershipDeclarationLoad }, (structureError, structureCheckRowList) => {
 					if (structureError) {
 						callback(`${moduleName}: the structure checks failed to run: ${structureError}`);
 						return;
