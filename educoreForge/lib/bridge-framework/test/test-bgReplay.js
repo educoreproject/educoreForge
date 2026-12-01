@@ -337,14 +337,14 @@ scenarioTwin({ registry: twinRegistry, gateId: 'BG-CACHE', conjunctId: 'a_identi
 cacheConjunctList.push(
 	runConjunct({
 		conjunctId: 'b_staleHitRefused',
-		title: 'a cache hit whose chosenStableId is not the CURRENT rendered candidate at its ordinal is REFUSED, never served',
+		title: 'a cache hit whose chosenStableId is not the CURRENT rendered candidate at its ordinal is REFUSED, never served: the stale-hit pre-pass (F-4, Build 3) counts and prices every stale hit of the bridge and refuses before anything is asked',
 		twinNameList: ['serveStaleHit'],
 		shape: (scenario) => {
 			useRealClientDouble(scenario, {});
 			// pre-seed EVERY prompt hash lookup with a stale pick: a cache double whose getJudgment answers with a foreign stableId
 			scenario.stores.judgmentCache.getJudgment = (unusedArgs, callback) => callback('', { judgment: { choice: '1', category: 'strong', rationale: 'stale', chosenStableId: 'toyhub:card/NOT_IN_POOL' }, generation: null, createdAt: null });
 		},
-		judge: nameInRefusal(/cache hit for promptHash .* remembers chosenStableId "toyhub:card\/NOT_IN_POOL" at ordinal 1, which is not the CURRENT rendered candidate/),
+		judge: nameInRefusal(/bridge toyCrosswalkPlugin has \d+ stale cache hit\(s\) .*; re-asking them costs about \$0\.0000 for 0, and \d+ more are UNPRICED .*nothing was asked — a paid re-ask is never automatic: approve exactly this count with --approveStaleHitReask=toyCrosswalkPlugin:\d+/),
 	}),
 	runConjunct({
 		conjunctId: 'c_debugRunWritesNoRow',
@@ -370,17 +370,20 @@ cacheConjunctList.push(
 			useRealClientDouble(scenario, {});
 			const cache = scenario.stores.judgmentCache;
 			const innerGet = cache.getJudgment;
-			let getCount = 0;
-			// the first read misses (so the judge is asked); the put then finds the address held by a contradicting answer
+			let putSeen = false;
+			// every read misses until this run puts (so the judge is asked; ⟪F-4, Build 3⟫ the stale-hit pre-pass reads first too);
+			// the put then finds the address held by a contradicting answer
 			cache.getJudgment = (getArgs, callback) => {
-				getCount += 1;
-				if (getCount === 1) {
+				if (!putSeen) {
 					innerGet(getArgs, callback);
 					return;
 				}
 				callback('', { judgment: { choice: 'NONE', category: 'none', rationale: 'another writer said no', chosenStableId: null }, generation: null, createdAt: null });
 			};
-			cache.putJudgment = (unusedArgs, callback) => callback('', { stored: false, alreadyPresent: true });
+			cache.putJudgment = (unusedArgs, callback) => {
+				putSeen = true;
+				callback('', { stored: false, alreadyPresent: true });
+			};
 		},
 		judge: nameInRefusal(/promptHash .* was already judged by another writer in this run and the answers differ \(first-writer-wins is the cache's rule; this run's answer is discarded, not stored\)/),
 	}),
@@ -408,7 +411,9 @@ cacheConjunctList.push(
 	}),
 );
 frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-CACHE', conjunctId: 'f_declaredBudgetValuePinned', twinName: 'budgetRaisedTwentyFold', fileName: FRAMEWORK_FILE, find: 'const MAX_JUDGMENT_COUNT_PER_RUN = 20000;', replace: 'const MAX_JUDGMENT_COUNT_PER_RUN = 400000;' });
-frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-CACHE', conjunctId: 'b_staleHitRefused', twinName: 'serveStaleHit', fileName: JUDGE_FILE, find: '\t\tif (!stillValid) {', replace: '\t\tif (false && !stillValid) {' });
+// ⟪F-4, Build 3⟫ the bridge's pre-pass is what refuses first now; judgeOne's own refusal of an unapproved stale hit (defence in depth) is
+// gated, with its own inversion, in test-judgeCacheCardChange.js
+frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-CACHE', conjunctId: 'b_staleHitRefused', twinName: 'serveStaleHit', fileName: FRAMEWORK_FILE, find: '\t\t\t\t\t\t\tif (approvedStaleHitCount.count === null && staleHitList.length > 0) {', replace: '\t\t\t\t\t\t\tif (false && approvedStaleHitCount.count === null && staleHitList.length > 0) {' });
 frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-CACHE', conjunctId: 'c_debugRunWritesNoRow', twinName: 'debugDoubleWrites', fileName: JUDGE_FILE, find: '\t\t\tif (isDebugClient) {\n\t\t\t\tdeliver({ judgment: judged, cacheHit: false, attempts: clientReturn.attempts, usage: clientReturn.usage, reaskUserPrompt });\n\t\t\t\treturn;\n\t\t\t}', replace: '\t\t\tif (false && isDebugClient) {\n\t\t\t\tdeliver({ judgment: judged, cacheHit: false, attempts: clientReturn.attempts, usage: clientReturn.usage });\n\t\t\t\treturn;\n\t\t\t}' });
 // under the debug-writes twin judgmentCache is present in the scenario stores (the framework requires it on rebridge), so the write lands
 frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-CACHE', conjunctId: 'd_putJudgmentFailureIsFatal', twinName: 'swallowPutError', fileName: JUDGE_FILE, find: '\t\t\t\t\tif (putError) {\n\t\t\t\t\t\tcallback(`${moduleName}: putJudgment FAILED', replace: '\t\t\t\t\tif (false && putError) {\n\t\t\t\t\t\tcallback(`${moduleName}: putJudgment FAILED' });
@@ -728,7 +733,7 @@ frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-JUDGE', conjunctId: 
 frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-JUDGE', conjunctId: 'm_absentAbstainRationaleReaskedOnceAccepted', twinName: 'absentAbstainRationaleNotReaskable', fileName: JUDGE_FILE, find: "}), absentAbstainRationale: true };", replace: "}) };" });
 frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-JUDGE', conjunctId: 'n_secondAbsentAbstainRationaleRefusedByName', twinName: 'absentAbstainRationaleNotReaskable', fileName: JUDGE_FILE, find: "}), absentAbstainRationale: true };", replace: "}) };" });
 frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-JUDGE', conjunctId: 'j_ordinalRationaleReaskedOnceAccepted', twinName: 'reaskRemoved', fileName: JUDGE_FILE, find: '\t\t\t\tif (judged.error && reaskableFaultName !== undefined && reaskCount === 0) {', replace: '\t\t\t\tif (false && judged.error && reaskableFaultName !== undefined && reaskCount === 0) {' });
-frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-JUDGE', conjunctId: 'k_secondOrdinalRationaleNamesTheSubjectAndTheRunCONTINUES', twinName: 'refusalNetRemoved', fileName: 'bridge-framework.js', find: "\t\t\t\t\t\t\t\t\tif (isPlainObject(judgeFault) && judgeFault.kind === 'rationaleFormRefusedTwice') {", replace: "\t\t\t\t\t\t\t\t\tif (false && isPlainObject(judgeFault) && judgeFault.kind === 'rationaleFormRefusedTwice') {" });
+frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-JUDGE', conjunctId: 'k_secondOrdinalRationaleNamesTheSubjectAndTheRunCONTINUES', twinName: 'refusalNetRemoved', fileName: 'bridge-framework.js', find: "\t\t\t\t\t\t\t\tif (isPlainObject(judgeFault) && judgeFault.kind === 'rationaleFormRefusedTwice') {", replace: "\t\t\t\t\t\t\t\tif (false && isPlainObject(judgeFault) && judgeFault.kind === 'rationaleFormRefusedTwice') {" });
 frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-JUDGE', conjunctId: 'r_pickNamedByNameAndOrdinalIsAccepted', twinName: 'purposeTestReplacedByOrdinalPolicing', fileName: JUDGE_FILE, find: "\tif (!isNonBlank(pickName)) {", replace: "\tif (true) {" });
 frameworkMutationTwin({ registry: twinRegistry, gateId: 'BG-JUDGE', conjunctId: 'g_ordinalRationaleFromRealClientRefused', twinName: 'ordinalRationaleAccepted', fileName: JUDGE_FILE, find: '\tif (!isDebugClient && rationaleNamesPickOnlyByOrdinal({ rationale: clientReturn.rationale, choice: clientReturn.choice, pickName })) {', replace: '\tif (false && !isDebugClient && rationaleNamesPickOnlyByOrdinal({ rationale: clientReturn.rationale, choice: clientReturn.choice, pickName })) {' });
 
