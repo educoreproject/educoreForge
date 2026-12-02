@@ -35,6 +35,7 @@ const bridgeComposerLib = require('../bridgeComposer');
 const bridgePluginContractLib = require('../bridgePluginContract');
 const standardBridgingContractLib = require('../standardBridgingContract');
 const declaredTargetResolutionLib = require('../declaredTargetResolution');
+const decisionBlockLib = require('../decisionBlock');
 const toyBridgeScenario = require('./testSupport/toyBridgeScenario');
 const recipeBridgeExpansionLib = require('../../../apps/graph-builder/lib/recipe-bridge-expansion');
 const usecaseBridgingLib = require('../../../forges/usecase/bridges/usecaseBridging');
@@ -231,8 +232,51 @@ const runCitationEndToEnd = (done) => {
 				harness.equal('the citation run completes (no refusal, no throw)', citationFault, '');
 				harness.ok('the citation run judged nothing', citationResult.stores !== undefined && citationResult.stores.judgmentCache.getCallCount === 0, citationResult.stores ? `judgment cache get() ${citationResult.stores.judgmentCache.getCallCount}` : 'no stores');
 				harness.ok('the citation run writes exactly the hub run\'s edges (and some)', edgeTextOf(hubResult) !== '' && edgeTextOf(citationResult) === edgeTextOf(hubResult), `hub ${edgeTextOf(hubResult).split('|').length} edge(s), citation ${edgeTextOf(citationResult) === '' ? 0 : edgeTextOf(citationResult).split('|').length}`);
-				done();
+				// WORLDLY_CARAFE (code estimation, derivedIndexes.js:205 stamps objectStandardName from header.hubName): a citation block's header
+				// must name the CITED standard there (the target's standardName, here the CEDS fixture's), never a hub it does not have
+				const lastRow = citationResult.stores ? citationResult.stores.decisionStore.rowList[citationResult.stores.decisionStore.rowList.length - 1] : undefined;
+				const citationHeader = lastRow === undefined ? null : decisionBlockLib.parseFrozenText(lastRow.frozenText).block.header;
+				harness.equal('the citation block\'s header.hubName is the cited standard', citationHeader === null ? null : citationHeader.hubName, 'CEDS');
+				runSssomAbsence({ ctdlForged }, done);
 			});
+		});
+	});
+};
+
+// (g) NO SSSOM FOR A CITATION, DECLARED (gate 5 of 2026-12-01: the SSSOM exporter refused the first citation, "objectStableId
+// case:CFItemDType has no card with uri and name", because a citation's target is a non-hub BASE node, not a hub card; TQ Q23: a citation
+// claims no shared meaning, and SSSOM is a mapping format). The targets here are the CEDS fixture with every 'uri' removed, as a non-hub
+// standard's base nodes are. A citation run must complete, write NO .sssom.tsv, and write the declared absence <blockHash>.noSssom.json
+// beside where it would be. A HUB run over the same targets must still be REFUSED by the exporter's MUST (the absence is for citations only).
+const forensicsFileListOf = (result) => {
+	const baseDirPath = result.stores && result.stores.matchForensics ? result.stores.matchForensics.baseDirPath : null;
+	if (baseDirPath === null || !fs.existsSync(baseDirPath)) {
+		return [];
+	}
+	return fs.readdirSync(baseDirPath).reduce((soFar, pairDirName) => soFar.concat(fs.statSync(path.join(baseDirPath, pairDirName)).isDirectory() ? fs.readdirSync(path.join(baseDirPath, pairDirName)).map((fileName) => path.join(baseDirPath, pairDirName, fileName)) : []), []);
+};
+const runSssomAbsence = ({ ctdlForged }, done) => {
+	harness.section('(g) a citation writes no SSSOM, and says so; a hub pairing still must');
+	const uriLessTargetNodeList = CEDS_TARGET_FIXTURE.nodeList.map((oneNode) => {
+		const properties = { ...oneNode.properties };
+		delete properties.uri;
+		return { stableId: oneNode.stableId, labels: oneNode.labels.slice(), properties };
+	});
+	const graph = {
+		nodeList: ctdlForged.nodes.map(doubleNodeOf).concat(uriLessTargetNodeList),
+		edgeList: ctdlForged.edges.map(doubleEdgeOf).concat(CEDS_TARGET_FIXTURE.edgeList.map((oneEdge) => ({ ...oneEdge, properties: {} }))),
+	};
+	declaredRunOf({ graph, asCitation: true }, (citationResult) => {
+		const citationFault = String(citationResult.runError || citationResult.constructionError || citationResult.thrownFromRun || '');
+		harness.equal('a citation over uri-less base nodes completes (no SSSOM refusal)', citationFault, '');
+		const fileList = forensicsFileListOf(citationResult);
+		harness.equal('it writes NO .sssom.tsv', fileList.filter((oneFile) => /\.sssom\.tsv$/.test(oneFile)).length, 0);
+		const absenceFileList = fileList.filter((oneFile) => /\.noSssom\.json$/.test(oneFile));
+		const absence = absenceFileList.length === 1 ? JSON.parse(fs.readFileSync(absenceFileList[0], 'utf8')) : null;
+		harness.ok('it writes ONE declared absence naming the block, the pairing kind and the reason', absence !== null && absence.pairingKind === 'citation' && /no mapping claim/.test(absence.reason) && path.basename(absenceFileList[0]) === `${absence.decisionBlockHash}.noSssom.json`, JSON.stringify(absence));
+		declaredRunOf({ graph, asCitation: false }, (hubResult) => {
+			harness.match('a HUB run over the same uri-less targets is still refused by the exporter (the MUST stands for hub pairings)', String(hubResult.runError || hubResult.thrownFromRun || ''), /has no card with uri and name/);
+			done();
 		});
 	});
 };

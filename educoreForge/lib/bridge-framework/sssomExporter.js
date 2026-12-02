@@ -479,4 +479,22 @@ const parseSssomTsv = (text) => {
 	return { headerLineList, columnList, rowList, headerScalarOf: (name) => { const line = headerLineList.find((oneLine) => oneLine.startsWith(`#${name}: `)); return line === undefined ? undefined : JSON.parse(line.replace(`#${name}: `, '')); } };
 };
 
-module.exports = { toSssomTsv, blockRowsFor, parseSssomTsv, COLUMN_LIST, RECORD_ID_COLUMN, NO_TERM_FOUND_OBJECT_ID, NO_TERM_FOUND_PREDICATE_ID, ONE_ONE_SLOT_COLUMN_LIST, SSSOM_SET_SLOT_DISPOSITION_BY_PRODUCER_KIND, JUDGED_SUBJECT_COLUMN, BUILT_IN_PREFIX_LIST, EXTENSION_SLOT_NAME_LIST, EXTENSION_PROPERTY_BASE, MAPPING_SET_ID_URN_BASE, URN_SCHEME_PREFIX, yamlScalar, moduleName };
+// ⟪odite DR, gate 5 2026-12-01; TQ Q23⟫ writeSssomAbsence — a CITATION block carries no SSSOM: it makes no mapping claim (it says only that
+// one element points at another standard's exact node), and SSSOM is a mapping format whose object is a hub card (the MUST in toSssomTsv
+// stands for every hub pairing). The absence is DECLARED, never a missing file: <blockHash>.noSssom.json beside where the .sssom.tsv would be,
+// naming the block, the pair, the pairing kind and the reason, so a reader listing a pair's SSSOM files sees this block named as having none.
+const SSSOM_ABSENCE_REASON_BY_PAIRING_KIND = Object.freeze({
+	citation: 'a citation makes no mapping claim (TQ Q23): it states only that one element points at another standard\'s exact forged node; SSSOM carries mappings',
+});
+const writeSssomAbsence = ({ decisionBlockHash, pairKey, pairingKind, outputDirPath } = {}, callback) => {
+	const reason = SSSOM_ABSENCE_REASON_BY_PAIRING_KIND[pairingKind];
+	if (reason === undefined || typeof decisionBlockHash !== 'string' || typeof outputDirPath !== 'string') {
+		callback(refuse.byName({ moduleName, what: `no declared SSSOM absence for pairingKind ${JSON.stringify(pairingKind)} (block ${decisionBlockHash})`, where: `a block without SSSOM must be one of ${Object.keys(SSSOM_ABSENCE_REASON_BY_PAIRING_KIND).join(', ')}; every hub pairing exports SSSOM` }).message);
+		return;
+	}
+	const outputPath = path.join(outputDirPath, `${decisionBlockHash}.noSssom.json`);
+	fs.mkdirSync(outputDirPath, { recursive: true });
+	fs.writeFile(outputPath, `${JSON.stringify({ decisionBlockHash, pairKey, pairingKind, sssom: null, reason }, null, '\t')}\n`, (writeError) => callback(writeError ? `${moduleName}: writing ${outputPath}: ${writeError.message}` : '', { outputPath, reason }));
+};
+
+module.exports = { toSssomTsv, writeSssomAbsence, SSSOM_ABSENCE_REASON_BY_PAIRING_KIND, blockRowsFor, parseSssomTsv, COLUMN_LIST, RECORD_ID_COLUMN, NO_TERM_FOUND_OBJECT_ID, NO_TERM_FOUND_PREDICATE_ID, ONE_ONE_SLOT_COLUMN_LIST, SSSOM_SET_SLOT_DISPOSITION_BY_PRODUCER_KIND, JUDGED_SUBJECT_COLUMN, BUILT_IN_PREFIX_LIST, EXTENSION_SLOT_NAME_LIST, EXTENSION_PROPERTY_BASE, MAPPING_SET_ID_URN_BASE, URN_SCHEME_PREFIX, yamlScalar, moduleName };

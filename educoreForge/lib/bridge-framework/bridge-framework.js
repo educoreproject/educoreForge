@@ -898,6 +898,19 @@ const moduleFunction =
 										finish(null);
 										return;
 									}
+									// ⟪odite DR, gate 5⟫ a CITATION exports no SSSOM (it makes no mapping claim; TQ Q23): the absence is declared
+									// beside where the .sssom.tsv would be, and sssomExportPath stays null as on a materialise run
+									if (bridgeDeclaration.pairingKind === bridgePluginContractLib.CITATION_PAIRING_KIND) {
+										sssomExporterLib.writeSssomAbsence({ decisionBlockHash, pairKey, pairingKind: bridgeDeclaration.pairingKind, outputDirPath: path.join(spec.matchForensics.baseDirPath, pairKey) }, (absenceError, absence) => {
+											if (absenceError) {
+												tailCallback(absenceError);
+												return;
+											}
+											say(`no SSSOM for this citation block (${absence.reason}) → ${absence.outputPath}`);
+											finish(null);
+										});
+										return;
+									}
 									const outputPath = path.join(spec.matchForensics.baseDirPath, pairKey, `${decisionBlockHash}.sssom.tsv`);
 									// mappingProvider and mappingTool are mutually exclusive at set level, by producerKind: the
 									// exporter refuses a provider on an inferred set and refuses a missing tool on one
