@@ -1,0 +1,19 @@
+{
+	"$comment": "scdTermIriTargetForm.json — DATA for bridges/scdBridging.js (odite P2, WORKORDER-P2-scdBridges-120226; DEVLOG odite/P2/DEVLOG-P2.md). SCD's Clause 8 gives each term an IRI and a Namespace cell, carried verbatim by the SCD forge as termIri and termNamespace (FBB-001). Where that IRI IS another forged standard's term, SCD itself says so: the term is REUSED. Each row of reusedNamespaceByPrefix names, for one SCD namespace prefix (the termNamespace cell), the pairing it takes ('hub': a declared pair with that hub, resolved by the hub's OWN declaredTargetRuleList; 'citation': a declared citation of a non-hub standard, resolved by citationTargetRuleList), the target's recipe token, the namespace IRI a termIri must begin with EXACTLY, and the prefix that replaces it to make the raw target in the form the target's rule reads (the target standard's stableId or CURIE form). A termIri that does not begin with its row's namespaceIri is REFUSED by name; a local part that names no node is an ORPHAN, never a nearest match. notWalkedNamespaceByPrefix names every other SCD namespace and why it is not walked; a termNamespace in NEITHER map is REFUSED by name (never a silent skip). The predicate on every edge is owl:sameAs (DECOROUS_INKWELL ruling (b), 2026-12-02: SCD does not cite these terms, it USES them; the same IRI names the same property). P1b (Dublin Core): move dcterms to reusedNamespaceByPrefix as a citation row once the dcterms forge exists, with rawTargetPrefix in that forge's stableId form; the facet composes from this file with no code change.",
+	"sourcePredicate": "owl:sameAs",
+	"reusedNamespaceByPrefix": {
+		"ceasn": { "pairingKind": "citation", "targetToken": "ctdlasn", "namespaceIri": "https://purl.org/ctdlasn/terms/", "rawTargetPrefix": "ceasn:" },
+		"ceds": { "pairingKind": "hub", "targetToken": "ceds", "namespaceIri": "https://w3id.org/CEDStandards/terms/", "rawTargetPrefix": "ceds:" },
+		"ceterms": { "pairingKind": "hub", "targetToken": "ctdl", "namespaceIri": "https://purl.org/ctdl/terms/", "rawTargetPrefix": "ceterms:" }
+	},
+	"notWalkedNamespaceByPrefix": {
+		"adms": "W3C ADMS: not forged in this tree; document-anchored by nature",
+		"dcat": "W3C DCAT: not forged in this tree; document-anchored by nature",
+		"dcterms": "DCMI Metadata Terms: not forged yet (odite P1b); becomes a citation row then",
+		"schema": "schema.org: not forged in this tree; document-anchored by nature",
+		"scd": "SCD's own terms: the subject standard, nothing to link"
+	},
+	"citationTargetRuleListByTargetToken": {
+		"ctdlasn": [{ "ruleKind": "stableIdTemplate", "pattern": "^(ceasn:[A-Za-z][A-Za-z0-9_]*)$", "stableIdTemplate": "{1}" }]
+	}
+}

@@ -75,7 +75,9 @@ const declaredRuleMismatchList = (declaredEntryList, hubRuleList) => declaredEnt
 const NEXT_STANDARDS_WAVE2_LANE_G_DECLARED_CEDS_PLUGIN_NAME_LIST = Object.freeze(['sedmCedsDeclaredIdentity']);
 // ⟪useCaseForge-102926 Phase 2a, 2026-10-29 (RADIANT_HAVEN)⟫ ADDED: the use-case standard's declared citation plugins, one toward each hub
 const USE_CASE_FORGE_DECLARED_PLUGIN_NAME_LIST_BY_HUB_TOKEN = Object.freeze({ ceds: Object.freeze(['usecaseCedsDeclaredCorrespondence']), ctdl: Object.freeze(['usecaseCtdlCitationCtdlDeclaredCorrespondence']) });
-const DECLARED_PLUGIN_COUNT_BY_HUB_TOKEN = Object.freeze({ ceds: 2 + NEXT_STANDARDS_WAVE2_LANE_G_DECLARED_CEDS_PLUGIN_NAME_LIST.length + USE_CASE_FORGE_DECLARED_PLUGIN_NAME_LIST_BY_HUB_TOKEN.ceds.length, ctdl: 2 + USE_CASE_FORGE_DECLARED_PLUGIN_NAME_LIST_BY_HUB_TOKEN.ctdl.length });
+// ⟪odite P2, 2026-12-02 (SPRIGHTLY_OPERA); WORKORDER-P2-scdBridges-120226⟫ ADDED: SCD's declared reuse pairs (owl:sameAs), one toward each hub
+const ODITE_P2_DECLARED_PLUGIN_NAME_LIST_BY_HUB_TOKEN = Object.freeze({ ceds: Object.freeze(['scdCedsReuseCedsDeclaredCorrespondence']), ctdl: Object.freeze(['scdCtdlReuseCtdlDeclaredCorrespondence']) });
+const DECLARED_PLUGIN_COUNT_BY_HUB_TOKEN = Object.freeze({ ceds: 2 + NEXT_STANDARDS_WAVE2_LANE_G_DECLARED_CEDS_PLUGIN_NAME_LIST.length + USE_CASE_FORGE_DECLARED_PLUGIN_NAME_LIST_BY_HUB_TOKEN.ceds.length + ODITE_P2_DECLARED_PLUGIN_NAME_LIST_BY_HUB_TOKEN.ceds.length, ctdl: 2 + USE_CASE_FORGE_DECLARED_PLUGIN_NAME_LIST_BY_HUB_TOKEN.ctdl.length + ODITE_P2_DECLARED_PLUGIN_NAME_LIST_BY_HUB_TOKEN.ctdl.length });
 
 harness.section('(b) the loader, by declared location');
 const cedsLoaded = loaderLib.loadHubBridging({ forgesDirPath: FORGES_DIR_PATH, hubToken: 'ceds' });
@@ -147,7 +149,10 @@ const NEXT_STANDARDS_WAVE3_LANE_H_CEDS_PLUGIN_NAME_LIST = Object.freeze(['oneros
 // ⟪nextStandards-102326 wave 3 lane I2, 2026-10-25 (EBONY_TOWER)⟫ ADDED, in this lane's own table: MedBiquitous's judged CEDS bridge is
 // current generation (the hub's candidate list and identifier scan) and retrieves candidates
 const NEXT_STANDARDS_WAVE3_LANE_I_CEDS_PLUGIN_NAME_LIST = Object.freeze(['medbiqCedsDerivedPlugin']);
-const CURRENT_GENERATION_CEDS_PLUGIN_NAME_LIST = Object.freeze([...NEXT_STANDARDS_LANE_A_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_LANE_B_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_LANE_C_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_E_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_F_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_D_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE3_LANE_H_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE3_LANE_I_CEDS_PLUGIN_NAME_LIST,
+// ⟪odite P2, 2026-12-02 (SPRIGHTLY_OPERA)⟫ ADDED, in this phase's own table: SCD's judged CEDS bridge is current generation (the hub's candidate
+// list and identifier scan) and retrieves candidates (cosineTopK-v1 over the property's own vector)
+const ODITE_P2_CEDS_PLUGIN_NAME_LIST = Object.freeze(['scdCedsDerivedPlugin']);
+const CURRENT_GENERATION_CEDS_PLUGIN_NAME_LIST = Object.freeze([...ODITE_P2_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_LANE_A_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_LANE_B_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_LANE_C_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_E_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_F_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_D_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE3_LANE_H_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE3_LANE_I_CEDS_PLUGIN_NAME_LIST,
 	'edfiCedsDerivedPlugin',
 	'pescAcademicEportfolio1v0v0CedsDerivedPlugin',
 	'pescCollegeTranscript1v7v0CedsDerivedPlugin',
@@ -162,7 +167,7 @@ const CURRENT_GENERATION_CEDS_PLUGIN_NAME_LIST = Object.freeze([...NEXT_STANDARD
 	'sif260928CedsDerivedPlugin',
 ]);
 // every judged CEDS plugin that retrieves candidates, the two older pesc260805 plugins included (was: 12)
-const RETRIEVING_CEDS_PLUGIN_NAME_LIST = Object.freeze([...NEXT_STANDARDS_LANE_A_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_LANE_B_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_LANE_C_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_E_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_F_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_D_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE3_LANE_H_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE3_LANE_I_CEDS_PLUGIN_NAME_LIST,
+const RETRIEVING_CEDS_PLUGIN_NAME_LIST = Object.freeze([...ODITE_P2_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_LANE_A_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_LANE_B_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_LANE_C_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_E_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_F_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE2_LANE_D_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE3_LANE_H_CEDS_PLUGIN_NAME_LIST, ...NEXT_STANDARDS_WAVE3_LANE_I_CEDS_PLUGIN_NAME_LIST,
 	'edfiCedsDerivedPlugin',
 	'pescAcademicEportfolio1v0v0CedsDerivedPlugin',
 	'pescCedsDerivedPlugin',

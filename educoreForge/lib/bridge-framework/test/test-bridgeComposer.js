@@ -117,8 +117,20 @@ const ADDED_USE_CASE_FORGE = Object.freeze({
 	usecaseCedsDeclaredCorrespondence: { standardKey: 'usecase', targetHub: 'ceds', declarationDigest: '9a997267e4dc0e7d829300c3488c3cb43f8bfc0917ecc8ae4af3c90a44957638', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'useCaseForge Phase 2a: the case authors\' CEDS element citations, declared (edc:cites), to the CEDS base nodes (forges/usecase)' },
 	usecaseCtdlCitationCtdlDeclaredCorrespondence: { standardKey: 'usecase', targetHub: 'ctdl', declarationDigest: '7f888ad1c615f12776a6bedc986d999388c8584bfd961702ed857bd6d2f4ac79', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'useCaseForge Phase 2a: the case authors\' CTDL citations (none until the registry gains a CTDL key), declared, to the CTDL base nodes (forges/usecase)' },
 });
+// ⟪odite P2, 2026-12-02 (SPRIGHTLY_OPERA); WORKORDER-P2-scdBridges-120226⟫ SCD's bridges (forges/scd/bridges): its one judged facet toward
+// each hub, and its two DECLARED reuse pairs (owl:sameAs, to the CEDS and CTDL base nodes SCD's Clause 8 IRIs name). Its ceasn citation
+// is named in ODITE_P2_CITATION_PAIRING_NAME_LIST below.
+const ADDED_ODITE_P2 = Object.freeze({
+	scdCedsDerivedPlugin: { standardKey: 'scd', targetHub: 'ceds', declarationDigest: 'b5d1c3c207ee557fd5d29aee0369c487e1385b186c016ff0c3b91c26b3f905f2', hookNameList: [], reason: 'odite P2: every SCD property not reused by identity, judged toward the CEDS hub (cosineTopK-v1; forges/scd)' },
+	scdCtdlDerivedPlugin: { standardKey: 'scd', targetHub: 'ctdl', declarationDigest: '8648bd33aa6a2a359ffa051d673f6a6a16856071f4fd1824f917da67c51c14f9', hookNameList: [], reason: 'odite P2: every SCD property not reused by identity, judged toward the CTDL hub (cosineTopK-v1; forges/scd)' },
+	scdCedsReuseCedsDeclaredCorrespondence: { standardKey: 'scd', targetHub: 'ceds', declarationDigest: 'c01ef3d7acdb0a245831a21b9acfc5a591203d94be51a3982a43f3b42221e0ef', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'odite P2: the SCD terms whose Clause 8 IRI is a CEDS term, declared (owl:sameAs), to the CEDS base nodes (forges/scd)' },
+	scdCtdlReuseCtdlDeclaredCorrespondence: { standardKey: 'scd', targetHub: 'ctdl', declarationDigest: '2ce7210ae00a7599ebb0918d0dc7b7b90ec20d210f2fe6f41ff7833998fbcff2', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'odite P2: the SCD terms whose Clause 8 IRI is a CTDL (ceterms) term, declared (owl:sameAs), to the CTDL base nodes (forges/scd)' },
+});
 // ⟪odite DR⟫ the citation pairings the shipped tree composes (forges/usecase/bridges/usecaseCitationTargetForm.json)
 const DR_CITATION_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseCitationCaseDeclaredCorrespondence', 'usecaseCtdlasnCitationCtdlasnDeclaredCorrespondence', 'usecaseEdfiCitationEdfiDeclaredCorrespondence', 'usecaseScdCitationScdDeclaredCorrespondence']);
+// ⟪odite P2⟫ SCD's citation of CTDL-ASN (its ceasn terms, forges/scd/bridges/scdTermIriTargetForm.json)
+const ODITE_P2_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdCtdlasnCitationCtdlasnDeclaredCorrespondence']);
+const CITATION_PAIRING_NAME_LIST = Object.freeze(DR_CITATION_PAIRING_NAME_LIST.concat(ODITE_P2_CITATION_PAIRING_NAME_LIST).sort());
 const ADDED_SINCE_R3_START = Object.freeze({
 	pescldCtdlDeclaredIdentity: { standardKey: 'pescld', targetHub: 'ctdl', declarationDigest: '61c6c9cda1b1f7cbca25ecf77f50bdf316c8f685d4447bcc9df5a418c7672ff7', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'lane C2: PESC_LD declared identity to the CTDL hub (forges/pescld)' },
 	pescldCedsDeclaredIdentity: { standardKey: 'pescld', targetHub: 'ceds', declarationDigest: 'a5245e6b402c54d1c7572da75ecd7dde6589edb5353e65c04273dff483772595', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'lane C3: PESC_LD declared identity to the CEDS hub, its stableIdTemplate rules only (forges/pescld)' },
@@ -137,6 +149,7 @@ const ADDED_SINCE_R3_START = Object.freeze({
 	...ADDED_NEXT_STANDARDS_WAVE3_LANE_H,
 	...ADDED_NEXT_STANDARDS_WAVE3_LANE_I,
 	...ADDED_USE_CASE_FORGE,
+	...ADDED_ODITE_P2,
 });
 // a bridge whose declaration moved since the start: both digests, so the entry is anchored to the roster it departs from
 const RE_KEYED_SINCE_R3_START = Object.freeze({
@@ -174,8 +187,8 @@ if (digestFilePath !== '' && fs.existsSync(digestFilePath)) {
 	// ⟪zeroBacklog B3 + lane C, rebase 2026-10-23⟫ both lanes' named departures: lane C's ADDED_SINCE_R3_START, B3's judged bridges toward ctdl
 	// ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ the DR citation pairings are named departures too: EXACTLY these four, each a citation
 	// (pairingKind 'citation', matchBasis 'declared', judgeWording null). Every hub pairing is still held to the roster above.
-	harness.equal('no bridge registered now that was not registered at the start, except those added by name and B3\'s derived bridges toward ctdl', Object.keys(registry.entryByBridgeName).filter((bridgeName) => atStart[bridgeName] === undefined && ADDED_SINCE_R3_START[bridgeName] === undefined && DR_CITATION_PAIRING_NAME_LIST.indexOf(bridgeName) === -1 && !(ZERO_BACKLOG_B3_BRIDGE_NAME_LIST.indexOf(bridgeName) !== -1 && registry.entryByBridgeName[bridgeName].targetHub === 'ctdl')).join(','), '');
-	harness.equal('the citation pairings are exactly the DR four, each declared, with no judge words', Object.keys(registry.entryByBridgeName).sort().map((bridgeName) => registry.entryByBridgeName[bridgeName]).filter((oneEntry) => oneEntry.bridgeDeclaration.pairingKind !== undefined).map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.bridgeDeclaration.pairingKind}:${oneEntry.bridgeDeclaration.matchBasis}:${JSON.stringify(oneEntry.judgeWording)}`).join(','), DR_CITATION_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:citation:declared:null`).join(','));
+	harness.equal('no bridge registered now that was not registered at the start, except those added by name and B3\'s derived bridges toward ctdl', Object.keys(registry.entryByBridgeName).filter((bridgeName) => atStart[bridgeName] === undefined && ADDED_SINCE_R3_START[bridgeName] === undefined && CITATION_PAIRING_NAME_LIST.indexOf(bridgeName) === -1 && !(ZERO_BACKLOG_B3_BRIDGE_NAME_LIST.indexOf(bridgeName) !== -1 && registry.entryByBridgeName[bridgeName].targetHub === 'ctdl')).join(','), '');
+	harness.equal('the citation pairings are exactly the DR four and odite P2\'s one, each declared, with no judge words', Object.keys(registry.entryByBridgeName).sort().map((bridgeName) => registry.entryByBridgeName[bridgeName]).filter((oneEntry) => oneEntry.bridgeDeclaration.pairingKind !== undefined).map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.bridgeDeclaration.pairingKind}:${oneEntry.bridgeDeclaration.matchBasis}:${JSON.stringify(oneEntry.judgeWording)}`).join(','), CITATION_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:citation:declared:null`).join(','));
 }
 
 harness.section('(a2) zeroBacklog B3: all ten judged bridges toward the CTDL hub are registered, each a derived bridge carrying the hub\'s prose rule');

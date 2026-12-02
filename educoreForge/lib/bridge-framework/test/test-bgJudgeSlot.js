@@ -82,6 +82,9 @@ const JUDGE_SLOT_PREDICATE_ENUM_LITERAL = Object.freeze(['exactMatch', 'closeMat
 // names that file (composedFromBridgingFilePath, a label read by nothing); the per-plugin files the old pluginPath named are gone.
 // ⟪odite DR⟫ the citation pairings the shipped tree composes (forges/usecase/bridges/usecaseCitationTargetForm.json)
 const DR_CITATION_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseCitationCaseDeclaredCorrespondence', 'usecaseCtdlasnCitationCtdlasnDeclaredCorrespondence', 'usecaseEdfiCitationEdfiDeclaredCorrespondence', 'usecaseScdCitationScdDeclaredCorrespondence']);
+// ⟪odite P2, 2026-12-02; WORKORDER-P2-scdBridges-120226⟫ SCD's citation of CTDL-ASN (its ceasn terms; forges/scd/bridges/scdTermIriTargetForm.json)
+const ODITE_P2_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdCtdlasnCitationCtdlasnDeclaredCorrespondence']);
+const CITATION_PAIRING_NAME_LIST = Object.freeze(DR_CITATION_PAIRING_NAME_LIST.concat(ODITE_P2_CITATION_PAIRING_NAME_LIST).sort());
 const SHIPPED_PLUGIN_LIST = [
 	// RETIRED 2026-10-22 (zeroBacklog lane D, D3-6; TQ ruling Q-Z4 under the mandate): sifCedsStandardPlugin left with the old SIF forge
 	// (codeAttic/forges/sif). It was the one shipped 'standard'-basis plugin; that registry row is now exercised by no shipped plugin.
@@ -171,6 +174,12 @@ SHIPPED_PLUGIN_LIST.push(...NEXT_STANDARDS_WAVE3_LANE_I_PLUGIN_LIST);
 // plugins, and nothing is ever rendered under it.
 const USE_CASE_FORGE_PLUGIN_LIST = ['usecaseCedsDeclaredCorrespondence', 'usecaseCtdlCitationCtdlDeclaredCorrespondence'].map((bridgeName) => ({ bridgeName, composedFromBridgingFilePath: 'forges/usecase/bridges/usecaseBridging.js', judgePromptVariant: 'crosswalk', rendererVersion: CROSSWALK_RENDERER_VERSION_LITERAL }));
 SHIPPED_PLUGIN_LIST.push(...USE_CASE_FORGE_PLUGIN_LIST);
+// ⟪odite P2, 2026-12-02 (SPRIGHTLY_OPERA); WORKORDER-P2-scdBridges-120226⟫ ADDED: SCD's one judged facet toward both hubs (the judgeSlot-v1 form) and
+// its two DECLARED reuse pairs (facets CedsReuse, CtdlReuse; the documentary 'crosswalk' row, nothing rendered). Its CTDL-ASN citation is no
+// hub pairing and is held by test-bridgeCitationPairing.
+const ODITE_P2_PLUGIN_LIST = ['ceds', 'ctdl'].map((hubStem) => ({ bridgeName: `scd${hubStem.charAt(0).toUpperCase()}${hubStem.slice(1)}DerivedPlugin`, composedFromBridgingFilePath: 'forges/scd/bridges/scdBridging.js', judgePromptVariant: 'derivedJudgeSlot', rendererVersion: JUDGE_SLOT_RENDERER_VERSION_LITERAL }))
+	.concat(['scdCedsReuseCedsDeclaredCorrespondence', 'scdCtdlReuseCtdlDeclaredCorrespondence'].map((bridgeName) => ({ bridgeName, composedFromBridgingFilePath: 'forges/scd/bridges/scdBridging.js', judgePromptVariant: 'crosswalk', rendererVersion: CROSSWALK_RENDERER_VERSION_LITERAL })));
+SHIPPED_PLUGIN_LIST.push(...ODITE_P2_PLUGIN_LIST);
 
 // ---------------------------------------------------------------------
 // module loading: the real module, or a double carrying the scenario's mutations
@@ -440,7 +449,7 @@ const judgeSlotConjunctList = [
 			const expectedNameList = SHIPPED_PLUGIN_LIST.map((onePlugin) => onePlugin.bridgeName).sort();
 			const citationEntryList = Object.keys(registry.entryByBridgeName).sort().map((oneName) => registry.entryByBridgeName[oneName]).filter((oneEntry) => oneEntry.bridgeDeclaration.pairingKind !== undefined);
 			const citationText = citationEntryList.map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.bridgeDeclaration.pairingKind}:${oneEntry.bridgeDeclaration.matchBasis}:${JSON.stringify(oneEntry.judgeWording)}`).join(',');
-			const expectedCitationText = DR_CITATION_PAIRING_NAME_LIST.map((oneName) => `${oneName}:citation:declared:null`).join(',');
+			const expectedCitationText = CITATION_PAIRING_NAME_LIST.map((oneName) => `${oneName}:citation:declared:null`).join(',');
 			return { pass: JSON.stringify(registeredNameList) === JSON.stringify(expectedNameList) && citationText === expectedCitationText, detail: `registered hub pairings [${registeredNameList.join(', ')}]; citation pairings [${citationText}]` };
 		},
 	}),

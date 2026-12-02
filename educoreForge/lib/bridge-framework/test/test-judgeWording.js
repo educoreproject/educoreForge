@@ -98,8 +98,11 @@ const mismatchList = [];
 // ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ a CITATION pairing has no hub half and judges nothing: its judgeWording is null BY DESIGN,
 // so it is held apart here and asserted to be EXACTLY the DR four, each null. Every hub pairing keeps the check below, verbatim.
 const DR_CITATION_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseCitationCaseDeclaredCorrespondence', 'usecaseCtdlasnCitationCtdlasnDeclaredCorrespondence', 'usecaseEdfiCitationEdfiDeclaredCorrespondence', 'usecaseScdCitationScdDeclaredCorrespondence']);
+// ⟪odite P2, 2026-12-02; WORKORDER-P2-scdBridges-120226⟫ SCD's citation of CTDL-ASN (its ceasn terms; forges/scd/bridges/scdTermIriTargetForm.json)
+const ODITE_P2_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdCtdlasnCitationCtdlasnDeclaredCorrespondence']);
+const CITATION_PAIRING_NAME_LIST = Object.freeze(DR_CITATION_PAIRING_NAME_LIST.concat(ODITE_P2_CITATION_PAIRING_NAME_LIST).sort());
 const citationPairingText = Object.keys(registry.entryByBridgeName).sort().filter((bridgeName) => registry.entryByBridgeName[bridgeName].bridgeDeclaration.pairingKind !== undefined).map((bridgeName) => `${bridgeName}:${JSON.stringify(registry.entryByBridgeName[bridgeName].judgeWording)}`).join(',');
-harness.equal('the citation pairings are exactly the DR four, each with judgeWording null', citationPairingText, DR_CITATION_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:null`).join(','));
+harness.equal('the citation pairings are exactly the DR four and odite P2\'s one, each with judgeWording null', citationPairingText, CITATION_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:null`).join(','));
 Object.keys(registry.entryByBridgeName).sort().filter((bridgeName) => registry.entryByBridgeName[bridgeName].bridgeDeclaration.pairingKind === undefined).forEach((bridgeName) => {
 	const entry = registry.entryByBridgeName[bridgeName];
 	const hubLoad = hubBridgingLoaderLib.loadHubBridging({ forgesDirPath: FORGES_DIR_PATH, hubToken: entry.targetHub });

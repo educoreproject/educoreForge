@@ -1,5 +1,5 @@
 {
-	"$comment": "odite DR standing invariant (test-bridgeCitationPairing.js): every HUB pairing registered at main dac026d7 (54; re-pinned from 1ff37cc0 by ruling, DECOROUS_INKWELL 2026-12-01: main F-9 rewrote forges/ceds/lib/cedsHubBridging.js, so its file sha256 moved; no hub declaration digest moved), each with its standardKey, targetHub and the sha256 of its canonical declaration, and the sha256 of every hub bridging file. A citation pairing may be ADDED; none of these may move. Re-pin only by a ruling, never to make a red green.",
+	"$comment": "odite DR standing invariant (test-bridgeCitationPairing.js): every HUB pairing registered at main dac026d7 (54; re-pinned from 1ff37cc0 by ruling, DECOROUS_INKWELL 2026-12-01: main F-9 rewrote forges/ceds/lib/cedsHubBridging.js, so its file sha256 moved; no hub declaration digest moved), each with its standardKey, targetHub and the sha256 of its canonical declaration, and the sha256 of every hub bridging file. A citation pairing may be ADDED; none of these may move. Re-pin only by a ruling, never to make a red green. ⟪odite P2, 2026-12-02; ruling (d), DECOROUS_INKWELL: APPEND ONLY⟫ The last 4 rows are SCD's hub pairings (forges/scd/bridges/scdBridging.js), appended on branch odite/p2; the 54 rows above and both hub bridging digests are unchanged, and capturedAtCommit still names the commit those 54 were captured at.",
 	"capturedAtCommit": "dac026d7",
 	"hubPairingRowList": [
 		{
@@ -325,6 +325,30 @@
 			"standardKey": "usecase",
 			"targetHub": "ctdl",
 			"declarationDigest": "7f888ad1c615f12776a6bedc986d999388c8584bfd961702ed857bd6d2f4ac79"
+		},
+		{
+			"bridgeName": "scdCedsDerivedPlugin",
+			"standardKey": "scd",
+			"targetHub": "ceds",
+			"declarationDigest": "b5d1c3c207ee557fd5d29aee0369c487e1385b186c016ff0c3b91c26b3f905f2"
+		},
+		{
+			"bridgeName": "scdCtdlDerivedPlugin",
+			"standardKey": "scd",
+			"targetHub": "ctdl",
+			"declarationDigest": "8648bd33aa6a2a359ffa051d673f6a6a16856071f4fd1824f917da67c51c14f9"
+		},
+		{
+			"bridgeName": "scdCedsReuseCedsDeclaredCorrespondence",
+			"standardKey": "scd",
+			"targetHub": "ceds",
+			"declarationDigest": "c01ef3d7acdb0a245831a21b9acfc5a591203d94be51a3982a43f3b42221e0ef"
+		},
+		{
+			"bridgeName": "scdCtdlReuseCtdlDeclaredCorrespondence",
+			"standardKey": "scd",
+			"targetHub": "ctdl",
+			"declarationDigest": "2ce7210ae00a7599ebb0918d0dc7b7b90ec20d210f2fe6f41ff7833998fbcff2"
 		}
 	],
 	"hubBridgingDigestByToken": {
