@@ -1,0 +1,28 @@
+{
+  // oditeP4Gate — odite P4 build-phase gate (SUBLIME_PARLOR for DECOROUS_INKWELL, 2026-12-02; WORKORDER-P4-oditeCaseIn-120226, TQ Q16/Q31).
+  // The use cases at snapshot 02 (release 1.1: release 1.0 plus the vetted ODITE case) beside the two standards the ODITE case cites by
+  // ELEMENT (CTDLASN ceasn:Competency, CASE case:CFItemDType) and the CEDS hub the release-1.0 cases cite. Bridges: the use cases' CEDS
+  // facet (unchanged) and the two CITATION facets (usecaseCitationTargetForm.json): each element citation must become exactly one
+  // DECLARED_CORRESPONDENCE edc:cites to its exact forged node; the ODITE whole-standard citations (usecase:ref/CTDLASN, CEDS, SCD,
+  // CASE) must get none. No CTDLASN or CASE hub bridge: they are not under test. kind 'dev': never GOLD_, never published to
+  // uriContract. Built over an sqlite3 .backup of the support store, --judgeCacheOnly=true (a declared basis asks nothing).
+  "schemaVersion": "1.0.0",
+  "recipeName": "oditeP4Gate",
+  "kind": "dev",
+  "roundTripStage": true,
+  "description": "DEV gate (odite P4): use cases at snapshot 02 (release 1.1, with the ODITE case) beside CEDS (hub), CTDL-ASN and CASE; the use cases' CEDS facet and their CTDLASN and CASE citation facets. Never published.",
+  "standards": [
+    { "token": "ceds", "version": "current" },
+    { "token": "ctdlasn", "version": "current" },
+    { "token": "case", "version": "current" },
+    { "token": "usecase", "version": "current" }
+  ],
+  "hubs": [
+    { "standard": "ceds" }
+  ],
+  "bridges": [
+    { "source": "usecase", "facet": "", "hubs": ["ceds"], "dependencies": ["usecase", "ceds"] },
+    { "source": "usecase", "facet": "CtdlasnCitation", "citations": ["ctdlasn"], "dependencies": ["usecase", "ctdlasn"] },
+    { "source": "usecase", "facet": "CaseCitation", "citations": ["case"], "dependencies": ["usecase", "case"] }
+  ]
+}
