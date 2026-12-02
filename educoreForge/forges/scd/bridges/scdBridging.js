@@ -146,6 +146,22 @@ const declaredHubPairRow = Object.freeze({
 	hubRemodelTableListLength: null,
 });
 
+// the data file is refused BY NAME when the bundle loads if a reuse row names a pairing this file cannot compose: an unknown pairing
+// kind, or a citation whose target carries no citation rule list (either would otherwise compose a half-formed facet, or throw unnamed)
+const targetFormRefusalList = Object.keys(termIriTargetForm.reusedNamespaceByPrefix).sort().reduce((refusalList, namespacePrefix) => {
+	const reuseRow = termIriTargetForm.reusedNamespaceByPrefix[namespacePrefix];
+	if (FACET_NAME_SUFFIX_BY_PAIRING_KIND[reuseRow.pairingKind] === undefined) {
+		return refusalList.concat(`namespace '${namespacePrefix}' names pairingKind '${reuseRow.pairingKind}'; the pairing kinds are ${Object.keys(FACET_NAME_SUFFIX_BY_PAIRING_KIND).map((oneKind) => `'${oneKind}'`).join(', ')}`);
+	}
+	if (reuseRow.pairingKind === CITATION_PAIRING && !Array.isArray((termIriTargetForm.citationTargetRuleListByTargetToken || {})[reuseRow.targetToken])) {
+		return refusalList.concat(`namespace '${namespacePrefix}' is a citation of '${reuseRow.targetToken}', which has no rule list in citationTargetRuleListByTargetToken`);
+	}
+	return refusalList;
+}, []);
+if (targetFormRefusalList.length > 0) {
+	throw new Error(`scdBridging: scdTermIriTargetForm.json REFUSED: ${targetFormRefusalList.join('; ')}`);
+}
+
 const citationRowFor = (targetToken) => ({
 	blindingOrder: [NODE_PROPERTY.termIri],
 	declaredTargetRuleList: termIriTargetForm.citationTargetRuleListByTargetToken[targetToken].map((oneRule) => ({ ...oneRule })),

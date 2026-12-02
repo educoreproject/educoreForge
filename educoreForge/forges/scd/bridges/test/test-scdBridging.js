@@ -216,5 +216,27 @@ sequence.push((done) => {
 	});
 });
 
+// (f) a data file that names a pairing the code cannot compose is REFUSED BY NAME when the bundle loads, never composed into a
+// half-formed facet: each case loads scdBridging in a CHILD process whose require cache holds a faulted copy of scdTermIriTargetForm.json
+const loadRefusalOf = (mutateTargetForm) => {
+	const childScript = [
+		`const targetFormPath = ${JSON.stringify(path.join(BRIDGES_DIR_PATH, 'scdTermIriTargetForm.json'))};`,
+		'const faultedForm = JSON.parse(require(\'fs\').readFileSync(targetFormPath, \'utf8\'));',
+		`(${mutateTargetForm.toString()})(faultedForm);`,
+		'require.cache[targetFormPath] = { id: targetFormPath, filename: targetFormPath, loaded: true, exports: faultedForm };',
+		`require(${JSON.stringify(path.join(BRIDGES_DIR_PATH, 'scdBridging'))});`,
+		'process.stdout.write(\'LOADED\');',
+	].join('\n');
+	const childResult = require('child_process').spawnSync(process.execPath, ['-e', childScript], { encoding: 'utf8' });
+	return `${childResult.stdout}${childResult.stderr}`;
+};
+sequence.push((done) => {
+	harness.section('(f) a data file naming a pairing the code cannot compose is refused by name when the bundle loads');
+	harness.equal('the shipped data file loads', loadRefusalOf((form) => { void form; }), 'LOADED');
+	harness.match('a citation row whose target has NO citation rule list is refused by name', loadRefusalOf((form) => { delete form.citationTargetRuleListByTargetToken.ctdlasn; }), /scdBridging: .*ceasn.*citation.*'ctdlasn'.*citationTargetRuleListByTargetToken/);
+	harness.match('a row naming an unknown pairing kind is refused by name', loadRefusalOf((form) => { form.reusedNamespaceByPrefix.ceds.pairingKind = 'crosswalk'; }), /scdBridging: .*ceds.*pairingKind 'crosswalk'.*hub.*citation/);
+	done();
+});
+
 const runSequence = (index) => (index >= sequence.length ? harness.report() : sequence[index](() => runSequence(index + 1)));
 runSequence(0);
