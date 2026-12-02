@@ -1174,7 +1174,18 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // 61/20 and test/test-promptScanIdentifierForms.js 110/0 (NEW) (Build 4, F-9: the blinding rule lives in the scanner, the list is derived from the
 // forged CEDS graph); and lib/bridge-framework/test/test-bgNosub.js (this commit's own seam re-anchor). No bridge-maker, interfaces or vocabulary
 // source. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postGuardFixes2PescCompose-120126'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-02 (STAID_INKWELL; odite DR, CITATION pairings beside hub pairings, granted by TQ 2026-12-02, Q29; it supersedes the
+// Q21, Q23 and Q27 re-anchors, all dropped from the branch; their local tags postOditeDrPescCompose-120126, postOditeDrCitationPescCompose-120126,
+// postOditeDrRebasedPescCompose-120126 and postOditeDrFinalPescCompose-120126 stay on the superseded commits, untouched) ═══
+// postGuardFixes2PescCompose-120126 -> postOditeDrCitationsPescCompose-120226, tag cut ON this commit. Observed RED first at 2dce4417 (25/26).
+// CENSUS over this gate's paths (numstat from the postGuardFixes2 tag): lib/bridge-framework/bridge-framework.js 24/1 (the run's pairing-kind gate;
+// the null-guarded judge noun, gate 4; the declared no-SSSOM call for a citation, gate 5), bridgeComposer.js 33/0 (composeCitationOne),
+// bridgePluginContract.js 43/0 (pairingKind 'citation', pairingKindRunRefusal), pluginRegistry.js 4/0 (bridgeTarget and declaration agree),
+// sssomExporter.js 19/1 (writeSssomAbsence, gate 5), standardBridgingContract.js 54/3 (pairByCitationToken); test/test-bridgeCitationPairing.js 285/0
+// (NEW), and the three roster tables the DR citation pairings join, test/test-bgJudgeSlot.js 10/2, test-bridgeComposer.js 13/2, test-judgeWording.js 6/1.
+// Every hub pairing's declaration is byte-identical to dac026d7 (test-bridgeCitationPairing's standing roster). No bridge-maker, build, interfaces or
+// vocabulary source. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postOditeDrCitationsPescCompose-120226'; // re-anchored by STAID_INKWELL (odite DR citations; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 
