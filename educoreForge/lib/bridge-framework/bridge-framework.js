@@ -460,7 +460,10 @@ const moduleFunction =
 			// into its key so a cached judgment is served only under the configuration the header states (phase B3b,
 			// 2026-09-28). null when the plugin does not opt in, which keeps every cache key exactly what it was.
 			// ⟪R4⟫ the hub's noun for the judge's tool text, carried in bridgeTarget (pluginRegistry entry.judgeWording)
-			const toolCandidateNoun = pluginEntry.judgeWording.toolCandidateNoun;
+			// ⟪odite DR, gate 4 2026-12-01⟫ judgeWording is null ONLY for a citation pairing (validateBridgeTarget), and the run admits a
+			// citation ONLY as matchBasis 'declared' (pairingKindRunRefusal above): that path renders no question and builds no judge config
+			// header, so the noun is never read there. Every hub pairing carries its hub's words, as before.
+			const toolCandidateNoun = pluginEntry.judgeWording === null ? null : pluginEntry.judgeWording.toolCandidateNoun;
 			const runJudgeConfigHeader = recordsJudgeConfig && judgeClient !== null ? judgeConfigRecordLib.judgeConfigHeaderFor({ judgeClient, predicateRule: bridgeDeclaration.predicateSource.predicateRule, toolCandidateNoun }) : null;
 			const judgeConfigCacheDigest = runJudgeConfigHeader === null ? null : sha256Hex(canonicalJson(runJudgeConfigHeader));
 			const debugMark = spec.rebridge ? debugJudgeLib.debugMarkFromLlmClient({ inferenceConfig: spec.inferenceConfig }) : undefined;

@@ -177,9 +177,65 @@ const afterRun = () => {
 			const ruleList = citationModuleList.length ? citationModuleList[0].bridgeDeclaration.declaredTargetRuleList : [];
 			harness.equal('the rule lands on the exact node', JSON.stringify(declaredTargetResolutionLib.resolveDeclaredTarget({ ruleList, rawTarget: 'edfi:domainEntity/LearningStandard', targetIndex }).stableIdList), '["edfi:domainEntity/LearningStandard"]');
 			harness.equal('a target one character off names NO node (an orphan), never the near match', JSON.stringify(declaredTargetResolutionLib.resolveDeclaredTarget({ ruleList, rawTarget: 'edfi:domainEntity/LearningStandarx', targetIndex }).stableIdList), '[]');
-			harness.report();
+			runCitationEndToEnd(() => harness.report());
 		});
 	});
 };
+// ---------------------------------------------------------------------------------------------------------------------------
+// (f) END TO END through the run (gate 4 of 2026-12-01 found the run reading judgeWording.toolCandidateNoun for every plugin, so a
+// citation, whose judgeWording is null, threw a TypeError before its first read). A real declared plugin (the shipped CTDL->CEDS
+// declared correspondence, over the same CTDL forge and CEDS target fixture its own suite uses) is run AS A CITATION: its declaration and
+// bridgeTarget say pairingKind 'citation', judgeWording null, and the recipe says the same. It must run to the end, judging nothing, and
+// write exactly the edges it writes as a hub pairing.
+const FRAMEWORK_TEST_DIR = __dirname;
+const CEDS_TARGET_FIXTURE = JSON.parse(fs.readFileSync(path.join(FRAMEWORK_TEST_DIR, 'fixtures', 'declaredBridge', 'cedsSeamTargets.json'), 'utf8'));
+const doubleNodeOf = (oneNode) => ({ stableId: oneNode.stableId, labels: oneNode.labels.slice(), properties: { ...oneNode.properties, stableId: oneNode.stableId } });
+const doubleEdgeOf = (oneEdge) => ({ fromStableId: oneEdge.fromRef.id, toStableId: oneEdge.toRef.id, type: oneEdge.type, properties: { ...(oneEdge.properties || {}) } });
+const declaredRunOf = ({ graph, asCitation }, callback) => {
+	const scenario = toyBridgeScenario.makeScenario();
+	scenario.forgesDirOverride = FORGES_DIR_PATH;
+	scenario.graph = graph;
+	scenario.hangGuardMs = 120000;
+	if (asCitation === true) {
+		const hubEntry = pluginRegistryLib.buildRegistryFromDirectory({ forgesDirPath: FORGES_DIR_PATH }).entryByBridgeName.ctdlCedsDeclaredCorrespondence;
+		scenario.pluginModuleOverrides = { ctdlCedsDeclaredCorrespondence: { bridgeDeclaration: { ...hubEntry.bridgeDeclaration, pairingKind: 'citation' }, bridgeTarget: { targetHub: 'ceds', judgeWording: null, pairingKind: 'citation' } } };
+	}
+	scenario.spec = {
+		inGraph: { graphName: 'DEV_citationEndToEndDouble' },
+		bridge: 'ctdlCedsDeclaredCorrespondence',
+		source: 'ctdl',
+		hub: 'ceds',
+		applyLabel: 'BridgedRelation',
+		rebridge: true,
+		config: { limit: undefined, offset: undefined, sourceStandard: 'ctdl', sourceStandardName: 'CTDL', sourceVersion: 'Release 20260327', hubVersion: '14.0.0.0', hubStandardName: 'CEDS', pairWith: undefined, pairWithVersion: undefined, familyStandards: ['ctdl'], ...(asCitation === true ? { pairingKind: 'citation' } : {}) },
+	};
+	toyBridgeScenario.runScenario(scenario, (unusedError, result) => callback(result));
+};
+const edgeTextOf = (result) => (result.graphDouble ? result.graphDouble.state.writtenEdgeList.map((oneEdge) => `${oneEdge.fromStableId}>${oneEdge.toStableId}>${oneEdge.properties.sourcePredicate}`).sort().join('|') : '');
+const runCitationEndToEnd = (done) => {
+	harness.section('(f) end to end: a declared plugin runs as a CITATION through the whole run');
+	const bundle = require(path.join(FORGES_DIR_PATH, 'ctdl', 'forgeCtdl'))({ embedder: null });
+	bundle.forge({ sourcePath: path.join(FORGES_DIR_PATH, 'ctdl', 'assets', 'standardSourceData', '01', 'ctdl-schema.json'), owner: moduleName, skipEmbedding: true }, (forgeError, ctdlForged) => {
+		if (forgeError) {
+			harness.ok('the CTDL forge for the end-to-end run', false, forgeError);
+			done();
+			return;
+		}
+		const graph = {
+			nodeList: ctdlForged.nodes.map(doubleNodeOf).concat(CEDS_TARGET_FIXTURE.nodeList.map((oneNode) => ({ stableId: oneNode.stableId, labels: oneNode.labels.slice(), properties: { ...oneNode.properties } }))),
+			edgeList: ctdlForged.edges.map(doubleEdgeOf).concat(CEDS_TARGET_FIXTURE.edgeList.map((oneEdge) => ({ ...oneEdge, properties: {} }))),
+		};
+		declaredRunOf({ graph, asCitation: false }, (hubResult) => {
+			declaredRunOf({ graph, asCitation: true }, (citationResult) => {
+				const citationFault = String(citationResult.runError || citationResult.constructionError || citationResult.thrownFromRun || '');
+				harness.equal('the citation run completes (no refusal, no throw)', citationFault, '');
+				harness.ok('the citation run judged nothing', citationResult.stores !== undefined && citationResult.stores.judgmentCache.getCallCount === 0, citationResult.stores ? `judgment cache get() ${citationResult.stores.judgmentCache.getCallCount}` : 'no stores');
+				harness.ok('the citation run writes exactly the hub run\'s edges (and some)', edgeTextOf(hubResult) !== '' && edgeTextOf(citationResult) === edgeTextOf(hubResult), `hub ${edgeTextOf(hubResult).split('|').length} edge(s), citation ${edgeTextOf(citationResult) === '' ? 0 : edgeTextOf(citationResult).split('|').length}`);
+				done();
+			});
+		});
+	});
+};
+
 const runSequence = (index) => (index >= sequence.length ? afterRun() : sequence[index](() => runSequence(index + 1)));
 runSequence(0);
