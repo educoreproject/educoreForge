@@ -5,10 +5,12 @@
   //   facets CedsReuse/CtdlReuse  DECLARED: the SCD terms whose Clause 8 IRI is a CEDS / CTDL term, owl:sameAs, to the exact base node
   //   facet CtdlasnCitation    DECLARED CITATION: the SCD terms whose IRI is a CTDL-ASN (ceasn) term, owl:sameAs, to the exact base node
   // Pre-declared judge spend: about $0.05 (82 subjects x 2 hubs x $0.00029, CASE's rate); STOP at $1.00 (the work order's cap). Rehearsed
-  // under --useDebugJudge first. A DEV graph only: never published, never a GOLD_ graph.
+  // under --useDebugJudge first. A DEV graph only: never published, never a GOLD_ graph. roundTripStage true: goldEvalCheck refuses a run
+  // directory whose round-trip stage did not run (the first real run, 681c87e6, was refused for exactly that).
   "schemaVersion": "1.0.0",
   "recipeName": "scdBridged",
   "kind": "dev",
+  "roundTripStage": true,
   "description": "SCD (IEEE 1484.20.3 working draft) beside the CEDS and CTDL hubs and CTDL-ASN, with SCD's judged facet and its declared reuse links (odite P2).",
   "standards": [
     { "token": "ceds", "version": "current" },
