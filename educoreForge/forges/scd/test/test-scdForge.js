@@ -431,6 +431,10 @@ const graphFaultTwinList = Object.freeze([
 	{ twinName: 'f30_pathChanged', redPattern: /has path/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/name').properties.path = 'Rubric.title'; } },
 	// odite/p1fix: labels are a SET; a materialized graph returns them in its own order and adds the replay block label (found by DEV_scdLook)
 	{ twinName: 'k1_labelsShuffledPlusStandardBase_isClean', expectClean: true, mutate: (graph) => { graph.nodes.filter((oneNode) => oneNode.role !== 'DmeStandardRoot').forEach((oneNode) => { oneNode.labels = [oneNode.labels[2], oneNode.labels[0], 'StandardBase', oneNode.labels[1]]; }); } },
+	// odite DR gate 6 (2026-12-01): a citation's bridge stamps its pair-scoped scaffold label (graph-contract BRIDGE_PAIR_LABEL_PATTERN_SOURCE,
+	// stripped at finish) on the cited SCD node, and the round-trip stage runs before finish; a label outside that grammar still faults
+	{ twinName: 'k3_bridgePairLabelOnCitedNode_isClean', expectClean: true, mutate: (graph) => { const oneNode = graph.nodes.find((candidate) => candidate.stableId === 'scd:CompetencyDefinition'); oneNode.labels = oneNode.labels.concat(['StandardBase', 'BridgedRelation_USECASE_SCD']); } },
+	{ twinName: 'k4_malformedBridgeLabel', redPattern: /has labels .*"BridgedRelation_usecase_scd"/, mutate: (graph) => { const oneNode = graph.nodes.find((candidate) => candidate.stableId === 'scd:CompetencyDefinition'); oneNode.labels = oneNode.labels.concat(['BridgedRelation_usecase_scd']); } },
 	{ twinName: 'k2_unknownExtraLabel', redPattern: /has labels .*"ScdMystery"/, mutate: (graph) => { const oneNode = graph.nodes.find((candidate) => candidate.stableId === 'scd:Rubric/name'); oneNode.labels = oneNode.labels.concat(['ScdMystery']); } },
 	{ twinName: 'f33_labelChanged', redPattern: /has labels/, mutate: (graph) => { graph.nodes.find((oneNode) => oneNode.stableId === 'scd:Rubric/name').labels = ['ForgedNode', 'ScdClass', 'DmeProperty']; } },
 ]);

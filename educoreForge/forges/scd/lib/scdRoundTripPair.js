@@ -105,6 +105,9 @@ const PER_STANDARD_LABEL_BY_ROLE = Object.freeze({ DmeClass: 'ScdClass', DmeProp
 const FORGED_NODE_LABEL = 'ForgedNode';
 // the labels replay stamps on a block's nodes when it materializes them (lib/vocabulary/graph-contract.js producer-local list)
 const REPLAY_BLOCK_LABEL_LIST = Object.freeze(['StandardBase', 'StandardLayer']);
+// ⟪odite DR gate 6, 2026-12-01⟫ a bridge's pair-scoped scaffold label (BridgedRelation_<A>_<B>, stripped at finish) lands on a node a citation
+// names, and the round-trip stage runs before finish: a label in exactly that declared grammar is ignored like the replay labels; any other faults
+const BRIDGE_PAIR_LABEL_RE = new RegExp(require(path.join(__dirname, '..', '..', '..', 'lib', 'vocabulary', 'graph-contract')).BRIDGE_PAIR_LABEL_PATTERN_SOURCE);
 // AMENDMENT 3: what every edge may carry, by type (the kit stamps provenanceTier 'structural' on every forge edge; the walk adds a
 // locator only to a term's REFERENCES to its namespace). Any other edge property, or another value, is an emission fault.
 const STRUCTURAL_PROVENANCE_TIER = 'structural';
@@ -410,7 +413,7 @@ const moduleFunction =
 					// labels are a SET (a materialized graph returns them in its own order), and replay stamps the block-membership label
 					// (StandardBase on a base block's nodes; graph-contract.js names it producer-local); any other label is a fault
 					const expectedLabelList = [FORGED_NODE_LABEL, PER_STANDARD_LABEL_BY_ROLE[role], role];
-					const actualLabelList = oneNode.labels.filter((oneLabel) => REPLAY_BLOCK_LABEL_LIST.indexOf(oneLabel) === -1).slice().sort();
+					const actualLabelList = oneNode.labels.filter((oneLabel) => REPLAY_BLOCK_LABEL_LIST.indexOf(oneLabel) === -1 && !BRIDGE_PAIR_LABEL_RE.test(oneLabel)).slice().sort();
 					if (JSON.stringify(actualLabelList) !== JSON.stringify(expectedLabelList.slice().sort())) {
 						faultList.push(`node '${stableId}' has labels ${JSON.stringify(oneNode.labels)}, not ${JSON.stringify(expectedLabelList)} (plus a replay block label)`);
 					}
