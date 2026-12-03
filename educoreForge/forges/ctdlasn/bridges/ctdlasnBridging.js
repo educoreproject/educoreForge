@@ -99,6 +99,9 @@ const declarationTemplate = Object.freeze({
 // ceasn: IRI), crossRefs (it carries the owl:equivalentProperty answer keys), searchText, changeHistoryUrl, status, and the forge's
 // structural fields. Measured 2026-12-03 on the P1b gate graph (odite/P2b/SURVEY-P2b.md §1): no rendered field of the 93 names a hub
 // identifier; one (ceasn:approximateDateCreated) shares a generic description with five ceterms:approximate*Date terms.
+// usageNote is NOT rendered: four usageNotes (approximateDateCreated/Modified, dateCreated/Modified) name a sibling ceasn: term, and the
+// CTDL hub's prompt identifier scan (ctdlHubBridging.js, ctdlTermCurie) counts ceasn: CURIEs and refuses the whole run on one hit; the
+// subject side is never rewritten. Found by the P2b debug rehearsal (2026-12-03), which the scan refused at ceasn:approximateDateCreated.
 const judgedDeclarationTemplate = Object.freeze({
 	standardKey: 'ctdlasn',
 	pluginVersion: '1.0.0',
@@ -161,7 +164,7 @@ const standardBridging = Object.freeze({
 		{
 			facetName: JUDGED_FACET_NAME,
 			declarationTemplate: judgedDeclarationTemplate,
-			subjectRenderingAllowList: ['name', 'path', 'description', 'usageNote', 'rdfsComment', 'rangeDatatypeList'],
+			subjectRenderingAllowList: ['name', 'path', 'description', 'rdfsComment', 'rangeDatatypeList'],
 			pairByHubToken: Object.freeze(Object.fromEntries(hubPairing.judgedHubTokenList.map((hubToken) => [hubToken, judgedPairRow]))),
 		},
 	],

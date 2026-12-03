@@ -14,7 +14,10 @@ DESCRIPTION
      (b) the judged subject set is every forged CtdlasnProperty minus the terms the declared facet links to a CTDL term, because a row is
          not judged to the hub whose own term it is (93 = 97 - 4); derived here from the declared facet's own walk over the forged graph
      (c) the judge's view: the allow-list renders none of uri, stableId, crossRefs, searchText; no rendered field of a subject carries a
-         hub identifier (the twin: crossRefs, were it rendered, would)
+         hub identifier (the twin: crossRefs, were it rendered, would); and no rendered field matches the PAIRED HUB'S OWN prompt
+         identifier scan (ctdlHubBridging promptIdentifierScan, which counts ceasn: CURIEs too and refuses the whole run on one hit;
+         the subject side is never rewritten). Measured in the P2b rehearsal: four usageNotes name a sibling ceasn: term, so
+         usageNote is not rendered
      Pure: no Docker, no network, no judge.
 EXIT STATUS
      0 all assertions passed;  1 otherwise.
@@ -33,6 +36,7 @@ const pluginRegistryLib = require(path.join(TREE_ROOT, 'lib', 'bridge-framework'
 const ctdlasnBridging = require(path.join(BRIDGES_DIR_PATH, 'ctdlasnBridging'));
 const hubPairing = require(path.join(BRIDGES_DIR_PATH, 'ctdlasnHubPairing.json'));
 const judgedSubjectIdList = require(path.join(BRIDGES_DIR_PATH, 'ctdlasnJudgedSubjectIdList.json'));
+const { hubBridging: ctdlHubBridging } = require(path.join(FORGES_DIR_PATH, 'ctdl', 'lib', 'ctdlHubBridging.js'));
 
 const JUDGED_FACET_NAME = 'Judged';
 const DECLARED_FACET_NAME = '';
@@ -94,6 +98,10 @@ sequence.push((done) => {
 	};
 	const leakList = subjectNodeList.flatMap((oneNode) => allowList.filter((fieldName) => HUB_IDENTIFIER_PATTERN.test(fieldTextOf(oneNode, fieldName))).map((fieldName) => `${oneNode.stableId}.${fieldName}`));
 	harness.equal('no rendered field of a judged subject carries a hub identifier', leakList.join(','), '');
+	const hubPatternList = ctdlHubBridging.promptIdentifierScan.identifierPatternList.map((onePattern) => ({ patternName: onePattern.patternName, pattern: new RegExp(onePattern.regexSource) }));
+	const scanHitList = subjectNodeList.flatMap((oneNode) => allowList.flatMap((fieldName) => hubPatternList.filter((onePattern) => onePattern.pattern.test(fieldTextOf(oneNode, fieldName))).map((onePattern) => `${oneNode.stableId}.${fieldName}~${onePattern.patternName}`)));
+	harness.equal('no rendered field of a judged subject trips the CTDL hub\'s own prompt identifier scan (one hit refuses the run)', scanHitList.join(','), '');
+	harness.ok('twin: the hub scan catches usageNote if it were rendered', subjectNodeList.some((oneNode) => hubPatternList.some((onePattern) => onePattern.pattern.test(fieldTextOf(oneNode, 'usageNote')))));
 	harness.ok('twin: the leak scan catches crossRefs if it were rendered', forgeResultHolder.nodeList.some((oneNode) => HUB_IDENTIFIER_PATTERN.test(fieldTextOf(oneNode, 'crossRefs'))));
 	done();
 });
