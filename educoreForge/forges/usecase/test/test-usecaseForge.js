@@ -13,6 +13,11 @@
 //   (e) T1.4 determinism: two forges of one snapshot, byte-identical; twin: a clock stamped into one stableId differs
 //   (f) T1.1 the round trip over the graph double: clean, 0 invented, 0 lost; cheating twin (edges dropped) loses; invention twin invents
 //   (g) non-embeddable by declaration: no DmeExternalReference carries a searchText; every other use-case node does
+//   (i) ⟪odite P4, 2026-12-02⟫ snapshot 02, the DEFAULT (release 1.1: release 1.0 plus the ODITE case): 01's cases carried byte-identical;
+//       every 01 node but the root and every 01 edge forged byte-identical; the new reference nodes are exactly those the ODITE case cites
+//       (read from its JSON, not from the forge); a whole-standard citation is a CONSUMES/PRODUCES to usecase:ref/<STD> and the bridge never
+//       walks it (twin: the walked population widened, observed RED); each element citation resolves to its EXACT node in the cited
+//       standard's own forge (twin: the identifier one character off resolves to nothing, an orphan); the round trip is clean
 //
 // Run: node forges/usecase/test/test-usecaseForge.js [-verbose]
 
@@ -39,6 +44,11 @@ const roundTripHarness = require('../../../lib/forge-framework/roundTripHarness/
 
 const BUNDLE_DIR = path.join(__dirname, '..');
 const SNAPSHOT_DIR = path.join(BUNDLE_DIR, 'assets', 'standardSourceData', '01');
+// ⟪odite P4⟫ snapshot 01 is still forged EXPLICITLY by (a)-(h) (its output must not move); (i) forges snapshot 02, the default
+const SNAPSHOT_02_DIR = path.join(BUNDLE_DIR, 'assets', 'standardSourceData', '02');
+const ODITE_CASE_PATH = path.join(SNAPSHOT_02_DIR, 'cases', 'oditePayloadTranslation.json');
+const FORGES_DIR = path.join(BUNDLE_DIR, '..');
+const BRIDGING_PATH = path.join(BUNDLE_DIR, 'bridges', 'usecaseBridging.js');
 const WALK_PATH = path.join(BUNDLE_DIR, 'lib', 'usecaseWalk.js');
 const forgeDeclaration = require('../lib/usecaseForgeDeclaration');
 const usecaseSnapshotLoader = require('../lib/usecaseSnapshotLoader');
@@ -152,7 +162,7 @@ const taskList = new taskListPlus();
 taskList.push((args, next) => {
 	harness.section('(a) the bundle: descriptor, factory, the forge over snapshot 01');
 	const descriptorText = fs.readFileSync(path.join(BUNDLE_DIR, 'parserDescriptor.ini'), 'utf8');
-	harness.ok('parserDescriptor.ini carries the section header and the five keys', /^\[parserDescriptor\]$/m.test(descriptorText) && ['standardName=UseCase', 'entryModule=forgeUsecase.js', 'roundTripValidator=roundTripValidator.js', 'defaultSnapshot=01'].every((oneLine) => descriptorText.indexOf(oneLine) !== -1), descriptorText.slice(0, 120));
+	harness.ok('parserDescriptor.ini carries the section header and the five keys', /^\[parserDescriptor\]$/m.test(descriptorText) && ['standardName=UseCase', 'entryModule=forgeUsecase.js', 'roundTripValidator=roundTripValidator.js', 'defaultSnapshot=02'].every((oneLine) => descriptorText.indexOf(oneLine) !== -1), descriptorText.slice(0, 120));
 	forgeOf({ sourcePath: SNAPSHOT_DIR }, (forgeError, forgeResult) => {
 		harness.ok('the forge over snapshot 01 succeeds', !forgeError, forgeError);
 		if (forgeError) {
@@ -342,6 +352,197 @@ EVERY_NODE_TWIN_LIST.forEach((oneTwin, twinIndex) => taskList.push((args, next) 
 		next('', args);
 	});
 }));
+
+// ═══ (i) ⟪odite P4, 2026-12-02; WORKORDER-P4-oditeCaseIn-120226, TQ Q16/Q31⟫ snapshot 02, the default ═══════════════════════════════
+// The expectations are read from the ODITE case's OWN JSON (an external grader: no forge code), and each element citation's target from
+// the cited standard's OWN forge, found by its parserDescriptor standardName (the registry's graphSource), never named here.
+const citationListOfCase = (caseDocument) => {
+	const citationList = [];
+	(caseDocument.scenario || []).forEach((step) => ['consumes', 'produces'].forEach((slotName) => ((step.story || {})[slotName] || []).forEach((citation) => citationList.push({ storyStableId: step.story.identifier, edgeType: slotName.toUpperCase(), citation }))));
+	return citationList;
+};
+const descriptorValueOf = ({ descriptorText, descriptorName }) => {
+	const descriptorLine = descriptorText.split('\n').find((oneLine) => oneLine.startsWith(`${descriptorName}=`));
+	if (descriptorLine === undefined) {
+		throw new Error(`parserDescriptor.ini names no ${descriptorName}`);
+	}
+	return descriptorLine.slice(descriptorName.length + 1).trim();
+};
+// forgeBundleDirFor — the forge whose parserDescriptor standardName is the cited standard's graphSource; none or two is refused by name
+const forgeBundleDirFor = (graphSource) => {
+	const matchList = fs.readdirSync(FORGES_DIR)
+		.filter((forgeDirName) => fs.existsSync(path.join(FORGES_DIR, forgeDirName, 'parserDescriptor.ini')))
+		.filter((forgeDirName) => /^standardName=(.*)$/m.exec(fs.readFileSync(path.join(FORGES_DIR, forgeDirName, 'parserDescriptor.ini'), 'utf8'))?.[1].trim() === graphSource);
+	if (matchList.length !== 1) {
+		throw new Error(`forgeBundleDirFor: ${matchList.length} forges name standardName=${graphSource} (${matchList.join(', ')}); exactly one expected`);
+	}
+	return path.join(FORGES_DIR, matchList[0]);
+};
+const forgeDefaultSnapshotOf = ({ bundleDirPath }, callback) => {
+	const descriptorText = fs.readFileSync(path.join(bundleDirPath, 'parserDescriptor.ini'), 'utf8');
+	const entryModule = descriptorValueOf({ descriptorText, descriptorName: 'entryModule' });
+	const snapshotDirPath = path.join(bundleDirPath, 'assets', 'standardSourceData', descriptorValueOf({ descriptorText, descriptorName: 'defaultSnapshot' }));
+	require(path.join(bundleDirPath, entryModule))({ embedder: null }).forge({ sourcePath: snapshotDirPath, skipEmbedding: true }, callback);
+};
+const facetNameForCitationToken = (bridgingLib, targetToken) => {
+	const facet = bridgingLib.standardBridging.facetList.find((oneFacet) => oneFacet.pairByCitationToken !== undefined && oneFacet.pairByCitationToken[targetToken] !== undefined);
+	if (facet === undefined) {
+		throw new Error(`no citation facet pairs with token '${targetToken}'`);
+	}
+	return facet.facetName;
+};
+// walkAllFacets — every facet's walk over one node list: { assertionListByFacetName } | { refusalText } (the first refusal)
+const walkAllFacets = ({ bridgingLib, nodeList }, callback) => {
+	const walkTaskList = new taskListPlus();
+	bridgingLib.standardBridging.facetList.forEach((oneFacet) => walkTaskList.push((walkArgs, walkNext) => {
+		bridgingLib.bridgeHooksByFacetName[oneFacet.facetName].walkSourceAssertions({ sourceChannelPathByKey: {}, sourceReader: { readSourceNodes: (unusedArgs, readCallback) => readCallback('', nodeList) }, xLog: silentLog }, (walkError, walkResult) => {
+			if (walkError) {
+				walkNext(walkError);
+				return;
+			}
+			walkNext('', { assertionListByFacetName: { ...walkArgs.assertionListByFacetName, [oneFacet.facetName]: walkResult.assertionList } });
+		});
+	}));
+	pipeRunner(walkTaskList.getList(), { assertionListByFacetName: {} }, (walkError, walkArgs) => callback('', walkError ? { refusalText: walkError } : { assertionListByFacetName: walkArgs.assertionListByFacetName }));
+};
+// the forged node list in the shape a sourceReader returns (stableId + properties)
+const readerNodeListOf = (forgeResult) => forgeResult.nodes.map((oneNode) => ({ stableId: oneNode.stableId, properties: oneNode.properties }));
+
+taskList.push((args, next) => {
+	harness.section('(i) odite P4: snapshot 02, the default (release 1.1)');
+	const descriptorText = fs.readFileSync(path.join(BUNDLE_DIR, 'parserDescriptor.ini'), 'utf8');
+	harness.equal('parserDescriptor.ini pins defaultSnapshot 02', descriptorValueOf({ descriptorText, descriptorName: 'defaultSnapshot' }), path.basename(SNAPSHOT_02_DIR));
+	const caseLineListOf = (snapshotDirPath) => fs.readFileSync(path.join(snapshotDirPath, 'SHA256SUMS'), 'utf8').split('\n').filter((oneLine) => / {2}cases\//.test(oneLine));
+	const caseLineList01 = caseLineListOf(SNAPSHOT_DIR);
+	const caseLineList02 = caseLineListOf(SNAPSHOT_02_DIR);
+	const addedCaseLineList = caseLineList02.filter((oneLine) => caseLineList01.indexOf(oneLine) === -1);
+	harness.ok('02 lists every 01 case line byte-identical, plus exactly the ODITE case', caseLineList01.every((oneLine) => caseLineList02.indexOf(oneLine) !== -1) && addedCaseLineList.length === 1 && addedCaseLineList[0].endsWith('  cases/oditePayloadTranslation.json'), JSON.stringify(addedCaseLineList));
+	forgeOf({ sourcePath: SNAPSHOT_02_DIR }, (forgeError, forgeResult02) => {
+		harness.ok('the forge over snapshot 02 succeeds', !forgeError, forgeError);
+		if (forgeError) {
+			next(forgeError);
+			return;
+		}
+		harness.ok('metadata: release 1.1 from the provenance file', forgeResult02.metadata.version === '1.1' && forgeResult02.metadata.versionSource === 'provenance-file', JSON.stringify(forgeResult02.metadata).slice(0, 300));
+		const rootStableId = forgeDeclaration.rootStableId;
+		const textSetOf = (itemList) => new Set(itemList.map((oneItem) => JSON.stringify(oneItem)));
+		const nodeTextSet02 = textSetOf(forgeResult02.nodes);
+		const edgeTextSet02 = textSetOf(forgeResult02.edges);
+		const movedNodeList = args.forgeResult.nodes.filter((oneNode) => oneNode.stableId !== rootStableId && !nodeTextSet02.has(JSON.stringify(oneNode)));
+		const lostEdgeList = args.forgeResult.edges.filter((oneEdge) => !edgeTextSet02.has(JSON.stringify(oneEdge)));
+		harness.ok('every 01 node but the root, and every 01 edge, is forged byte-identical in 02', movedNodeList.length === 0 && lostEdgeList.length === 0, `moved ${movedNodeList.map((oneNode) => oneNode.stableId).join(', ')}; lost edges ${lostEdgeList.length}`);
+
+		// the citations, read from the case's own JSON
+		const caseDocument = JSON.parse(fs.readFileSync(ODITE_CASE_PATH, 'utf8'));
+		const citedList = citationListOfCase(caseDocument);
+		const wholesaleList = citedList.filter((oneCited) => oneCited.citation.kind === 'standard-wholesale');
+		const elementList = citedList.filter((oneCited) => oneCited.citation.kind === 'element');
+		const referenceStableIdOf = (citation) => (citation.kind === 'element' ? `usecase:ref/${citation.standard}/${citation.identifier}` : `usecase:ref/${citation.standard}`);
+		const externalSetOf = (forgeResult) => new Set(forgeResult.nodes.filter((oneNode) => oneNode.role === 'DmeExternalReference').map((oneNode) => oneNode.stableId));
+		const external01Set = externalSetOf(args.forgeResult);
+		const addedExternalList = Array.from(externalSetOf(forgeResult02)).filter((stableId) => !external01Set.has(stableId)).sort();
+		const expectedAddedList = Array.from(new Set(citedList.map((oneCited) => referenceStableIdOf(oneCited.citation)))).filter((stableId) => !external01Set.has(stableId)).sort();
+		harness.ok('the case cites whole standards and elements (the fixture is not empty)', wholesaleList.length > 0 && elementList.length > 0, `${wholesaleList.length} wholesale, ${elementList.length} element`);
+		harness.equal('the new reference nodes are exactly the ones the ODITE case cites', JSON.stringify(addedExternalList), JSON.stringify(expectedAddedList));
+		const nodeByStableId = new Map(forgeResult02.nodes.map((oneNode) => [oneNode.stableId, oneNode]));
+		const wholesaleNodeList = Array.from(new Set(wholesaleList.map((oneCited) => referenceStableIdOf(oneCited.citation)))).map((stableId) => nodeByStableId.get(stableId));
+		harness.ok('each whole-standard node: referenceKind standardWholesale, graph-anchored, no citedIdentifier', wholesaleNodeList.every((oneNode) => oneNode !== undefined && oneNode.properties.referenceKind === 'standardWholesale' && oneNode.properties.resolutionAnchor === 'graph' && oneNode.properties.citedIdentifier === undefined), JSON.stringify(wholesaleNodeList.map((oneNode) => oneNode && oneNode.properties)).slice(0, 400));
+		const storyEdgeTextOf = ({ storyStableId, edgeType, toStableId }) => `${storyStableId} ${edgeType} ${toStableId}`;
+		const expectedWholesaleEdgeList = wholesaleList.map((oneCited) => storyEdgeTextOf({ storyStableId: oneCited.storyStableId, edgeType: oneCited.edgeType, toStableId: referenceStableIdOf(oneCited.citation) })).sort();
+		const wholesaleStableIdSet = new Set(wholesaleNodeList.filter((oneNode) => oneNode !== undefined).map((oneNode) => oneNode.stableId));
+		const storyStableIdSet = new Set(citedList.map((oneCited) => oneCited.storyStableId));
+		const forgedWholesaleEdgeList = forgeResult02.edges.filter((oneEdge) => storyStableIdSet.has(oneEdge.fromRef.id) && wholesaleStableIdSet.has(oneEdge.toRef.id)).map((oneEdge) => storyEdgeTextOf({ storyStableId: oneEdge.fromRef.id, edgeType: oneEdge.type, toStableId: oneEdge.toRef.id })).sort();
+		harness.equal('each step\'s whole-standard citation is its CONSUMES/PRODUCES to usecase:ref/<STD>', JSON.stringify(forgedWholesaleEdgeList), JSON.stringify(expectedWholesaleEdgeList));
+		next('', { ...args, forgeResult02, wholesaleStableIdSet, elementList });
+	});
+});
+
+// (i) the bridge: a whole-standard node is never walked; each element citation is a citation-facet assertion of its identifier, verbatim
+taskList.push((args, next) => {
+	harness.section('(i) odite P4: the use-case bridge over snapshot 02');
+	const bridgingLib = require(BRIDGING_PATH);
+	const citationTargetForm = require(path.join(BUNDLE_DIR, 'bridges', 'usecaseCitationTargetForm.json'));
+	const subjectListOf = (assertionListByFacetName) => Object.values(assertionListByFacetName).flat().map((oneAssertion) => oneAssertion.subjectIdentity.stableId);
+	walkAllFacets({ bridgingLib, nodeList: readerNodeListOf(args.forgeResult02) }, (unusedError, walkVerdict) => {
+		harness.ok('every facet walks snapshot 02 without refusal', walkVerdict.refusalText === undefined, walkVerdict.refusalText);
+		if (walkVerdict.refusalText !== undefined) {
+			next(walkVerdict.refusalText);
+			return;
+		}
+		const walkedWholesaleList = subjectListOf(walkVerdict.assertionListByFacetName).filter((stableId) => args.wholesaleStableIdSet.has(stableId));
+		harness.ok('no facet walks a whole-standard reference node', walkedWholesaleList.length === 0, walkedWholesaleList.join(', '));
+		args.elementList.forEach(({ citation }) => {
+			const facetName = facetNameForCitationToken(bridgingLib, citationTargetForm.citationTargetTokenByCitedStandard[citation.standard]);
+			const rawTargetList = walkVerdict.assertionListByFacetName[facetName].filter((oneAssertion) => oneAssertion.subjectIdentity.stableId === `usecase:ref/${citation.standard}/${citation.identifier}`).map((oneAssertion) => oneAssertion.tupleFieldValues.canonicalKey);
+			harness.equal(`${citation.standard} ${citation.identifier}: one assertion in facet ${facetName}, raw target verbatim`, JSON.stringify(rawTargetList), JSON.stringify([citation.identifier]));
+		});
+		// twin: the walked population widened to every graph-anchored reference (the referenceKind/linkage filter dropped)
+		const walkedReferenceFind = "const WALKED_REFERENCE = Object.freeze({ referenceKind: 'element', resolutionAnchor: 'graph', linkageStatus: 'linked' });";
+		moduleDouble.assertMutationApplies({ modulePath: BRIDGING_PATH, find: walkedReferenceFind });
+		const widenedLib = moduleDouble.loadWithMutations({ modulePath: BRIDGING_PATH, mutationList: [{ modulePath: BRIDGING_PATH, find: walkedReferenceFind, replace: "const WALKED_REFERENCE = Object.freeze({ resolutionAnchor: 'graph' });" }] });
+		// over the ODITE case's own reference nodes only, so the twin goes red for THEIR sake (release 1.0's unmapped OpenBadges would refuse first)
+		const oditeReferenceStableIdSet = new Set(Array.from(args.wholesaleStableIdSet).concat(args.elementList.map(({ citation }) => `usecase:ref/${citation.standard}/${citation.identifier}`)));
+		const oditeNodeList = readerNodeListOf(args.forgeResult02).filter((oneNode) => oditeReferenceStableIdSet.has(oneNode.stableId));
+		walkAllFacets({ bridgingLib: widenedLib, nodeList: oditeNodeList }, (unusedTwinError, twinVerdict) => {
+			const walkedWholesaleTwinList = twinVerdict.refusalText === undefined ? subjectListOf(twinVerdict.assertionListByFacetName).filter((stableId) => args.wholesaleStableIdSet.has(stableId)) : [];
+			const twinCaught = walkedWholesaleTwinList.length > 0;
+			harness.ok('i_wholesaleNotWalked observed RED: with the walked population widened, the ODITE whole-standard nodes are walked', twinCaught, twinVerdict.refusalText || 'the widened walk walked no whole-standard node');
+			harness.note(`RED-OBSERVED i_wholesaleNotWalked twin='walkedPopulationWidened' → ${twinCaught ? `FAIL: walked ${walkedWholesaleTwinList.join(', ')}` : 'STILL UNWALKED'}`);
+			next('', args);
+		});
+	});
+});
+
+// (i) exact node: each element citation's raw target, through the bridge's OWN rule list, against the cited standard's OWN forge
+taskList.push((args, next) => {
+	harness.section('(i) odite P4: each element citation resolves to its exact node in the cited standard\'s forge');
+	const citationTargetForm = require(path.join(BUNDLE_DIR, 'bridges', 'usecaseCitationTargetForm.json'));
+	const declaredTargetResolution = require(path.join(BUNDLE_DIR, '..', '..', 'lib', 'bridge-framework', 'declaredTargetResolution'));
+	const resolutionRegistry = JSON.parse(fs.readFileSync(path.join(SNAPSHOT_02_DIR, 'resolutionRegistry.json'), 'utf8'));
+	const ruleList = citationTargetForm.citationTargetRuleList;
+	const exactTaskList = new taskListPlus();
+	args.elementList.forEach(({ citation }, elementIndex) => exactTaskList.push((exactArgs, exactNext) => {
+		const registryEntry = resolutionRegistry[citation.standard];
+		if (registryEntry === undefined || typeof registryEntry.graphSource !== 'string') {
+			harness.ok(`${citation.identifier}: the snapshot's registry names a graphSource for ${citation.standard}`, false, JSON.stringify(registryEntry));
+			exactNext('', exactArgs);
+			return;
+		}
+		const graphSource = registryEntry.graphSource;
+		forgeDefaultSnapshotOf({ bundleDirPath: forgeBundleDirFor(graphSource) }, (forgeError, targetForgeResult) => {
+			if (forgeError) {
+				exactNext(`${graphSource} forge: ${forgeError}`);
+				return;
+			}
+			const targetIndex = declaredTargetResolution.targetIndexFor({ targetRecordList: targetForgeResult.nodes.map((oneNode) => ({ stableId: oneNode.stableId })), targetEdgeList: [] });
+			const resolved = declaredTargetResolution.resolveDeclaredTarget({ ruleList, rawTarget: citation.identifier, targetIndex });
+			const targetNode = targetForgeResult.nodes.find((oneNode) => oneNode.stableId === citation.identifier);
+			harness.ok(`${citation.identifier} resolves to exactly one node, itself, a ${graphSource} node`, JSON.stringify(resolved.stableIdList) === JSON.stringify([citation.identifier]) && targetNode !== undefined && targetNode.properties._source === graphSource, JSON.stringify({ resolved, source: targetNode && targetNode.properties._source }));
+			if (elementIndex === args.elementList.length - 1) {
+				// twin: the identifier one character off (its last character changed) resolves to NOTHING: an orphan, never a near match
+				const faultedIdentifier = `${citation.identifier.slice(0, -1)}${citation.identifier.slice(-1) === 'f' ? 'g' : 'f'}`;
+				const faulted = declaredTargetResolution.resolveDeclaredTarget({ ruleList, rawTarget: faultedIdentifier, targetIndex });
+				harness.ok(`i_exactNodeOnly observed RED: '${faultedIdentifier}' (one character off) resolves to no node`, faulted.stableIdList.length === 0, JSON.stringify(faulted));
+				harness.note(`RED-OBSERVED i_exactNodeOnly twin='identifierOneCharacterOff' → ${faulted.stableIdList.length === 0 ? 'FAIL: no node (orphan)' : `STILL RESOLVED to ${faulted.stableIdList.join(', ')}`}`);
+			}
+			exactNext('', exactArgs);
+		});
+	}));
+	pipeRunner(exactTaskList.getList(), {}, (exactError) => next(exactError || '', args));
+});
+
+// (i) the round trip of snapshot 02 over the graph double
+taskList.push((args, next) => {
+	harness.section('(i) odite P4: the round trip of snapshot 02');
+	const outputPath = path.join(temporaryDirPath, 'snapshot02');
+	fs.mkdirSync(outputPath, { recursive: true });
+	roundTripValidator.validateWithReader({ reader: roundTripHarness.graphDoubleFrom({ forgeResult: args.forgeResult02 }), snapshotPath: SNAPSHOT_02_DIR, outputPath, graphIdentity: { containerName: 'graphDouble' } }, (verdictError, verdict) => {
+		harness.ok('snapshot 02: roundTripClean, invented 0, lost 0', !verdictError && verdict.roundTripClean === true && verdict.inventedTotal === 0 && verdict.lostTotal === 0, verdictError || JSON.stringify({ roundTripClean: verdict.roundTripClean, inventedTotal: verdict.inventedTotal, lostTotal: verdict.lostTotal }));
+		const registryKeyCount = Object.keys(JSON.parse(fs.readFileSync(path.join(SNAPSHOT_02_DIR, 'resolutionRegistry.json'), 'utf8'))).length;
+		harness.ok('snapshot 02: the omissions are exactly the registry entries (with its $comment) and the format schema', !verdictError && verdict.explicitlyOmittedTotal === registryKeyCount + 1 && verdict.explicitlyOmittedList.every((oneItem) => ['resolutionRegistryEntry', 'formatSchema'].indexOf(oneItem.kind) !== -1), verdictError || JSON.stringify(verdict.explicitlyOmittedList.map((oneItem) => oneItem.kind)));
+		next('', args);
+	});
+});
 
 pipeRunner(taskList.getList(), {}, (pipeError) => {
 	if (pipeError) {

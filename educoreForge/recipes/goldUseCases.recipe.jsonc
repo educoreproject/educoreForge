@@ -77,7 +77,13 @@
     { "source": "onerostergradebook", "facet": "", "hubs": ["ceds", "ctdl"], "dependencies": ["onerostergradebook", "ceds", "ctdl"] },
     { "source": "onerosterresources", "facet": "", "hubs": ["ceds", "ctdl"], "dependencies": ["onerosterresources", "ceds", "ctdl"] },
     { "source": "medbiq", "facet": "", "hubs": ["ceds", "ctdl"], "dependencies": ["medbiq", "ceds", "ctdl"] },
-    { "source": "usecase", "facet": "", "hubs": ["ceds"], "dependencies": ["usecase", "ceds"] }
+    { "source": "usecase", "facet": "", "hubs": ["ceds"], "dependencies": ["usecase", "ceds"] },
+    // ⟪odite P4, 2026-12-02 (SUBLIME_PARLOR; DECOROUS_INKWELL ruling 3)⟫ APPENDED: the use cases' CITATION facets for the two standards the
+    // ODITE case (use-case snapshot 02, release 1.1) cites by element (ceasn:Competency, case:CFItemDType): each is one DECLARED_CORRESPONDENCE
+    // edc:cites to the exact forged node (usecaseCitationTargetForm.json), proven on the P4 DEV gate (recipes/oditeP4Gate). Appended, so every
+    // earlier entry keeps its position.
+    { "source": "usecase", "facet": "CtdlasnCitation", "citations": ["ctdlasn"], "dependencies": ["usecase", "ctdlasn"] },
+    { "source": "usecase", "facet": "CaseCitation", "citations": ["case"], "dependencies": ["usecase", "case"] }
   ],
   "roundTripStage": true
 }
