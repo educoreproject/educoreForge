@@ -178,7 +178,7 @@ const moduleFunction =
 
 				// EDGES: each once (type, ends, locator); owning edges by child; the triple edges restated
 				const ownerStableIdListByChild = new Map();
-				const edgeCountByKey = new Map();
+				const edgeCountBySignature = new Map();
 				graph.edges.forEach((oneEdge) => {
 					const fromNode = nodeByStableId.get(oneEdge.fromStableId);
 					const toNode = nodeByStableId.get(oneEdge.toStableId);
@@ -190,8 +190,8 @@ const moduleFunction =
 						return;
 					}
 					const edgeProperties = oneEdge.properties === undefined ? {} : oneEdge.properties;
-					const edgeKeyText = `${oneEdge.type}|${oneEdge.fromStableId}|${oneEdge.toStableId}|${edgeProperties.locator}`;
-					edgeCountByKey.set(edgeKeyText, (edgeCountByKey.get(edgeKeyText) || 0) + 1);
+					const edgeSignatureText = `${oneEdge.type}|${oneEdge.fromStableId}|${oneEdge.toStableId}|${edgeProperties.locator}`;
+					edgeCountBySignature.set(edgeSignatureText, (edgeCountBySignature.get(edgeSignatureText) || 0) + 1);
 					const isReferences = oneEdge.type === 'REFERENCES';
 					const expectedEdgeProperties = isReferences ? { provenanceTier: STRUCTURAL_PROVENANCE_TIER, locator: edgeProperties.locator } : { provenanceTier: STRUCTURAL_PROVENANCE_TIER };
 					const departingName = Object.keys(edgeProperties).concat(Object.keys(expectedEdgeProperties)).find((propertyName) => edgeProperties[propertyName] !== expectedEdgeProperties[propertyName]);
@@ -217,9 +217,9 @@ const moduleFunction =
 					}
 					statements.set(tripleStatementOf({ subjectIri: oneEdge.fromStableId, predicateIri: PREDICATE_IRI_BY_TRIPLE_EDGE_TYPE[oneEdge.type], objectText: `<${oneEdge.toStableId}>` }), {});
 				});
-				edgeCountByKey.forEach((edgeCount, edgeKeyText) => {
+				edgeCountBySignature.forEach((edgeCount, edgeSignatureText) => {
 					if (edgeCount > 1) {
-						faultList.push(`edge ${edgeKeyText} appears ${edgeCount} times: one statement is one edge`);
+						faultList.push(`edge ${edgeSignatureText} appears ${edgeCount} times: one statement is one edge`);
 					}
 				});
 
