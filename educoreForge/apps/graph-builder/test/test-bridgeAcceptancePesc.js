@@ -1185,7 +1185,14 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // (NEW), and the three roster tables the DR citation pairings join, test/test-bgJudgeSlot.js 10/2, test-bridgeComposer.js 13/2, test-judgeWording.js 6/1.
 // Every hub pairing's declaration is byte-identical to dac026d7 (test-bridgeCitationPairing's standing roster). No bridge-maker, build, interfaces or
 // vocabulary source. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postOditeDrCitationsPescCompose-120226'; // re-anchored by STAID_INKWELL (odite DR citations; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-02 (SPRIGHTLY_OPERA; odite P2, SCD's bridges declared and judged, granted by TQ 2026-12-02, Q33) ═══
+// postOditeDrCitationsPescCompose-120226 -> postOditeP2ScdBridgesPescCompose-120226, tag cut ON this commit. Observed RED first at 16b30e92 (25/26;
+// odite/P2/suiteP2). CENSUS over this gate's paths (numstat from the postOditeDrCitations tag): ROSTER ROWS ONLY, the five SCD bridges joining the
+// tables that list every shipped bridge: lib/bridge-framework/test/test-bgDecl.js 5/2, test-bgJudgeSlot.js 10/1, test-bridgeCitationPairing.js 4/1,
+// test-bridgeComposer.js 15/2, test-hubBridging.js 8/3, test-judgeWording.js 4/1. ZERO framework source; no bridge-maker, build, interfaces or
+// vocabulary change; the 58 existing bridges' declarations and both hub bridging files byte-identical to e3bb3130 (odite/P2/roster-*.json).
+// Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postOditeP2ScdBridgesPescCompose-120226'; // re-anchored by SPRIGHTLY_OPERA (odite P2 SCD bridges; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 
