@@ -47,6 +47,34 @@ const assertionRecordFor = ({ frozenText, assertionIri, decisionBlockHash, regis
 	return found === undefined ? { error: 'no edge this block writes has that assertion id' } : { record: { subjectStableId: found.fromStableId, judgedSubjectStableId: found.oneRecord.subjectStableId, predicate: found.oneRecord.predicate, objectStableId: found.oneRecord.objectStableId, resolution: found.oneRecord.resolution, confidence: found.oneRecord.confidence, mappingMethod: found.oneRecord.mappingMethod, judgeIdentity: found.oneRecord.judge && found.oneRecord.judge.judgeModel, subjectSource: header.sourceStandardName, subjectVersion: header.sourceVersion, objectSource: header.hubName, objectVersion: header.hubVersion } };
 };
 
+// ⟪F-8 R11-H4⟫ abstentionRecordFor({ frozenText, assertionIri, decisionBlockHash }) → { record } | { error }: the record of a machine block that
+// names no object and whose recomputed NoTermFound assertion id is this IRI, with the facts the resolver answers it with, in the index's field
+// order. Written here from the block, apart from derivedIndexes.js, so the parity gate compares two readings and not one reading twice
+const abstentionRecordFor = ({ frozenText, assertionIri, decisionBlockHash }) => {
+	if (frozenText.charAt(0) !== '{') {
+		return { error: 'a set holds no abstention records apart from its rows' };
+	}
+	const block = JSON.parse(frozenText);
+	const header = block.header;
+	const shapeLookup = materialiserLib.edgeShapeRowFor(block);
+	if (shapeLookup.error) {
+		return { error: shapeLookup.error };
+	}
+	const orNull = (candidate) => (candidate === undefined ? null : candidate);
+	for (let recordIndex = 0; recordIndex < block.decisionRecordList.length; recordIndex++) {
+		const oneRecord = block.decisionRecordList[recordIndex];
+		if (typeof oneRecord.objectStableId === 'string' && oneRecord.objectStableId.length > 0) {
+			continue;
+		}
+		const subjectList = Array.from(new Set(oneRecord.instanceStableIdList === undefined ? [oneRecord.subjectStableId] : oneRecord.instanceStableIdList));
+		const subjectStableId = subjectList.find((oneSubject) => assertionIdentity.assertionIdFor({ decisionBlockHash, subjectStableId: oneSubject, subjectStandardName: header.sourceStandardName, subjectStandardVersion: String(header.sourceVersion), predicateCurie: NO_TERM_FOUND_PREDICATE_ID, objectStableId: NO_TERM_FOUND_OBJECT_ID, objectStandardName: header.hubName, objectStandardVersion: String(header.hubVersion) }).assertionId === assertionIri);
+		if (subjectStableId !== undefined) {
+			const judge = oneRecord.judge !== null && typeof oneRecord.judge === 'object' ? { judgeModel: orNull(oneRecord.judge.judgeModel), category: orNull(oneRecord.judge.category), choice: orNull(oneRecord.judge.choice), rationale: orNull(oneRecord.judge.rationale) } : null;
+			return { record: { subjectStableId, judgedSubjectStableId: orNull(oneRecord.subjectStableId), classification: orNull(oneRecord.classification), reason: orNull(oneRecord.reason), resolution: orNull(oneRecord.resolution), abstained: orNull(oneRecord.abstained), confidence: orNull(oneRecord.confidence), mappingMethod: orNull(oneRecord.mappingMethod), judge, producerKind: orNull(header.producerKind), matchBasis: orNull(header.matchBasis), bridgeName: orNull(header.bridgeName), judgeKind: orNull(header.judgeKind), subjectSource: orNull(header.sourceStandardName), subjectVersion: header.sourceVersion === undefined ? null : String(header.sourceVersion), objectSource: orNull(header.hubName), objectVersion: header.hubVersion === undefined ? null : String(header.hubVersion) } };
+		}
+	}
+	return { error: 'no abstention of this block has that assertion id' };
+};
 // ⟪ML3.1c⟫ curatedRecordFor — the curated layer version whose stored set IS this block (wholeSetBlock), each row's R-c' id recomputed
 // (the same recipe layerPublication.curatedVersionSetText writes), the row whose id is this IRI answered
 const curatedRecordFor = ({ frozenText, assertionIri, decisionBlockHash, registry }) => {
@@ -134,4 +162,4 @@ const setAssertionListFor = ({ frozenText, decisionBlockHash, elementStableId, e
 	return { assertionList };
 };
 
-module.exports = { assertionRecordFor, machineAssertionListFor, setAssertionListFor, setRowListOf, moduleName };
+module.exports = { abstentionRecordFor, assertionRecordFor, machineAssertionListFor, setAssertionListFor, setRowListOf, moduleName };

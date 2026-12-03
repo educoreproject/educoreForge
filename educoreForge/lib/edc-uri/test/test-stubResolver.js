@@ -37,11 +37,24 @@ const block = {
 	decisionRecordList: [
 		{ subjectStableId: 'toy:property/Alpha', predicate: 'exactMatch', objectStableId: 'https://w3id.org/EDUcore/ToyHub/hub/1.0/aaaa', resolution: 'judged', confidence: 0.9, mappingMethod: 'semapv:CompositeMatching', judge: { judgeModel: 'debug:digest' } },
 		{ subjectStableId: 'toy:question/Q', predicate: 'closeMatch', objectStableId: 'https://w3id.org/EDUcore/ToyHub/hub/1.0/bbbb', resolution: 'judged', confidence: 0.7, instanceStableIdList: ['toy:field/One', 'toy:field/Two'], judge: { judgeModel: 'debug:digest' } },
-		{ subjectStableId: 'toy:property/Gamma', predicate: null, objectStableId: null, resolution: 'judged', abstained: true },
+		{ subjectStableId: 'toy:property/Gamma', predicate: null, objectStableId: null, classification: 'judged', resolution: 'judged', abstained: true, judge: { judgeModel: 'debug:digest', category: 'none', choice: 'NONE', rationale: 'no candidate fits Gamma' } },
 	],
 };
 const frozenText = JSON.stringify(block);
 const decisionBlockHash = crypto.createHash('sha256').update(frozenText, 'utf8').digest('hex');
+// ⟪F-8 R11-H4⟫ an AUTHORED block no layer version holds: an orphan whose declared key names no card, a record kind abstentionAnswer.json does not
+// list, and a judged record that has lost its judge (each is answered by name, never guessed)
+const orphanBlock = {
+	header: { matchBasis: 'declaredIdentity', producerKind: 'authored', bridgeName: 'toyDeclaredIdentity', judgeKind: 'none', sourceStandardName: 'Toy', sourceVersion: '1.2.3', hubName: 'ToyHub', hubVersion: '1.0' },
+	decisionRecordList: [
+		{ subjectStableId: 'toy:property/Delta', predicate: null, objectStableId: null, classification: 'orphan', reason: 'noCardUnderKey', resolution: null },
+		{ subjectStableId: 'toy:property/Epsilon', predicate: null, objectStableId: null, classification: 'mystery', resolution: null },
+		{ subjectStableId: 'toy:property/Zeta', predicate: null, objectStableId: null, classification: 'judged', resolution: 'judged', abstained: true },
+	],
+};
+const orphanFrozenText = JSON.stringify(orphanBlock);
+const orphanBlockHash = crypto.createHash('sha256').update(orphanFrozenText, 'utf8').digest('hex');
+const orphanAssertionIdOf = (subjectStableId) => assertionIdentity.assertionIdFor({ decisionBlockHash: orphanBlockHash, subjectStableId, subjectStandardName: 'Toy', subjectStandardVersion: '1.2.3', predicateCurie: 'skos:mappingRelation', objectStableId: 'sssom:NoTermFound', objectStandardName: 'ToyHub', objectStandardVersion: '1.0' }).assertionId;
 // ⟪ML3.1c⟫ a STORED curated set (no record_id column, as the rater sets are stored): its assertion URIs are recomputed (R-c')
 const RATER_IRI = 'https://w3id.org/EDUcore/agent/raterPseudonym7';
 const curatedSetText = ['#object_source_version: "1.0"', ['subject_id', 'predicate_id', 'object_id', 'subject_source_version', 'author_id'].join('\t'), ['toy:property/Alpha', 'edc:bestMatch', 'https://w3id.org/EDUcore/ToyHub/hub/1.0/aaaa', '1.2.3', RATER_IRI].join('\t')].join('\n') + '\n';
@@ -52,7 +65,7 @@ const TOY_ELEMENT_BASE = 'https://w3id.org/EDUcore/Toy/1.2.3/';
 const importedAssertionIri = `https://w3id.org/EDUcore/assertion/${'a'.repeat(64)}/${'b'.repeat(64)}`;
 const importedSetText = [['record_id', 'subject_id', 'predicate_id', 'object_id', 'author_id'].join('\t'), [importedAssertionIri, 'tp:property/Alpha', 'skos:exactMatch', 'https://w3id.org/EDUcore/ToyHub/hub/1.0/aaaa', RATER_IRI].join('\t'), ['', `${TOY_ELEMENT_BASE}toy:property/Alpha`, 'skos:closeMatch', 'https://w3id.org/EDUcore/ToyHub/hub/1.0/bbbb', ''].join('\t'), [`${importedAssertionIri}0`, 'unknownPrefix:property/Alpha', 'skos:closeMatch', 'https://w3id.org/EDUcore/ToyHub/hub/1.0/cccc', RATER_IRI].join('\t')].join('\n') + '\n';
 const importedSetHash = crypto.createHash('sha256').update(importedSetText, 'utf8').digest('hex');
-const BLOCK_TEXT_BY_HASH = { [decisionBlockHash]: frozenText, [curatedSetHash]: curatedSetText, [importedSetHash]: importedSetText };
+const BLOCK_TEXT_BY_HASH = { [decisionBlockHash]: frozenText, [curatedSetHash]: curatedSetText, [importedSetHash]: importedSetText, [orphanBlockHash]: orphanFrozenText };
 const blockTextForHash = (requestedHash, done) => done('', BLOCK_TEXT_BY_HASH[requestedHash] === undefined ? null : BLOCK_TEXT_BY_HASH[requestedHash]);
 const memberBlockList = [{ pairKey: 'toyhub@1.0::toy@1.2.3::toyDerivedPlugin::inferred', decisionBlockHash }];
 const contentId = crypto.createHash('sha256').update(decisionBlockHash, 'utf8').digest('hex');
@@ -91,6 +104,8 @@ const schemaBlockByRefId = { [relationshipRefId]: { schemaBlockRefId: relationsh
 const manifestFor = (publicLabel, defaultLayerByHub) => ({ manifestRefId: publicLabel === 'toyLabel' ? toyManifestRefId : sha256Of(publicLabel), publicLabel, publishedAt: '2026-10-27T00:00:00Z', latestStatus: { registrationStatus: 'Candidate', changedAt: '2026-10-27T00:00:00Z' }, memberList: [{ schemaBlockRefId: heldRefId, position: 0 }, { schemaBlockRefId: relationshipRefId, position: 1 }], defaultLayerByHub });
 const manifestList = [manifestFor('toyLabel', null), manifestFor('settledLabel', { ToyHub: { decisionBlockHashList: ['9'.repeat(64)] } })];
 const uriContractReader = {
+	// ⟪F-8 R11-H4⟫ the judged block was first published in toyJudge v1; the authored block in nothing this double knows
+	decisionBlockPublicationFor: (requestedHash, done) => done('', requestedHash === decisionBlockHash ? { publishedAt: '2026-10-01T00:00:00Z', publishedAtSource: 'layerVersion', layerKey: 'toyJudge', versionTag: 'v1', manifestRefId: null, publicLabel: null } : null),
 	schemaBlockFor: (schemaBlockRefId, done) => done('', schemaBlockByRefId[schemaBlockRefId] === undefined ? null : schemaBlockByRefId[schemaBlockRefId]),
 	decisionSchemaBlockFor: (requestedHash, done) => done('', requestedHash === decisionBlockHash ? { decisionBlockHash, pairKey: memberBlockList[0].pairKey, frozenText } : requestedHash === heldDecisionBlockHash ? { decisionBlockHash: heldDecisionBlockHash, pairKey: 'ceds@14.0.0.0::sif260928@4.3::firstUseOfThisBlock::inferred', frozenText: heldFrozenText } : null),
 	agentRecordFor: (agentIri, done) => done('', agentIri === 'https://w3id.org/EDUcore/agent/raterPseudonym7' ? { profile: { agentIri, agentKind: 'person', displayName: 'rater 7', aliasIriList: ['https://orcid.org/0000-0000-0000-0007'], emailAddress: 'leak@example.org', userName: 'realName' }, layersAuthored: [{ layerKey: 'rater-07', versionTag: 'r1' }], scores: { agreementWithRaters: 0.8 } } : null),
@@ -128,7 +143,15 @@ const uriContractReader = {
 const curatedAssertionId = assertionIdentity.curatedAssertionIdFor({ decisionBlockHash: curatedSetHash, subjectStableId: 'toy:property/Alpha', subjectStandardName: 'Toy', subjectStandardVersion: '1.2.3', predicateCurie: 'edc:bestMatch', objectStableId: 'https://w3id.org/EDUcore/ToyHub/hub/1.0/aaaa', objectStandardName: 'ToyHub', objectStandardVersion: '1.0', authorIdList: [RATER_IRI] }).assertionId;
 const fanOutAssertionId = assertionIdentity.assertionIdFor({ decisionBlockHash, subjectStableId: 'toy:field/Two', subjectStandardName: 'Toy', subjectStandardVersion: '1.2.3', predicateCurie: 'skos:closeMatch', objectStableId: 'https://w3id.org/EDUcore/ToyHub/hub/1.0/bbbb', objectStandardName: 'ToyHub', objectStandardVersion: '1.0' }).assertionId;
 
+const gammaAbstentionId = assertionIdentity.assertionIdFor({ decisionBlockHash, subjectStableId: 'toy:property/Gamma', subjectStandardName: 'Toy', subjectStandardVersion: '1.2.3', predicateCurie: 'skos:mappingRelation', objectStableId: 'sssom:NoTermFound', objectStandardName: 'ToyHub', objectStandardVersion: '1.0' }).assertionId;
 const caseList = [
+	// ⟪F-8 R11-H4, TQ D8b⟫ an abstention's issued address answers the abstention itself (the parity list below proves the index answers the same)
+	{ label: 'D8b: a judged abstention\'s address answers 200: NoTermFound, "judged, no match", its own judge and its judge agent', uriOrPath: gammaAbstentionId, withReader: true, judge: (resolved) => resolved.httpStatus === 200 && resolved.body.answer === 'sssom:NoTermFound' && resolved.body.statement === 'judged, no match' && resolved.body.judged === true && resolved.body.judge.judgeModel === 'debug:digest' && resolved.body.judge.judgeAgent === 'https://w3id.org/EDUcore/agent/judge/debug:digest' && resolved.body.judge.rationale === 'no candidate fits Gamma' && resolved.body.abstention.subjectStableId === 'toy:property/Gamma' },
+	{ label: 'D8b: …its date is the PUBLICATION of its block, named as such, never a judgment date', uriOrPath: gammaAbstentionId, withReader: true, judge: (resolved) => resolved.httpStatus === 200 && resolved.body.publishedAt === '2026-10-01T00:00:00Z' && resolved.body.publishedAtSource === 'layerVersion' && resolved.body.publishedIn === 'https://w3id.org/EDUcore/layer/toyJudge/v1' && /no decision record or block header holds when the judgment itself was made/.test(resolved.body.publishedAtNote) && !/judgedAt|judgmentDate/.test(JSON.stringify(resolved.body)) },
+	{ label: 'D8b: an authored orphan says it was authored, not judged, and that it has no judge, in words; with no publication known it says that too', uriOrPath: orphanAssertionIdOf('toy:property/Delta'), withReader: true, judge: (resolved) => resolved.httpStatus === 200 && resolved.body.judged === false && resolved.body.judge === undefined && /^no judge: .*authored by declaration/.test(resolved.body.judgeStatement) && /^authored, not judged/.test(resolved.body.statement) && resolved.body.abstention.bridgeName === 'toyDeclaredIdentity' && resolved.body.publishedAt === null && resolved.body.publishedAtSource === 'none' && /no publication date is known/.test(resolved.body.publishedAtNote) },
+	{ label: 'D8b: a record kind abstentionAnswer.json does not list is refused by name (500), never guessed', uriOrPath: orphanAssertionIdOf('toy:property/Epsilon'), withReader: true, judge: (resolved) => resolved.httpStatus === 500 && /record kind 'mystery' is not listed/.test(resolved.body.error) },
+	{ label: 'D8b: a judged abstention without its judge is refused by name (500)', uriOrPath: orphanAssertionIdOf('toy:property/Zeta'), withReader: true, judge: (resolved) => resolved.httpStatus === 500 && /must carry its judge's judgeModel/.test(resolved.body.error) },
+	{ label: 'D8b: a NoTermFound id no subject of the block recomputes to is still 404 by name', uriOrPath: orphanAssertionIdOf('toy:property/Nobody'), withReader: true, judge: (resolved) => resolved.httpStatus === 404 && /no edge this block writes has that assertion id/.test(resolved.body.error) },
 	{ label: 'a floating layer answers its Standard version', uriOrPath: '/EDUcore/layer/toyJudge', judge: (resolved) => resolved.httpStatus === 200 && resolved.body.currentStandardVersion.administrationRecord.versionTag === 'v1' && resolved.body.currentStandardVersionUri === 'https://w3id.org/EDUcore/layer/toyJudge/v1' },
 	{ label: 'a version answers by tag, with its effective status', uriOrPath: '/EDUcore/layer/toyJudge/v1', judge: (resolved) => resolved.httpStatus === 200 && resolved.body.version.administrationRecord.contentId === contentId && resolved.body.effectiveRegistrationStatus === 'Standard' },
 	{ label: 'a superseded version answers its EFFECTIVE status (Superseded) beside the row it was published with (Standard)', uriOrPath: '/EDUcore/layer/toyJudge/v0', judge: (resolved) => resolved.httpStatus === 200 && resolved.body.effectiveRegistrationStatus === 'Superseded' && resolved.body.version.registrationStatus === 'Standard' },
@@ -222,7 +245,7 @@ harness.equal('a w3id-spelled request path maps to the edc IRI', edcIriFor('/EDU
 // reach what the list above does not: a URI naming the wrong standard or version, an imported set, an abstention's id, a stale address.
 const assertionIdOf = (subjectStableId, predicateCurie, objectStableId) => assertionIdentity.assertionIdFor({ decisionBlockHash, subjectStableId, subjectStandardName: 'Toy', subjectStandardVersion: '1.2.3', predicateCurie, objectStableId, objectStandardName: 'ToyHub', objectStandardVersion: '1.0' }).assertionId;
 const indexParityCaseList = caseList.map((oneCase) => ({ label: oneCase.label, uriOrPath: oneCase.uriOrPath, withReader: oneCase.withReader })).concat([
-	{ label: 'an abstention\'s id is no edge', uriOrPath: assertionIdOf('toy:property/Gamma', 'skos:mappingRelation', 'sssom:NoTermFound') },
+	{ label: 'an abstention\'s id answers the abstention itself (D8b; was 404 "no edge" before F-8)', uriOrPath: assertionIdOf('toy:property/Gamma', 'skos:mappingRelation', 'sssom:NoTermFound') },
 	{ label: 'a fan-out instance\'s assertion', uriOrPath: assertionIdOf('toy:field/Two', 'skos:closeMatch', 'https://w3id.org/EDUcore/ToyHub/hub/1.0/bbbb') },
 	{ label: 'a fan-out instance\'s interpretation', uriOrPath: '/EDUcore/Toy/1.2.3/toy:field/Two@toyJudge/v1' },
 	{ label: 'the judged subject of a fan-out is not one of its instances', uriOrPath: '/EDUcore/Toy/1.2.3/toy:question/Q@toyJudge/v1' },
@@ -235,6 +258,7 @@ const indexParityCaseList = caseList.map((oneCase) => ({ label: oneCase.label, u
 	{ label: 'an imported element holding no row', uriOrPath: '/EDUcore/Toy/1.2.3/toy:property/None@toyImported/i1' },
 	{ label: 'an imported set answers its record_id', uriOrPath: `/EDUcore/assertion/${importedSetHash}/${'0'.repeat(64)}` },
 ]);
+const abstentionRowsByHash = Object.keys(BLOCK_TEXT_BY_HASH).reduce((soFar, oneHash) => ({ ...soFar, [oneHash]: typeof derivedIndexesLib.derivedRowsForDecisionBlockAbstentions === 'function' ? derivedIndexesLib.derivedRowsForDecisionBlockAbstentions({ decisionBlockHash: oneHash, frozenText: BLOCK_TEXT_BY_HASH[oneHash] }).abstentionRowList : [] }), {});
 const derivedByHash = Object.keys(BLOCK_TEXT_BY_HASH).reduce((soFar, oneHash) => ({ ...soFar, [oneHash]: derivedIndexesLib.derivedRowsForDecisionBlock({ decisionBlockHash: oneHash, frozenText: BLOCK_TEXT_BY_HASH[oneHash] }) }), {});
 const rowFrom = (oneRow) => ({ rowOrdinal: oneRow.rowOrdinal, subjectStableId: oneRow.subjectStableId, assertionId: oneRow.assertionId, assertionRecord: oneRow.assertionRecordJson === null ? null : JSON.parse(oneRow.assertionRecordJson), interpretationEntry: oneRow.interpretationEntryJson === null ? null : JSON.parse(oneRow.interpretationEntryJson) });
 const curatedRatersRowList = derivedIndexesLib.derivedRowsForCuratedVersion({ decisionBlockHash: curatedSetHash, frozenText: curatedSetText, layerKey: 'toyRaters', versionTag: 'r1', standardList: [{ standardKey: 'toy', standardName: 'Toy' }], hubList: [{ hubName: 'ToyHub' }] }).curatedAssertionIdRowList;
@@ -242,6 +266,7 @@ const indexReaderDouble = {
 	...uriContractReader,
 	decisionBlockFormFor: (requestedHash, done) => done('', derivedByHash[requestedHash] === undefined ? null : derivedByHash[requestedHash].blockFormRow),
 	assertionRowFor: ({ decisionBlockHash: requestedHash, assertionIri }, done) => done('', (() => { const found = derivedByHash[requestedHash].assertionRowList.find((oneRow) => oneRow.assertionId === assertionIri && oneRow.assertionRecordJson !== null); return found === undefined ? null : rowFrom(found); })()),
+	abstentionRowFor: ({ decisionBlockHash: requestedHash, assertionIri }, done) => done('', (() => { const found = derivedByHash[requestedHash].assertionRowList.find((oneRow) => oneRow.assertionId === assertionIri && oneRow.assertionRecordJson === null); const abstentionRow = found === undefined ? undefined : abstentionRowsByHash[requestedHash].find((oneRow) => oneRow.rowOrdinal === found.rowOrdinal); return abstentionRow === undefined ? null : { ...rowFrom(found), abstentionRecord: JSON.parse(abstentionRow.abstentionRecordJson) }; })()),
 	curatedAssertionRowFor: ({ decisionBlockHash: requestedHash, assertionIri, layerKey, versionTag }, done) => done('', (() => { const idRow = curatedRatersRowList.find((oneRow) => oneRow.decisionBlockHash === requestedHash && oneRow.assertionId === assertionIri && oneRow.layerKey === layerKey && oneRow.versionTag === versionTag); return idRow === undefined ? null : rowFrom(derivedByHash[requestedHash].assertionRowList.find((oneRow) => oneRow.rowOrdinal === idRow.rowOrdinal)); })()),
 	elementAssertionRowListFor: ({ decisionBlockHash: requestedHash, subjectStableIdList }, done) => done('', derivedByHash[requestedHash].assertionRowList.filter((oneRow) => subjectStableIdList.indexOf(oneRow.subjectStableId) !== -1).map(rowFrom)),
 };
@@ -253,7 +278,15 @@ const runIndexParityCase = (caseIndex) => {
 		const blockReadRefusingReader = { ...indexReaderDouble, decisionSchemaBlockFor: () => { throw new Error('the index path read a whole block'); } };
 		resolveEdcUri({ uriOrPath: `/EDUcore/Toy/1.2.3/toy:property/Alpha@toyJudge/v1`, registry, uriContractReader: blockReadRefusingReader }, (resolveError, resolved) => {
 			harness.ok('an interpretation answers with no block text in reach', !resolveError && resolved.httpStatus === 200, resolveError);
-			harness.report();
+			resolveEdcUri({ uriOrPath: gammaAbstentionId, registry, uriContractReader: blockReadRefusingReader }, (abstentionError, abstentionAnswer) => {
+				harness.ok('D8b: an abstention answers from the index with no block text in reach', !abstentionError && abstentionAnswer.httpStatus === 200, abstentionError || JSON.stringify(abstentionAnswer).slice(0, 300));
+				// a uriContract indexed before derivedAbstentionRecords: the reader refuses by name, and the abstention answers 500 saying so
+				const olderStoreReader = { ...indexReaderDouble, abstentionRowFor: (selector, done) => done('uriContract: this uriContract predates the derived tables derivedAbstentionSources, derivedAbstentionRecords — graphBuilder -rebuildUriContractIndexes adds and fills them') };
+				resolveEdcUri({ uriOrPath: gammaAbstentionId, registry, uriContractReader: olderStoreReader }, (olderError, olderAnswer) => {
+					harness.ok('D8b: on a store indexed before the abstention tables, an abstention answers 500 naming the rebuild, never a silent 404', !olderError && olderAnswer.httpStatus === 500 && /predates the derived tables .*-rebuildUriContractIndexes/.test(olderAnswer.body.error), olderError || JSON.stringify(olderAnswer).slice(0, 300));
+					harness.report();
+				});
+			});
 		});
 		return;
 	}

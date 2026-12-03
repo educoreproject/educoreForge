@@ -15,7 +15,9 @@
 //                                     uriContract ALONE and compares the graph's conservation counts
 //   -rebuildUriContractIndexes        verifies every derived row against a recomputation of its write-once source; refuses on any
 //                                     difference; adds a derived table the file predates and fills sources never indexed
-//                                     (--verifyOnly=true writes nothing and adds nothing)
+//                                     (--verifyOnly=true writes nothing and adds nothing). ⟪F-8 R11-H4⟫ a store indexed before
+//                                     derivedAbstentionSources and derivedAbstentionRecords gains them here, and every existing row
+//                                     stays byte-identical; until then only an abstention's address refuses, by name
 // and the shared door the publish actions open uriContract through (uriContractForPublishAction).
 //
 // WHERE THE FILE IS (AMBER_JOURNEY ruling Q3): an explicit --uriContractFilePath wins, else [stores] uriContractFilePath in

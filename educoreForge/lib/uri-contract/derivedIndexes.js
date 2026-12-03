@@ -20,6 +20,10 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //   derivedRowsForDecisionBlock({ decisionBlockHash, frozenText }) → { blockFormRow, assertionRowList } | { error }
 //       blockFormRow       what the resolver needs of the block as a whole: its form, its subject standard, its edge-shape fault
 //       assertionRowList   one row per record the resolver can return from this block, abstentions included; depends on the block ALONE
+//   derivedRowsForDecisionBlockAbstentions({ decisionBlockHash, frozenText }) → { abstentionRowList } | { error }
+//       ⟪F-8 R11-H4, TQ D8b⟫ one row per abstaining subject of a machine block, at its derivedAssertions rowOrdinal: the record's own facts,
+//       so the abstention's issued address answers the abstention itself. Zero rows for a set (its rows are their own records) and for a
+//       block with an edge-shape fault (it has no assertion rows). A separate derived source, so stores indexed before it keep every row
 //   derivedRowsForCuratedVersion({ decisionBlockHash, frozenText, layerKey, versionTag, standardList, hubList }) → { curatedAssertionIdRowList } | { error }
 //       the R-c' id of each row of a stored curated set: these ids DEPEND ON THE LAYER VERSION, whose own standardList and hubList name
 //       the standards, so they are keyed by it (zero rows for a set that carries record_id: its ids are its own)
@@ -176,6 +180,16 @@ const derivedRowsForLayerVersion = ({ layer, version, blockTextFor } = {}) => {
 
 const hasMappedObject = (oneRecord) => typeof oneRecord.objectStableId === 'string' && oneRecord.objectStableId.length > 0;
 
+// abstentionRecordJsonFor — the facts an abstention answers with, from its record and its block header, in a FIXED field order (the
+// rebuild compares rows by text). Absent fields are null, never dropped; judge is null when the record carries none (an orphan, an
+// authored block), and the resolver says so in words
+const abstentionRecordJsonFor = ({ header, oneRecord, subjectStableId }) => {
+	const nullIfAbsent = (candidate) => (candidate === undefined ? null : candidate);
+	const judge = isPlainRecord(oneRecord.judge) ? { judgeModel: nullIfAbsent(oneRecord.judge.judgeModel), category: nullIfAbsent(oneRecord.judge.category), choice: nullIfAbsent(oneRecord.judge.choice), rationale: nullIfAbsent(oneRecord.judge.rationale) } : null;
+	return JSON.stringify({ subjectStableId, judgedSubjectStableId: nullIfAbsent(oneRecord.subjectStableId), classification: nullIfAbsent(oneRecord.classification), reason: nullIfAbsent(oneRecord.reason), resolution: nullIfAbsent(oneRecord.resolution), abstained: nullIfAbsent(oneRecord.abstained), confidence: nullIfAbsent(oneRecord.confidence), mappingMethod: nullIfAbsent(oneRecord.mappingMethod), judge, producerKind: nullIfAbsent(header.producerKind), matchBasis: nullIfAbsent(header.matchBasis), bridgeName: nullIfAbsent(header.bridgeName), judgeKind: nullIfAbsent(header.judgeKind), subjectSource: nullIfAbsent(header.sourceStandardName), subjectVersion: header.sourceVersion === undefined ? null : String(header.sourceVersion), objectSource: nullIfAbsent(header.hubName), objectVersion: header.hubVersion === undefined ? null : String(header.hubVersion) });
+};
+
+// machineRowsFor — ONE walk of a machine block, so an abstention row and its assertion row can never disagree about rowOrdinal
 const machineRowsFor = ({ decisionBlockHash, frozenText }) => {
 	const blockParse = attemptParse(frozenText);
 	if (blockParse.error) {
@@ -191,9 +205,10 @@ const machineRowsFor = ({ decisionBlockHash, frozenText }) => {
 	const blockFormRow = { decisionBlockHash, blockForm: 'machine', subjectStandardName: isNonEmptyString(header.sourceStandardName) ? header.sourceStandardName : null, subjectStandardVersion, edgeShapeFault: null, objectSourceVersionJson: null };
 	const shapeLookup = materialiserLib.edgeShapeRowFor(block);
 	if (shapeLookup.error) {
-		return { blockFormRow: { ...blockFormRow, edgeShapeFault: shapeLookup.error }, assertionRowList: [] };
+		return { blockFormRow: { ...blockFormRow, edgeShapeFault: shapeLookup.error }, assertionRowList: [], abstentionRowList: [] };
 	}
 	const assertionRowList = [];
+	const abstentionRowList = [];
 	for (let recordIndex = 0; recordIndex < block.decisionRecordList.length; recordIndex++) {
 		const oneRecord = block.decisionRecordList[recordIndex];
 		const isMapped = hasMappedObject(oneRecord);
@@ -214,9 +229,12 @@ const machineRowsFor = ({ decisionBlockHash, frozenText }) => {
 				assertionRecordJson: isMapped ? JSON.stringify({ subjectStableId, judgedSubjectStableId: oneRecord.subjectStableId, predicate: oneRecord.predicate, objectStableId: oneRecord.objectStableId, resolution: oneRecord.resolution, confidence: oneRecord.confidence, mappingMethod: oneRecord.mappingMethod, judgeIdentity: oneRecord.judge && oneRecord.judge.judgeModel, subjectSource: header.sourceStandardName, subjectVersion: header.sourceVersion, objectSource: header.hubName, objectVersion: header.hubVersion }) : null,
 				interpretationEntryJson: JSON.stringify({ assertionId: identity.assertionId, predicate: predicateCurie, object: objectStableId, hubName: header.hubName, hubVersion, resolution: oneRecord.resolution === undefined ? null : oneRecord.resolution, confidence: oneRecord.confidence === undefined ? null : oneRecord.confidence, judgedSubjectStableId: oneRecord.subjectStableId }),
 			});
+			if (!isMapped) {
+				abstentionRowList.push({ decisionBlockHash, rowOrdinal: assertionRowList.length, abstentionRecordJson: abstentionRecordJsonFor({ header, oneRecord, subjectStableId }) });
+			}
 		}
 	}
-	return { blockFormRow, assertionRowList };
+	return { blockFormRow, assertionRowList, abstentionRowList };
 };
 
 // setPartsOf(frozenText) → { columnList, lineList, objectSourceVersionText } | { error }: a stored set's table, its comment lines set aside
@@ -255,7 +273,25 @@ const setRowsFor = ({ decisionBlockHash, frozenText }) => {
 	return { blockFormRow: { decisionBlockHash, blockForm: hasRecordId ? 'setWithRecordId' : 'setWithoutRecordId', subjectStandardName: null, subjectStandardVersion: null, edgeShapeFault: null, objectSourceVersionJson: parts.objectSourceVersionText }, assertionRowList };
 };
 
-const derivedRowsForDecisionBlock = ({ decisionBlockHash, frozenText } = {}) => (frozenText.charAt(0) === '{' ? machineRowsFor({ decisionBlockHash, frozenText }) : setRowsFor({ decisionBlockHash, frozenText }));
+// derivedRowsForDecisionBlock answers exactly { blockFormRow, assertionRowList }: the rows every indexed store already holds
+const derivedRowsForDecisionBlock = ({ decisionBlockHash, frozenText } = {}) => {
+	const derived = frozenText.charAt(0) === '{' ? machineRowsFor({ decisionBlockHash, frozenText }) : setRowsFor({ decisionBlockHash, frozenText });
+	return derived.error ? derived : { blockFormRow: derived.blockFormRow, assertionRowList: derived.assertionRowList };
+};
+
+// derivedRowsForDecisionBlockAndAbstentions — both, from ONE parse: what a publish writes in one transaction (a block can be 389 MB)
+const derivedRowsForDecisionBlockAndAbstentions = ({ decisionBlockHash, frozenText } = {}) => {
+	const derived = frozenText.charAt(0) === '{' ? machineRowsFor({ decisionBlockHash, frozenText }) : setRowsFor({ decisionBlockHash, frozenText });
+	return derived.error ? derived : { blockFormRow: derived.blockFormRow, assertionRowList: derived.assertionRowList, abstentionRowList: derived.abstentionRowList === undefined ? [] : derived.abstentionRowList };
+};
+
+const derivedRowsForDecisionBlockAbstentions = ({ decisionBlockHash, frozenText } = {}) => {
+	if (frozenText.charAt(0) !== '{') {
+		return { abstentionRowList: [] };
+	}
+	const derived = machineRowsFor({ decisionBlockHash, frozenText });
+	return derived.error ? derived : { abstentionRowList: derived.abstentionRowList };
+};
 
 const derivedRowsForCuratedVersion = ({ decisionBlockHash, frozenText, layerKey, versionTag, standardList, hubList } = {}) => {
 	const parts = frozenText.charAt(0) === '{' ? { columnList: ['record_id'] } : setPartsOf({ decisionBlockHash, frozenText });
@@ -279,4 +315,4 @@ const derivedRowsForCuratedVersion = ({ decisionBlockHash, frozenText, layerKey,
 	return { curatedAssertionIdRowList };
 };
 
-module.exports = { derivedRowsForSchemaBlock, derivedRowsForLayerVersion, derivedRowsForDecisionBlock, derivedRowsForCuratedVersion, countsOfDecisionText, DEFINITION_PROPERTY_NAME_LIST, ANSWER_EDGE_TYPE_SET, NO_TERM_FOUND_OBJECT_LIST, NO_TERM_FOUND_OBJECT_ID, NO_TERM_FOUND_PREDICATE_ID, moduleName };
+module.exports = { derivedRowsForSchemaBlock, derivedRowsForLayerVersion, derivedRowsForDecisionBlock, derivedRowsForDecisionBlockAbstentions, derivedRowsForDecisionBlockAndAbstentions, derivedRowsForCuratedVersion, countsOfDecisionText, DEFINITION_PROPERTY_NAME_LIST, ANSWER_EDGE_TYPE_SET, NO_TERM_FOUND_OBJECT_LIST, NO_TERM_FOUND_OBJECT_ID, NO_TERM_FOUND_PREDICATE_ID, moduleName };

@@ -176,6 +176,12 @@ const memberList = [
 const manifestRefId = contentAddress.manifestKeyForMembership(memberList.map((oneMember) => ({ blockId: oneMember.schemaBlock.refId, position: oneMember.position })));
 const toyManifestRecord = { refId: manifestRefId, name: 'toyManifest', description: 'a stated manifest', recipeName: 'toyRecipe', recipeHash: 'a'.repeat(64), recipeFileName: 'toy.recipe.jsonc', basedOnManifestRefId: null, createdAt: '2026-10-26 00:00:00' };
 const publishArgs = { manifestRefId, publicLabel: 'educore-2026-10', memberList, frozenVectorList: [toyVector], decisionSchemaBlockList: [], manifestRecord: toyManifestRecord, ancestorRecordList: [], defaultLayerByHub: null, recordedNodeCount: 3, recordedEdgeCount: 2, publishedAt: '2026-10-26T00:00:00Z', publishedByAgentIri: ORGANISATION_IRI, registrationStatus: 'Candidate', registrationAuthority: ORGANISATION_IRI };
+// ⟪F-8 R11-H4⟫ a block as production's carry them: a mapped record, a judged abstention with its judge, and an orphan retrieval found no candidate for
+const ABSTENTION_JUDGE_MODEL = 'jev:toy:cfg-000000000001';
+const abstentionBlockText = JSON.stringify({ header: { matchBasis: 'derived', producerKind: 'inferred', bridgeName: 'toyBridge', judgeKind: ABSTENTION_JUDGE_MODEL, sourceStandardName: 'Toy', sourceVersion: '1', hubName: 'ToyHub', hubVersion: '1' }, decisionRecordList: [{ subjectStableId: 'toy:b', predicate: 'exactMatch', objectStableId: 'https://w3id.org/EDUcore/ToyHub/hub/1/aaaa', classification: 'judged', resolution: 'judged', confidence: 0.9, judge: { judgeModel: ABSTENTION_JUDGE_MODEL } }, { subjectStableId: 'toy:c', predicate: null, objectStableId: null, classification: 'judged', resolution: 'judged', abstained: true, confidence: null, mappingMethod: 'semapv:CompositeMatching', judge: { judgeModel: ABSTENTION_JUDGE_MODEL, category: 'none', choice: 'NONE', rationale: 'no candidate fits toy:c', promptHash: 'p'.repeat(64) } }, { subjectStableId: 'toy:z', predicate: null, objectStableId: null, classification: 'orphan', reason: 'noCandidate', resolution: null }] });
+const abstentionBlockHash = sha256Hex(abstentionBlockText);
+const abstentionMemberList = [{ pairKey: 'toyhub@1::toy@1::toyBridge::inferred', decisionBlockHash: abstentionBlockHash }];
+const abstentionVersion = { administrationRecord: { registrationAuthority: ORGANISATION_IRI, registrar: ORGANISATION_IRI, submitter: ORGANISATION_IRI, publishedAt: '2026-10-07T00:00:00Z', contentId: contentIdForMemberBlockList(abstentionMemberList), versionTag: 'abstain1' }, registrationStatus: 'Candidate', authorAgentIri: JUDGE_IRI, contentIdBasis: 'sortedMemberBlockHashList', memberBlockList: abstentionMemberList };
 // =====================================================================
 harness.section('NO UPDATE OR DELETE PATH: the module source (static) and the file (the write-once triggers)');
 // =====================================================================
@@ -192,6 +198,7 @@ const writeOnce = seededContract();
 harness.ok('the stated world seeds', writeOnce.seeded.error === undefined, writeOnce.seeded.error);
 const writeOncePath = writeOnce.uriContractFilePath;
 harness.ok('…and a manifest publishes into it, so every table holds a row to refuse editing', writeOnce.uriContract.publishManifest(publishArgs).alreadyPresent === false);
+harness.equal('…and a judge version with abstentions, so the abstention tables hold rows too (F-8 R11-H4)', writeOnce.uriContract.appendLayerVersion({ layer: layerRegistryFor().layerList[1], version: abstentionVersion, decisionSchemaBlockList: [{ pairKey: abstentionMemberList[0].pairKey, producerKind: 'inferred', frozenText: abstentionBlockText }] }).error, undefined);
 writeOnce.uriContract.close();
 const plantedHandle = rawHandleFor(writeOncePath);
 uriContractLib.URI_CONTRACT_SCHEMA.tableList.forEach((oneTable) => {
@@ -216,7 +223,7 @@ uriContractLib.URI_CONTRACT_SCHEMA.tableList.forEach((oneTable) => {
 	harness.match(`raw DELETE from ${oneTable.tableName} is aborted by the file itself`, deleteFault, /uriContract is write-once/);
 });
 const rowCountAfterPlanting = plantedHandle.prepare('SELECT COUNT(*) AS rowCount FROM layerVersions').get().rowCount;
-harness.equal('…and the rows are all still there (3 layer versions)', rowCountAfterPlanting, 3);
+harness.equal('…and the rows are all still there (4 layer versions: the 3 seeded and the abstention version, F-8 R11-H4)', rowCountAfterPlanting, 4);
 plantedHandle.exec('DROP TRIGGER agentsNoUpdate');
 plantedHandle.close();
 harness.match('TWIN: a file whose write-once trigger was dropped is refused at open', uriContractLib.openUriContractFile({ uriContractFilePath: writeOncePath, accessMode: 'read' }).error, /write-once triggers agentsNoUpdate are absent/);
@@ -371,7 +378,8 @@ const answerOf = (readerFunction, argument) => {
 	});
 	return captured;
 };
-sameValue('the uriContractReader lane A is injected with exposes exactly its twenty-seven functions', Object.keys(reader.uriContractReader).sort(), ['agentListFor', 'agentRecordFor', 'assertionRowFor', 'curatedAssertionRowFor', 'decisionBlockFormFor', 'decisionSchemaBlockFor', 'elementAssertionRowListFor', 'elementRecordFor', 'hubDomainCardListFor', 'hubDomainListFor', 'layerHistoryFor', 'layerListFor', 'layerVersionRecordFor', 'manifestElementListFor', 'manifestHoldsHubFor', 'manifestHubListFor', 'manifestInventoryFor', 'manifestListHoldingElementFor', 'manifestStandardListFor', 'mappedElementPageFor', 'mappingsToMeaningFor', 'meaningCardFor', 'publishedLayerVersionListForStandard', 'publishedManifestFor', 'publishedManifestListFor', 'rootCountsFor', 'schemaBlockFor']);
+// ⟪F-8 R11-H4⟫ twenty-nine: abstentionRowFor and decisionBlockPublicationFor joined the twenty-seven
+sameValue('the uriContractReader lane A is injected with exposes exactly its twenty-nine functions', Object.keys(reader.uriContractReader).sort(), ['abstentionRowFor', 'agentListFor', 'agentRecordFor', 'assertionRowFor', 'curatedAssertionRowFor', 'decisionBlockFormFor', 'decisionBlockPublicationFor', 'decisionSchemaBlockFor', 'elementAssertionRowListFor', 'elementRecordFor', 'hubDomainCardListFor', 'hubDomainListFor', 'layerHistoryFor', 'layerListFor', 'layerVersionRecordFor', 'manifestElementListFor', 'manifestHoldsHubFor', 'manifestHubListFor', 'manifestInventoryFor', 'manifestListHoldingElementFor', 'manifestStandardListFor', 'mappedElementPageFor', 'mappingsToMeaningFor', 'meaningCardFor', 'publishedLayerVersionListForStandard', 'publishedManifestFor', 'publishedManifestListFor', 'rootCountsFor', 'schemaBlockFor']);
 sameValue('decisionSchemaBlockFor answers { decisionBlockHash, pairKey, frozenText }', Object.keys(answerOf(reader.uriContractReader.decisionSchemaBlockFor, judgedMemberBlockList[0].decisionBlockHash).answer).sort(), ['decisionBlockHash', 'frozenText', 'pairKey']);
 sameValue('schemaBlockFor answers { schemaBlockRefId, blockKind, subject, version, text }', Object.keys(answerOf(reader.uriContractReader.schemaBlockFor, sha256Hex(baseText)).answer).sort(), ['blockKind', 'schemaBlockRefId', 'subject', 'text', 'version']);
 sameValue('an absent hash answers null, not an error', answerOf(reader.uriContractReader.schemaBlockFor, '0'.repeat(64)), { errorText: '', answer: null });
@@ -409,7 +417,10 @@ sameValue('6 manifestInventoryFor: standards, hubs, the wholly-cited layer versi
 sameValue('7 rootCountsFor', callOf(relationReader.rootCountsFor).answer, { manifestCount: 1, layerCount: 2, layerVersionCount: 3, agentCount: 3 });
 sameValue('8 publishedManifestListFor, page 1', callOf(relationReader.publishedManifestListFor, { pageNumber: 1, pageSize: 10 }).answer, { totalCount: 1, manifestList: [{ manifestRefId, publicLabel: 'educore-2026-10', publishedAt: '2026-10-26T00:00:00Z', latestStatus: { registrationStatus: 'Candidate', changedAt: '2026-10-26T00:00:00Z' } }] });
 harness.match('…page 0 is refused (pages are numbered from 1)', callOf(relationReader.publishedManifestListFor, { pageNumber: 0, pageSize: 10 }).errorText, /pages are numbered from 1/);
-sameValue('9 manifestStandardListFor: one row per base block with its element count', callOf(relationReader.manifestStandardListFor, { manifestRefId }).answer.standardList, [{ standardName: 'Toy', standardVersion: '1', standardKey: 'toy', elementCount: 2, schemaBlockRefId: sha256Hex(baseText) }, { standardName: 'Toy', standardVersion: '1', standardKey: 'toy2', elementCount: 2, schemaBlockRefId: sha256Hex(secondText) }, { standardName: 'ToyHub', standardVersion: '1.0', standardKey: 'toyhub', elementCount: 2, schemaBlockRefId: sha256Hex(hubBaseText) }]);
+// ⟪F-8 R11-H5⟫ elementCount counts the elements that HAVE an element address: ToyHub's two nodes are a card and its HubDefinition, both
+// absolute IRIs that edcUri.mint refuses as element paths (as CTDL's and CEDS's cards are), so ToyHub counts 0 (it counted 2 before the fix)
+sameValue('9 manifestStandardListFor: one row per base block with the count of its elements that have an element address', callOf(relationReader.manifestStandardListFor, { manifestRefId }).answer.standardList, [{ standardName: 'Toy', standardVersion: '1', standardKey: 'toy', elementCount: 2, schemaBlockRefId: sha256Hex(baseText) }, { standardName: 'Toy', standardVersion: '1', standardKey: 'toy2', elementCount: 2, schemaBlockRefId: sha256Hex(secondText) }, { standardName: 'ToyHub', standardVersion: '1.0', standardKey: 'toyhub', elementCount: 0, schemaBlockRefId: sha256Hex(hubBaseText) }]);
+sameValue('10 manifestElementListFor (F-8 R11-H5): a held standard none of whose elements has an element address answers an EMPTY page, never its cards, never null', callOf(relationReader.manifestElementListFor, { manifestRefId }, { standardName: 'ToyHub', standardVersion: '1.0', pageNumber: 1, pageSize: 10 }).answer, { totalCount: 0, elementList: [] });
 sameValue('10 manifestElementListFor: distinct elements in code-point order, paged', callOf(relationReader.manifestElementListFor, { manifestRefId }, { standardName: 'Toy', standardVersion: '1', pageNumber: 2, pageSize: 2 }).answer, { totalCount: 3, elementList: [{ elementStableId: 'toy:c', role: null }] });
 sameValue('11 agentListFor: profiles in registration order', callOf(relationReader.agentListFor, { pageNumber: 1, pageSize: 2 }).answer, { totalCount: 3, agentList: [{ profile: agentRegistry.agentList[0] }, { profile: agentRegistry.agentList[1] }] });
 sameValue('13 manifestHubListFor: the hub, its card and domain counts (the HubDefinition node, whose id parses as a meaning, is NOT a card)', callOf(relationReader.manifestHubListFor, { manifestRefId }).answer.hubList, [{ hubName: 'ToyHub', hubVersion: '1.0', hubSegment: 'ToyHub', hubReleaseSegment: '1.0', cardCount: 1, domainCount: 1 }]);
@@ -429,9 +440,30 @@ sameValue('18 manifestListHoldingElementFor: the manifests holding an element', 
 sameValue('18 manifestListHoldingElementFor: nothing holds an element that is not there', callOf(relationReader.manifestListHoldingElementFor, { standardName: 'Toy', standardVersion: '1', elementStableId: 'toy:nowhere' }).answer, []);
 sameValue('19 manifestHoldsHubFor: a held hub, and one that is not', [callOf(relationReader.manifestHoldsHubFor, { manifestRefId }, { hubSegment: 'ToyHub' }).answer, callOf(relationReader.manifestHoldsHubFor, { manifestRefId }, { hubSegment: 'NoSuch' }).answer], [true, false]);
 sameValue('12 layerListFor: each layer, its version count, its current Standard version', callOf(relationReader.layerListFor).answer, [{ layerKey: 'toyCurated', displayName: 'a toy curator', layerKind: 'curated', versionCount: 1, currentStandardVersionTag: null }, { layerKey: 'toyJudge', displayName: 'a toy judge layer', layerKind: 'judge', versionCount: 2, currentStandardVersionTag: 'wave1' }]);
-sameValue('the derived tables verify: every source recomputes to its stored rows, none absent', reader.uriContract.verifyDerivedIndexes(), { verifiedSourceCount: 12, absentSourceCount: 0, differenceList: [] });
+// ⟪F-8 R11-H4⟫ 16: the 12 sources before, plus one decisionBlockAbstentions source for each of the world's 4 decision blocks
+sameValue('the derived tables verify: every source recomputes to its stored rows, none absent', reader.uriContract.verifyDerivedIndexes(), { verifiedSourceCount: 16, absentSourceCount: 0, differenceList: [] });
 harness.match('the reader factory refuses an absent file', uriContractLib.uriContractReaderFor({ uriContractFilePath: path.join(scratchDirPath, 'absent.sqlite') }).error, /does not exist/);
 reader.uriContract.close();
+
+// =====================================================================
+harness.section('F-8 R11-H5: a standard\'s element listing and count hold only the elements that have an element address (the CEDS shape)');
+// =====================================================================
+// a CEDS base block as production's holds it: one terms element (spelled ceds:P000001 in its URI), one meaning-shaped node and one rdf
+// vocabulary term. edcUri's elementPathPrefixDeclaration gives CEDS element addresses only inside https://w3id.org/CEDStandards/terms/.
+const CEDS_TERM_STABLE_ID = 'https://w3id.org/CEDStandards/terms/P000001';
+const cedsNodeFor = (stableId) => ({ ref: { source: 'CEDS', id: stableId }, labels: ['ForgedNode', 'CedsNode'], stableId, properties: { name: [stableId] } });
+const cedsBaseText = replayBlock.serializeBlock({ header: { blockType: 'standardBase', standardKey: 'ceds', version: '14.0.0.0', stableUriPropertyName: 'stableId', resolutionKey: 'stableId' }, nodes: [cedsNodeFor(CEDS_TERM_STABLE_ID), cedsNodeFor(`https://w3id.org/EDUcore/CEDStandards/hub/14.0.0.0/${'b'.repeat(64)}`), cedsNodeFor('rdf:Property')], edges: [] });
+const cedsMemberList = [{ position: 0, schemaBlock: { refId: sha256Hex(cedsBaseText), kind: 'standardBase', subject: 'ceds@14_0_0_0_base', version: '14.0.0.0', requires: [], text: cedsBaseText, producedBy: 'fixture' } }];
+const cedsManifestRefId = contentAddress.manifestKeyForMembership([{ blockId: sha256Hex(cedsBaseText), position: 0 }]);
+const cedsWorld = createContract();
+cedsWorld.uriContract.appendAgent(agentRegistry.agentList[0]);
+sameValue('the CEDS-shaped manifest publishes', cedsWorld.uriContract.publishManifest({ ...publishArgs, manifestRefId: cedsManifestRefId, publicLabel: 'ceds-listing', memberList: cedsMemberList, frozenVectorList: [], decisionSchemaBlockList: [], manifestRecord: { ...toyManifestRecord, refId: cedsManifestRefId }, recordedNodeCount: 3, recordedEdgeCount: 0 }).alreadyPresent, false);
+cedsWorld.uriContract.close();
+const cedsReader = uriContractLib.uriContractReaderFor({ uriContractFilePath: cedsWorld.uriContractFilePath });
+sameValue('9 manifestStandardListFor: CEDS counts its ONE element with an element address, not its three nodes', callOf(cedsReader.uriContractReader.manifestStandardListFor, { manifestRefId: cedsManifestRefId }).answer.standardList.map((oneStandard) => [oneStandard.standardName, oneStandard.elementCount]), [['CEDS', 1]]);
+sameValue('10 manifestElementListFor: CEDS lists only its terms element; the meaning-shaped node and rdf:Property are not listed', callOf(cedsReader.uriContractReader.manifestElementListFor, { manifestRefId: cedsManifestRefId }, { standardName: 'CEDS', standardVersion: '14.0.0.0', pageNumber: 1, pageSize: 10 }).answer, { totalCount: 1, elementList: [{ elementStableId: CEDS_TERM_STABLE_ID, role: null }] });
+sameValue('…a standard this manifest does not hold still answers null', callOf(cedsReader.uriContractReader.manifestElementListFor, { manifestRefId: cedsManifestRefId }, { standardName: 'Toy', standardVersion: '1', pageNumber: 1, pageSize: 10 }).answer, null);
+cedsReader.uriContract.close();
 
 // =====================================================================
 harness.section('appendManifestStatusChange: a published manifest\'s status is a NEW history row; the effective status is the latest');
@@ -509,7 +541,7 @@ const planWorld = seededContract();
 const planHandle = rawHandleFor(planWorld.uriContractFilePath);
 const planTextOf = (sqlText, parameterCount) => planHandle.prepare(`EXPLAIN QUERY PLAN ${sqlText}`).all(...Array.from({ length: parameterCount }, () => 'x')).map((oneStep) => oneStep.detail).join(' | ');
 const elementPlanSql = uriContractLib.ASSERTION_INDEX_SQL_BY_NAME.elementAssertionRowList(1);
-[['one assertion', uriContractLib.ASSERTION_INDEX_SQL_BY_NAME.assertionRow, 2, /derivedAssertionsByAssertion \(decisionBlockHash=\? AND assertionId=\?/], ['one curated assertion', uriContractLib.ASSERTION_INDEX_SQL_BY_NAME.curatedAssertionRow, 4, /derivedCuratedAssertionIdsByAssertion \(decisionBlockHash=\? AND assertionId=\? AND layerKey=\? AND versionTag=\?/], ["one element's rows", elementPlanSql, 2, /derivedAssertionsBySubject \(decisionBlockHash=\? AND subjectStableId=\?/]].forEach(([planLabel, sqlText, parameterCount, expectedPlan]) => harness.match(`${planLabel} seeks its own index, never walking the block`, planTextOf(sqlText, parameterCount), expectedPlan));
+[['one assertion', uriContractLib.ASSERTION_INDEX_SQL_BY_NAME.assertionRow, 2, /derivedAssertionsByAssertion \(decisionBlockHash=\? AND assertionId=\?/], ['one curated assertion', uriContractLib.ASSERTION_INDEX_SQL_BY_NAME.curatedAssertionRow, 4, /derivedCuratedAssertionIdsByAssertion \(decisionBlockHash=\? AND assertionId=\? AND layerKey=\? AND versionTag=\?/], ["one element's rows", elementPlanSql, 2, /derivedAssertionsBySubject \(decisionBlockHash=\? AND subjectStableId=\?/], ['one abstaining row (F-8 R11-H4)', uriContractLib.ASSERTION_INDEX_SQL_BY_NAME.abstainingAssertionRow, 2, /derivedAssertionsByAssertion \(decisionBlockHash=\? AND assertionId=\?/], ['its abstention record (F-8 R11-H4)', uriContractLib.ASSERTION_INDEX_SQL_BY_NAME.abstentionRecord, 2, /sqlite_autoindex_derivedAbstentionRecords_1 \(decisionBlockHash=\? AND rowOrdinal=\?/]].forEach(([planLabel, sqlText, parameterCount, expectedPlan]) => harness.match(`${planLabel} seeks its own index, never walking the block`, planTextOf(sqlText, parameterCount), expectedPlan));
 planHandle.close();
 planWorld.uriContract.close();
 
@@ -563,6 +595,80 @@ plantCorruption(curatedTamperedWorld.uriContractFilePath, 'UPDATE derivedCurated
 const curatedTamperedOpen = uriContractLib.openUriContractFile({ uriContractFilePath: curatedTamperedWorld.uriContractFilePath, accessMode: 'read' }).uriContract;
 harness.match('TWIN: a tampered version-keyed id is reported, naming the version', curatedTamperedOpen.verifyDerivedIndexes().differenceList.join('; '), /curatedVersion toyCurated\/r1: derivedCuratedAssertionIds rows differ/);
 curatedTamperedOpen.close();
+
+// =====================================================================
+harness.section('F-8 R11-H4 (TQ D8b): an abstention\'s issued address has its record; an older store GAINS it and changes nothing');
+// =====================================================================
+const abstentionsOf = (decisionBlockHash, frozenText) => (typeof derivedIndexesLib.derivedRowsForDecisionBlockAbstentions === 'function' ? derivedIndexesLib.derivedRowsForDecisionBlockAbstentions({ decisionBlockHash, frozenText }) : { error: 'derivedRowsForDecisionBlockAbstentions is absent' });
+const machineAbstentions = abstentionsOf(sha256Hex(machineBlockText), machineBlockText);
+sameValue('a machine block yields an abstention row per abstaining subject, at its assertion row\'s rowOrdinal', (machineAbstentions.abstentionRowList || []).map((oneRow) => [oneRow.rowOrdinal, JSON.parse(oneRow.abstentionRecordJson).subjectStableId]), [[2, 'toy:d'], [3, 'toy:e']]);
+sameValue('…while derivedRowsForDecisionBlock answers exactly what every indexed store already holds (no new field)', Object.keys(machineDerived).sort(), ['assertionRowList', 'blockFormRow']);
+sameValue('a set yields no abstention rows (its rows are their own records)', abstentionsOf(curatedHash, curatedSetText).abstentionRowList, []);
+const abstentionWorldOf = () => {
+	const world = seededContract();
+	const appended = world.uriContract.appendLayerVersion({ layer: judgeLayer, version: abstentionVersion, decisionSchemaBlockList: [{ pairKey: abstentionMemberList[0].pairKey, producerKind: 'inferred', frozenText: abstentionBlockText }] });
+	world.uriContract.close();
+	return { ...world, appended };
+};
+const abstentionWorld = abstentionWorldOf();
+harness.equal('a judge version carrying abstentions publishes', abstentionWorld.appended.error, undefined);
+const abstentionIdOf = (filePath, subjectStableId) => { const handle = rawHandleFor(filePath); const found = handle.prepare('SELECT assertionId FROM derivedAssertions WHERE decisionBlockHash = ? AND subjectStableId = ?').get(abstentionBlockHash, subjectStableId); handle.close(); return found === undefined ? null : found.assertionId; };
+const judgedAbstentionId = abstentionIdOf(abstentionWorld.uriContractFilePath, 'toy:c');
+const mappedId = abstentionIdOf(abstentionWorld.uriContractFilePath, 'toy:b');
+const abstentionReader = uriContractLib.uriContractReaderFor({ uriContractFilePath: abstentionWorld.uriContractFilePath });
+const abstentionCore = abstentionReader.uriContract || { abstentionRowFor: () => ({ error: abstentionReader.error }) };
+const readAbstention = (assertionIri) => (typeof abstentionCore.abstentionRowFor === 'function' ? abstentionCore.abstentionRowFor({ decisionBlockHash: abstentionBlockHash, assertionIri }) : { error: 'abstentionRowFor is absent' });
+const judgedAbstention = readAbstention(judgedAbstentionId);
+sameValue('the judged abstention\'s issued id reads its record: its own judge, its classification, its block\'s producer', judgedAbstention.abstentionRow ? [judgedAbstention.abstentionRow.subjectStableId, judgedAbstention.abstentionRow.abstentionRecord.classification, judgedAbstention.abstentionRow.abstentionRecord.judge, judgedAbstention.abstentionRow.abstentionRecord.producerKind] : judgedAbstention, ['toy:c', 'judged', { judgeModel: ABSTENTION_JUDGE_MODEL, category: 'none', choice: 'NONE', rationale: 'no candidate fits toy:c' }, 'inferred']);
+sameValue('the orphan\'s id reads its record: no judge, and the reason', (() => { const read = readAbstention(abstentionIdOf(abstentionWorld.uriContractFilePath, 'toy:z')); return read.abstentionRow ? [read.abstentionRow.abstentionRecord.classification, read.abstentionRow.abstentionRecord.reason, read.abstentionRow.abstentionRecord.judge] : read; })(), ['orphan', 'noCandidate', null]);
+sameValue('a mapped edge\'s id is no abstention', readAbstention(mappedId).abstentionRow, null);
+sameValue('…and the abstention\'s id is still no edge (assertionRowFor is unchanged)', abstentionCore.assertionRowFor({ decisionBlockHash: abstentionBlockHash, assertionIri: judgedAbstentionId }).assertionRow, null);
+const publicationRead = typeof abstentionCore.relations.decisionBlockPublicationFor === 'function' ? abstentionCore.relations.decisionBlockPublicationFor(abstentionBlockHash).answer : 'decisionBlockPublicationFor is absent';
+sameValue('20 decisionBlockPublicationFor: the earliest layer version publishing the block, its PUBLICATION date', publicationRead, { publishedAt: '2026-10-07T00:00:00Z', publishedAtSource: 'layerVersion', layerKey: 'toyJudge', versionTag: 'abstain1', manifestRefId: null, publicLabel: null });
+sameValue('20 decisionBlockPublicationFor: a block nothing published answers null', typeof abstentionCore.relations.decisionBlockPublicationFor === 'function' ? abstentionCore.relations.decisionBlockPublicationFor('f'.repeat(64)).answer : 'absent', null);
+harness.equal('the derived tables verify with the abstention sources, no difference', abstentionCore.verifyDerivedIndexes().differenceList.length, 0);
+abstentionCore.close();
+
+// AN OLDER STORE (production's, indexed before these tables): the rebuild ADDS and FILLS them, and every other row of every table is byte-identical
+const ABSTENTION_TABLE_NAME_LIST = ['derivedAbstentionSources', 'derivedAbstentionRecords'];
+const olderAbstentionWorld = abstentionWorldOf();
+const abstentionFreeHandle = rawHandleFor(olderAbstentionWorld.uriContractFilePath);
+ABSTENTION_TABLE_NAME_LIST.slice().reverse().forEach((tableName) => abstentionFreeHandle.exec(`DROP TABLE IF EXISTS ${tableName}`));
+abstentionFreeHandle.close();
+// tableDumpText — every row of every table but the two new ones, in a stated order, as text: the byte-identity proof
+const tableDumpText = (filePath) => {
+	const handle = rawHandleFor(filePath);
+	const tableNameList = handle.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((oneRow) => oneRow.name).filter((tableName) => ABSTENTION_TABLE_NAME_LIST.indexOf(tableName) === -1);
+	const dumpText = tableNameList.map((tableName) => `${tableName}\n${handle.prepare(`SELECT * FROM ${tableName} ORDER BY rowid`).all().map((oneRow) => JSON.stringify(oneRow, (fieldName, fieldValue) => (Buffer.isBuffer(fieldValue) ? fieldValue.toString('hex') : fieldValue))).join('\n')}`).join('\n');
+	handle.close();
+	return { tableCount: tableNameList.length, dumpHash: sha256Hex(dumpText) };
+};
+const dumpBeforeRebuild = tableDumpText(olderAbstentionWorld.uriContractFilePath);
+const olderAbstentionRead = uriContractLib.openUriContractFile({ uriContractFilePath: olderAbstentionWorld.uriContractFilePath, accessMode: 'read' }).uriContract;
+sameValue('a reader of the older store still answers an assertion block\'s form (only what reads the new tables refuses)', olderAbstentionRead.decisionBlockFormFor(abstentionBlockHash).blockForm && olderAbstentionRead.decisionBlockFormFor(abstentionBlockHash).blockForm.blockForm, 'machine');
+harness.match('…while an abstention read refuses by name, naming the rebuild', (olderAbstentionRead.abstentionRowFor ? olderAbstentionRead.abstentionRowFor({ decisionBlockHash: abstentionBlockHash, assertionIri: judgedAbstentionId }) : { error: '' }).error, /predates the derived tables derivedAbstentionSources, derivedAbstentionRecords.*-rebuildUriContractIndexes adds and fills them/);
+sameValue('…and an id that is no abstention still answers null there (a miss stays a 404, never a refusal)', olderAbstentionRead.abstentionRowFor ? olderAbstentionRead.abstentionRowFor({ decisionBlockHash: abstentionBlockHash, assertionIri: mappedId }) : 'absent', { abstentionRow: null });
+olderAbstentionRead.close();
+const rebuildOpen = uriContractLib.openUriContractFile({ uriContractFilePath: olderAbstentionWorld.uriContractFilePath, accessMode: 'publish', writerActionName: 'rebuildUriContractIndexes' });
+harness.equal('-rebuildUriContractIndexes opens the older store and adds the two tables', rebuildOpen.error, undefined);
+const abstentionFill = rebuildOpen.uriContract.fillAbsentDerivedIndexes();
+const decisionBlockCountOf = (filePath) => { const handle = rawHandleFor(filePath); const counted = handle.prepare('SELECT COUNT(*) AS rowCount FROM decisionSchemaBlocks').get().rowCount; handle.close(); return counted; };
+sameValue('…it verifies every existing source (no difference) and fills exactly one abstention source per decision block', [abstentionFill.error, abstentionFill.differenceList, abstentionFill.filledSourceCount], [undefined, [], decisionBlockCountOf(olderAbstentionWorld.uriContractFilePath)]);
+harness.equal('…a second run fills nothing', rebuildOpen.uriContract.fillAbsentDerivedIndexes().filledSourceCount, 0);
+sameValue('…and the filled rows are the ones a fresh publish writes', rebuildOpen.uriContract.abstentionRowFor({ decisionBlockHash: abstentionBlockHash, assertionIri: judgedAbstentionId }).abstentionRow.abstentionRecord, judgedAbstention.abstentionRow ? judgedAbstention.abstentionRow.abstentionRecord : 'no fresh record');
+rebuildOpen.uriContract.close();
+sameValue('EVERY OTHER TABLE IS BYTE-IDENTICAL before and after the rebuild (every row, every column)', tableDumpText(olderAbstentionWorld.uriContractFilePath), dumpBeforeRebuild);
+ABSTENTION_TABLE_NAME_LIST.forEach((tableName) => {
+	const handle = rawHandleFor(olderAbstentionWorld.uriContractFilePath);
+	const triggerNameList = handle.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ? ORDER BY name").all(tableName).map((oneRow) => oneRow.name);
+	handle.close();
+	sameValue(`…and the added table ${tableName} carries its write-once triggers`, triggerNameList, [`${tableName}NoDelete`, `${tableName}NoUpdate`]);
+});
+const tamperedAbstentionWorld = abstentionWorldOf();
+plantCorruption(tamperedAbstentionWorld.uriContractFilePath, 'UPDATE derivedAbstentionRecords SET abstentionRecordJson = ? WHERE decisionBlockHash = ?', ['{"tampered":true}', abstentionBlockHash]);
+const tamperedAbstentionOpen = uriContractLib.openUriContractFile({ uriContractFilePath: tamperedAbstentionWorld.uriContractFilePath, accessMode: 'read' }).uriContract;
+harness.match('TWIN: a tampered abstention record is reported by the verification, naming its source and table', tamperedAbstentionOpen.verifyDerivedIndexes().differenceList.join('; '), new RegExp(`decisionBlockAbstentions ${abstentionBlockHash}: derivedAbstentionRecords rows differ from a recomputation`));
+tamperedAbstentionOpen.close();
 
 // =====================================================================
 harness.section('THE HERMETIC REPLAY COUNT (replay()\'s own deserialize and guards, then MERGE semantics)');

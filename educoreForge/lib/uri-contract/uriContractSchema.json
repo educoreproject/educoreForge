@@ -289,6 +289,28 @@
 				{ "columnName": "assertionId", "sqlType": "TEXT", "constraintText": "NOT NULL" }
 			],
 			"tableConstraintList": ["PRIMARY KEY (layerKey, versionTag, rowOrdinal)", "FOREIGN KEY (layerKey, versionTag) REFERENCES layerVersions(layerKey, versionTag)", "FOREIGN KEY (decisionBlockHash, rowOrdinal) REFERENCES derivedAssertions(decisionBlockHash, rowOrdinal)"]
+		},
+		{
+			"tableName": "derivedAbstentionSources",
+			"rowRole": "derived",
+			"about": "DERIVED. The completeness record of derivedAbstentionRecords (F-8 R11-H4, TQ ruling D8b, 2026-11-30): one row per decision schema block (sourceKind decisionBlockAbstentions, identity = its hash) whose abstention records were written, zero rows included. Its own table, as derivedAssertionSources is its own, because a published file's CHECK on sourceKind cannot be altered",
+			"columnList": [
+				{ "columnName": "sourceKind", "sqlType": "TEXT", "constraintText": "NOT NULL CHECK (sourceKind IN ('decisionBlockAbstentions'))" },
+				{ "columnName": "sourceIdentity", "sqlType": "TEXT", "constraintText": "NOT NULL" },
+				{ "columnName": "derivedRowCount", "sqlType": "INTEGER", "constraintText": "NOT NULL CHECK (derivedRowCount >= 0)" }
+			],
+			"tableConstraintList": ["PRIMARY KEY (sourceKind, sourceIdentity)"]
+		},
+		{
+			"tableName": "derivedAbstentionRecords",
+			"rowRole": "derived",
+			"about": "DERIVED from one machine decision schema block ALONE (F-8 R11-H4, TQ ruling D8b): one row per subject of a record that names no object, the same rowOrdinal as its derivedAssertions row (whose assertionRecordJson is NULL), so an abstention's issued address answers the abstention itself. abstentionRecordJson holds the record's own facts (classification, reason, resolution, its judge's model, category, choice and rationale, or none) and its block header's (producerKind, matchBasis, bridgeName, judgeKind, the standards). It holds NO date: no decision record or block header records when a judgment was made",
+			"columnList": [
+				{ "columnName": "decisionBlockHash", "sqlType": "TEXT", "constraintText": "NOT NULL" },
+				{ "columnName": "rowOrdinal", "sqlType": "INTEGER", "constraintText": "NOT NULL" },
+				{ "columnName": "abstentionRecordJson", "sqlType": "TEXT", "constraintText": "NOT NULL" }
+			],
+			"tableConstraintList": ["PRIMARY KEY (decisionBlockHash, rowOrdinal)", "FOREIGN KEY (decisionBlockHash, rowOrdinal) REFERENCES derivedAssertions(decisionBlockHash, rowOrdinal)"]
 		}
 	],
 	"indexList": [
