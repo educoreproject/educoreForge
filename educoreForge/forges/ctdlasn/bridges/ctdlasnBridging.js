@@ -109,6 +109,9 @@ const judgedDeclarationTemplate = Object.freeze({
 	matchBasis: 'derived',
 	sourceCuriePrefix: { prefix: 'ceasn', iri: 'https://purl.org/ctdlasn/terms/' },
 	subjectCuriePrefix: 'ceasn',
+	// the 93 subjects carry three CURIE prefixes (measured: ceasn 74, skos 17, asn 2); the SSSOM export refuses a subject whose stableId
+	// begins with none of the declared ones (RULING BR2; the ctdlBridging.js precedent). Found by the P2b debug rehearsal, 2026-12-03.
+	additionalSubjectCuriePrefixList: ['asn', 'skos'],
 	// EMPTY: nothing is walked; a derived producer opens no file
 	sourceChannelList: [],
 	subjectIdentity: { kind: 'forgedNode', property: 'stableId' },

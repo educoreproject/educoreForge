@@ -134,7 +134,7 @@ const DR_CITATION_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseCitationCaseDec
 // existing digest moves: scdCtdlDerivedPlugin and ctdlasnCtdlDeclaredCorrespondence are byte-identical (their facets are untouched).
 const ADDED_ODITE_P2B = Object.freeze({
 	scdBorrowedCtdlDerivedPlugin: { standardKey: 'scd', targetHub: 'ctdl', declarationDigest: '95f178b3161e4698de829639d5b04ecebd025b72075d8abbe800a04f9a8f3b35', hookNameList: [], reason: 'odite P2b: the SCD terms reused by identity from CTDL-ASN and CEDS, judged toward the CTDL hub (a row is not judged to the hub whose own term it is)' },
-	ctdlasnJudgedCtdlDerivedPlugin: { standardKey: 'ctdlasn', targetHub: 'ctdl', declarationDigest: 'a1ca8dc67c3e3e3dee1a977db955b68db70245eba966fad4b8909a0f119fd4f2', hookNameList: [], reason: 'odite P2b: every CTDL-ASN property but its four declared CTDL identities, judged toward the CTDL hub' },
+	ctdlasnJudgedCtdlDerivedPlugin: { standardKey: 'ctdlasn', targetHub: 'ctdl', declarationDigest: '79f5d0ed3e49603204b3107c92e197f8a6c324414ebbe57dde76381ac8c2ed69', hookNameList: [], reason: 'odite P2b: every CTDL-ASN property but its four declared CTDL identities, judged toward the CTDL hub' },
 });
 // ⟪odite P2⟫ SCD's citation of CTDL-ASN (its ceasn terms, forges/scd/bridges/scdTermIriTargetForm.json)
 const ODITE_P2_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdCtdlasnCitationCtdlasnDeclaredCorrespondence']);

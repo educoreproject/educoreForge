@@ -81,6 +81,9 @@ sequence.push((done) => {
 		const expectedSubjectIdList = propertyNodeList.map((oneNode) => oneNode.stableId).filter((stableId) => declaredIdentityIdList.indexOf(stableId) === -1).sort();
 		harness.equal('97 properties, 4 declared CTDL identities, 93 judged', `${propertyNodeList.length}/${declaredIdentityIdList.length}/${judgedSubjectIdList.length}`, '97/4/93');
 		harness.equal('ctdlasnJudgedSubjectIdList.json is exactly every CtdlasnProperty minus the declared CTDL identities', JSON.stringify(judgedSubjectIdList.slice().sort()), JSON.stringify(expectedSubjectIdList));
+		// the SSSOM exporter refuses, by name, a subject whose stableId begins with none of the declared subject CURIE prefixes (RULING BR2)
+		const declaredPrefixList = judgedFacet === undefined ? [] : [judgedFacet.declarationTemplate.subjectCuriePrefix].concat(judgedFacet.declarationTemplate.additionalSubjectCuriePrefixList || []);
+		harness.equal('every judged subject begins with a declared subject CURIE prefix (else the SSSOM export refuses)', judgedSubjectIdList.filter((stableId) => !declaredPrefixList.some((onePrefix) => stableId.indexOf(`${onePrefix}:`) === 0)).join(','), '');
 		harness.equal('the rule holds row by row: no judged subject is declared to be a CTDL term', judgedSubjectIdList.filter((stableId) => declaredIdentityIdList.indexOf(stableId) !== -1).join(','), '');
 		done();
 	});

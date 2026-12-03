@@ -360,7 +360,7 @@
 			"bridgeName": "ctdlasnJudgedCtdlDerivedPlugin",
 			"standardKey": "ctdlasn",
 			"targetHub": "ctdl",
-			"declarationDigest": "a1ca8dc67c3e3e3dee1a977db955b68db70245eba966fad4b8909a0f119fd4f2"
+			"declarationDigest": "79f5d0ed3e49603204b3107c92e197f8a6c324414ebbe57dde76381ac8c2ed69"
 		}
 	],
 	"hubBridgingDigestByToken": {
