@@ -8,11 +8,12 @@ NAME
 SYNOPSIS
      ${moduleName} [-verbose] [-quiet] [-help]
 DESCRIPTION
-     (a) composition: forges/scd/bridges composes exactly five bridges (the judged facet toward ceds and ctdl, the declared reuse pairs
-         CedsReuse and CtdlReuse, the CtdlasnCitation citation), each with the pairing kind and basis the data file names
-     (b) the judged subject set is every forged ScdProperty minus the terms the declared facets walk (82 = 92 - 10), and its evidence
+     (a) composition: forges/scd/bridges composes exactly six bridges (the judged facet toward ceds and ctdl, the declared reuse pairs
+         CedsReuse and CtdlReuse, the CtdlasnCitation and DctermsCitation citations), each with the pairing kind and basis the data file names
+     (b) the judged subject set is every forged ScdProperty minus the terms the P2 declared facets walk (82 = 92 - 10); odite P1b's
+         dcterms citation does NOT shrink it (a dcterms term is no hub term, and the 61 judged edges stay main's), and its evidence
          allow-list renders none of termIri, termNamespace, termDescription, crossRefs; no rendered SCD text carries a hub identifier
-     (c) the walk over the forged SCD graph: the 10 reused terms, each with its raw target and owl:sameAs; an unlisted namespace and a
+     (c) the walk over the forged SCD graph: the 10 reused terms and the 26 dcterms citations, each with its raw target and owl:sameAs; an unlisted namespace and a
          termIri outside its namespace are REFUSED by name
      (d) end to end: each declared SCD plugin runs through the whole run over the REAL forged SCD, CTDL-ASN, CTDL and CEDS graphs and
          writes exactly the expected DECLARED_CORRESPONDENCE edges, judging nothing; the citation writes its declared no-SSSOM note
@@ -38,6 +39,35 @@ const scdBridging = require(path.join(BRIDGES_DIR_PATH, 'scdBridging'));
 const termIriTargetForm = require(path.join(BRIDGES_DIR_PATH, 'scdTermIriTargetForm.json'));
 const judgedSubjectIdList = require(path.join(BRIDGES_DIR_PATH, 'scdJudgedSubjectIdList.json'));
 
+// ⟪odite P1b⟫ measured 2026-12-03 by the end-to-end run below and checked equal to P1b survey Q4's 26 rows, read from the SCD forge independently
+const P1B_DCTERMS_EXPECTED_EDGE_TEXT = [
+	'scd:CompetencyDefinition/audience>http://purl.org/dc/terms/audience>owl:sameAs',
+	'scd:CompetencyDefinition/conformsTo>http://purl.org/dc/terms/conformsTo>owl:sameAs',
+	'scd:CompetencyDefinition/description>http://purl.org/dc/terms/description>owl:sameAs',
+	'scd:CompetencyDefinition/hasPart>http://purl.org/dc/terms/hasPart>owl:sameAs',
+	'scd:CompetencyDefinition/name>http://purl.org/dc/terms/title>owl:sameAs',
+	'scd:CompetencyDefinition/requires>http://purl.org/dc/terms/requires>owl:sameAs',
+	'scd:CompetencyDefinition/type>http://purl.org/dc/terms/type>owl:sameAs',
+	'scd:CompetencyFramework/authoritativeSource>http://purl.org/dc/terms/source>owl:sameAs',
+	'scd:CompetencyFramework/conformsTo>http://purl.org/dc/terms/conformsTo>owl:sameAs',
+	'scd:CompetencyFramework/description>http://purl.org/dc/terms/description>owl:sameAs',
+	'scd:CompetencyFramework/name>http://purl.org/dc/terms/title>owl:sameAs',
+	'scd:ResourceAssociation/associationType/vocab/conformsTo>http://purl.org/dc/terms/conformsTo>owl:sameAs',
+	'scd:ResourceAssociation/associationType/vocab/hasPart>http://purl.org/dc/terms/hasPart>owl:sameAs',
+	'scd:ResourceAssociation/associationType/vocab/requires>http://purl.org/dc/terms/requires>owl:sameAs',
+	'scd:ResourceAssociation/conformsTo>http://purl.org/dc/terms/conformsTo>owl:sameAs',
+	'scd:Rubric/conformsTo>http://purl.org/dc/terms/conformsTo>owl:sameAs',
+	'scd:Rubric/description>http://purl.org/dc/terms/description>owl:sameAs',
+	'scd:Rubric/name>http://purl.org/dc/terms/title>owl:sameAs',
+	'scd:RubricCriterion/conformsTo>http://purl.org/dc/terms/conformsTo>owl:sameAs',
+	'scd:RubricCriterion/description>http://purl.org/dc/terms/description>owl:sameAs',
+	'scd:RubricCriterion/hasPart>http://purl.org/dc/terms/hasPart>owl:sameAs',
+	'scd:RubricCriterion/name>http://purl.org/dc/terms/title>owl:sameAs',
+	'scd:RubricCriterion/requires>http://purl.org/dc/terms/requires>owl:sameAs',
+	'scd:RubricCriterionLevel/conformsTo>http://purl.org/dc/terms/conformsTo>owl:sameAs',
+	'scd:RubricCriterionLevel/description>http://purl.org/dc/terms/description>owl:sameAs',
+	'scd:RubricCriterionLevel/name>http://purl.org/dc/terms/title>owl:sameAs',
+].join('|');
 // the expected landings, measured 2026-12-02 on the DEV gate-7 graph and written down here as the gate's own oracle (DEVLOG-P2 §1)
 const EXPECTED_EDGE_TEXT_BY_BRIDGE_NAME = Object.freeze({
 	scdCtdlasnCitationCtdlasnDeclaredCorrespondence: [
@@ -56,13 +86,20 @@ const EXPECTED_EDGE_TEXT_BY_BRIDGE_NAME = Object.freeze({
 		'scd:CompetencyFramework/ownedBy>ceterms:ownedBy>owl:sameAs',
 		'scd:ResourceAssociation/ownedBy>ceterms:ownedBy>owl:sameAs',
 	].join('|'),
+	// ⟪odite P1b⟫ the 26 dcterms rows of SCD Clause 8 (23 Property, 3 Option Value), each to the dcterms node whose stableId IS the
+	// termIri (P1b survey Q4, evidence/scdDctermsRows-f05ff8a1.txt)
+	scdDctermsCitationDctermsDeclaredCorrespondence: P1B_DCTERMS_EXPECTED_EDGE_TEXT,
 });
 // each declared plugin's run: the target standard, its recipe token and bundle, its standardName
 const DECLARED_RUN_ROW_LIST = Object.freeze([
 	{ bridgeName: 'scdCtdlasnCitationCtdlasnDeclaredCorrespondence', targetToken: 'ctdlasn', targetStandardName: 'CTDLASN', pairingKind: 'citation' },
 	{ bridgeName: 'scdCedsReuseCedsDeclaredCorrespondence', targetToken: 'ceds', targetStandardName: 'CEDS', pairingKind: 'hub' },
 	{ bridgeName: 'scdCtdlReuseCtdlDeclaredCorrespondence', targetToken: 'ctdl', targetStandardName: 'CTDL', pairingKind: 'hub' },
+	{ bridgeName: 'scdDctermsCitationDctermsDeclaredCorrespondence', targetToken: 'dcterms', targetStandardName: 'DCTERMS', pairingKind: 'citation' },
 ]);
+// ⟪odite P1b⟫ the reused-by-identity prefixes that do NOT leave the judged set: the work order holds the 61 judged SCD edges equal to
+// main's, and a dcterms term is no hub term, so judging SCD's dcterms terms against CEDS and CTDL keeps its meaning
+const JUDGED_DESPITE_REUSE_PREFIX_LIST = Object.freeze(['dcterms']);
 const F9_EXCLUDED_FIELD_LIST = Object.freeze(['termIri', 'termNamespace', 'termDescription', 'crossRefs', 'clauseRef', 'sourceTables', 'scdStableId', 'searchText']);
 const HUB_IDENTIFIER_PATTERN = /\b(?:ceds|ceterms|ceasn|qdata):|\b[PC]\d{6}\b|CEDStandards|purl\.org\/ctdl/i;
 
@@ -116,7 +153,7 @@ const silentXLog = { status: () => {}, error: () => {} };
 const walkOf = ({ facetName, nodeList }, callback) => scdBridging.bridgeHooksByFacetName[facetName].walkSourceAssertions({ sourceChannelPathByKey: {}, sourceReader: sourceReaderOver(nodeList), xLog: silentXLog }, callback);
 
 // ---------------------------------------------------------------------------------------------------------------------------
-harness.section('(a) composition: exactly five SCD bridges, each with the pairing the data file names');
+harness.section('(a) composition: exactly six SCD bridges, each with the pairing the data file names');
 const registry = pluginRegistryLib.buildRegistryFromDirectory({ forgesDirPath: FORGES_DIR_PATH });
 const scdEntryList = Object.keys(registry.entryByBridgeName).sort().map((bridgeName) => registry.entryByBridgeName[bridgeName]).filter((oneEntry) => oneEntry.standardKey === 'scd');
 harness.equal('the SCD bridges, their target, basis and pairing kind', scdEntryList.map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.targetHub}:${oneEntry.bridgeDeclaration.matchBasis}:${oneEntry.bridgeDeclaration.pairingKind === undefined ? 'hub' : oneEntry.bridgeDeclaration.pairingKind}`).join(','), [
@@ -125,15 +162,16 @@ harness.equal('the SCD bridges, their target, basis and pairing kind', scdEntryL
 	'scdCtdlDerivedPlugin:ctdl:derived:hub',
 	'scdCtdlReuseCtdlDeclaredCorrespondence:ctdl:declared:hub',
 	'scdCtdlasnCitationCtdlasnDeclaredCorrespondence:ctdlasn:declared:citation',
+	'scdDctermsCitationDctermsDeclaredCorrespondence:dcterms:declared:citation',
 ].join(','));
 const judgedEntryList = scdEntryList.filter((oneEntry) => oneEntry.bridgeDeclaration.matchBasis === 'derived');
 harness.equal('each judged bridge retrieves by cosineTopK-v1, k 40, floor 0.3 (SCD forges no text nodes)', judgedEntryList.map((oneEntry) => `${oneEntry.bridgeDeclaration.candidateRetrieval.method}/${oneEntry.bridgeDeclaration.candidateRetrieval.k}/${oneEntry.bridgeDeclaration.candidateRetrieval.floor}`).join(','), 'cosineTopK-v1/40/0.3,cosineTopK-v1/40/0.3');
-harness.equal('every declared SCD bridge states owl:sameAs and nothing else', scdEntryList.filter((oneEntry) => oneEntry.bridgeDeclaration.matchBasis === 'declared').map((oneEntry) => oneEntry.bridgeDeclaration.predicateSource.predicateList.join('+')).join(','), 'owl:sameAs,owl:sameAs,owl:sameAs');
+harness.equal('every declared SCD bridge states owl:sameAs and nothing else', scdEntryList.filter((oneEntry) => oneEntry.bridgeDeclaration.matchBasis === 'declared').map((oneEntry) => oneEntry.bridgeDeclaration.predicateSource.predicateList.join('+')).join(','), 'owl:sameAs,owl:sameAs,owl:sameAs,owl:sameAs');
 
 // ---------------------------------------------------------------------------------------------------------------------------
 const sequence = [];
 const forgedByToken = {};
-['scd', 'ctdlasn', 'ctdl', 'ceds'].forEach((token) => sequence.push((done) => forgedStandardOf({ token }, (forgeError, forgeResult) => {
+['scd', 'ctdlasn', 'ctdl', 'ceds', 'dcterms'].forEach((token) => sequence.push((done) => forgedStandardOf({ token }, (forgeError, forgeResult) => {
 	harness.equal(`the ${token} forge, in process`, String(forgeError || ''), '');
 	forgedByToken[token] = forgeResult;
 	done();
@@ -143,7 +181,7 @@ sequence.push((done) => {
 	harness.section('(b) the judged subject set and the judge\'s view (critique F9)');
 	const scdNodeList = forgedByToken.scd.nodes;
 	const propertyNodeList = scdNodeList.filter((oneNode) => oneNode.labels.indexOf('ScdProperty') !== -1);
-	const reusedStableIdList = scdNodeList.filter((oneNode) => termIriTargetForm.reusedNamespaceByPrefix[oneNode.properties.termNamespace] !== undefined).map((oneNode) => oneNode.stableId).sort();
+	const reusedStableIdList = scdNodeList.filter((oneNode) => termIriTargetForm.reusedNamespaceByPrefix[oneNode.properties.termNamespace] !== undefined && JUDGED_DESPITE_REUSE_PREFIX_LIST.indexOf(oneNode.properties.termNamespace) === -1).map((oneNode) => oneNode.stableId).sort();
 	const expectedSubjectIdList = propertyNodeList.map((oneNode) => oneNode.stableId).filter((stableId) => reusedStableIdList.indexOf(stableId) === -1).sort();
 	harness.equal('92 properties, 10 reused by identity, 82 judged', `${propertyNodeList.length}/${reusedStableIdList.length}/${judgedSubjectIdList.length}`, '92/10/82');
 	harness.equal('scdJudgedSubjectIdList.json is exactly every ScdProperty minus the reused terms', JSON.stringify(judgedSubjectIdList.slice().sort()), JSON.stringify(expectedSubjectIdList));
@@ -159,7 +197,7 @@ sequence.push((done) => {
 	harness.section('(c) the walk: the 10 reused terms, each with its raw target; refusals by name');
 	const scdNodeList = forgedByToken.scd.nodes;
 	const facetNameList = Object.keys(scdBridging.bridgeHooksByFacetName).filter((facetName) => facetName !== '').sort();
-	harness.equal('one declared facet per target', facetNameList.join(','), 'CedsReuse,CtdlReuse,CtdlasnCitation');
+	harness.equal('one declared facet per target', facetNameList.join(','), 'CedsReuse,CtdlReuse,CtdlasnCitation,DctermsCitation');
 	let walkedText = '';
 	facetNameList.forEach((facetName) => walkOf({ facetName, nodeList: scdNodeList }, (walkError, walkResult) => {
 		harness.equal(`the ${facetName} walk completes`, walkError, '');
@@ -169,6 +207,7 @@ sequence.push((done) => {
 		'CedsReuse:scd:RubricCriterion/category>ceds:P001469>owl:sameAs|CedsReuse:scd:RubricCriterionLevel/score>ceds:P001475>owl:sameAs|',
 		'CtdlReuse:scd:CompetencyDefinition/ownedBy>ceterms:ownedBy>owl:sameAs|CtdlReuse:scd:CompetencyFramework/ownedBy>ceterms:ownedBy>owl:sameAs|CtdlReuse:scd:ResourceAssociation/ownedBy>ceterms:ownedBy>owl:sameAs|',
 		'CtdlasnCitation:scd:CompetencyDefinition/competencyStatement>ceasn:competencyText>owl:sameAs|CtdlasnCitation:scd:CompetencyDefinition/typeLabel>ceasn:competencyCategory>owl:sameAs|CtdlasnCitation:scd:ResourceAssociation/weight>ceasn:weight>owl:sameAs|CtdlasnCitation:scd:RubricCriterion/weight>ceasn:weight>owl:sameAs|CtdlasnCitation:scd:RubricCriterionLevel/feedback>ceasn:feedback>owl:sameAs|',
+		P1B_DCTERMS_EXPECTED_EDGE_TEXT.split('|').map((oneText) => `DctermsCitation:${oneText}`).sort().join('|') + '|',
 	].join(''));
 	const dctermsStableId = scdNodeList.find((oneNode) => oneNode.properties.termNamespace === 'dcterms').stableId;
 	const unlistedNodeList = scdNodeList.map((oneNode) => (oneNode.stableId === dctermsStableId ? { ...oneNode, properties: { ...oneNode.properties, termNamespace: 'foaf' } } : oneNode));

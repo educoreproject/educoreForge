@@ -45,7 +45,10 @@ const sha256Hex = (text) => crypto.createHash('sha256').update(text).digest('hex
 const DR_CITATION_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseCitationCaseDeclaredCorrespondence', 'usecaseCtdlasnCitationCtdlasnDeclaredCorrespondence', 'usecaseEdfiCitationEdfiDeclaredCorrespondence', 'usecaseScdCitationScdDeclaredCorrespondence']);
 // ⟪odite P2, 2026-12-02; WORKORDER-P2-scdBridges-120226⟫ SCD's citation of CTDL-ASN (its ceasn terms; forges/scd/bridges/scdTermIriTargetForm.json)
 const ODITE_P2_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdCtdlasnCitationCtdlasnDeclaredCorrespondence']);
-const CITATION_PAIRING_NAME_LIST = Object.freeze(DR_CITATION_PAIRING_NAME_LIST.concat(ODITE_P2_CITATION_PAIRING_NAME_LIST).sort());
+// ⟪odite P1b, 2026-12-03 (GENTEEL_GRAMOPHONE); WORKORDER-P1b-dctermsForge-120326⟫ SCD's citation of DCMI Metadata Terms (its dcterms
+// terms; the same data file's dcterms row, composed with no code change)
+const ODITE_P1B_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdDctermsCitationDctermsDeclaredCorrespondence']);
+const CITATION_PAIRING_NAME_LIST = Object.freeze(DR_CITATION_PAIRING_NAME_LIST.concat(ODITE_P2_CITATION_PAIRING_NAME_LIST, ODITE_P1B_CITATION_PAIRING_NAME_LIST).sort());
 
 // ---------------------------------------------------------------------------------------------------------------------------
 harness.section('(a) STANDING: every hub pairing and hub bridging file is byte-identical to the pinned roster');
@@ -94,7 +97,7 @@ harness.ok('twin: a moved declaration digest is caught', hubRosterDriftList({ hu
 harness.ok('twin: a dropped hub pairing is caught', hubRosterDriftList({ hubPairingRowList: hubPairingRowList.slice(1), hubBridgingDigestByToken, fixture: rosterFixture }).length === baseDriftCount + 1);
 harness.ok('twin: an added hub pairing is caught', hubRosterDriftList({ hubPairingRowList: hubPairingRowList.concat([{ bridgeName: 'injectedHubPlugin', standardKey: 'x', targetHub: 'ceds', declarationDigest: 'x' }]), hubBridgingDigestByToken, fixture: rosterFixture }).length === baseDriftCount + 1);
 harness.ok('twin: an edited hub bridging file is caught', hubRosterDriftList({ hubPairingRowList, hubBridgingDigestByToken: { ...hubBridgingDigestByToken, ctdl: sha256Hex('edited') }, fixture: rosterFixture }).length >= 1);
-harness.equal('the citation pairings are exactly the DR four and odite P2\'s one, each declared, no judge words, no hub half', entryList.filter((oneEntry) => oneEntry.bridgeDeclaration.pairingKind !== undefined).map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.bridgeDeclaration.pairingKind}:${oneEntry.bridgeDeclaration.matchBasis}:${JSON.stringify(oneEntry.judgeWording)}:${hubBridgingDigestByToken[oneEntry.targetHub] === undefined}`).join(','), CITATION_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:citation:declared:null:true`).join(','));
+harness.equal('the citation pairings are exactly the DR four, odite P2\'s one and odite P1b\'s one, each declared, no judge words, no hub half', entryList.filter((oneEntry) => oneEntry.bridgeDeclaration.pairingKind !== undefined).map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.bridgeDeclaration.pairingKind}:${oneEntry.bridgeDeclaration.matchBasis}:${JSON.stringify(oneEntry.judgeWording)}:${hubBridgingDigestByToken[oneEntry.targetHub] === undefined}`).join(','), CITATION_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:citation:declared:null:true`).join(','));
 
 // ---------------------------------------------------------------------------------------------------------------------------
 harness.section('(b) the run: a citation reaches only the declared path; a hub pairing cannot pose as one');

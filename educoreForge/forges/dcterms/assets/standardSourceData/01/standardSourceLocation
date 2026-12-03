@@ -1,0 +1,8 @@
+standard: DCMI Metadata Terms (the http://purl.org/dc/terms/ namespace), DCMI's own N-Triples publication
+publishedVersion: DCMI Metadata Terms 2020-01-20
+publishedVersionEvidence: the specification page https://www.dublincore.org/specifications/dublin-core/dcmi-terms/ states "Identifier http://dublincore.org/specifications/dublin-core/dcmi-terms/2020-01-20/" and "Date Issued 2020-01-20" (read 2026-11-30 and 2026-12-03). The data file states only dcterms:modified "2012-06-14" on the namespace node, the date of the namespace's last term change, not the release.
+upstreamUrl: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/dublin_core_terms.nt
+licence: Creative Commons Attribution 4.0 International (CC BY 4.0); attribution in NOTICE
+copiedFrom: curl -sSL https://www.dublincore.org/specifications/dublin-core/dcmi-terms/dublin_core_terms.{nt,ttl,rdf} (odite P1b, GENTEEL_GRAMOPHONE)
+copiedDate: 2026-12-03
+note: EDITING WARNING. deriveVersionStamp takes the ENTIRE rest of the publishedVersion line as the version; keep it as written.

@@ -66,7 +66,9 @@ const LIST_VALUED_PROPERTY_NAME_LIST = Object.freeze([
 // ⟪useCaseForge-102926 Phase V⟫ Uc (forges/usecase: UcRoot, UcUseCase, UcUserStory, …; it echoes the corpus's own uc: prefix).
 // ⟪odite P1, 2026-11-30⟫ Scd (forges/scd: ScdRoot, ScdClass, ScdProperty, ScdOptionSet, ScdOptionValue, ScdNamespace), placed before
 // Oneroster so the use-case vocabulary test's twin, which removes '|Uc' from the alternation's tail, still finds its text.
-const PRODUCER_LOCAL_LABEL_PATTERN_SOURCE_LIST = Object.freeze(['^(Ceds|Edfi|Sif|Sif260928|Pesc[A-Za-z0-9]+|Ctdl|Ctdlasn|Ctdlqdata|OpenBadges|Jedx|Lif|Clr|Case|Eduapi|Sedm|Scd|Oneroster|Medbiq|Uc)[A-Z]', '^StandardBase$', '^StandardLayer$', '^BridgedRelation_']);
+// ⟪odite P1b, 2026-12-03⟫ Dcterms (forges/dcterms: DctermsRoot, DctermsClass, DctermsProperty, DctermsSyntaxEncodingScheme,
+// DctermsVocabularyEncodingScheme), placed after Scd and before Oneroster for the same reason.
+const PRODUCER_LOCAL_LABEL_PATTERN_SOURCE_LIST = Object.freeze(['^(Ceds|Edfi|Sif|Sif260928|Pesc[A-Za-z0-9]+|Ctdl|Ctdlasn|Ctdlqdata|OpenBadges|Jedx|Lif|Clr|Case|Eduapi|Sedm|Scd|Dcterms|Oneroster|Medbiq|Uc)[A-Z]', '^StandardBase$', '^StandardLayer$', '^BridgedRelation_']);
 // names that END in List / Keys but are JSON strings or literals by declaration: the name-rule test exempts exactly these
 const LIST_NAME_RULE_EXEMPTION_BY_NAME = Object.freeze({
 	importList: 'JSON string (pesc-release-forge walk.js)',
@@ -78,6 +80,8 @@ const LIST_NAME_RULE_EXEMPTION_BY_NAME = Object.freeze({
 	declaredCorrespondenceList: 'JSON string (ctdl-family-forge jsonLdVocabularyWalk.js; a concept\'s declared skos correspondences)',
 	foreignTermEntryList: 'JSON string (ctdl-family-forge jsonLdVocabularyHooks.js; on each CTDL-family root, the terms it imports)',
 	nativeDeclarationAnomalyList: 'JSON string (ctdl-family-forge jsonLdVocabularyWalk.js; what a node\'s own declaration says oddly)',
+	// ⟪odite P1b, 2026-12-03; DECOROUS_INKWELL ruling (2)⟫ the DCMI Metadata Terms forge's term types (the P0 red test fixes the name and form)
+	rdfTypeList: 'JSON string (forges/dcterms dctermsWalk.js; a term\'s rdf:type IRIs, verbatim)',
 });
 
 // §2 INTEGER_VALUED_PROPERTY_NAME_LIST — counts written as Neo4j INTEGER (W-A-2, V1-C04). The facets maxLength / minLength /

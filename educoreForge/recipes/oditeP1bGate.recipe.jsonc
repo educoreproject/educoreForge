@@ -1,0 +1,30 @@
+{
+  // oditeP1bGate — odite P1b gate graph (WORKORDER-P1b-dctermsForge-120326, gate "SCD bridge"): scdBridged's standards and bridges,
+  // with the DCMI Metadata Terms forge and SCD's DctermsCitation facet. Built JUDGE-CACHE-ONLY over a copy of the canonical support
+  // store with odite P2's p2Real judgments folded in (odite/P1b/runP1bGateBuild.sh), so judge spend is $0. The gate reads: 26 new
+  // owl:sameAs DECLARED_CORRESPONDENCE edges SCD -> DCTERMS and 0 orphans; SCD's 10 existing declared links and 61 judged edges
+  // identical to main's. A DEV graph only: never published, never a GOLD_ graph.
+  "schemaVersion": "1.0.0",
+  "recipeName": "oditeP1bGate",
+  "kind": "dev",
+  "roundTripStage": true,
+  "description": "odite P1b gate: SCD beside CEDS, CTDL, CTDL-ASN and DCMI Metadata Terms, with SCD's judged facet, its reuse links and its CTDL-ASN and dcterms citations.",
+  "standards": [
+    { "token": "ceds", "version": "current" },
+    { "token": "ctdl", "version": "current" },
+    { "token": "ctdlasn", "version": "current" },
+    { "token": "scd", "version": "current" },
+    { "token": "dcterms", "version": "current" }
+  ],
+  "hubs": [
+    { "standard": "ceds" },
+    { "standard": "ctdl" }
+  ],
+  "bridges": [
+    { "source": "scd", "facet": "", "hubs": ["ceds", "ctdl"], "dependencies": ["scd", "ceds", "ctdl"] },
+    { "source": "scd", "facet": "CedsReuse", "hubs": ["ceds"], "dependencies": ["scd", "ceds"] },
+    { "source": "scd", "facet": "CtdlReuse", "hubs": ["ctdl"], "dependencies": ["scd", "ctdl"] },
+    { "source": "scd", "facet": "CtdlasnCitation", "citations": ["ctdlasn"], "dependencies": ["scd", "ctdlasn"] },
+    { "source": "scd", "facet": "DctermsCitation", "citations": ["dcterms"], "dependencies": ["scd", "dcterms"] }
+  ]
+}
