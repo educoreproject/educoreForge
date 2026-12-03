@@ -1,0 +1,34 @@
+{
+	"$comment": "dctermsSourceProfile.json — DATA for the DCMI Metadata Terms forge (odite P1b; DESIGN-dctermsForge-113026 §4, SURVEY-P1b Q2). It names everything the walk is allowed to read: the native namespace, the literal forms the strict N-Triples subset admits, the rdf:type IRIs that decide a term's role (and the one more it carries without deciding), and a disposition for EVERY predicate the source uses. A predicate, a type, a language tag or a datatype this file does not name is REFUSED by name, never skipped. The namespace node's three statements are omitted by declaration (DECOROUS_INKWELL ruling B, 2026-12-03): a new forge's root carries no extra property (lib/forge-framework/rootNode.js; MIGRATING_BUNDLE_LIST), so they are named here and in the round trip's omission declaration.",
+	"sourceFileName": "dublin_core_terms.nt",
+	"nativeNamespaceIri": "http://purl.org/dc/terms/",
+	"admittedLanguageTagList": ["en"],
+	"admittedDatatypeIriList": ["http://www.w3.org/2001/XMLSchema#date"],
+	"rdfTypePredicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+	"termReadingByTypeIri": {
+		"http://www.w3.org/2000/01/rdf-schema#Class": { "role": "DmeClass", "perStandardLabel": "DctermsClass" },
+		"http://www.w3.org/1999/02/22-rdf-syntax-ns#Property": { "role": "DmeProperty", "perStandardLabel": "DctermsProperty" },
+		"http://www.w3.org/2000/01/rdf-schema#Datatype": { "role": "DmeSupport", "perStandardLabel": "DctermsSyntaxEncodingScheme" },
+		"http://purl.org/dc/dcam/VocabularyEncodingScheme": { "role": "DmeSupport", "perStandardLabel": "DctermsVocabularyEncodingScheme" }
+	},
+	"carriedOnlyTypeIriList": ["http://purl.org/dc/terms/AgentClass"],
+	"erratumList": [
+		{ "erratumId": "E1", "subjectIri": "http://purl.org/dc/terms/format", "predicateIri": "http://purl.org/dc/dcam/rangeIncludes", "objectIri": "http://purl.org/dc/terms/Extent", "why": "dcterms:Extent is defined nowhere: no subject of the .nt, .ttl or .rdf, and no entry on the specification page (which lists it under format's Range Includes). The only native-namespace object in the file that names no term. Carried as the format node's sourceErratum; no edge, no minted node (README_ERRATA.md E1)." }
+	],
+	"rootOmittedPredicateIriList": ["http://purl.org/dc/terms/title", "http://purl.org/dc/terms/publisher", "http://purl.org/dc/terms/modified"],
+	"predicateDispositionByIri": {
+		"http://www.w3.org/2000/01/rdf-schema#label": { "dispositionKind": "literal", "carriedName": "label", "languageTag": "en", "cardinality": "exactlyOne" },
+		"http://www.w3.org/2000/01/rdf-schema#comment": { "dispositionKind": "literal", "carriedName": "description", "languageTag": "en", "cardinality": "exactlyOne" },
+		"http://purl.org/dc/terms/description": { "dispositionKind": "literal", "carriedName": "usageNote", "languageTag": "en", "cardinality": "atMostOne" },
+		"http://purl.org/dc/terms/issued": { "dispositionKind": "literal", "carriedName": "issued", "datatypeIri": "http://www.w3.org/2001/XMLSchema#date", "cardinality": "exactlyOne" },
+		"http://www.w3.org/2000/01/rdf-schema#isDefinedBy": { "dispositionKind": "iriProperty", "carriedName": "isDefinedBy", "cardinality": "exactlyOne" },
+		"http://www.w3.org/2000/01/rdf-schema#subPropertyOf": { "dispositionKind": "nativeEdgeOrCrossRef", "edgeType": "SUBPROPERTY_OF" },
+		"http://www.w3.org/2000/01/rdf-schema#subClassOf": { "dispositionKind": "nativeEdgeOrCrossRef", "edgeType": "SUBCLASS_OF" },
+		"http://purl.org/dc/dcam/rangeIncludes": { "dispositionKind": "nativeEdgeOrCrossRef", "edgeType": "REFERENCES", "edgeLocator": "http://purl.org/dc/dcam/rangeIncludes" },
+		"http://purl.org/dc/dcam/domainIncludes": { "dispositionKind": "nativeEdgeOrCrossRef", "edgeType": "REFERENCES", "edgeLocator": "http://purl.org/dc/dcam/domainIncludes" },
+		"http://www.w3.org/2000/01/rdf-schema#range": { "dispositionKind": "foreignCrossRef" },
+		"http://www.w3.org/2000/01/rdf-schema#domain": { "dispositionKind": "foreignCrossRef" },
+		"http://www.w3.org/2000/01/rdf-schema#seeAlso": { "dispositionKind": "foreignCrossRef" },
+		"http://www.w3.org/2002/07/owl#equivalentProperty": { "dispositionKind": "foreignCrossRef" }
+	}
+}

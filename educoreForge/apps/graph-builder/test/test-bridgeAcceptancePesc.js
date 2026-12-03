@@ -1197,7 +1197,14 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // first at b072bb52, the first cut of this commit, amended before use (25/26, fullSuite4 rerun). CENSUS over this gate's paths (numstat from the
 // postOditeP2ScdBridges tag): lib/bridge-framework/test/test-bgNosub.js 12/2 ONLY (its PHASE0 and PHASE3 re-anchors). No framework source; no
 // bridge-maker, build, interfaces or vocabulary change. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postGuardFixes3PescCompose-120326'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-03 (GENTEEL_GRAMOPHONE; odite P1b, the DCMI Metadata Terms forge and SCD's dcterms citations, granted by TQ 2026-12-03, Q39) ═══
+// postGuardFixes3PescCompose-120326 -> postOditeP1bDctermsPescCompose-120326, tag cut ON this commit. Observed RED first by the full suite on odite/p1b
+// 369773f5 (325/327; odite/P1b/evidence/fullSuite-369773f5.log). CENSUS over this gate's paths (numstat from the postGuardFixes3 tag): the citation
+// roster row scdDctermsCitationDctermsDeclaredCorrespondence in lib/bridge-framework/test/test-bgJudgeSlot.js 4/1, test-bridgeCitationPairing.js 5/2,
+// test-bridgeComposer.js 5/2, test-judgeWording.js 5/2; and lib/vocabulary/vocabulary.js 2/1 (STANDARD_FAMILY.DCTERMS), graph-contract.js 5/1 (producer-
+// local stem Dcterms; LIST_NAME_RULE_EXEMPTION_BY_NAME rdfTypeList). ZERO framework source; no bridge-maker, build or interfaces change; the facet
+// composes from forges/scd/bridges/scdTermIriTargetForm.json alone. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postOditeP1bDctermsPescCompose-120326'; // re-anchored by GENTEEL_GRAMOPHONE (odite P1b; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 

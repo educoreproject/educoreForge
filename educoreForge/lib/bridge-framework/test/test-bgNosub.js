@@ -268,7 +268,12 @@ const BASE_TAG = 'preBridgeFramework-081626';
 // (lib/vocabulary/, numstat from the Uc tag): graph-contract.js 3/1 (producer-local stem Scd, placed before Oneroster), vocabulary.js 2/1
 // (STANDARD_FAMILY.SCD): odite P1's vocabulary commit 7f2990cb, the only commit to touch lib/vocabulary/ since the Uc tag. graph-contract.js is
 // outside (ii)'s allowed vocabulary.js+tests, as D0's, C0's, K0's, ML1's, W3A's and Uc's rows were. Allowed-path list NOT widened.
-const POST_D1_BASE_TAG = 'postOditeP1VocabularyIi-113026'; // re-anchored by STAID_INKWELL (odite P1; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-03 (GENTEEL_GRAMOPHONE; odite P1b, the DCMI Metadata Terms forge, granted by TQ 2026-12-03, Q39) ═══ (ii)
+// postOditeP1VocabularyIi-113026 -> postOditeP1bVocabularyIi-120326, tag cut ON this commit. Observed RED first by the full suite on odite/p1b
+// 369773f5. CENSUS (lib/vocabulary/, numstat from the P1 tag): graph-contract.js 5/1 (producer-local stem Dcterms; LIST_NAME_RULE_EXEMPTION_BY_NAME
+// row rdfTypeList, DECOROUS_INKWELL ruling 2026-12-03), vocabulary.js 2/1 (STANDARD_FAMILY.DCTERMS). graph-contract.js is outside (ii)'s allowed
+// vocabulary.js+tests, as D0's, C0's, K0's, ML1's, W3A's, Uc's and P1's rows were. Allowed-path list NOT widened.
+const POST_D1_BASE_TAG = 'postOditeP1bVocabularyIi-120326'; // re-anchored by GENTEEL_GRAMOPHONE (odite P1b; census in the block above); the tag is cut ON this commit
 // ⟪A THIRD BASELINE — RULING P1-R11, BRIEF-SEAM-reanchorBgSeamUntouched.md, applied 2026-08-29 by
 // STERLING_PEAK during hub kit role migration Phase 0.E4⟫
 //
@@ -1245,7 +1250,13 @@ const PHASE1_ANCHOR_TAG = 'postCedsForgeMigration-082926'; // superseded as seam
 // 98b1eab7 (57/64). CENSUS (numstat from the postGuardFixes2 tag): lib/forge-framework/ownershipRule.js 518/0 and test/test-ownershipRule.js 338/0
 // (Build 5b, F-10), plus the frozen-count edits to test-gDet.js and test-gNograph.js in this commit. Build 7 (F-8) touches lib/edc-uri and
 // lib/uri-contract only, outside the seam. No forger, replay or replay-manager source. Allowed-path list NOT widened.
-const PHASE3_ANCHOR_TAG = 'postGuardFixes3SeamDiffEmpty-120326'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-03 (GENTEEL_GRAMOPHONE; odite P1b, the DCMI Metadata Terms forge, granted by TQ 2026-12-03, Q39) ═══ PHASE3_ANCHOR_TAG
+// postGuardFixes3SeamDiffEmpty-120326 -> postOditeP1bSeamDiffEmpty-120326, tag cut ON this commit. Observed RED first by the full suite on odite/p1b
+// 369773f5 (325/327). CENSUS (numstat from the postGuardFixes3 tag): a NEW forge's three seam files, forges/dcterms/forgeDcterms.js 26/0,
+// lib/dctermsForgeDeclaration.js 49/0, lib/dctermsHooks.js 70/0; and apps/graph-builder/apps/replay-manager/lib/finishing/test/
+// test-schemaViewContractProjection.js 2/1 (the (e) producer-stem regex gains Dcterms). No forger, replay or replay-manager source, no
+// lib/forge-framework/ change. Allowed-path list NOT widened.
+const PHASE3_ANCHOR_TAG = 'postOditeP1bSeamDiffEmpty-120326'; // re-anchored by GENTEEL_GRAMOPHONE (odite P1b; census in the block above); the tag is cut ON this commit
 const GIT_PREFIX = String(spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: TREE_ROOT, encoding: 'utf8' }).stdout || '').trim();
 const cloneJson = scenarioLib.cloneJson;
 const CROSSWALK_PLUGIN_PATH = path.join(scenarioLib.FIXTURE_FORGES_DIR, 'toy', 'bridges', 'toyCrosswalkPlugin.js');

@@ -1,0 +1,12 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16): what the DCMI Metadata Terms forge (forges/dcterms/lib/dctermsWalk.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. Every term hangs from the root by the owning edge of its role; DCMI's own hierarchy (SUBPROPERTY_OF, SUBCLASS_OF) and its range and domain hints (REFERENCES) are relations between terms, not containment, so this rule does not read them. Added at the odite P1b rebase onto beb43e14 (DECOROUS_INKWELL, approved); measured on the forged graph: 98 terms, each filed under the root by one declared edge; nothing shared.",
+	"kitName": "dctermsForge",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every rdfs:Class under the root (dctermsWalk.js, rootOwnershipEdgeTypeFor)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "every rdf:Property under the root: DCMI states almost no domains, so no class owns a property" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_SUPPORT", "childRole": "DmeSupport", "why": "every syntax and vocabulary encoding scheme under the root" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": []
+}

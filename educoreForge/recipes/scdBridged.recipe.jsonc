@@ -4,6 +4,8 @@
   //   facet ''                 judged toward both hubs (every ScdProperty not reused by identity; cosineTopK-v1; Jev judgeSlot-v1)
   //   facets CedsReuse/CtdlReuse  DECLARED: the SCD terms whose Clause 8 IRI is a CEDS / CTDL term, owl:sameAs, to the exact base node
   //   facet CtdlasnCitation    DECLARED CITATION: the SCD terms whose IRI is a CTDL-ASN (ceasn) term, owl:sameAs, to the exact base node
+  //   facet DctermsCitation    DECLARED CITATION (odite P1b, 2026-12-03): the 26 SCD terms whose IRI is a DCMI Metadata Terms (dcterms)
+  //                            term, owl:sameAs, to the exact node of forges/dcterms (whose stableId IS the term IRI)
   // Pre-declared judge spend: about $0.05 (82 subjects x 2 hubs x $0.00029, CASE's rate); STOP at $1.00 (the work order's cap). Rehearsed
   // under --useDebugJudge first. A DEV graph only: never published, never a GOLD_ graph. roundTripStage true: goldEvalCheck refuses a run
   // directory whose round-trip stage did not run (the first real run, 681c87e6, was refused for exactly that).
@@ -11,12 +13,13 @@
   "recipeName": "scdBridged",
   "kind": "dev",
   "roundTripStage": true,
-  "description": "SCD (IEEE 1484.20.3 working draft) beside the CEDS and CTDL hubs and CTDL-ASN, with SCD's judged facet and its declared reuse links (odite P2).",
+  "description": "SCD (IEEE 1484.20.3 working draft) beside the CEDS and CTDL hubs, CTDL-ASN and DCMI Metadata Terms, with SCD's judged facet and its declared reuse and citation links (odite P2, P1b).",
   "standards": [
     { "token": "ceds", "version": "current" },
     { "token": "ctdl", "version": "current" },
     { "token": "ctdlasn", "version": "current" },
-    { "token": "scd", "version": "current" }
+    { "token": "scd", "version": "current" },
+    { "token": "dcterms", "version": "current" }
   ],
   "hubs": [
     { "standard": "ceds" },
@@ -26,6 +29,7 @@
     { "source": "scd", "facet": "", "hubs": ["ceds", "ctdl"], "dependencies": ["scd", "ceds", "ctdl"] },
     { "source": "scd", "facet": "CedsReuse", "hubs": ["ceds"], "dependencies": ["scd", "ceds"] },
     { "source": "scd", "facet": "CtdlReuse", "hubs": ["ctdl"], "dependencies": ["scd", "ctdl"] },
-    { "source": "scd", "facet": "CtdlasnCitation", "citations": ["ctdlasn"], "dependencies": ["scd", "ctdlasn"] }
+    { "source": "scd", "facet": "CtdlasnCitation", "citations": ["ctdlasn"], "dependencies": ["scd", "ctdlasn"] },
+    { "source": "scd", "facet": "DctermsCitation", "citations": ["dcterms"], "dependencies": ["scd", "dcterms"] }
   ]
 }

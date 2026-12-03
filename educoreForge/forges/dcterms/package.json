@@ -1,0 +1,7 @@
+{
+	"name": "forge-dcterms",
+	"version": "1.0.0",
+	"main": "forgeDcterms.js",
+	"description": "DCMI Metadata Terms forge bundle — the http://purl.org/dc/terms/ namespace, release 2020-01-20, from DCMI's own N-Triples (strict subset reader): classes, properties, syntax and vocabulary encoding schemes, every IRI-valued statement to another vocabulary carried verbatim as a crossRef. It does no bridging.",
+	"private": true
+}

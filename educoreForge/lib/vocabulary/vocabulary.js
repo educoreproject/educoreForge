@@ -1035,7 +1035,8 @@ const STANDARD_KIND_LIST = Object.freeze([STANDARD_KIND.DATA_STANDARD, STANDARD_
 // ⟪useCaseForge-102926 Phase V, 2026-10-29⟫ USECASE: the EDUcore Enhanced Cockburn use cases (forges/usecase; _source 'UseCase', named by
 // SHADOW_MEADOW 2026-10-29), a one-member family released by an EDUcore committee (REVISION 1, R1).
 // ⟪odite P1, 2026-11-30⟫ SCD: IEEE 1484.20.3 Shareable Competency Definitions, working draft (forges/scd; _source 'SCD').
-const STANDARD_FAMILY = Object.freeze({ CEDS: 'CEDS', EDFI: 'EdFi', SIF: 'SIF', PESC: 'PESC', CTDL: 'CTDL', CTDLASN: 'CTDLASN', CTDLQDATA: 'CTDLQData', PESCLD: 'PESCLD', OPENBADGES: 'OpenBadges', JEDX: 'JEDx', LIF: 'LIF', CLR: 'CLR', CASE: 'CASE', EDUAPI: 'EduAPI', SEDM: 'SEDM', ONEROSTER: 'OneRoster', MEDBIQ: 'MedBiquitous', USECASE: 'UseCase', TOY: 'Toy', SCD: 'SCD' });
+// ⟪odite P1b, 2026-12-03⟫ DCTERMS: DCMI Metadata Terms 2020-01-20, the http://purl.org/dc/terms/ namespace (forges/dcterms; _source 'DCTERMS').
+const STANDARD_FAMILY = Object.freeze({ CEDS: 'CEDS', EDFI: 'EdFi', SIF: 'SIF', PESC: 'PESC', CTDL: 'CTDL', CTDLASN: 'CTDLASN', CTDLQDATA: 'CTDLQData', PESCLD: 'PESCLD', OPENBADGES: 'OpenBadges', JEDX: 'JEDx', LIF: 'LIF', CLR: 'CLR', CASE: 'CASE', EDUAPI: 'EduAPI', SEDM: 'SEDM', ONEROSTER: 'OneRoster', MEDBIQ: 'MedBiquitous', USECASE: 'UseCase', TOY: 'Toy', SCD: 'SCD', DCTERMS: 'DCTERMS' });
 const STANDARD_FAMILY_LIST = Object.freeze(Object.keys(STANDARD_FAMILY).map((oneMember) => STANDARD_FAMILY[oneMember]));
 // BUILD_ATTESTATION_VERDICT — the words a :BuildAttestation row's verdict may be (lane R, 2026-10-05; FINDING 5-A of 2026-09-01).
 //   pass                 the gate ran and found nothing wrong
