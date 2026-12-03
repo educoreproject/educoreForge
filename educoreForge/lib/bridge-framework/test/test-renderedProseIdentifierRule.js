@@ -142,7 +142,14 @@ harness.ok('edfi→ceds carries no renderedProseIdentifierRule key at all (its d
 // composer carried the rule for every bridge toward a ruled hub: goldCtdlHub and ctdlFamilyDeclared failed P-a1)
 const ctdlasnModule = require(path.join(FORGES_DIR_PATH, 'ctdlasn', 'bridges', 'ctdlasnBridging.js'));
 const ctdlasnComposed = bridgeComposerLib.composePluginModuleList({ standardBridging: ctdlasnModule.standardBridging, bridgeHooksByFacetName: ctdlasnModule.bridgeHooksByFacetName, hubBridgingByToken: { ceds: cedsHubBridging, ctdl: ctdlHubBridging }, bundleDirName: 'ctdlasn' });
-harness.ok('the declared ctdlasn→ctdl bridge composes with no renderedProseIdentifierRule key', !ctdlasnComposed.error && ctdlasnComposed.pluginModuleList.length > 0 && ctdlasnComposed.pluginModuleList.every((onePluginModule) => !Object.prototype.hasOwnProperty.call(onePluginModule.bridgeDeclaration, 'renderedProseIdentifierRule')), ctdlasnComposed.error && ctdlasnComposed.error.message);
+// ⟪odite P2b, 2026-12-03 (CORDIAL_LACQUER); gate-1 ruling (b), DECOROUS_INKWELL⟫ NARROWED to the DECLARED ctdlasn plugin(s). CTDL-ASN now
+// also composes a JUDGED facet toward ctdl (ctdlasnJudgedCtdlDerivedPlugin), which renders the CTDL hub's cards and so MUST carry the
+// hub's rule, as edfi→ctdl does above. The partition is by matchBasis, so the gate stays red for any other ctdlasn plugin that composes
+// without the rule (a judged one) or with it (a declared one).
+const ctdlasnPluginListOf = (matchBasis) => (ctdlasnComposed.pluginModuleList || []).filter((onePluginModule) => onePluginModule.bridgeDeclaration.matchBasis === matchBasis);
+harness.ok('the declared ctdlasn→ctdl bridge composes with no renderedProseIdentifierRule key', !ctdlasnComposed.error && ctdlasnPluginListOf('declared').length > 0 && ctdlasnPluginListOf('declared').every((onePluginModule) => !Object.prototype.hasOwnProperty.call(onePluginModule.bridgeDeclaration, 'renderedProseIdentifierRule')), ctdlasnComposed.error && ctdlasnComposed.error.message);
+harness.ok('every judged ctdlasn→ctdl bridge carries the CTDL rule, equal to the hub\'s', !ctdlasnComposed.error && ctdlasnPluginListOf('derived').length > 0 && ctdlasnPluginListOf('derived').every((onePluginModule) => JSON.stringify(onePluginModule.bridgeDeclaration.renderedProseIdentifierRule) === JSON.stringify(ctdlRule)));
+harness.equal('every ctdlasn plugin is either declared or judged (none escapes the partition)', (ctdlasnComposed.pluginModuleList || []).filter((onePluginModule) => ['declared', 'derived'].indexOf(onePluginModule.bridgeDeclaration.matchBasis) === -1).map((onePluginModule) => onePluginModule.bridgeDeclaration.bridgeName).join(','), '');
 const pluginRefusalTextOf = (renderedProseIdentifierRule) => {
 	const validated = bridgePluginContractLib.validateBridgeDeclaration({ bridgeDeclaration: { ...composedByHub.ctdl, renderedProseIdentifierRule }, bundleDirPath: path.join(FORGES_DIR_PATH, 'edfi') });
 	return String((validated.error && validated.error.message) || '');

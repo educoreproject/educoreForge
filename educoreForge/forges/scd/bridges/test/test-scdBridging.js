@@ -8,11 +8,15 @@ NAME
 SYNOPSIS
      ${moduleName} [-verbose] [-quiet] [-help]
 DESCRIPTION
-     (a) composition: forges/scd/bridges composes exactly six bridges (the judged facet toward ceds and ctdl, the declared reuse pairs
-         CedsReuse and CtdlReuse, the CtdlasnCitation and DctermsCitation citations), each with the pairing kind and basis the data file names
+     (a) composition: forges/scd/bridges composes exactly seven bridges (the judged facet toward ceds and ctdl, odite P2b's Borrowed
+         judged facet toward ctdl only, the declared reuse pairs CedsReuse and CtdlReuse, the CtdlasnCitation and DctermsCitation
+         citations), each with the pairing kind and basis the data file names
      (b) the judged subject set is every forged ScdProperty minus the terms the P2 declared facets walk (82 = 92 - 10); odite P1b's
          dcterms citation does NOT shrink it (a dcterms term is no hub term, and the 61 judged edges stay main's), and its evidence
-         allow-list renders none of termIri, termNamespace, termDescription, crossRefs; no rendered SCD text carries a hub identifier
+         allow-list renders none of termIri, termNamespace, termDescription, crossRefs; no rendered SCD text carries a hub identifier.
+         odite P2b: the BORROWED subject set is the reused terms (dcterms aside) minus every row whose own term belongs to a hub the
+         Borrowed facet pairs with (THE RULE: a row is not judged to the hub whose own term it is), so 7; the facet pairs with ctdl only
+         (no CEDS pairing this phase), declares subjectDiscriminator 'borrowed', and renders exactly facet ''s allow-list
      (c) the walk over the forged SCD graph: the 10 reused terms and the 26 dcterms citations, each with its raw target and owl:sameAs; an unlisted namespace and a
          termIri outside its namespace are REFUSED by name
      (d) end to end: each declared SCD plugin runs through the whole run over the REAL forged SCD, CTDL-ASN, CTDL and CEDS graphs and
@@ -38,6 +42,8 @@ const toyBridgeScenario = require(path.join(FRAMEWORK_TEST_DIR, 'testSupport', '
 const scdBridging = require(path.join(BRIDGES_DIR_PATH, 'scdBridging'));
 const termIriTargetForm = require(path.join(BRIDGES_DIR_PATH, 'scdTermIriTargetForm.json'));
 const judgedSubjectIdList = require(path.join(BRIDGES_DIR_PATH, 'scdJudgedSubjectIdList.json'));
+const borrowedJudgedSubjectIdList = require(path.join(BRIDGES_DIR_PATH, 'scdBorrowedJudgedSubjectIdList.json'));
+const hubPairing = require(path.join(BRIDGES_DIR_PATH, 'scdHubPairing.json'));
 
 // ⟪odite P1b⟫ measured 2026-12-03 by the end-to-end run below and checked equal to P1b survey Q4's 26 rows, read from the SCD forge independently
 const P1B_DCTERMS_EXPECTED_EDGE_TEXT = [
@@ -153,10 +159,11 @@ const silentXLog = { status: () => {}, error: () => {} };
 const walkOf = ({ facetName, nodeList }, callback) => scdBridging.bridgeHooksByFacetName[facetName].walkSourceAssertions({ sourceChannelPathByKey: {}, sourceReader: sourceReaderOver(nodeList), xLog: silentXLog }, callback);
 
 // ---------------------------------------------------------------------------------------------------------------------------
-harness.section('(a) composition: exactly six SCD bridges, each with the pairing the data file names');
+harness.section('(a) composition: exactly seven SCD bridges, each with the pairing the data file names');
 const registry = pluginRegistryLib.buildRegistryFromDirectory({ forgesDirPath: FORGES_DIR_PATH });
 const scdEntryList = Object.keys(registry.entryByBridgeName).sort().map((bridgeName) => registry.entryByBridgeName[bridgeName]).filter((oneEntry) => oneEntry.standardKey === 'scd');
 harness.equal('the SCD bridges, their target, basis and pairing kind', scdEntryList.map((oneEntry) => `${oneEntry.bridgeName}:${oneEntry.targetHub}:${oneEntry.bridgeDeclaration.matchBasis}:${oneEntry.bridgeDeclaration.pairingKind === undefined ? 'hub' : oneEntry.bridgeDeclaration.pairingKind}`).join(','), [
+	'scdBorrowedCtdlDerivedPlugin:ctdl:derived:hub',
 	'scdCedsDerivedPlugin:ceds:derived:hub',
 	'scdCedsReuseCedsDeclaredCorrespondence:ceds:declared:hub',
 	'scdCtdlDerivedPlugin:ctdl:derived:hub',
@@ -165,7 +172,7 @@ harness.equal('the SCD bridges, their target, basis and pairing kind', scdEntryL
 	'scdDctermsCitationDctermsDeclaredCorrespondence:dcterms:declared:citation',
 ].join(','));
 const judgedEntryList = scdEntryList.filter((oneEntry) => oneEntry.bridgeDeclaration.matchBasis === 'derived');
-harness.equal('each judged bridge retrieves by cosineTopK-v1, k 40, floor 0.3 (SCD forges no text nodes)', judgedEntryList.map((oneEntry) => `${oneEntry.bridgeDeclaration.candidateRetrieval.method}/${oneEntry.bridgeDeclaration.candidateRetrieval.k}/${oneEntry.bridgeDeclaration.candidateRetrieval.floor}`).join(','), 'cosineTopK-v1/40/0.3,cosineTopK-v1/40/0.3');
+harness.equal('each judged bridge retrieves by cosineTopK-v1, k 40, floor 0.3 (SCD forges no text nodes)', judgedEntryList.map((oneEntry) => `${oneEntry.bridgeDeclaration.candidateRetrieval.method}/${oneEntry.bridgeDeclaration.candidateRetrieval.k}/${oneEntry.bridgeDeclaration.candidateRetrieval.floor}`).join(','), 'cosineTopK-v1/40/0.3,cosineTopK-v1/40/0.3,cosineTopK-v1/40/0.3');
 harness.equal('every declared SCD bridge states owl:sameAs and nothing else', scdEntryList.filter((oneEntry) => oneEntry.bridgeDeclaration.matchBasis === 'declared').map((oneEntry) => oneEntry.bridgeDeclaration.predicateSource.predicateList.join('+')).join(','), 'owl:sameAs,owl:sameAs,owl:sameAs,owl:sameAs');
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -190,13 +197,29 @@ sequence.push((done) => {
 	const leakList = propertyNodeList.filter((oneNode) => judgedSubjectIdList.indexOf(oneNode.stableId) !== -1).flatMap((oneNode) => allowList.filter((fieldName) => HUB_IDENTIFIER_PATTERN.test(String(oneNode.properties[fieldName] === undefined ? '' : oneNode.properties[fieldName]))).map((fieldName) => `${oneNode.stableId}.${fieldName}`));
 	harness.equal('no rendered field of a judged subject carries a hub identifier', leakList.join(','), '');
 	harness.ok('twin: the leak scan catches termIri when it is rendered', propertyNodeList.some((oneNode) => HUB_IDENTIFIER_PATTERN.test(String(oneNode.properties.termIri))));
+	// ⟪odite P2b⟫ the Borrowed facet: its subjects follow from THE RULE, read off the data files, never listed by hand here
+	const ownHubOf = (oneNode) => {
+		const reuseRow = termIriTargetForm.reusedNamespaceByPrefix[oneNode.properties.termNamespace];
+		return reuseRow.pairingKind === 'hub' ? reuseRow.targetToken : null;
+	};
+	const reusedPropertyNodeList = propertyNodeList.filter((oneNode) => reusedStableIdList.indexOf(oneNode.stableId) !== -1);
+	const expectedBorrowedIdList = reusedPropertyNodeList.filter((oneNode) => hubPairing.borrowedJudgedHubTokenList.indexOf(ownHubOf(oneNode)) === -1).map((oneNode) => oneNode.stableId).sort();
+	harness.equal('scdBorrowedJudgedSubjectIdList.json is exactly the reused terms minus those whose own term belongs to a paired hub (10 - 3 ceterms = 7)', JSON.stringify(borrowedJudgedSubjectIdList.slice().sort()), JSON.stringify(expectedBorrowedIdList));
+	harness.equal('the rule holds row by row: no borrowed subject is a term of a hub the facet pairs with', borrowedJudgedSubjectIdList.filter((stableId) => hubPairing.borrowedJudgedHubTokenList.indexOf(ownHubOf(propertyNodeList.find((oneNode) => oneNode.stableId === stableId))) !== -1).join(','), '');
+	harness.equal('the Borrowed facet pairs with ctdl only (the CEDS half waits on the new CEDS hub, TQ Q38)', hubPairing.borrowedJudgedHubTokenList.join(','), 'ctdl');
+	const borrowedFacet = scdBridging.standardBridging.facetList.find((oneFacet) => oneFacet.facetName === 'Borrowed');
+	harness.equal('the Borrowed facet: its pairings, discriminator and scope file', borrowedFacet === undefined ? 'absent' : `${Object.keys(borrowedFacet.pairByHubToken).join('+')}/${borrowedFacet.declarationTemplate.subjectDiscriminator}/${borrowedFacet.declarationTemplate.subjectSource.scopeStableIdListPath}`, 'ctdl/borrowed/bridges/scdBorrowedJudgedSubjectIdList.json');
+	harness.equal('the Borrowed facet renders exactly facet \'\'s allow-list', borrowedFacet === undefined ? 'absent' : JSON.stringify(borrowedFacet.subjectRenderingAllowList), JSON.stringify(allowList));
+	const borrowedLeakList = propertyNodeList.filter((oneNode) => borrowedJudgedSubjectIdList.indexOf(oneNode.stableId) !== -1).flatMap((oneNode) => allowList.filter((fieldName) => HUB_IDENTIFIER_PATTERN.test(String(oneNode.properties[fieldName] === undefined ? '' : oneNode.properties[fieldName]))).map((fieldName) => `${oneNode.stableId}.${fieldName}`));
+	harness.equal('no rendered field of a borrowed subject carries a hub identifier', borrowedLeakList.join(','), '');
 	done();
 });
 
 sequence.push((done) => {
 	harness.section('(c) the walk: the 10 reused terms, each with its raw target; refusals by name');
 	const scdNodeList = forgedByToken.scd.nodes;
-	const facetNameList = Object.keys(scdBridging.bridgeHooksByFacetName).filter((facetName) => facetName !== '').sort();
+	// the walking facets: those that declare a walk hook (the judged facets '' and Borrowed carry no hooks)
+	const facetNameList = Object.keys(scdBridging.bridgeHooksByFacetName).filter((facetName) => typeof scdBridging.bridgeHooksByFacetName[facetName].walkSourceAssertions === 'function').sort();
 	harness.equal('one declared facet per target', facetNameList.join(','), 'CedsReuse,CtdlReuse,CtdlasnCitation,DctermsCitation');
 	let walkedText = '';
 	facetNameList.forEach((facetName) => walkOf({ facetName, nodeList: scdNodeList }, (walkError, walkResult) => {

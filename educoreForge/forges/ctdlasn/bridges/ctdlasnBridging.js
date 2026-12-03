@@ -15,6 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const hubPairing = require(path.join(__dirname, 'ctdlasnHubPairing.json'));
 const vocabularyLib = require(path.join(__dirname, '..', '..', '..', 'lib', 'vocabulary', 'vocabulary'));
 
 const { DME_ROLES } = vocabularyLib;
@@ -84,6 +85,58 @@ const declarationTemplate = Object.freeze({
 	compatibilityDeclarationList: [],
 });
 
+// ⟪odite P2b, 2026-12-03 (CORDIAL_LACQUER); WORKORDER-P2b-ctdlJudging-120326; TQ Q38; DECOROUS_INKWELL gate-1 ruling⟫ THE JUDGED FACET
+// 'Judged' (composes ctdlasnJudgedCtdlDerivedPlugin). Before it, CTDL-ASN reached no hub card at all: its only links were the four
+// declared ones above (Annex B, P5). Every CtdlasnProperty is judged (CASE's and SCD's form: properties, no class facet; the 17 skos:
+// terms CTDL-ASN defines for its concepts included, the P1b dcterms precedent) EXCEPT, by THE RULE "a row is not judged to the hub
+// whose own term it is", the four owl:equivalentProperty rows this file's declared facet links to ceterms: terms: 97 - 4 = 93
+// (ctdlasnJudgedSubjectIdList.json; forges/ctdlasn/bridges/test/test-ctdlasnBridging.js derives it from the forged graph). The hubs
+// are data (ctdlasnHubPairing.json): CTDL only until the new CEDS hub. Retrieval is SCD's cosineTopK-v1 over each property's own
+// vector: the CTDL-ASN forge makes no DmeEmbedText nodes (ctdlasnForgeDeclaration.js, ruling Q3), and embedTextVote-v1 refuses a
+// standard with none. No subjectDiscriminator: this facet is producerKind 'inferred' and the declared one 'authored', so the two
+// never compose one relationship subject (bridgeCollisionRule.js).
+// THE JUDGE'S VIEW (subjectRenderingAllowList; critique F9): the term's own words. EXCLUDED, never rendered: uri and stableId (the
+// ceasn: IRI), crossRefs (it carries the owl:equivalentProperty answer keys), searchText, changeHistoryUrl, status, and the forge's
+// structural fields. Measured 2026-12-03 on the P1b gate graph (odite/P2b/SURVEY-P2b.md §1): no rendered field of the 93 names a hub
+// identifier; one (ceasn:approximateDateCreated) shares a generic description with five ceterms:approximate*Date terms.
+const judgedDeclarationTemplate = Object.freeze({
+	standardKey: 'ctdlasn',
+	pluginVersion: '1.0.0',
+	producerKind: 'inferred',
+	matchBasis: 'derived',
+	sourceCuriePrefix: { prefix: 'ceasn', iri: 'https://purl.org/ctdlasn/terms/' },
+	subjectCuriePrefix: 'ceasn',
+	// EMPTY: nothing is walked; a derived producer opens no file
+	sourceChannelList: [],
+	subjectIdentity: { kind: 'forgedNode', property: 'stableId' },
+	subjectSource: { kind: 'graphLabel', label: 'CtdlasnProperty', scopeStableIdListPath: 'bridges/ctdlasnJudgedSubjectIdList.json' },
+	judgePromptVariant: 'derivedJudgeSlot',
+	choiceQuestionFormName: 'matchingInstructionsState',
+	predicateSource: { kind: 'judge', predicateRule: 'judgeSlot-v1' },
+	mappingTool: { name: 'educoreForge bridge-framework derived', version: '1.0.0' },
+	evidenceColumnMap: { subject: [], assertion: [] },
+	consistencyCheckColumnList: [],
+	segmentNormalisationRuleList: [],
+	classSideRemodelTable: [],
+	blockRecordsJudgeConfig: true,
+	evidenceHooksDeclared: { nominate: false, walkEvidence: false, globalGuidance: false },
+	compatibilityDeclarationList: [],
+});
+
+// SCD's judged pair row (forges/scd/bridges/scdBridging.js): cosineTopK-v1 over the property's own vector, k 40 as CASE's pool
+const judgedPairRow = Object.freeze({
+	candidateRetrieval: { method: 'cosineTopK-v1', k: 40, floor: 0.3 },
+	candidateRenderingAllowList: null,
+	promptIdentifierScan: 'fromHub',
+	blindingOrder: { standardBlindingNameList: ['crossRefs'], pairedHubAnchors: 'union' },
+	hubAnchorListLength: null,
+	declaredTargetRuleList: null,
+	remodelTableRef: null,
+	hubRemodelTableListLength: null,
+});
+
+const JUDGED_FACET_NAME = 'Judged';
+
 const standardBridging = Object.freeze({
 	standardKey: 'ctdlasn',
 	bridgeNameStem: 'ctdlasn',
@@ -104,6 +157,12 @@ const standardBridging = Object.freeze({
 					hubRemodelTableListLength: null,
 				},
 			},
+		},
+		{
+			facetName: JUDGED_FACET_NAME,
+			declarationTemplate: judgedDeclarationTemplate,
+			subjectRenderingAllowList: ['name', 'path', 'description', 'usageNote', 'rdfsComment', 'rangeDatatypeList'],
+			pairByHubToken: Object.freeze(Object.fromEntries(hubPairing.judgedHubTokenList.map((hubToken) => [hubToken, judgedPairRow]))),
 		},
 	],
 });
@@ -203,6 +262,7 @@ const bridgeHooks = { walkSourceAssertions, subjectStableIdFor };
 
 // the TARGET STANDARD: CTDL's base nodes, never its hub cards (objectKind baseNode, ruling R-2)
 
-const bridgeHooksByFacetName = { '': bridgeHooks };
+// NO HOOKS on the judged facet: both mandatory hooks are FORBIDDEN on a derived basis (the Ed-Fi form)
+const bridgeHooksByFacetName = { '': bridgeHooks, [JUDGED_FACET_NAME]: {} };
 
 module.exports = { standardBridging, bridgeHooksByFacetName };

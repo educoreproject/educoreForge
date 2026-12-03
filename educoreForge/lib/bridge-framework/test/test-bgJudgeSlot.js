@@ -183,6 +183,13 @@ SHIPPED_PLUGIN_LIST.push(...USE_CASE_FORGE_PLUGIN_LIST);
 const ODITE_P2_PLUGIN_LIST = ['ceds', 'ctdl'].map((hubStem) => ({ bridgeName: `scd${hubStem.charAt(0).toUpperCase()}${hubStem.slice(1)}DerivedPlugin`, composedFromBridgingFilePath: 'forges/scd/bridges/scdBridging.js', judgePromptVariant: 'derivedJudgeSlot', rendererVersion: JUDGE_SLOT_RENDERER_VERSION_LITERAL }))
 	.concat(['scdCedsReuseCedsDeclaredCorrespondence', 'scdCtdlReuseCtdlDeclaredCorrespondence'].map((bridgeName) => ({ bridgeName, composedFromBridgingFilePath: 'forges/scd/bridges/scdBridging.js', judgePromptVariant: 'crosswalk', rendererVersion: CROSSWALK_RENDERER_VERSION_LITERAL })));
 SHIPPED_PLUGIN_LIST.push(...ODITE_P2_PLUGIN_LIST);
+// ⟪odite P2b, 2026-12-03 (CORDIAL_LACQUER); WORKORDER-P2b-ctdlJudging-120326⟫ ADDED: two judged facets toward the CTDL hub only (the
+// judgeSlot-v1 form): SCD's Borrowed (its reused terms) and CTDL-ASN's Judged (its properties)
+const ODITE_P2B_PLUGIN_LIST = [
+	{ bridgeName: 'scdBorrowedCtdlDerivedPlugin', composedFromBridgingFilePath: 'forges/scd/bridges/scdBridging.js', judgePromptVariant: 'derivedJudgeSlot', rendererVersion: JUDGE_SLOT_RENDERER_VERSION_LITERAL },
+	{ bridgeName: 'ctdlasnJudgedCtdlDerivedPlugin', composedFromBridgingFilePath: 'forges/ctdlasn/bridges/ctdlasnBridging.js', judgePromptVariant: 'derivedJudgeSlot', rendererVersion: JUDGE_SLOT_RENDERER_VERSION_LITERAL },
+];
+SHIPPED_PLUGIN_LIST.push(...ODITE_P2B_PLUGIN_LIST);
 
 // ---------------------------------------------------------------------
 // module loading: the real module, or a double carrying the scenario's mutations

@@ -129,6 +129,13 @@ const ADDED_ODITE_P2 = Object.freeze({
 });
 // ⟪odite DR⟫ the citation pairings the shipped tree composes (forges/usecase/bridges/usecaseCitationTargetForm.json)
 const DR_CITATION_PAIRING_NAME_LIST = Object.freeze(['usecaseCaseCitationCaseDeclaredCorrespondence', 'usecaseCtdlasnCitationCtdlasnDeclaredCorrespondence', 'usecaseEdfiCitationEdfiDeclaredCorrespondence', 'usecaseScdCitationScdDeclaredCorrespondence']);
+// ⟪odite P2b, 2026-12-03 (CORDIAL_LACQUER); WORKORDER-P2b-ctdlJudging-120326; TQ Q38⟫ two judged bridges toward the CTDL hub only:
+// SCD's Borrowed facet (its reused terms, judged for their meaning; subjectDiscriminator 'borrowed') and CTDL-ASN's Judged facet. No
+// existing digest moves: scdCtdlDerivedPlugin and ctdlasnCtdlDeclaredCorrespondence are byte-identical (their facets are untouched).
+const ADDED_ODITE_P2B = Object.freeze({
+	scdBorrowedCtdlDerivedPlugin: { standardKey: 'scd', targetHub: 'ctdl', declarationDigest: '95f178b3161e4698de829639d5b04ecebd025b72075d8abbe800a04f9a8f3b35', hookNameList: [], reason: 'odite P2b: the SCD terms reused by identity from CTDL-ASN and CEDS, judged toward the CTDL hub (a row is not judged to the hub whose own term it is)' },
+	ctdlasnJudgedCtdlDerivedPlugin: { standardKey: 'ctdlasn', targetHub: 'ctdl', declarationDigest: '96e1ac6cba7a4609f9f86719e0a4292d92f2f0b764a5b92ea1c564b664a76a27', hookNameList: [], reason: 'odite P2b: every CTDL-ASN property but its four declared CTDL identities, judged toward the CTDL hub' },
+});
 // ⟪odite P2⟫ SCD's citation of CTDL-ASN (its ceasn terms, forges/scd/bridges/scdTermIriTargetForm.json)
 const ODITE_P2_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdCtdlasnCitationCtdlasnDeclaredCorrespondence']);
 // ⟪odite P1b, 2026-12-03 (GENTEEL_GRAMOPHONE); WORKORDER-P1b-dctermsForge-120326⟫ SCD's citation of DCMI Metadata Terms (its dcterms
@@ -156,6 +163,7 @@ const ADDED_SINCE_R3_START = Object.freeze({
 	...ADDED_NEXT_STANDARDS_WAVE3_LANE_I,
 	...ADDED_USE_CASE_FORGE,
 	...ADDED_ODITE_P2,
+	...ADDED_ODITE_P2B,
 });
 // a bridge whose declaration moved since the start: both digests, so the entry is anchored to the roster it departs from
 const RE_KEYED_SINCE_R3_START = Object.freeze({

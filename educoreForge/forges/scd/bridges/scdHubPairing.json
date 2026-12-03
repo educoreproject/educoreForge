@@ -1,4 +1,6 @@
 {
 	"pairingNote": "The hubs SCD's ONE judged facet pairs with (odite P2, WORKORDER-P2-scdBridges-120226; TQ Q2: judged now, re-judged after the new CEDS hub). Data, so the bridging code names no hub. Each hub takes the same judged pair row (scdBridging.js judgedPairRow).",
-	"judgedHubTokenList": ["ceds", "ctdl"]
+	"judgedHubTokenList": ["ceds", "ctdl"],
+	"borrowedPairingNote": "odite P2b (WORKORDER-P2b-ctdlJudging-120326; TQ Q38, DECOROUS_INKWELL gate-1 ruling 2026-12-03): the hubs SCD's BORROWED facet pairs with. Its subjects (scdBorrowedJudgedSubjectIdList.json) are the terms SCD reuses by identity from another forged standard, judged for their meaning as well (a declared identity link does not exempt a row from judging; Annex B, P5). THE RULE: a row is not judged to the hub whose own term it is; SCD's three ceterms:ownedBy rows ARE CTDL terms, so they are not borrowed subjects while this list names ctdl (test-scdBridging (b) derives the subject list from this rule). CTDL only for now: the CEDS half waits on the new CEDS hub (TQ Q38).",
+	"borrowedJudgedHubTokenList": ["ctdl"]
 }

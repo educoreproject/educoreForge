@@ -26,6 +26,16 @@
 // termDescription (the Clause 8 description, copied from the reused vocabulary), crossRefs, clauseRef, sourceTables, scdStableId,
 // searchText. Measured 2026-12-02: no rendered SCD text names a hub identifier, and no judged subject's description equals a CEDS,
 // CTDL or CTDL-ASN description.
+//
+// BORROWED (facet 'Borrowed'; odite P2b, WORKORDER-P2b-ctdlJudging-120326, TQ Q38; DECOROUS_INKWELL gate-1 ruling 2026-12-03). The
+// terms SCD reuses by identity are judged for their meaning as well: a declared identity link does not exempt a row from judging
+// (Annex B, P5: SCD's competencyStatement was 'same as' ceasn:competencyText and reached no hub card). THE RULE: a row is not judged
+// to the hub whose own term it is, so the three ceterms:ownedBy rows are not subjects while the facet pairs with ctdl
+// (scdBorrowedJudgedSubjectIdList.json, 7 rows; test-scdBridging (b) derives it from the rule). The hubs are data
+// (scdHubPairing.json borrowedJudgedHubTokenList, CTDL only until the new CEDS hub). The facet is facet ''s judged form with its own
+// scope list and subjectDiscriminator 'borrowed': without it, it and scdCtdlDerivedPlugin agree on hub, source and producer and
+// would compose ONE relationship subject (bridgeCollisionRule.js; the pescldBridging.js precedent). Facet '' is untouched, so its 61
+// judged edges cannot move.
 
 const path = require('path');
 const vocabularyLib = require(path.join(__dirname, '..', '..', '..', 'lib', 'vocabulary', 'vocabulary'));
@@ -40,6 +50,9 @@ const NODE_PROPERTY = Object.freeze({ termIri: 'termIri', termNamespace: 'termNa
 const TERM_ROLE_LIST = Object.freeze([DME_ROLES.CLASS, DME_ROLES.PROPERTY, DME_ROLES.OPTION_SET, DME_ROLES.OPTION_VALUE]);
 const HUB_PAIRING = 'hub';
 const CITATION_PAIRING = 'citation';
+const BORROWED_FACET_NAME = 'Borrowed';
+// THE JUDGE'S VIEW, shared by both judged facets (critique F9; the exclusions are named in the header)
+const JUDGED_SUBJECT_RENDERING_ALLOW_LIST = Object.freeze(['name', 'path', 'description', 'rangeIncludes', 'cardinality', 'ordinality', 'referencedNotes', 'scdAnnotation']);
 const FACET_NAME_SUFFIX_BY_PAIRING_KIND = Object.freeze({ [HUB_PAIRING]: 'Reuse', [CITATION_PAIRING]: 'Citation' });
 
 const mappingProvider = Object.freeze({
@@ -123,6 +136,13 @@ const judgedTemplate = Object.freeze({
 	compatibilityDeclarationList: [],
 });
 
+// the BORROWED facet's declaration: facet ''s, with its own subjects and its own relationship subject (never edits judgedTemplate)
+const borrowedJudgedTemplate = Object.freeze({
+	...judgedTemplate,
+	subjectDiscriminator: 'borrowed',
+	subjectSource: { kind: 'graphLabel', label: 'ScdProperty', scopeStableIdListPath: 'bridges/scdBorrowedJudgedSubjectIdList.json' },
+});
+
 // CASE's judged pair row but for retrieval: cosineTopK-v1 over the property's own vector (SCD has no text nodes), k 40 as CASE's pool
 const judgedPairRow = Object.freeze({
 	candidateRetrieval: { method: 'cosineTopK-v1', k: 40, floor: 0.3 },
@@ -193,8 +213,14 @@ const standardBridging = Object.freeze({
 		{
 			facetName: '',
 			declarationTemplate: judgedTemplate,
-			subjectRenderingAllowList: ['name', 'path', 'description', 'rangeIncludes', 'cardinality', 'ordinality', 'referencedNotes', 'scdAnnotation'],
+			subjectRenderingAllowList: JUDGED_SUBJECT_RENDERING_ALLOW_LIST,
 			pairByHubToken: Object.freeze(Object.fromEntries(hubPairing.judgedHubTokenList.map((hubToken) => [hubToken, judgedPairRow]))),
+		},
+		{
+			facetName: BORROWED_FACET_NAME,
+			declarationTemplate: borrowedJudgedTemplate,
+			subjectRenderingAllowList: JUDGED_SUBJECT_RENDERING_ALLOW_LIST,
+			pairByHubToken: Object.freeze(Object.fromEntries(hubPairing.borrowedJudgedHubTokenList.map((hubToken) => [hubToken, judgedPairRow]))),
 		},
 	].concat(DECLARED_FACET_ROW_LIST.map(declaredFacetFor)),
 });
@@ -270,10 +296,10 @@ const subjectStableIdFor = ({ subjectIdentityList, sourceReader, xLog }, callbac
 	callback('', { resolutionBySubjectKey });
 };
 
-// NO HOOKS on the judged facet: both mandatory hooks are FORBIDDEN on a derived basis (the Ed-Fi form)
+// NO HOOKS on the judged facets ('' and Borrowed): both mandatory hooks are FORBIDDEN on a derived basis (the Ed-Fi form)
 const bridgeHooksByFacetName = DECLARED_FACET_ROW_LIST.reduce(
 	(byFacetName, facetRow) => ({ ...byFacetName, [facetRow.facetName]: { walkSourceAssertions: walkSourceAssertionsFor({ pairingKind: facetRow.pairingKind, targetToken: facetRow.targetToken }), subjectStableIdFor } }),
-	{ '': {} },
+	{ '': {}, [BORROWED_FACET_NAME]: {} },
 );
 
 module.exports = { standardBridging, bridgeHooksByFacetName };
