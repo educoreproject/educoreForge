@@ -1192,7 +1192,12 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // test-bridgeComposer.js 15/2, test-hubBridging.js 8/3, test-judgeWording.js 4/1. ZERO framework source; no bridge-maker, build, interfaces or
 // vocabulary change; the 58 existing bridges' declarations and both hub bridging files byte-identical to e3bb3130 (odite/P2/roster-*.json).
 // Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postOditeP2ScdBridgesPescCompose-120226'; // re-anchored by SPRIGHTLY_OPERA (odite P2 SCD bridges; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-03 (STAID_HYACINTH; guardFixes merges Build 5b and Build 7, granted by TQ 2026-12-03, Q14; the follow-on of bgNosub's
+// re-anchor in the same commit) ═══ postOditeP2ScdBridgesPescCompose-120226 -> postGuardFixes3PescCompose-120326, tag cut ON this commit. Observed RED
+// first at b072bb52, the first cut of this commit, amended before use (25/26, fullSuite4 rerun). CENSUS over this gate's paths (numstat from the
+// postOditeP2ScdBridges tag): lib/bridge-framework/test/test-bgNosub.js 12/2 ONLY (its PHASE0 and PHASE3 re-anchors). No framework source; no
+// bridge-maker, build, interfaces or vocabulary change. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postGuardFixes3PescCompose-120326'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 

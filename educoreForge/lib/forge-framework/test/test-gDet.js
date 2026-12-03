@@ -129,13 +129,15 @@ const detConjunctList = [
 	},
 	{
 		conjunctId: 'staticListCountFrozen',
-		title: 'static (FA3): the no-clock grep scans a FROZEN 21 files (16 framework + 5 fixture) — equality, so a moved directory goes red',
+		title: 'static (FA3): the no-clock grep scans a FROZEN 22 files (17 framework + 5 fixture) — equality, so a moved directory goes red',
 		twinNameList: ['frameworkDirMovedToEmpty'],
 		evaluate: (scenario, callback) => {
 			const frameworkDir = scenario.frameworkDirOverride || toyScenario.FRAMEWORK_DIR;
 			const frameworkCount = fs.readdirSync(frameworkDir).filter((oneName) => /\.js$/.test(oneName)).length;
 			const total = frameworkCount + 5;
-			callback('', { pass: frameworkCount === 16 && total === 21, detail: `framework ${frameworkCount}/16, total ${total}/21` });
+			// RE-ANCHOR, 2026-12-03 (STAID_HYACINTH; guardFixes merges Build 5b and Build 7, granted by TQ 2026-12-03, Q14): 16/21 -> 17/22. CENSUS: one
+			// framework file added, lib/forge-framework/ownershipRule.js (Build 5b, F-10: the ownership rule R1-R4, the sixth structure check). Nothing removed.
+			callback('', { pass: frameworkCount === 17 && total === 22, detail: `framework ${frameworkCount}/17, total ${total}/22` });
 		},
 	},
 	{

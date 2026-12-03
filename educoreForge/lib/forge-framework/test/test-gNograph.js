@@ -42,7 +42,9 @@ const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^
 
 // FA3: the static conjuncts assert a FROZEN file count (equality with the module list) so a moved or
 // renamed directory turns them red instead of passing green over an empty list
-const FROZEN_FORGE_TIME_FILE_COUNT = 16; // lib/forge-framework/*.js (SPEC §12.1 tree; +3 embed-text modules, P3 2026-09-14: embedTextDerivation, embedTextPass, frameworkNonEmbeddableRoles)
+// RE-ANCHOR, 2026-12-03 (STAID_HYACINTH; guardFixes merges Build 5b and Build 7, granted by TQ 2026-12-03, Q14): forge-time 16 -> 17. CENSUS: one file
+// added, lib/forge-framework/ownershipRule.js (Build 5b, F-10: the ownership rule R1-R4, the sixth structure check). Nothing removed; harness and hook/entry unchanged.
+const FROZEN_FORGE_TIME_FILE_COUNT = 17; // was 16 until 2026-12-03 (ownershipRule.js); lib/forge-framework/*.js (SPEC §12.1 tree; +3 embed-text modules, P3 2026-09-14: embedTextDerivation, embedTextPass, frameworkNonEmbeddableRoles)
 const FROZEN_HARNESS_FILE_COUNT = 5; // roundTripHarness/*.js
 const FROZEN_HOOK_ENTRY_FILE_COUNT = 8; // toy forgeToy.js + lib/{toyHooks,toyForgeDeclaration,toyRoundTripPair}.js (4) + the migrated Ed-Fi's forgeEdfi.js + lib/{edfiForgeDeclaration,edfiHooks,forgeEdfiContractGraph}.js (4, F3b) — F3c/F3d raise it by their rows in testSupport/migratedForgeRoster.js
 const frameworkDirFor = (scenario) => scenario.frameworkDirOverride || toyScenario.FRAMEWORK_DIR;

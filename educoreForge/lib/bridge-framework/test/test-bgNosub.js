@@ -584,7 +584,12 @@ const POST_D1_BASE_TAG = 'postOditeP1VocabularyIi-113026'; // re-anchored by STA
 // re-anchor in the same commit) ═══ PHASE0_ANCHOR_TAG postGuardFixesForgeFrameworkIii-113026 -> postGuardFixes2ForgeFrameworkIii-120126, tag cut ON this
 // commit. Observed RED first at 6687565f, the first cut of this commit, amended before use. CENSUS over lib/forge-framework/ (numstat from the
 // postGuardFixes tag): test/test-gSeamUntouched.js 5/1 ONLY (its PRE_MIGRATION_REF re-anchor). No forge-framework source.
-const PHASE0_ANCHOR_TAG = 'postGuardFixes2ForgeFrameworkIii-120126'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-03 (STAID_HYACINTH; guardFixes merges Build 5b and Build 7, granted by TQ 2026-12-03, Q14) ═══ PHASE0_ANCHOR_TAG
+// postGuardFixes2ForgeFrameworkIii-120126 -> postGuardFixes3ForgeFrameworkIii-120326, tag cut ON this commit. Observed RED first on
+// guardFixes/integration3 98b1eab7 (57/64). CENSUS over lib/forge-framework/ (numstat from the postGuardFixes2 tag): ownershipRule.js 518/0 and
+// test/test-ownershipRule.js 338/0 (Build 5b, F-10: the ownership rule, the sixth structure check); test/test-gDet.js and test/test-gNograph.js (their
+// frozen file counts 16 -> 17 in this commit). No other forge-framework source.
+const PHASE0_ANCHOR_TAG = 'postGuardFixes3ForgeFrameworkIii-120326'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
 // PHASE 1 RE-ANCHOR — RULING FJ-P1-1, and it moves seamDiffEmpty ALONE.
 //
 // WHY IT HAD TO MOVE. SEAM_PATH_LIST watches forges/*/forge*.js, forges/*/lib/*Declaration.js and
@@ -1235,7 +1240,12 @@ const PHASE1_ANCHOR_TAG = 'postCedsForgeMigration-082926'; // superseded as seam
 // guardFixes/integration2 07704898 (59/64). CENSUS (numstat from the postGuardFixes tag): apps/graph-builder/lib/build.js 74/1 ONLY (Build 3, F-4:
 // a stale cached card is a miss, never a halt; --approveStaleHitReask=<bridge>:<count>). No forger, replay or replay-manager source.
 // Allowed-path list NOT widened.
-const PHASE3_ANCHOR_TAG = 'postGuardFixes2SeamDiffEmpty-120126'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-03 (STAID_HYACINTH; guardFixes merges Build 5b and Build 7, granted by TQ 2026-12-03, Q14) ═══ PHASE3_ANCHOR_TAG
+// postGuardFixes2SeamDiffEmpty-120126 -> postGuardFixes3SeamDiffEmpty-120326, tag cut ON this commit. Observed RED first on guardFixes/integration3
+// 98b1eab7 (57/64). CENSUS (numstat from the postGuardFixes2 tag): lib/forge-framework/ownershipRule.js 518/0 and test/test-ownershipRule.js 338/0
+// (Build 5b, F-10), plus the frozen-count edits to test-gDet.js and test-gNograph.js in this commit. Build 7 (F-8) touches lib/edc-uri and
+// lib/uri-contract only, outside the seam. No forger, replay or replay-manager source. Allowed-path list NOT widened.
+const PHASE3_ANCHOR_TAG = 'postGuardFixes3SeamDiffEmpty-120326'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
 const GIT_PREFIX = String(spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: TREE_ROOT, encoding: 'utf8' }).stdout || '').trim();
 const cloneJson = scenarioLib.cloneJson;
 const CROSSWALK_PLUGIN_PATH = path.join(scenarioLib.FIXTURE_FORGES_DIR, 'toy', 'bridges', 'toyCrosswalkPlugin.js');
