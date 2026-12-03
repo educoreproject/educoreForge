@@ -32,8 +32,16 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //       the gap is reachable by the vector leg only, and the detail says so. GOLD_EVAL_261009_ct17text fails the check: it
 //       has no FULLTEXT index at all (TQ: "No BM25/fulltext is a bug").
 //
-// The forgeCensus attestation (forge-census-gate.js) folds all five checks into its row at every -build; the
-// standalone tools/graphStructureCheck.js runs all five against a named container, read-only.
+//   ownershipRule (guardFixes Build 5b, F-10, D16 "declare and check, change no graph"; a VERDICT) — R1 to R4 of
+//       lib/forge-framework/ownershipRule.js: every node but a root is filed (parentId) under a node of its own standard
+//       whose ONE edge to it is a containment shape its bundle declares (forges/<standardKey>/ownershipRuleDeclaration.json),
+//       or is a role declared filed under the root without an edge; every other edge of a containment edge type is a use
+//       the bundle declares shareable (across standards only inside a declared family). Two grouped reads (filing, uses);
+//       the judge is ownershipRule.ownershipRuleRowFor, the same one the in-memory suites run. FAIL names the standard,
+//       the rule, the shape and the first stableId. An absent or malformed declaration fails the row by name.
+//
+// The forgeCensus attestation (forge-census-gate.js) folds all six checks into its row at every -build; the
+// standalone tools/graphStructureCheck.js runs all six against a named container, read-only.
 //
 //   instanceStructureRowFor({ instanceRowList, declarationRowList }) -> row (pure)
 //   codeListStructureRowFor({ optionValueRowList, optionSetRowList, sourceCodeListCensusByStandard }) -> row (pure)
@@ -41,14 +49,18 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //   unreachedStableIdListFor({ reachedStableIdList, contentStableIdList }) -> the sorted orphans (pure)
 //   dmeTextFieldRowFor({ dmeTextRowList }) -> row (pure)
 //   fulltextIndexRowFor({ fulltextIndexRowList, fulltextCoverageRowList }) -> row (pure)
-//   runGraphStructureCheck({ session, checkNameList, sourceCodeListCensusByStandard }, callback(err, checkRowList))
+//   ownershipRuleCheckRowFor({ filingRowList, useRowList, ownershipDeclarationLoad }) -> row (pure; the judge is ownershipRule.js)
+//   runGraphStructureCheck({ session, checkNameList, sourceCodeListCensusByStandard, ownershipDeclarationLoad }, callback(err, checkRowList))
+//     ownershipDeclarationLoad: { declarationByStandardName, refusal } (ownershipDeclarationLoadFor), REQUIRED when the list names ownershipRule
 //   sourceCodeListCensusFor({ treeRootPath, standardDefinitionRowList }) -> { sourceCodeListCensusByStandard, refusal }
+//   ownershipDeclarationLoadFor({ treeRootPath, standardDefinitionRowList }) -> { declarationByStandardName, refusal }
 //
 // Async style: callback(errString, result). No async/await, no try/catch-for-control-flow.
 
 const fs = require('fs');
 const path = require('path');
 const vocabulary = require(path.join(__dirname, '..', '..', '..', 'lib', 'vocabulary', 'vocabulary'));
+const ownershipRule = require(path.join(__dirname, '..', '..', '..', 'lib', 'forge-framework', 'ownershipRule'));
 
 const GRAPH_STRUCTURE_RULES = Object.freeze(JSON.parse(fs.readFileSync(path.join(__dirname, 'graphStructureRules.json'), 'utf8')));
 // ⟪guardFixes Build 1b, R12-B6⟫ a rule section is REQUIRED as a non-empty object: spreading an absent one gave {}, and the
@@ -285,6 +297,30 @@ const dmeTextFieldRowFor = ({ dmeTextRowList }) => {
 // or a misdeclared index is named, never filtered away); FULLTEXT_COVERAGE_CYPHER — per standard and role, the nodes the
 // declared vector slot's index searches and how many carry none of the fulltext properties (a blank string is none)
 const FULLTEXT_INDEX_CYPHER = `SHOW INDEXES YIELD name, type, entityType, labelsOrTypes, properties, options WHERE type = 'FULLTEXT' RETURN name, entityType, labelsOrTypes, properties, options.indexConfig.\`fulltext.analyzer\` AS analyzer ORDER BY name`;
+// ⟪guardFixes Build 5b⟫ the ownership census, grouped server-side into the rows ownershipRule.js judges (its grouping
+// re-sorts each parentEdgeTypeList and merges the groups, so the order Cypher builds a list in does not split a group).
+// Filing: every forged node (hub cards and the hub definition are outside the rule: they carry no parentId, T2 S4), its
+// parent found by stableId (an index, replay-engine.js), the types of every edge from that parent to it, and the marks the
+// judge tells a layer-block node by (StandardLayer, StandardBase, layerKey, layerVersion: ownershipRule.js SCOPE).
+const OWNERSHIP_FILING_CYPHER = `
+	MATCH (n:ForgedNode) WHERE NOT n:HubReference AND NOT n:HubDefinition
+	OPTIONAL MATCH (p:ForgedNode) WHERE p.stableId = n.parentId AND NOT p:HubReference AND NOT p:HubDefinition
+	WITH n, p, CASE WHEN p IS NULL THEN [] ELSE [(p)-[parentEdge]->(n) | type(parentEdge)] END AS parentEdgeTypeList
+	RETURN n._source AS childStandardName, n.role AS childRole,
+	       CASE WHEN n.parentId IS NULL THEN $parentIdAbsentState WHEN p IS NULL THEN $parentIdUnresolvedState ELSE $parentIdResolvedState END AS filingState,
+	       p._source AS parentStandardName, p.role AS parentRole, parentEdgeTypeList,
+	       $standardLayerLabel IN labels(n) AS standardLayerLabelled, $standardBaseLabel IN labels(n) AS standardBaseLabelled, n.layerKey AS layerKey, n.layerVersion AS layerVersion,
+	       count(n) AS nodeCount, min(n.stableId) AS firstStableId`;
+// Uses: every edge of a declared containment edge type whose source is not its target's parent; the first (child, source)
+// pair of each group in stableId order names the group in a failure
+const OWNERSHIP_USE_CYPHER = `
+	MATCH (a:ForgedNode)-[useEdge]->(b:ForgedNode)
+	WHERE type(useEdge) IN $containmentEdgeTypeList AND NOT a:HubReference AND NOT a:HubDefinition AND NOT b:HubReference AND NOT b:HubDefinition
+	      AND (b.parentId IS NULL OR b.parentId <> a.stableId)
+	WITH b._source AS childStandardName, b.role AS childRole, a._source AS sourceStandardName, a.role AS sourceRole, type(useEdge) AS edgeType, b.stableId AS childStableId, a.stableId AS sourceStableId
+	ORDER BY childStableId, sourceStableId
+	RETURN childStandardName, childRole, sourceStandardName, sourceRole, edgeType, count(*) AS edgeCount, head(collect(childStableId)) AS firstChildStableId, head(collect(sourceStableId)) AS firstSourceStableId`;
+
 const FULLTEXT_COVERAGE_CYPHER = `
 	MATCH (n:ForgedNode) WHERE n[$fulltextSearchedVectorSlotPropertyName] IS NOT NULL
 	WITH n, any(onePropertyName IN $fulltextPropertyNameList WHERE n[onePropertyName] IS NOT NULL AND n[onePropertyName] <> '') AS covered
@@ -352,6 +388,11 @@ const CYPHER_PARAMETERS = Object.freeze({
 	dmeSourceTextPropertyNameList: vocabulary.DME_TEXT_FIELD_RULE.sourceTextPropertyNameList.slice(),
 	fulltextPropertyNameList: vocabulary.fulltextIndexDeclaration().propertyNameList.slice(),
 	fulltextSearchedVectorSlotPropertyName: vocabulary.fulltextIndexDeclaration().searchedVectorSlotPropertyName,
+	parentIdAbsentState: ownershipRule.FILING_STATE.ABSENT,
+	parentIdUnresolvedState: ownershipRule.FILING_STATE.UNRESOLVED,
+	parentIdResolvedState: ownershipRule.FILING_STATE.RESOLVED,
+	standardLayerLabel: vocabulary.STANDARD_LAYER_LABEL,
+	standardBaseLabel: ownershipRule.STANDARD_BASE_LABEL,
 });
 
 // each check: the Cyphers it reads (by the row-list name its row builder takes) and the builder
@@ -380,6 +421,24 @@ const unreachedStableIdListByStandardFor = ({ session, rowListByName }, callback
 	nextStandard(0);
 };
 
+// ownershipRule's second read: the use rows, for the containment edge types the loaded declarations name (none loaded:
+// no type, no row; the row then fails on the declaration refusal and the undeclared standards)
+const ownershipUseRowListFor = ({ session, ownershipDeclarationLoad }, callback) => {
+	const containmentEdgeTypeList = ownershipRule.containmentEdgeTypeListOf(ownershipDeclarationLoad.declarationByStandardName);
+	runCypher(session, OWNERSHIP_USE_CYPHER, { ...CYPHER_PARAMETERS, containmentEdgeTypeList }, (cypherError, useRowList) => {
+		if (cypherError) {
+			callback(cypherError);
+			return;
+		}
+		callback('', { useRowList });
+	});
+};
+const ownershipRuleCheckRowFor = ({ filingRowList, useRowList, ownershipDeclarationLoad }) => ownershipRule.ownershipRuleRowFor({
+	ownershipCensus: { filingRowList: ownershipRule.groupedFilingRowListOf(filingRowList), useRowList: ownershipRule.groupedUseRowListOf(useRowList) },
+	declarationByStandardName: ownershipDeclarationLoad.declarationByStandardName,
+	declarationRefusal: ownershipDeclarationLoad.refusal,
+});
+
 // each check: the Cyphers it reads (by the row-list name its row builder takes), an optional second read whose result
 // joins the builder's arguments, and the builder
 const CHECK_BY_NAME = Object.freeze({
@@ -388,9 +447,10 @@ const CHECK_BY_NAME = Object.freeze({
 	rootOwnership: { cypherByRowListName: { rootRoleRowList: ROOT_OWNERSHIP_CYPHER }, secondReadFor: unreachedStableIdListByStandardFor, rowFor: rootOwnershipRowFor },
 	dmeTextField: { cypherByRowListName: { dmeTextRowList: DME_TEXT_FIELD_CYPHER }, rowFor: dmeTextFieldRowFor },
 	fulltextIndex: { cypherByRowListName: { fulltextIndexRowList: FULLTEXT_INDEX_CYPHER, fulltextCoverageRowList: FULLTEXT_COVERAGE_CYPHER }, rowFor: fulltextIndexRowFor },
+	ownershipRule: { cypherByRowListName: { filingRowList: OWNERSHIP_FILING_CYPHER }, secondReadFor: ownershipUseRowListFor, rowFor: ownershipRuleCheckRowFor },
 });
 
-const runGraphStructureCheck = ({ session, checkNameList, sourceCodeListCensusByStandard } = {}, callback) => {
+const runGraphStructureCheck = ({ session, checkNameList, sourceCodeListCensusByStandard, ownershipDeclarationLoad } = {}, callback) => {
 	const unknownCheckNameList = (checkNameList || []).filter((checkName) => !CHECK_BY_NAME[checkName]);
 	if (!Array.isArray(checkNameList) || checkNameList.length === 0 || unknownCheckNameList.length > 0) {
 		callback(`${moduleName}: checkNameList must name one or more of ${Object.keys(CHECK_BY_NAME).join(', ')}${unknownCheckNameList.length ? ` (unknown: ${unknownCheckNameList.join(', ')})` : ''}`);
@@ -398,6 +458,11 @@ const runGraphStructureCheck = ({ session, checkNameList, sourceCodeListCensusBy
 	}
 	if (!sourceCodeListCensusByStandard || typeof sourceCodeListCensusByStandard !== 'object') {
 		callback(`${moduleName}: sourceCodeListCensusByStandard is REQUIRED — {} when no source census is to be compared (sourceCodeListCensusFor builds it)`);
+		return;
+	}
+	// ⟪guardFixes Build 5b⟫ the ownership rule judges against the bundles' declarations: REQUIRED when it is asked for
+	if (checkNameList.indexOf('ownershipRule') !== -1 && (!ownershipDeclarationLoad || typeof ownershipDeclarationLoad.declarationByStandardName !== 'object' || ownershipDeclarationLoad.declarationByStandardName === null || typeof ownershipDeclarationLoad.refusal !== 'string')) {
+		callback(`${moduleName}: ownershipDeclarationLoad { declarationByStandardName, refusal } is REQUIRED when checkNameList names ownershipRule (ownershipDeclarationLoadFor builds it)`);
 		return;
 	}
 	const checkRowList = [];
@@ -412,16 +477,16 @@ const runGraphStructureCheck = ({ session, checkNameList, sourceCodeListCensusBy
 		const nextCypher = (cypherIndex) => {
 			if (cypherIndex >= rowListNameList.length) {
 				if (secondReadFor === undefined) {
-					checkRowList.push(rowFor({ ...rowListByName, sourceCodeListCensusByStandard }));
+					checkRowList.push(rowFor({ ...rowListByName, sourceCodeListCensusByStandard, ownershipDeclarationLoad }));
 					nextCheck(checkIndex + 1);
 					return;
 				}
-				secondReadFor({ session, rowListByName }, (secondReadError, secondReadResult) => {
+				secondReadFor({ session, rowListByName, ownershipDeclarationLoad }, (secondReadError, secondReadResult) => {
 					if (secondReadError) {
 						callback(`${checkNameList[checkIndex]}: ${secondReadError}`);
 						return;
 					}
-					checkRowList.push(rowFor({ ...rowListByName, ...secondReadResult, sourceCodeListCensusByStandard }));
+					checkRowList.push(rowFor({ ...rowListByName, ...secondReadResult, sourceCodeListCensusByStandard, ownershipDeclarationLoad }));
 					nextCheck(checkIndex + 1);
 				});
 				return;
@@ -483,6 +548,13 @@ const sourceCodeListCensusFor = ({ treeRootPath, standardDefinitionRowList }) =>
 	return { sourceCodeListCensusByStandard, refusal: refusalList.length ? `${moduleName}: ${refusalList.join(' | ')}` : '' };
 };
 
+// ownershipDeclarationLoadFor — the bundles' ownership declarations, by the graph's own standard roots (sourceKey is the
+// standard's _source, standardKey its bundle directory); an absent or malformed one is in refusal, judged by the row
+const ownershipDeclarationLoadFor = ({ treeRootPath, standardDefinitionRowList }) => ownershipRule.declarationsFor({
+	treeRootPath,
+	rootRowList: standardDefinitionRowList.map(({ sourceKey, standardKey }) => ({ standardName: sourceKey, standardKey })),
+});
+
 module.exports = {
 	moduleName,
 	PASS_VERDICT: vocabulary.BUILD_ATTESTATION_VERDICT.PASS,
@@ -497,12 +569,16 @@ module.exports = {
 	DME_TEXT_FIELD_CYPHER,
 	FULLTEXT_INDEX_CYPHER,
 	FULLTEXT_COVERAGE_CYPHER,
+	OWNERSHIP_FILING_CYPHER,
+	OWNERSHIP_USE_CYPHER,
 	instanceStructureRowFor,
 	codeListStructureRowFor,
 	rootOwnershipRowFor,
 	unreachedStableIdListFor,
 	dmeTextFieldRowFor,
 	fulltextIndexRowFor,
+	ownershipRuleCheckRowFor,
 	runGraphStructureCheck,
 	sourceCodeListCensusFor,
+	ownershipDeclarationLoadFor,
 };

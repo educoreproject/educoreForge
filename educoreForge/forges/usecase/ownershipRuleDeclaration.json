@@ -1,0 +1,19 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the use-case forge (forges/usecase/lib/usecaseWalk.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. Every node is parented on the root and owned by it (usecaseWalk.js:21): HAS_USE_CASE for a case, DECLARES_SHARED_NODE for every shared node, by lib/vocabulary/vocabulary.js ROOT_OWNERSHIP_EDGE_TYPE_BY_ROLE. A case's edges to the shared nodes it names (HAS_ACTOR, HAS_STEP, HAS_SUBJECT and the rest) are no containment edge type, so this rule does not read them: that a shared node is reached from many cases is the corpus's design (v0.11, one identifier, one node). pass2/T2-ownershipInvariant-forRuling.md S2: every edge agrees with parentId.",
+	"kitName": "usecaseForge",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_USE_CASE", "childRole": "DmeUseCase", "why": "every use case under the root (vocabulary.js ROOT_OWNERSHIP_EDGE_TYPE_BY_ROLE)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "DECLARES_SHARED_NODE", "childRole": "DmeUserStory", "why": "a shared node, declared by the root (vocabulary.js ROOT_OWNERSHIP_EDGE_TYPE_BY_ROLE)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "DECLARES_SHARED_NODE", "childRole": "DmeActor", "why": "as above" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "DECLARES_SHARED_NODE", "childRole": "DmeCondition", "why": "as above" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "DECLARES_SHARED_NODE", "childRole": "DmeEvent", "why": "as above" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "DECLARES_SHARED_NODE", "childRole": "DmeValueDriver", "why": "as above" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "DECLARES_SHARED_NODE", "childRole": "DmeSubject", "why": "as above" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "DECLARES_SHARED_NODE", "childRole": "DmeDataReference", "why": "as above" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "DECLARES_SHARED_NODE", "childRole": "DmeExternalReference", "why": "as above" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "DECLARES_SHARED_NODE", "childRole": "DmeResource", "why": "as above" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": []
+}

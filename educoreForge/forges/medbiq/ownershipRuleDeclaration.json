@@ -1,0 +1,28 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the XSD kit (lib/xsd-forge/xsdWalk.js over xsdConstructRegistry.json) forges for MedBiquitous, checked by lib/forge-framework/ownershipRule.js at every build. The kit mints every node with ONE ownership edge from its parent (xsdWalk.js:341-342, the registry's parent edge type per construct) and every QName reference as a further edge by the target's role (xsdWalk.js:361-376, qnameAttributeRuleList edgeTypeByTargetRole); a reference that lands on a type owned elsewhere is a use. Unlike the PESC release kit, a named option set is filed under the TYPE that defines it (HAS_DEFINITION), so HAS_OPTION_SET is always a use here. Measured 2026-12-01 on MedBiquitous forged in memory and matching pass2/T2-ownershipInvariant-forRuling.md S2: HAS_DEFINITION 519 (145 + 374) all filing; HAS_OPTION_SET 128 uses (112 + 16).",
+	"kitName": "xsdKit",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "a named complex type under the root (xsdWalk.js:341-342)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_SUPPORT", "childRole": "DmeSupport", "why": "each schema file under the root (xsdWalk.js:341-342)" },
+		{ "parentRole": "DmeSupport", "edgeType": "HAS_DEFINITION", "childRole": "DmeSupport", "why": "a schema file's top-level simple types, attribute groups and groups (xsdWalk.js:341-342)" },
+		{ "parentRole": "DmeSupport", "edgeType": "HAS_DEFINITION", "childRole": "DmeOptionSet", "why": "a named enumerated simple type is defined by its schema file (xsdWalk.js:341-342). T2 S2: the XSD kit files an option set under the type that defines it" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a complex type's elements and attributes (xsdWalk.js:341-342)" },
+		{ "parentRole": "DmeSupport", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "an attribute group's or group's members (xsdWalk.js:341-342)" },
+		{ "parentRole": "DmeProperty", "edgeType": "REFERENCES_TYPE", "childRole": "DmeClass", "why": "an element's anonymous complex type is its child (xsdWalk.js:341-342); T2 S3's REFERENCE-family containment" },
+		{ "parentRole": "DmeProperty", "edgeType": "REFERENCES_TYPE", "childRole": "DmeSupport", "why": "an element's anonymous simple type is its child (xsdWalk.js:341-342)" },
+		{ "parentRole": "DmeSupport", "edgeType": "REFERENCES_TYPE", "childRole": "DmeClass", "why": "a top-level element's anonymous complex type is its child (xsdWalk.js:341-342)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "an attribute's anonymous enumeration is its child (xsdWalk.js:341-342)" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "an enumeration's values (xsdWalk.js:341-342)" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": [
+		{ "sourceRole": "DmeProperty", "edgeType": "REFERENCES_TYPE", "childRole": "DmeClass", "acrossStandardsInFamily": false, "why": "an element typed by a named complex type (xsdWalk.js:361-376)" },
+		{ "sourceRole": "DmeSupport", "edgeType": "REFERENCES_TYPE", "childRole": "DmeClass", "acrossStandardsInFamily": false, "why": "a top-level element or a type derived by base= from a named complex type (xsdWalk.js:361-376)" },
+		{ "sourceRole": "DmeProperty", "edgeType": "REFERENCES_TYPE", "childRole": "DmeSupport", "acrossStandardsInFamily": false, "why": "an element or attribute typed by a named simple type (xsdWalk.js:361-376)" },
+		{ "sourceRole": "DmeSupport", "edgeType": "REFERENCES_TYPE", "childRole": "DmeSupport", "acrossStandardsInFamily": false, "why": "a simple type derived from a named simple type (xsdWalk.js:361-376)" },
+		{ "sourceRole": "DmeSupport", "edgeType": "REFERENCES_TYPE", "childRole": "DmeOptionSet", "acrossStandardsInFamily": false, "why": "a type derived from a named enumeration (xsdWalk.js:361-376)" },
+		{ "sourceRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "acrossStandardsInFamily": false, "why": "an element or attribute typed by a named enumeration (xsdWalk.js:361-376). T2 S2: 112 of MedBiquitous's 128 HAS_OPTION_SET uses" },
+		{ "sourceRole": "DmeSupport", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "acrossStandardsInFamily": false, "why": "a top-level element typed by a named enumeration (xsdWalk.js:361-376). T2 S2: the other 16" }
+	]
+}

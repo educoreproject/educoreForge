@@ -26,7 +26,10 @@
 //       property list, a second index and an index not named <graph>_fulltext each FAIL by name; the 101 PESC DmeClass nodes
 //       with no name and no description PASS with their gap NAMED (per standard and role, and in measured); a graph with no
 //       vectors and no fulltext index PASSES saying it has no search leg of either kind (replay builds both or neither)
-// RED TWINS (in memory, module double): ownerRuleIgnored -> (b); ownMatchEdgeIgnored -> (c); suffixGuessed -> (d);
+//   (m) ⟪guardFixes Build 5b, F-10⟫ ownershipRule is a VERDICT: Cypher-shaped rows (a group split in two) merge and pass; an
+//       undeclared use fails naming the first child and source; the check is refused by name without the declarations
+// RED TWINS (in memory, module double): ownershipUseRowsDropped -> (m) (the load refusal has no twin: without it the read
+// throws inside the driver's promise and the suite stops, which is red but not an assertion); ownerRuleIgnored -> (b); ownMatchEdgeIgnored -> (c); suffixGuessed -> (d);
 // valueOwnershipIgnored -> (e); censusMismatchIgnored -> (f); uncomparedHidden -> (g); absentCensusSkipped -> (i);
 // orphanIgnored, orphanNotNamed -> (h); reachedListIgnored -> (j); undescribedStandardIgnored, sourceTextOnlyIgnored -> (k);
 // fulltextAbsenceIgnored, fulltextShapeIgnored, fulltextSuffixIgnored, fulltextGapUnnamed, vectorlessGraphFailed -> (l).
@@ -170,6 +173,28 @@ const conjunctJudgeByRefId = {
 	},
 	// ⟪guardFixes Build 1b, R12-B6⟫ an absent rule section refuses the module by name (was: spread into {}, and the instance
 	// check ran over no declared suffix)
+	// ⟪guardFixes Build 5b, F-10⟫ ownershipRule is a VERDICT over the two grouped reads: rows as Cypher answers them (one group split
+	// in two, its edge-type list in another order) merge and pass; a use of an undeclared shape fails naming the first child and
+	// source; the check is refused by name without the bundles' declarations
+	m_ownershipRuleIsAVerdict: (mutationList, done) => {
+		const check = checkFor(mutationList);
+		const declarationLoad = { refusal: '', declarationByStandardName: { TOY: { kitName: 'toyKit', familyStandardNameList: [], rootFiledWithoutEdgeRoleList: [], shareableShapeList: [], containmentShapeList: [{ parentRole: 'DmeStandardRoot', edgeType: 'HAS_CLASS', childRole: 'DmeClass', why: 'toy' }, { parentRole: 'DmeClass', edgeType: 'HAS_PROPERTY', childRole: 'DmeProperty', why: 'toy' }] } } };
+		const BASE_MARKS = { standardLayerLabelled: false, standardBaseLabelled: true, layerKey: null, layerVersion: null };
+		const filingRowList = [
+			{ childStandardName: 'TOY', childRole: 'DmeStandardRoot', filingState: 'parentIdAbsent', parentStandardName: null, parentRole: null, parentEdgeTypeList: [], ...BASE_MARKS, nodeCount: 1, firstStableId: 't:root' },
+			{ childStandardName: 'TOY', childRole: 'DmeClass', filingState: 'parentIdResolved', parentStandardName: 'TOY', parentRole: 'DmeStandardRoot', parentEdgeTypeList: ['HAS_CLASS'], ...BASE_MARKS, nodeCount: 2, firstStableId: 't:C1' },
+			{ childStandardName: 'TOY', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'TOY', parentRole: 'DmeClass', parentEdgeTypeList: ['HAS_PROPERTY'], ...BASE_MARKS, nodeCount: 3, firstStableId: 't:C1/p2' },
+			{ childStandardName: 'TOY', childRole: 'DmeProperty', filingState: 'parentIdResolved', parentStandardName: 'TOY', parentRole: 'DmeClass', parentEdgeTypeList: ['HAS_PROPERTY'], ...BASE_MARKS, nodeCount: 1, firstStableId: 't:C1/p1' },
+		];
+		const cleanRow = check.ownershipRuleCheckRowFor({ filingRowList, useRowList: [], ownershipDeclarationLoad: declarationLoad });
+		const useRow = check.ownershipRuleCheckRowFor({ filingRowList, useRowList: [{ childStandardName: 'TOY', childRole: 'DmeProperty', sourceStandardName: 'TOY', sourceRole: 'DmeClass', edgeType: 'HAS_PROPERTY', edgeCount: 2, firstChildStableId: 't:C1/p1', firstSourceStableId: 't:C2' }], ownershipDeclarationLoad: declarationLoad });
+		check.runGraphStructureCheck({ session: { run: () => Promise.resolve({ records: [] }) }, checkNameList: ['ownershipRule'], sourceCodeListCensusByStandard: {} }, (refusalText) => {
+			const pass = cleanRow.verdict === 'pass' && cleanRow.measuredByStandard.TOY.containmentCountByShape['DmeClass-HAS_PROPERTY->DmeProperty'] === 4
+				&& useRow.verdict === 'fail' && /TOY: R4 — 2 HAS_PROPERTY edge\(s\) from a DmeClass that is not the DmeProperty's parent[\s\S]*\(first: DmeProperty t:C1\/p1 from t:C2\)/.test(useRow.detail)
+				&& /ownershipDeclarationLoad \{ declarationByStandardName, refusal \} is REQUIRED when checkNameList names ownershipRule/.test(String(refusalText));
+			done({ pass, detail: `${cleanRow.verdict}: ${cleanRow.detail} | ${useRow.verdict}: ${useRow.detail} | refusal: ${refusalText || 'none'}` });
+		});
+	},
 	l_absentRuleSectionRefused: (mutationList, done) => {
 		let loadErrorText = '';
 		try {
@@ -181,6 +206,7 @@ const conjunctJudgeByRefId = {
 	},
 };
 const TWIN_LIST = [
+	{ conjunctRefId: 'm_ownershipRuleIsAVerdict', twinName: 'ownershipUseRowsDropped', find: '	ownershipCensus: { filingRowList: ownershipRule.groupedFilingRowListOf(filingRowList), useRowList: ownershipRule.groupedUseRowListOf(useRowList) },', replace: '	ownershipCensus: { filingRowList: ownershipRule.groupedFilingRowListOf(filingRowList), useRowList: [] },' },
 	{ conjunctRefId: 'l_absentRuleSectionRefused', twinName: 'sectionSpreadSilently', find: '	if (!ruleSection || typeof ruleSection !== \'object\' || Array.isArray(ruleSection) || Object.keys(ruleSection).length === 0) {', replace: '	if (false) {' },
 	{ conjunctRefId: 'i_absentCensusRefusedByName', twinName: 'censusParseUnguarded', find: '		const censusRead = parsedCensusFileFor(censusFilePath);', replace: "		const censusRead = { parsedCensus: JSON.parse(fs.readFileSync(censusFilePath, 'utf8')) };" },
 	{ conjunctRefId: 'b_ownerOrDeclarationShortFails', twinName: 'ownerRuleIgnored', find: '		if (oneRow.oneOwnerInstanceCount !== oneRow.instanceCount) {', replace: '		if (false) {' },

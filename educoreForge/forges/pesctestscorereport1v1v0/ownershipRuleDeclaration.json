@@ -1,0 +1,27 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the PESC release kit (lib/pesc-release-forge/walk.js) forges, checked by lib/forge-framework/ownershipRule.js at every build (the forgeCensus row's ownershipRule check). Every bundle of this kit carries this same file. Counts per release, measured 2026-12-01 on pesctestscorereport1v1v0 forged in memory, match pass2/T2-ownershipInvariant-forRuling.md S1 and S2: 111 named code lists, 11 global elements and 572 top-level data and type definitions filed under the root with no edge from it; 64 HAS_OPTION_SET uses of shared code lists; the root's 14 HAS_SUPPORT edges.",
+	"kitName": "pescReleaseKit",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "a named complex type is owned by the root (walk.js addTopLevelOwnershipEdge, ROOT_EDGE_BY_NODE_KIND)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_SUPPORT", "childRole": "DmeSupport", "why": "the release record and each schema file (walk.js:377, :400), and the groups (ROOT_EDGE_BY_NODE_KIND)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a complex type's local elements and attributes (walk.js:578, :613)" },
+		{ "parentRole": "DmeSupport", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a group's member elements (walk.js:578, owner a group)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "an anonymous code list is its declaration's child (walk.js:529)" },
+		{ "parentRole": "DmeProperty", "edgeType": "REFERENCES_TYPE", "childRole": "DmeClass", "why": "an anonymous complex type is its declaration's child (walk.js:531, lane CLEAN G19 (b)); T2 S3 names this REFERENCE-family containment" },
+		{ "parentRole": "DmeProperty", "edgeType": "REFERENCES_TYPE", "childRole": "DmeSupport", "why": "an anonymous data type is its declaration's child (walk.js:531)" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "a code list's codes (walk.js:444)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_CHILD", "childRole": "DmeInstance", "why": "the top occurrence of the occurrence tree is parented on its root global element (walk.js:724, :733)" },
+		{ "parentRole": "DmeInstance", "edgeType": "HAS_CHILD", "childRole": "DmeInstance", "why": "each occurrence under its parent occurrence (walk.js:724, :733)" }
+	],
+	"rootFiledWithoutEdgeRoleList": [
+		{ "childRole": "DmeOptionSet", "why": "a named code list is a top-level declaration: parentId is the root (walk.js:693) and its owning edge is HAS_DEFINITION from the schema file that declares it (walk.js addTopLevelOwnershipEdge, SCHEMA_FILE_EDGE_BY_NODE_KIND), not an edge from the root. T2 S1: 889 across the eight releases" },
+		{ "childRole": "DmeProperty", "why": "a global element: parentId the root (walk.js:662), owned by HAS_DEFINITION from its schema file. T2 S1: 88 across the eight releases" },
+		{ "childRole": "DmeSupport", "why": "a named data type: parentId the root (walk.js:693), owned by HAS_DEFINITION from its schema file. T2 S1: 4,591 across the eight releases" }
+	],
+	"shareableShapeList": [
+		{ "sourceRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "acrossStandardsInFamily": false, "why": "every declaration typed by a NAMED code list gets HAS_OPTION_SET to it (walk.js:412); the list is filed under the root. T2 S2: 662 uses of 248 shared lists" },
+		{ "sourceRole": "DmeProperty", "edgeType": "REFERENCES_TYPE", "childRole": "DmeClass", "acrossStandardsInFamily": false, "why": "every declaration typed by a NAMED complex type gets REFERENCES_TYPE to it (walk.js:412); the type is owned by the root" },
+		{ "sourceRole": "DmeProperty", "edgeType": "REFERENCES_TYPE", "childRole": "DmeSupport", "acrossStandardsInFamily": false, "why": "every declaration typed by a NAMED data type gets REFERENCES_TYPE to it (walk.js:412); T2 S1: 2,740 REFERENCES_TYPE from Properties" }
+	]
+}

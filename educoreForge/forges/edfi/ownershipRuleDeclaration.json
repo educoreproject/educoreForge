@@ -1,0 +1,19 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the Ed-Fi forge (forges/edfi/lib/forgeEdfiContractGraph.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. Measured 2026-12-01 on Ed-Fi forged in memory and matching pass2/T2-ownershipInvariant-forRuling.md S1 and S2: 57 descriptors used by more than one property filed under the root with no edge from it, used by 238 HAS_OPTION_SET edges; 214 single-use descriptors filed under their property.",
+	"kitName": "edfiForge",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every entity, association, common and choice under the root (forgeEdfiContractGraph.js:322, :334; ownershipEdgeType HAS_CLASS, :80-92)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_SUPPORT", "childRole": "DmeSupport", "why": "domains, subdomains, shared simple types and interchanges under the root (forgeEdfiContractGraph.js:334; ownershipEdgeType HAS_SUPPORT)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a property under its construct (forgeEdfiContractGraph.js:410, :424)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "a descriptor or enumeration constrained by one property is re-parented to it by the structural-contract finalizer (lib/structural-contract/structural-contract.js:79-106, M8), reached by its HAS_OPTION_SET (forgeEdfiContractGraph.js:441)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "an option set constrained by no property is anchored from the root (forgeEdfiContractGraph.js:724-735, PASS 4); none in today's model (measured 0), declared because the walk forges it whenever the model has one" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "a descriptor's values under it (kit.emitOptionValue)" }
+	],
+	"rootFiledWithoutEdgeRoleList": [
+		{ "childRole": "DmeOptionSet", "why": "a descriptor constrained by more than one property keeps parentId the root (forgeEdfiContractGraph.js:322; M8 re-parents single-owner sets only) with no edge from it; reached by HAS_OPTION_SET from each property. T2 S1: 57" }
+	],
+	"shareableShapeList": [
+		{ "sourceRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "acrossStandardsInFamily": false, "why": "each property typed by a shared descriptor or enumeration (forgeEdfiContractGraph.js:441, referenceSpec descriptor/enumeration :145, :148). T2 S2: 238 uses of 57 shared descriptors" }
+	]
+}

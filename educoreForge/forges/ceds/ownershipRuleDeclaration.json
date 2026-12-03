@@ -1,0 +1,24 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the CEDS forge (forges/ceds/lib/forgeCedsContractGraph.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. Measured 2026-12-01 on CEDS forged in memory and matching pass2/T2-ownershipInvariant-forRuling.md S1 and S2: 6 shared option sets filed under the root with no edge from it, used by 35 HAS_OPTION_SET edges. The hub cards are minted outside the kit, carry no parentId and are outside this rule (T2 S4).",
+	"kitName": "cedsForge",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every class under the root (forgeCedsContractGraph.js:415)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_SUPPORT", "childRole": "DmeVocabularyTerm", "why": "CEDS's own vocabulary terms under the root (forgeCedsContractGraph.js:380)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a property under its class (forgeCedsContractGraph.js:570)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "a single-owner option set is re-parented to its property by the structural-contract finalizer (M8, forgeCedsContractGraph.js:614-616) and reached by its HAS_OPTION_SET (:586)" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "an option value under its set (forgeCedsContractGraph.js:674, :682)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_RESTRICTION", "childRole": "DmeRestriction", "why": "an owl:Restriction under the class it constrains (forgeCedsContractGraph.js:326)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_EDIT_HISTORY", "childRole": "DmeEditHistoryEntry", "why": "a change-history entry under the term it records (forgeCedsContractGraph.js:286)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_EDIT_HISTORY", "childRole": "DmeEditHistoryEntry", "why": "as above, for a property" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_EDIT_HISTORY", "childRole": "DmeEditHistoryEntry", "why": "as above, for an option set" },
+		{ "parentRole": "DmeOptionValue", "edgeType": "HAS_EDIT_HISTORY", "childRole": "DmeEditHistoryEntry", "why": "as above, for an option value" },
+		{ "parentRole": "DmeVocabularyTerm", "edgeType": "HAS_EDIT_HISTORY", "childRole": "DmeEditHistoryEntry", "why": "as above, for a vocabulary term" }
+	],
+	"rootFiledWithoutEdgeRoleList": [
+		{ "childRole": "DmeOptionSet", "why": "an option set used by more than one property keeps parentId the root (forgeCedsContractGraph.js:616; only single-owner sets are re-parented, M8) and the root has no edge to it; it is reached by HAS_OPTION_SET from each property. T2 S1: 6" }
+	],
+	"shareableShapeList": [
+		{ "sourceRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "acrossStandardsInFamily": false, "why": "each property ranging over a shared option set (forgeCedsContractGraph.js:586). T2 S2: 35 uses of 6 shared sets" }
+	]
+}

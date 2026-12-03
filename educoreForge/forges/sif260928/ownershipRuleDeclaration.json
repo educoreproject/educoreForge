@@ -1,0 +1,21 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the SIF 260928 forge (forges/sif260928/lib/sif260928Walk.js, sif260928Questions.js, sif260928Codesets.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. Measured 2026-12-01 on SIF 260928 forged in memory and matching pass2/T2-ownershipInvariant-forRuling.md S2: HAS_FIELD 15,620 edges of which 1,189 file a top-level field under its object and 14,431 are the flattened per-object index (a use); HAS_OPTION_SET 1,626 of which 131 file a code set under the root and 1,495 are field uses. SIF files every code set under the root WITH an edge, so it declares no root-filed role. HAS_INSTANCE (Question to Field) is no containment edge type here: the instance structure check owns it.",
+	"kitName": "sif260928Forge",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every SIF object under the root (sif260928Walk.js:209, :214)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "every Question under the root (sif260928Questions.js:118, :123); T2 S3 counts SIF's 5,018 in its 5,034 root-to-Property edges" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "every code set under the root, with the edge (sif260928Codesets.js:88, :93). T2 S2: 131" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "a code set's values under it" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_FIELD", "childRole": "DmeInstance", "why": "a top-level field is filed under its object (sif260928Walk.js:239, attachToStructuralParent) and reached by HAS_FIELD (:243): the object-to-field HAS_CHILD is not in the walk's table. T2 S2: 1,189" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_CHILD", "childRole": "DmeSupport", "why": "a top-level container under its object (sif260928Walk.js:196, :224)" },
+		{ "parentRole": "DmeSupport", "edgeType": "HAS_CHILD", "childRole": "DmeSupport", "why": "a container under its container (sif260928Walk.js:196, :224)" },
+		{ "parentRole": "DmeSupport", "edgeType": "HAS_CHILD", "childRole": "DmeInstance", "why": "a field under its container (sif260928Walk.js:196, :239)" },
+		{ "parentRole": "DmeInstance", "edgeType": "HAS_CHILD", "childRole": "DmeInstance", "why": "an attribute field under its element field (sif260928Walk.js:196, :239)" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": [
+		{ "sourceRole": "DmeClass", "edgeType": "HAS_FIELD", "childRole": "DmeInstance", "acrossStandardsInFamily": false, "why": "an object has HAS_FIELD to EVERY field in its tree (sif260928Walk.js:243, fieldFacts.objectPath): a flattened index, not containment, for the fields filed under a container. T2 S2: 14,431" },
+		{ "sourceRole": "DmeInstance", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "acrossStandardsInFamily": false, "why": "a field constrained by a code set (sif260928Codesets.js:108); the set is filed under the root. T2 S2: 1,495" }
+	]
+}

@@ -63,6 +63,19 @@ const PESC_GRAPH_ANSWER_BY_CYPHER = (gate) => ({
 const censusTreeRootPath = fs.mkdtempSync(path.join(os.tmpdir(), 'forgeCensusAttestation-'));
 fs.mkdirSync(path.join(censusTreeRootPath, 'forges', 'pesctoy', 'lib'), { recursive: true });
 fs.writeFileSync(path.join(censusTreeRootPath, 'forges', 'pesctoy', 'lib', 'releaseCensus.json'), JSON.stringify({ census: { namedCodeListCount: 2, anonymousCodeListCount: 2, codeCount: 41 } }));
+// ⟪guardFixes Build 5b⟫ the same scratch tree holds PESC_TOY's ownership declaration: a root, its option sets, their values
+fs.writeFileSync(path.join(censusTreeRootPath, 'forges', 'pesctoy', 'ownershipRuleDeclaration.json'), JSON.stringify({
+	_note: 'toy', kitName: 'pescToyKit', familyStandardNameList: [], rootFiledWithoutEdgeRoleList: [], shareableShapeList: [],
+	containmentShapeList: [{ parentRole: 'DmeStandardRoot', edgeType: 'HAS_OPTION_SET', childRole: 'DmeOptionSet', why: 'toy' }, { parentRole: 'DmeOptionSet', edgeType: 'HAS_VALUE', childRole: 'DmeOptionValue', why: 'toy' }],
+}));
+// the filing rows OWNERSHIP_FILING_CYPHER answers for PESC_TOY: every set under the root by its edge; every value under its set,
+// except (when faulted) one value whose set has no edge to it
+const BASE_MARKS = Object.freeze({ standardLayerLabelled: false, standardBaseLabelled: true, layerKey: null, layerVersion: null });
+const ownershipFilingRowListFor = ({ faulted }) => [
+	{ childStandardName: 'PESC_TOY', childRole: 'DmeStandardRoot', filingState: 'parentIdAbsent', parentStandardName: null, parentRole: null, parentEdgeTypeList: [], ...BASE_MARKS, nodeCount: 1, firstStableId: 'pt:root' },
+	{ childStandardName: 'PESC_TOY', childRole: 'DmeOptionSet', filingState: 'parentIdResolved', parentStandardName: 'PESC_TOY', parentRole: 'DmeStandardRoot', parentEdgeTypeList: ['HAS_OPTION_SET'], ...BASE_MARKS, nodeCount: 3, firstStableId: 'pt:s1' },
+	{ childStandardName: 'PESC_TOY', childRole: 'DmeOptionValue', filingState: 'parentIdResolved', parentStandardName: 'PESC_TOY', parentRole: 'DmeOptionSet', parentEdgeTypeList: ['HAS_VALUE'], ...BASE_MARKS, nodeCount: faulted ? 39 : 40, firstStableId: 'pt:s1/v01' },
+].concat(faulted ? [{ childStandardName: 'PESC_TOY', childRole: 'DmeOptionValue', filingState: 'parentIdResolved', parentStandardName: 'PESC_TOY', parentRole: 'DmeOptionSet', parentEdgeTypeList: [], ...BASE_MARKS, nodeCount: 1, firstStableId: 'pt:s2/v07' }] : []);
 
 const conjunctJudgeByRefId = {
 	a_equalCountsPass: (mutationList, done) => {
@@ -110,7 +123,8 @@ const conjunctJudgeByRefId = {
 	},
 	g_runnerRunsEveryVerdictCheck: (mutationList, done) => {
 		const gate = gateFor(mutationList);
-		done({ pass: JSON.stringify(gate.STRUCTURE_CHECK_NAME_LIST) === JSON.stringify(['instanceStructure', 'codeListStructure', 'rootOwnership', 'dmeTextField', 'fulltextIndex']), detail: JSON.stringify(gate.STRUCTURE_CHECK_NAME_LIST) });
+		// ⟪guardFixes Build 5b⟫ ownershipRule joined the list (was the five checks before it)
+		done({ pass: JSON.stringify(gate.STRUCTURE_CHECK_NAME_LIST) === JSON.stringify(['instanceStructure', 'codeListStructure', 'rootOwnership', 'dmeTextField', 'fulltextIndex', 'ownershipRule']), detail: JSON.stringify(gate.STRUCTURE_CHECK_NAME_LIST) });
 	},
 	// ⟪guardFixes Build 1a, F-1 / R02-B17⟫ a build that forged nothing compared nothing: notRun, never pass
 	h_emptyExpectationIsNotRun: (mutationList, done) => {
@@ -127,6 +141,22 @@ const conjunctJudgeByRefId = {
 			done({ pass, detail: gateError || `${row.verdict}: ${row.detail}` });
 		});
 	},
+	// ⟪guardFixes Build 5b, F-10⟫ the runner reads the bundles' ownership declarations by the graph's roots and the ownershipRule
+	// check joins the row: a value its set has no edge to FAILS the row (and so the build) naming the rule and the value; the
+	// clean graph's ownershipRule passes; a standard with no declaration fails by name
+	k_ownershipRuleBindsTheRow: (mutationList, done) => {
+		const gate = gateFor(mutationList);
+		const answerFor = (faulted) => ({ ...PESC_GRAPH_ANSWER_BY_CYPHER(gate), [structureCheckLib.OPTION_VALUE_STRUCTURE_CYPHER]: [{ standardName: 'PESC_TOY', optionValueCount: 41, oneOptionSetValueCount: 41 }], [structureCheckLib.OPTION_SET_STRUCTURE_CYPHER]: [{ standardName: 'PESC_TOY', optionSetCount: 4, emptyOptionSetCount: 0 }], [structureCheckLib.OWNERSHIP_FILING_CYPHER]: ownershipFilingRowListFor({ faulted }) });
+		gate.runForgeCensusGateOnSession({ session: sessionDoubleFor(answerFor(true)), forgeCensusSpec: null, treeRootPath: censusTreeRootPath }, (faultedError, faultedRow) =>
+			gate.runForgeCensusGateOnSession({ session: sessionDoubleFor(answerFor(false)), forgeCensusSpec: null, treeRootPath: censusTreeRootPath }, (cleanError, cleanRow) =>
+				gate.runForgeCensusGateOnSession({ session: sessionDoubleFor({ ...answerFor(false), [gate.STANDARD_ROOT_IDENTITY_CYPHER]: [{ sourceKey: 'PESC_TOY', standardKey: 'pesctoy', standardFamily: 'PESC' }, { sourceKey: 'GHOST', standardKey: 'ghosttoy', standardFamily: 'GHOST' }] }), forgeCensusSpec: null, treeRootPath: censusTreeRootPath }, (ghostError, ghostRow) => {
+					const pass = !faultedError && !cleanError && !ghostError
+						&& faultedRow.verdict === 'fail' && /ownershipRule fail: FAILED — PESC_TOY: R2 — 1 DmeOptionValue node\(s\) are filed under a DmeOptionSet that has no edge to them \(first: pt:s2\/v07\)/.test(faultedRow.detail)
+						&& /ownershipRule pass: 1 standard\(s\) \(PESC_TOY\)/.test(cleanRow.detail)
+						&& ghostRow.verdict === 'fail' && /ownershipRule fail: FAILED — the declarations did not all load: ownershipRule: GHOST: no ownership declaration at forges\/ghosttoy\/ownershipRuleDeclaration\.json/.test(ghostRow.detail);
+					done({ pass, detail: [faultedError || `${faultedRow.verdict}: ${faultedRow.detail}`, cleanError || `${cleanRow.verdict}: ${cleanRow.detail}`, ghostError || `${ghostRow.verdict}: ${ghostRow.detail}`].join(' ||| ') });
+				})));
+	},
 	// a family that DECLARES a census whose file is absent is refused by name, never read as 'nothing to compare'
 	j_declaredCensusAbsentRefused: (mutationList, done) => {
 		const gate = gateFor(mutationList);
@@ -142,11 +172,12 @@ const TWIN_LIST = [
 	// the P2 list: text nodes excluded although the kit counts them
 	{ conjunctRefId: 'e_kitOutsidersExcluded', twinName: 'textNodesExcludedAgain', find: "const OUTSIDE_THE_KIT_LABEL_LIST = Object.freeze(['HubReference', 'HubDefinition']);", replace: "const OUTSIDE_THE_KIT_LABEL_LIST = Object.freeze(['HubReference', 'HubDefinition', vocabulary.EMBED_TEXT_VECTOR.label]);" },
 	{ conjunctRefId: 'f_structureFailureFailsRow', twinName: 'structureFailureIgnored', find: "	const failedStructureRowList = structureCheckRowList.filter((oneRow) => oneRow.verdict !== vocabulary.BUILD_ATTESTATION_VERDICT.PASS);", replace: '	const failedStructureRowList = [];' },
-	{ conjunctRefId: 'g_runnerRunsEveryVerdictCheck', twinName: 'structureCheckDropped', find: "const STRUCTURE_CHECK_NAME_LIST = Object.freeze(['instanceStructure', 'codeListStructure', 'rootOwnership', 'dmeTextField', 'fulltextIndex']);", replace: "const STRUCTURE_CHECK_NAME_LIST = Object.freeze(['instanceStructure', 'codeListStructure', 'rootOwnership', 'dmeTextField']);" },
+	{ conjunctRefId: 'g_runnerRunsEveryVerdictCheck', twinName: 'structureCheckDropped', find: "const STRUCTURE_CHECK_NAME_LIST = Object.freeze(['instanceStructure', 'codeListStructure', 'rootOwnership', 'dmeTextField', 'fulltextIndex', 'ownershipRule']);", replace: "const STRUCTURE_CHECK_NAME_LIST = Object.freeze(['instanceStructure', 'codeListStructure', 'rootOwnership', 'dmeTextField', 'fulltextIndex']);" },
+	{ conjunctRefId: 'k_ownershipRuleBindsTheRow', twinName: 'ownershipDeclarationsHandedEmpty', find: '				const ownershipDeclarationLoad = graphStructureCheck.ownershipDeclarationLoadFor({ treeRootPath, standardDefinitionRowList: standardRootRowList });', replace: "				const ownershipDeclarationLoad = { declarationByStandardName: {}, refusal: '' };" },
 	// the pre-Build-1a code: an empty expectation list read as pass
 	{ conjunctRefId: 'h_emptyExpectationIsNotRun', twinName: 'emptyReadAsPass', find: '		return censusCompared ? vocabulary.BUILD_ATTESTATION_VERDICT.PASS : vocabulary.BUILD_ATTESTATION_VERDICT.NOT_RUN;', replace: '		return expectationList === null ? vocabulary.BUILD_ATTESTATION_VERDICT.NOT_RUN : vocabulary.BUILD_ATTESTATION_VERDICT.PASS;' },
 	// the pre-Build-1a code: the structure checks handed {} (forge-census-gate.js:100 at fd2f3e0e)
-	{ conjunctRefId: 'i_frozenSourceCensusCompared', twinName: 'sourceCensusHandedEmpty', find: 'checkNameList: STRUCTURE_CHECK_NAME_LIST, sourceCodeListCensusByStandard }', replace: 'checkNameList: STRUCTURE_CHECK_NAME_LIST, sourceCodeListCensusByStandard: {} }' },
+	{ conjunctRefId: 'i_frozenSourceCensusCompared', twinName: 'sourceCensusHandedEmpty', find: 'checkNameList: STRUCTURE_CHECK_NAME_LIST, sourceCodeListCensusByStandard, ownershipDeclarationLoad }', replace: 'checkNameList: STRUCTURE_CHECK_NAME_LIST, sourceCodeListCensusByStandard: {}, ownershipDeclarationLoad }' },
 	{ conjunctRefId: 'j_declaredCensusAbsentRefused', twinName: 'censusRefusalIgnored', find: '				if (refusal) {', replace: '				if (false) {' },
 	// a replay that skips the structure checks again (the pre-Build-1a early return)
 	{ conjunctRefId: 'd_replayRunsStructureChecks', twinName: 'replayAnswersWithoutGraph', find: "	if (!containerHandle || !containerHandle.boltUrl || !containerHandle.password) {\n		callback(`${moduleName}: the container handle carries no boltUrl/password — the census and the structure checks", replace: "	if (forgeCensusSpec === null) {\n		callback('', { gate: GATE_NAME, verdict: 'notRun', detail: 'replay' });\n		return;\n	}\n	if (!containerHandle || !containerHandle.boltUrl || !containerHandle.password) {\n		callback(`${moduleName}: the container handle carries no boltUrl/password — the census and the structure checks" },

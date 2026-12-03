@@ -1,0 +1,21 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the OpenAPI kit's DEREFERENCED layout (lib/openapi-forge/openapiDereferencedWalk.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. Both bundles of this layout carry this same file (jedx, lif). Edges (openapiDereferencedWalk.js:23-26): root HAS_CLASS component class; root HAS_OPTION_SET code list; class HAS_PROPERTY property; property HAS_OPTION_SET its own enum; option set HAS_VALUE member; and REFERENCES from a site's owner (a property, or a class for its items, branches and definitions) to the referenced component or to the INLINE class. pass2/T2-ownershipInvariant-forRuling.md S3: here a REFERENCES edge is the containment edge of an inline class (142 Property to inline Class in JEDx and LIF, 6 Class to Class in JEDx), so every other REFERENCES edge is a use and is declared. Measured 2026-12-01 in memory: JEDx 77 + 464 + 11 + 57 REFERENCES uses; LIF none.",
+	"kitName": "openapiKitDereferencedLayout",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every component class under the root (openapiDereferencedWalk.js:604)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "an enum-only component is a code list owned by the root (openapiDereferencedWalk.js:596). JEDx: 42" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a class's properties (openapiDereferencedWalk.js:543)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "a property's own enum, matching no component (openapiDereferencedWalk.js:559)" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "an option set's members (openapiDereferencedWalk.js:262, emitOptionValues)" },
+		{ "parentRole": "DmeProperty", "edgeType": "REFERENCES", "childRole": "DmeClass", "why": "an inline class at a property's site is the property's child, reached by REFERENCES (openapiDereferencedWalk.js:436-448). T2 S3: 142 in JEDx and LIF" },
+		{ "parentRole": "DmeClass", "edgeType": "REFERENCES", "childRole": "DmeClass", "why": "an inline class at a class's items, branch or definitions site (openapiDereferencedWalk.js:436-448). T2 S3: 6 in JEDx" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": [
+		{ "sourceRole": "DmeProperty", "edgeType": "REFERENCES", "childRole": "DmeClass", "acrossStandardsInFamily": false, "why": "a property whose shape is recovered by content as a component class (openapiDereferencedWalk.js:195, referenceTo)" },
+		{ "sourceRole": "DmeClass", "edgeType": "REFERENCES", "childRole": "DmeClass", "acrossStandardsInFamily": false, "why": "a class's items, branch or definitions entry recovered as a component class (openapiDereferencedWalk.js:195)" },
+		{ "sourceRole": "DmeProperty", "edgeType": "REFERENCES", "childRole": "DmeOptionSet", "acrossStandardsInFamily": false, "why": "a property whose shape is recovered as a root-owned code list (openapiDereferencedWalk.js:195)" },
+		{ "sourceRole": "DmeClass", "edgeType": "REFERENCES", "childRole": "DmeOptionSet", "acrossStandardsInFamily": false, "why": "a class's items or branch recovered as a root-owned code list (openapiDereferencedWalk.js:195)" }
+	]
+}
