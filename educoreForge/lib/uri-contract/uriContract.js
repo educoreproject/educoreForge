@@ -559,6 +559,24 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 		}
 		return derivedIndexesLib.derivedRowsForCuratedVersion({ decisionBlockHash: wholeSetBlock.decisionBlockHash, frozenText: read.frozenText, layerKey, versionTag, standardList, hubList });
 	};
+	// standardNameByStandardKeyFor — a relationship block's pair members named from derivedElementIndex (the base blocks it requires are
+	// indexed first, in the same transaction or before it): what derivedRowsForSchemaBlockDeclaredCorrespondences matches each side by.
+	// A member indexed under two names is refused; one indexed under none is left out, and the derivation refuses if an edge needs it
+	const standardNameByStandardKeyFor = (schemaBlock) => {
+		const listed = derivedIndexesLib.relationshipPairMemberListFor(schemaBlock);
+		if (listed.error) {
+			return listed;
+		}
+		const standardNameByStandardKey = {};
+		const doubleNamed = listed.pairMemberList.map((oneMember) => {
+			const nameList = database.prepare('SELECT DISTINCT standardName FROM derivedElementIndex WHERE standardKey = ? AND standardVersion = ?').all(oneMember.standardKey, oneMember.standardVersion).map((oneRow) => oneRow.standardName);
+			if (nameList.length === 1) {
+				standardNameByStandardKey[oneMember.standardKey] = nameList[0];
+			}
+			return nameList.length > 1 ? `pair member '${oneMember.standardKey}' ${oneMember.standardVersion} is indexed under ${nameList.length} standard names (${nameList.join(', ')})` : '';
+		}).find((oneText) => oneText.length > 0);
+		return doubleNamed ? { error: `uriContract REFUSED: schema block ${schemaBlock.refId}: ${doubleNamed} — standardNameByStandardKeyFor` } : { standardNameByStandardKey };
+	};
 	// DERIVED_SOURCE_BY_KIND — one row per kind of source: where its completeness row lives, how its rows recompute, how its stored rows read
 	const DERIVED_SOURCE_BY_KIND = {
 		schemaBlock: {
@@ -624,7 +642,11 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 				if (read.error) {
 					return read;
 				}
-				const derived = derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences(read.schemaBlock);
+				const named = standardNameByStandardKeyFor(read.schemaBlock);
+				if (named.error) {
+					return named;
+				}
+				const derived = derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences(read.schemaBlock, { standardNameByStandardKey: named.standardNameByStandardKey });
 				return derived.error ? derived : { rowListByTable: { derivedDeclaredCorrespondences: derived.declaredCorrespondenceRowList } };
 			},
 			storedRowsFor: (oneSource, tableName) => database.prepare(`SELECT * FROM ${tableName} WHERE schemaBlockRefId = ?`).all(oneSource.sourceIdentity),
@@ -713,7 +735,11 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 		if (database.prepare('SELECT derivedRowCount FROM derivedDeclaredCorrespondenceSources WHERE sourceKind = ? AND sourceIdentity = ?').get('schemaBlockDeclaredCorrespondences', schemaBlock.refId) !== undefined) {
 			return { alreadyPresent: true };
 		}
-		const derived = derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences(schemaBlock);
+		const named = standardNameByStandardKeyFor(schemaBlock);
+		if (named.error) {
+			return named;
+		}
+		const derived = derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences(schemaBlock, { standardNameByStandardKey: named.standardNameByStandardKey });
 		if (derived.error) {
 			return derived;
 		}

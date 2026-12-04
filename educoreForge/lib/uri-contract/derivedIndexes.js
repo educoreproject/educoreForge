@@ -15,7 +15,9 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //       hubCardRowList     one row per HubReference card (a base node labelled HubReference): the hub and domain listings
 //       answerEdgeRowList  one row per answer edge of a relationship block (a SKOS match or DECLARED_CORRESPONDENCE edge whose
 //                          target is a meaning card): what mappingsToMeaningFor and a question URI read
-//   derivedRowsForSchemaBlockDeclaredCorrespondences(schemaBlock) → { declaredCorrespondenceRowList } | { error }
+//   relationshipPairMemberListFor(schemaBlock) → { pairMemberList: [{ standardKey, standardVersion }] } | { error }   (empty for any other block)
+//       the two pair members a relationship block's header names: what a caller resolves to standard names for the call below
+//   derivedRowsForSchemaBlockDeclaredCorrespondences(schemaBlock, { standardNameByStandardKey }) → { declaredCorrespondenceRowList } | { error }
 //       ⟪hubGeneration phase 0, WORLDLY_CARAFE ruling (2)⟫ one row per DECLARED_CORRESPONDENCE edge of a relationship block whose target is a
 //       FORGED node (a target that parses as a meaning is an answer edge, above): the answer index of a forged node's element URI. A separate
 //       derived source, so stores indexed before it keep every row and are filled, never changed
@@ -136,10 +138,25 @@ const derivedRowsForSchemaBlock = (schemaBlock) => {
 	return { elementRowList, hubCardRowList, answerEdgeRowList };
 };
 
-// derivedRowsForSchemaBlockDeclaredCorrespondences — the declared correspondences onto forged nodes. The target's version is the relationship
-// header's version for the side that is NOT the subject's (the subject's standard key prefixes its stableId; a forged target's stableId may
-// be an absolute IRI, so its side is the other one). A block that is not a relationship block yields no rows
-const derivedRowsForSchemaBlockDeclaredCorrespondences = (schemaBlock) => {
+// relationshipPairMemberListFor — the header's two pair members, so a caller can name their standards (the header carries keys, not names)
+const relationshipPairMemberListFor = (schemaBlock) => {
+	const headerParse = attemptParse(schemaBlock.text.slice(0, schemaBlock.text.indexOf('\n') === -1 ? schemaBlock.text.length : schemaBlock.text.indexOf('\n')));
+	if (headerParse.error) {
+		return { error: refusalText(`schema block ${schemaBlock.refId}: the header line is not JSON (${headerParse.error})`, 'relationshipPairMemberListFor') };
+	}
+	const header = headerParse.parsed;
+	if (header.blockType !== vocabularyLib.SCHEMA_BLOCK_KIND.RELATIONSHIP) {
+		return { pairMemberList: [] };
+	}
+	return { pairMemberList: [{ standardKey: header.pairA, standardVersion: String(header.pairAVersion) }, { standardKey: header.pairB, standardVersion: String(header.pairBVersion) }] };
+};
+
+// derivedRowsForSchemaBlockDeclaredCorrespondences — the declared correspondences onto forged nodes. Each side's pair member is found by
+// its STANDARD NAME (the edge's fromRef.source / toRef.source against standardNameByStandardKey), never by a stableId's prefix: CTDL-family
+// stableIds are CURIEs (financialAid:, ceterms:, ceasn:) whose prefix names no standard (measured 2026-12-04: 57 rows of the record of
+// record were written with a NULL version that way). A side naming neither member, or a target naming the subject's own member, is
+// refused by name. A block that is not a relationship block yields no rows
+const derivedRowsForSchemaBlockDeclaredCorrespondences = (schemaBlock, { standardNameByStandardKey } = {}) => {
 	const lineList = schemaBlock.text.split('\n').filter((oneLine) => oneLine.length > 0);
 	const headerParse = attemptParse(lineList[0]);
 	if (headerParse.error) {
@@ -150,7 +167,7 @@ const derivedRowsForSchemaBlockDeclaredCorrespondences = (schemaBlock) => {
 	if (header.blockType !== vocabularyLib.SCHEMA_BLOCK_KIND.RELATIONSHIP) {
 		return { declaredCorrespondenceRowList };
 	}
-	const versionByStandardKey = { [header.pairA]: String(header.pairAVersion), [header.pairB]: String(header.pairBVersion) };
+	const pairMemberList = [{ standardKey: header.pairA, standardVersion: String(header.pairAVersion) }, { standardKey: header.pairB, standardVersion: String(header.pairBVersion) }];
 	const declaredEdgeMarkerText = `"type":"${vocabularyLib.EDGE_TYPES.DECLARED_CORRESPONDENCE}"`;
 	const rowIdentitySet = new Set();
 	for (let lineIndex = 1; lineIndex < lineList.length; lineIndex++) {
@@ -172,16 +189,26 @@ const derivedRowsForSchemaBlockDeclaredCorrespondences = (schemaBlock) => {
 		}
 		const properties = record.properties || {};
 		const textOf = (propertyName) => (isNonEmptyString(firstValueOf(properties[propertyName])) ? firstValueOf(properties[propertyName]) : null);
-		const subjectStandardKey = record.fromRef.id.slice(0, record.fromRef.id.indexOf(':'));
-		const targetStandardKey = [header.pairA, header.pairB].find((standardKey) => standardKey !== subjectStandardKey);
+		const unnamedMember = pairMemberList.find((oneMember) => !standardNameByStandardKey || !isNonEmptyString(standardNameByStandardKey[oneMember.standardKey]));
+		if (unnamedMember) {
+			return { error: refusalText(`schema block ${schemaBlock.refId}: standardNameByStandardKey names no standard for pair member '${unnamedMember.standardKey}' ${unnamedMember.standardVersion}`, 'derivedRowsForSchemaBlockDeclaredCorrespondences') };
+		}
+		const subjectMember = pairMemberList.find((oneMember) => standardNameByStandardKey[oneMember.standardKey] === record.fromRef.source);
+		if (subjectMember === undefined) {
+			return { error: refusalText(`schema block ${schemaBlock.refId} line ${lineIndex + 1}: subject standard '${record.fromRef.source}' names neither pair member (${pairMemberList.map((oneMember) => standardNameByStandardKey[oneMember.standardKey]).join(', ')})`, 'derivedRowsForSchemaBlockDeclaredCorrespondences') };
+		}
+		const targetMember = pairMemberList.find((oneMember) => oneMember !== subjectMember);
+		if (standardNameByStandardKey[targetMember.standardKey] !== record.toRef.source) {
+			return { error: refusalText(`schema block ${schemaBlock.refId} line ${lineIndex + 1}: target standard '${record.toRef.source}' is not the other pair member ('${standardNameByStandardKey[targetMember.standardKey]}')`, 'derivedRowsForSchemaBlockDeclaredCorrespondences') };
+		}
 		const declaredCorrespondenceRow = {
 			schemaBlockRefId: schemaBlock.refId,
 			subjectStableId: record.fromRef.id,
 			subjectStandardName: record.fromRef.source,
-			subjectStandardVersion: versionByStandardKey[subjectStandardKey] === undefined ? null : versionByStandardKey[subjectStandardKey],
+			subjectStandardVersion: subjectMember.standardVersion,
 			targetStableId: record.toRef.id,
 			targetStandardName: record.toRef.source,
-			targetStandardVersion: targetStandardKey === undefined ? null : versionByStandardKey[targetStandardKey],
+			targetStandardVersion: targetMember.standardVersion,
 			sourcePredicate: textOf('sourcePredicate'),
 			matchBasis: textOf('matchBasis'),
 			decisionBlockHash: textOf('decisionBlockHash'),
@@ -378,4 +405,4 @@ const derivedRowsForCuratedVersion = ({ decisionBlockHash, frozenText, layerKey,
 	return { curatedAssertionIdRowList };
 };
 
-module.exports = { derivedRowsForSchemaBlock, derivedRowsForSchemaBlockDeclaredCorrespondences, derivedRowsForLayerVersion, derivedRowsForDecisionBlock, derivedRowsForDecisionBlockAbstentions, derivedRowsForDecisionBlockAndAbstentions, derivedRowsForCuratedVersion, countsOfDecisionText, DEFINITION_PROPERTY_NAME_LIST, ANSWER_EDGE_TYPE_SET, NO_TERM_FOUND_OBJECT_LIST, NO_TERM_FOUND_OBJECT_ID, NO_TERM_FOUND_PREDICATE_ID, moduleName };
+module.exports = { derivedRowsForSchemaBlock, relationshipPairMemberListFor, derivedRowsForSchemaBlockDeclaredCorrespondences, derivedRowsForLayerVersion, derivedRowsForDecisionBlock, derivedRowsForDecisionBlockAbstentions, derivedRowsForDecisionBlockAndAbstentions, derivedRowsForCuratedVersion, countsOfDecisionText, DEFINITION_PROPERTY_NAME_LIST, ANSWER_EDGE_TYPE_SET, NO_TERM_FOUND_OBJECT_LIST, NO_TERM_FOUND_OBJECT_ID, NO_TERM_FOUND_PREDICATE_ID, moduleName };

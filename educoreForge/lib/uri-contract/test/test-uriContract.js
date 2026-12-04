@@ -685,12 +685,29 @@ tamperedAbstentionOpen.close();
 // =====================================================================
 harness.section('hubGeneration phase 0 (WORLDLY_CARAFE ruling (2)): the declared-correspondence answer index; an older store GAINS it and changes nothing');
 // =====================================================================
-const declaredRowsOf = (schemaBlock) => (typeof derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences === 'function' ? derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences(schemaBlock) : { error: 'derivedRowsForSchemaBlockDeclaredCorrespondences is absent' });
+// the pair members' standard names, as uriContract.js reads them from derivedElementIndex (key and version) for each relationship block
+const TOY_STANDARD_NAME_BY_STANDARD_KEY = Object.freeze({ toy: 'Toy', toyhub: 'ToyHub' });
+const declaredRowsOf = (schemaBlock, standardNameByStandardKey = TOY_STANDARD_NAME_BY_STANDARD_KEY) => (typeof derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences === 'function' ? derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences(schemaBlock, { standardNameByStandardKey }) : { error: 'derivedRowsForSchemaBlockDeclaredCorrespondences is absent' });
 const relationshipSchemaBlock = memberList[3].schemaBlock;
 sameValue('a relationship block yields one row per DECLARED_CORRESPONDENCE onto a forged node, its facts verbatim', declaredRowsOf(relationshipSchemaBlock).declaredCorrespondenceRowList, [{ schemaBlockRefId: relationshipSchemaBlock.refId, subjectStableId: 'toy:b', subjectStandardName: 'Toy', subjectStandardVersion: '1', targetStableId: TOY_FORGED_TARGET_STABLE_ID, targetStandardName: 'ToyHub', targetStandardVersion: '1.0', sourcePredicate: 'owl:sameAs', matchBasis: 'declaredNodeIdentity', decisionBlockHash: null }]);
 const meaningDeclaredText = replayBlock.serializeBlock({ header: { blockType: 'relationship', pairA: 'toyhub', pairAVersion: '1.0', pairB: 'toy', pairBVersion: '1', producer: 'authored' }, nodes: [], edges: [{ type: 'DECLARED_CORRESPONDENCE', fromRef: { source: 'Toy', id: 'toy:a' }, toRef: { source: 'ToyHub', id: TOY_MEANING_IRI }, properties: { sourcePredicate: ['skos:exactMatch'], matchBasis: ['declared'] } }] });
 sameValue('…a DECLARED_CORRESPONDENCE onto a MEANING card yields none (it is an answer edge, derivedAnswerEdges holds it)', declaredRowsOf({ refId: sha256Hex(meaningDeclaredText), text: meaningDeclaredText }).declaredCorrespondenceRowList, []);
 sameValue('…a base block yields none', declaredRowsOf(memberList[0].schemaBlock).declaredCorrespondenceRowList, []);
+// ⟪phase 0 follow-up, WORLDLY_CARAFE ruling 2026-12-04⟫ the subject's pair member is found by its STANDARD NAME, never by its stableId's
+// prefix: CTDL-family stableIds are CURIEs (financialAid:, ceterms:, ceasn:) whose prefix is no standard key. Measured on the record of
+// record before this fix: CTDL->CEDS 53 rows and CTDLASN->CTDL 4 rows written with subjectStandardVersion NULL, unreachable by relation 21.
+const curieDeclaredBlockFor = ({ pairA, pairAVersion, pairB, pairBVersion, fromRef, toRef }) => {
+	const text = replayBlock.serializeBlock({ header: { blockType: 'relationship', pairA, pairAVersion, pairB, pairBVersion, producer: 'authored' }, nodes: [], edges: [{ type: 'DECLARED_CORRESPONDENCE', fromRef, toRef, properties: { sourcePredicate: ['owl:equivalentClass'], matchBasis: ['declared'] } }] });
+	return { refId: sha256Hex(text), text };
+};
+const CTDL_FAMILY_NAME_BY_STANDARD_KEY = Object.freeze({ ceds: 'CEDS', ctdl: 'CTDL', ctdlasn: 'CTDLASN' });
+const ctdlCurieBlock = curieDeclaredBlockFor({ pairA: 'ceds', pairAVersion: '14.0.0.0', pairB: 'ctdl', pairBVersion: 'Release 20260927', fromRef: { source: 'CTDL', id: 'financialAid:AcademicAssistantship' }, toRef: { source: 'CEDS', id: 'https://w3id.org/CEDStandards/terms/NI000113115284' } });
+sameValue('a CTDL subject whose stableId is a CURIE (financialAid:) takes ITS pair member\'s version, and the target the other\'s', declaredRowsOf(ctdlCurieBlock, CTDL_FAMILY_NAME_BY_STANDARD_KEY).declaredCorrespondenceRowList, [{ schemaBlockRefId: ctdlCurieBlock.refId, subjectStableId: 'financialAid:AcademicAssistantship', subjectStandardName: 'CTDL', subjectStandardVersion: 'Release 20260927', targetStableId: 'https://w3id.org/CEDStandards/terms/NI000113115284', targetStandardName: 'CEDS', targetStandardVersion: '14.0.0.0', sourcePredicate: 'owl:equivalentClass', matchBasis: 'declared', decisionBlockHash: null }]);
+const ctdlasnCurieBlock = curieDeclaredBlockFor({ pairA: 'ctdl', pairAVersion: 'Release 20260927', pairB: 'ctdlasn', pairBVersion: '20260626', fromRef: { source: 'CTDLASN', id: 'ceasn:CompetencyFramework' }, toRef: { source: 'CTDL', id: 'ceterms:CredentialFramework' } });
+sameValue('…a CTDLASN subject (ceasn:) declared onto CTDL (ceterms:): both versions from the right pair member', declaredRowsOf(ctdlasnCurieBlock, CTDL_FAMILY_NAME_BY_STANDARD_KEY).declaredCorrespondenceRowList.map((oneRow) => [oneRow.subjectStandardName, oneRow.subjectStandardVersion, oneRow.targetStandardName, oneRow.targetStandardVersion]), [['CTDLASN', '20260626', 'CTDL', 'Release 20260927']]);
+harness.match('…a subject naming neither pair member\'s standard is refused by name', String(declaredRowsOf(curieDeclaredBlockFor({ pairA: 'ceds', pairAVersion: '14.0.0.0', pairB: 'ctdl', pairBVersion: 'Release 20260927', fromRef: { source: 'Nobody', id: 'nobody:x' }, toRef: { source: 'CEDS', id: 'https://w3id.org/CEDStandards/terms/P000001' } }), CTDL_FAMILY_NAME_BY_STANDARD_KEY).error), /subject standard 'Nobody' names neither pair member/);
+harness.match('…a target naming the wrong standard is refused by name', String(declaredRowsOf(curieDeclaredBlockFor({ pairA: 'ceds', pairAVersion: '14.0.0.0', pairB: 'ctdl', pairBVersion: 'Release 20260927', fromRef: { source: 'CTDL', id: 'ceterms:name' }, toRef: { source: 'CTDLASN', id: 'ceasn:name' } }), CTDL_FAMILY_NAME_BY_STANDARD_KEY).error), /target standard 'CTDLASN' is not the other pair member/);
+harness.match('…and a relationship block with a declared edge but no pair-member names is refused by name (never a silent NULL)', String(declaredRowsOf(ctdlCurieBlock, {}).error), /standardNameByStandardKey names no standard for pair member/);
 sameValue('…and derivedRowsForSchemaBlock answers exactly what every indexed store already holds (no new field)', Object.keys(derivedIndexesLib.derivedRowsForSchemaBlock(relationshipSchemaBlock)).sort(), ['answerEdgeRowList', 'elementRowList', 'hubCardRowList']);
 
 const DECLARED_CORRESPONDENCE_TABLE_NAME_LIST = ['derivedDeclaredCorrespondenceSources', 'derivedDeclaredCorrespondences'];
@@ -705,6 +722,12 @@ harness.equal('a manifest with a declared identity publishes', olderDeclaredWorl
 const declaredFreeHandle = rawHandleFor(olderDeclaredWorld.uriContractFilePath);
 DECLARED_CORRESPONDENCE_TABLE_NAME_LIST.slice().reverse().forEach((tableName) => declaredFreeHandle.exec(`DROP TABLE IF EXISTS ${tableName}`));
 declaredFreeHandle.close();
+const rawCountOf = (filePath, countSql) => {
+	const handle = rawHandleFor(filePath);
+	const rowCount = handle.prepare(countSql).get().rowCount;
+	handle.close();
+	return rowCount;
+};
 const declaredDumpText = (filePath) => {
 	const handle = rawHandleFor(filePath);
 	const tableNameList = handle.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((oneRow) => oneRow.name).filter((tableName) => DECLARED_CORRESPONDENCE_TABLE_NAME_LIST.indexOf(tableName) === -1);
@@ -725,6 +748,7 @@ harness.equal('-rebuildUriContractIndexes opens the older store and adds the two
 const declaredFill = declaredRebuildOpen.uriContract.fillAbsentDerivedIndexes();
 sameValue('…it verifies every existing source (no difference) and fills exactly one declared-correspondence source per schema block', [declaredFill.error, declaredFill.differenceList, declaredFill.filledSourceCount], [undefined, [], memberList.length]);
 harness.equal('…a second run fills nothing', declaredRebuildOpen.uriContract.fillAbsentDerivedIndexes().filledSourceCount, 0);
+harness.equal('…and NO filled row lacks a subject or target version (relation 21 matches on the version)', rawCountOf(olderDeclaredWorld.uriContractFilePath, 'SELECT COUNT(*) AS rowCount FROM derivedDeclaredCorrespondences WHERE subjectStandardVersion IS NULL OR targetStandardVersion IS NULL'), 0);
 sameValue('…and the filled rows answer as a fresh publish does', declaredRebuildOpen.uriContract.relations.declaredCorrespondenceListFor({ standardName: 'ToyHub', standardVersion: '1.0', elementStableId: TOY_FORGED_TARGET_STABLE_ID }).answer.map((oneRow) => oneRow.subjectStableId), ['toy:b']);
 sameValue('22 declaredCorrespondenceIndexStateFor: after the rebuild the index is present', declaredRebuildOpen.uriContract.relations.declaredCorrespondenceIndexStateFor().answer, { indexPresent: true });
 declaredRebuildOpen.uriContract.close();
