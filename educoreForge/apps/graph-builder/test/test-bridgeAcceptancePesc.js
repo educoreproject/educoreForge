@@ -1204,7 +1204,15 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // test-bridgeComposer.js 5/2, test-judgeWording.js 5/2; and lib/vocabulary/vocabulary.js 2/1 (STANDARD_FAMILY.DCTERMS), graph-contract.js 5/1 (producer-
 // local stem Dcterms; LIST_NAME_RULE_EXEMPTION_BY_NAME rdfTypeList). ZERO framework source; no bridge-maker, build or interfaces change; the facet
 // composes from forges/scd/bridges/scdTermIriTargetForm.json alone. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postOditeP1bDctermsPescCompose-120326'; // re-anchored by GENTEEL_GRAMOPHONE (odite P1b; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-04 (EAGER_LIBRETTO; cedsHub phase 0, declared identities onto forged nodes, granted by TQ 2026-12-04, Q55; the follow-on of
+// bgNosub's Q54 re-anchor, which I failed to follow at once — the standing rule above) ═══ postOditeP1bDctermsPescCompose-120326 ->
+// postCedsHubP0PescCompose-120426, tag cut ON this commit. Observed RED first by the gate-6 full suite at cb21cfe2 (25/26). CENSUS over this gate's
+// paths (numstat from the postOditeP1b tag), all cedsHub phase 0 (d76c293d, 4489412e, cb21cfe2) and, UNLIKE the moves above, FRAMEWORK SOURCE BY
+// DESIGN: bridge-framework.js 66/40, bridgePluginContract.js 27/3, graphSeamRules.js 10/2, bridgeComposer.js 3/0 (matchBasis declaredNodeIdentity:
+// the identityTargetIndex pool and the declaredCorrespondenceToBaseNode edge shape), lib/vocabulary/vocabulary.js 1/1; tests test-bgNosub.js 7/1
+// (PHASE3 anchor, Q54), test-bridgeComposer.js 6/3, test-bgMaterialisationFanout.js 3/1, test-bgDeclaredIdentity.js 2/2. No bridge-maker, build or
+// interfaces change. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postCedsHubP0PescCompose-120426'; // re-anchored by EAGER_LIBRETTO (cedsHub phase 0, TQ Q55; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 
