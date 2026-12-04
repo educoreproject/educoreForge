@@ -1,0 +1,34 @@
+{
+  // oditeP2bGate — odite P2b gate graph (WORKORDER-P2b-ctdlJudging-120326): oditeP1bGate's standards and bridges, plus CTDL-ASN's
+  // declared links to CTDL (facet '') and the two P2b judged facets toward the CTDL hub only: SCD's Borrowed (its 7 reused terms
+  // that are no CTDL term) and CTDL-ASN's Judged (its 93 properties that are no declared CTDL term). The gate reads: SCD's 61 judged
+  // edges and every declared link (SCD 10 + 26 to DCTERMS, CTDL-ASN 4) identical to main's; no CEDS edge added by this phase; a
+  // replay asks the judge 0 times. Judged over a copy of the canonical support store with odite P2's p2Real folded in
+  // (odite/P2b/runP2bGateBuild.sh). A DEV graph only: never published, never a GOLD_ graph.
+  "schemaVersion": "1.0.0",
+  "recipeName": "oditeP2bGate",
+  "kind": "dev",
+  "roundTripStage": true,
+  "description": "odite P2b gate: SCD and CTDL-ASN judged to the CTDL hub (SCD's Borrowed facet, CTDL-ASN's Judged facet), beside oditeP1bGate's standards, bridges and citations and CTDL-ASN's declared CTDL links.",
+  "standards": [
+    { "token": "ceds", "version": "current" },
+    { "token": "ctdl", "version": "current" },
+    { "token": "ctdlasn", "version": "current" },
+    { "token": "scd", "version": "current" },
+    { "token": "dcterms", "version": "current" }
+  ],
+  "hubs": [
+    { "standard": "ceds" },
+    { "standard": "ctdl" }
+  ],
+  "bridges": [
+    { "source": "scd", "facet": "", "hubs": ["ceds", "ctdl"], "dependencies": ["scd", "ceds", "ctdl"] },
+    { "source": "scd", "facet": "CedsReuse", "hubs": ["ceds"], "dependencies": ["scd", "ceds"] },
+    { "source": "scd", "facet": "CtdlReuse", "hubs": ["ctdl"], "dependencies": ["scd", "ctdl"] },
+    { "source": "scd", "facet": "CtdlasnCitation", "citations": ["ctdlasn"], "dependencies": ["scd", "ctdlasn"] },
+    { "source": "scd", "facet": "DctermsCitation", "citations": ["dcterms"], "dependencies": ["scd", "dcterms"] },
+    { "source": "scd", "facet": "Borrowed", "hubs": ["ctdl"], "dependencies": ["scd", "ctdl"] },
+    { "source": "ctdlasn", "facet": "", "hubs": ["ctdl"], "dependencies": ["ctdlasn", "ctdl"] },
+    { "source": "ctdlasn", "facet": "Judged", "hubs": ["ctdl"], "dependencies": ["ctdlasn", "ctdl"] }
+  ]
+}

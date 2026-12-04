@@ -1212,7 +1212,14 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // the identityTargetIndex pool and the declaredCorrespondenceToBaseNode edge shape), lib/vocabulary/vocabulary.js 1/1; tests test-bgNosub.js 7/1
 // (PHASE3 anchor, Q54), test-bridgeComposer.js 6/3, test-bgMaterialisationFanout.js 3/1, test-bgDeclaredIdentity.js 2/2. No bridge-maker, build or
 // interfaces change. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postCedsHubP0PescCompose-120426'; // re-anchored by EAGER_LIBRETTO (cedsHub phase 0, TQ Q55; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-04 (CORDIAL_LACQUER; odite P2b, CTDL-ASN and SCD's borrowed terms judged to the CTDL hub, and Option B, granted by TQ
+// 2026-12-04, Q42) ═══ postCedsHubP0PescCompose-120426 -> postOditeP2bPescCompose-120426, tag cut ON this commit. Observed RED first by the gate-2b
+// sweep at 7034c7f1 (25/26; odite/P2b/evidence/hermeticSweep-7034c7f1.log). CENSUS over this gate's paths (numstat from the postCedsHubP0 tag):
+// FRAMEWORK SOURCE lib/bridge-framework/standardBridgingContract.js 16/1 (Option B, TQ Q41: the optional top-level key recipeOmittedFacetName, a
+// string naming a declared facet or refused by name); the roster tests that freeze the plugin lists, test-bgDecl.js 5/2, test-bgJudgeSlot.js 7/0,
+// test-bridgeComposer.js 8/0, test-renderedProseIdentifierRule.js 8/1 (the two new judged pairings scdBorrowedCtdlDerivedPlugin and
+// ctdlasnJudgedCtdlDerivedPlugin). No bridge-maker, build, interfaces or vocabulary change. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postOditeP2bPescCompose-120426'; // re-anchored by CORDIAL_LACQUER (odite P2b, TQ Q42; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 

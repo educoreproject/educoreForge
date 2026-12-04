@@ -1,5 +1,5 @@
 {
-	"$comment": "odite DR standing invariant (test-bridgeCitationPairing.js): every HUB pairing registered at main dac026d7 (54; re-pinned from 1ff37cc0 by ruling, DECOROUS_INKWELL 2026-12-01: main F-9 rewrote forges/ceds/lib/cedsHubBridging.js, so its file sha256 moved; no hub declaration digest moved), each with its standardKey, targetHub and the sha256 of its canonical declaration, and the sha256 of every hub bridging file. A citation pairing may be ADDED; none of these may move. Re-pin only by a ruling, never to make a red green. ⟪odite P2, 2026-12-02; ruling (d), DECOROUS_INKWELL: APPEND ONLY⟫ The last 4 rows are SCD's hub pairings (forges/scd/bridges/scdBridging.js), appended on branch odite/p2; the 54 rows above and both hub bridging digests are unchanged, and capturedAtCommit still names the commit those 54 were captured at. ⟪hubGeneration phase 0, 2026-12-03 (EAGER_LIBRETTO); WORLDLY_CARAFE ruling (1): declared identity is written to the forged node under the new matchBasis declaredNodeIdentity⟫ RE-PINNED three declaration digests, nothing else: pescldCedsDeclaredIdentity a5245e6b -> f03c86e4, pescldCtdlDeclaredIdentity 61c6c9cd -> f2c41876, sedmCedsDeclaredIdentity 290cd39c -> b0c73214. Bridge names, standard keys, target hubs and both hub bridging digests unchanged.",
+	"$comment": "odite DR standing invariant (test-bridgeCitationPairing.js): every HUB pairing registered at main dac026d7 (54; re-pinned from 1ff37cc0 by ruling, DECOROUS_INKWELL 2026-12-01: main F-9 rewrote forges/ceds/lib/cedsHubBridging.js, so its file sha256 moved; no hub declaration digest moved), each with its standardKey, targetHub and the sha256 of its canonical declaration, and the sha256 of every hub bridging file. A citation pairing may be ADDED; none of these may move. Re-pin only by a ruling, never to make a red green. ⟪odite P2, 2026-12-02; ruling (d), DECOROUS_INKWELL: APPEND ONLY⟫ The last 4 rows are SCD's hub pairings (forges/scd/bridges/scdBridging.js), appended on branch odite/p2; the 54 rows above and both hub bridging digests are unchanged, and capturedAtCommit still names the commit those 54 were captured at. ⟪hubGeneration phase 0, 2026-12-03 (EAGER_LIBRETTO); WORLDLY_CARAFE ruling (1): declared identity is written to the forged node under the new matchBasis declaredNodeIdentity⟫ RE-PINNED three declaration digests, nothing else: pescldCedsDeclaredIdentity a5245e6b -> f03c86e4, pescldCtdlDeclaredIdentity 61c6c9cd -> f2c41876, sedmCedsDeclaredIdentity 290cd39c -> b0c73214. Bridge names, standard keys, target hubs and both hub bridging digests unchanged. ⟪odite P2b, 2026-12-03 (CORDIAL_LACQUER); gate-1 ruling (a), DECOROUS_INKWELL: APPEND ONLY⟫ The last 2 rows are the judged CTDL-hub pairings scdBorrowedCtdlDerivedPlugin and ctdlasnJudgedCtdlDerivedPlugin, appended on branch odite/p2b; the 58 rows above and both hub bridging digests are unchanged.",
 	"capturedAtCommit": "dac026d7",
 	"hubPairingRowList": [
 		{
@@ -349,6 +349,18 @@
 			"standardKey": "scd",
 			"targetHub": "ctdl",
 			"declarationDigest": "2ce7210ae00a7599ebb0918d0dc7b7b90ec20d210f2fe6f41ff7833998fbcff2"
+		},
+		{
+			"bridgeName": "scdBorrowedCtdlDerivedPlugin",
+			"standardKey": "scd",
+			"targetHub": "ctdl",
+			"declarationDigest": "95f178b3161e4698de829639d5b04ecebd025b72075d8abbe800a04f9a8f3b35"
+		},
+		{
+			"bridgeName": "ctdlasnJudgedCtdlDerivedPlugin",
+			"standardKey": "ctdlasn",
+			"targetHub": "ctdl",
+			"declarationDigest": "79f5d0ed3e49603204b3107c92e197f8a6c324414ebbe57dde76381ac8c2ed69"
 		}
 	],
 	"hubBridgingDigestByToken": {

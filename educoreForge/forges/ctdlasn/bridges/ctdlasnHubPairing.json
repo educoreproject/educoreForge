@@ -1,0 +1,4 @@
+{
+	"pairingNote": "odite P2b (WORKORDER-P2b-ctdlJudging-120326; TQ Q38; DECOROUS_INKWELL gate-1 ruling 2026-12-03): the hubs CTDL-ASN's JUDGED facet pairs with. Data, so the bridging code names no hub. CTDL only for now: the CEDS half waits on the new CEDS hub (TQ Q38). THE RULE: a row is not judged to the hub whose own term it is; CTDL-ASN's four owl:equivalentProperty rows to ceterms: terms (the declared facet '') ARE CTDL terms by declaration, so they are not subjects while this list names ctdl (ctdlasnJudgedSubjectIdList.json; test-ctdlasnBridging derives it from the rule).",
+	"judgedHubTokenList": ["ctdl"]
+}
