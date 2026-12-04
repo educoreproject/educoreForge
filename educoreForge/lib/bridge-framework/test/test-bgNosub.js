@@ -1256,7 +1256,13 @@ const PHASE1_ANCHOR_TAG = 'postCedsForgeMigration-082926'; // superseded as seam
 // lib/dctermsForgeDeclaration.js 49/0, lib/dctermsHooks.js 70/0; and apps/graph-builder/apps/replay-manager/lib/finishing/test/
 // test-schemaViewContractProjection.js 2/1 (the (e) producer-stem regex gains Dcterms). No forger, replay or replay-manager source, no
 // lib/forge-framework/ change. Allowed-path list NOT widened.
-const PHASE3_ANCHOR_TAG = 'postOditeP1bSeamDiffEmpty-120326'; // re-anchored by GENTEEL_GRAMOPHONE (odite P1b; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-04 (EAGER_LIBRETTO; cedsHub phase 0, the citation filter in the meaning census, granted by TQ 2026-12-03, Q54, relayed by
+// WORLDLY_CARAFE) ═══ PHASE3_ANCHOR_TAG postOditeP1bSeamDiffEmpty-120326 -> postCedsHubP0SeamDiffEmpty-120426, tag cut ON this commit. Observed RED
+// first by the docker-free sweep on cedsHub/phase0 d76c293d. CENSUS (numstat from the postOditeP1b tag): apps/graph-builder/apps/replay-manager/lib/
+// finishing/passport-writer.js 8/3 (MEANING_TIER_CENSUS_CYPHER excludes a DECLARED_CORRESPONDENCE whose objectSource names no HubDefinition:
+// a citation, WORLDLY_CARAFE ruling (3)) and test/test-passportTrustVerdict.js 13/2 (conjunct f_censusExcludesCitations and its twin). No forger,
+// replay or build source, no lib/forge-framework/ change. Allowed-path list NOT widened.
+const PHASE3_ANCHOR_TAG = 'postCedsHubP0SeamDiffEmpty-120426'; // re-anchored by EAGER_LIBRETTO (cedsHub phase 0, TQ Q54; census in the block above); the tag is cut ON this commit
 const GIT_PREFIX = String(spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: TREE_ROOT, encoding: 'utf8' }).stdout || '').trim();
 const cloneJson = scenarioLib.cloneJson;
 const CROSSWALK_PLUGIN_PATH = path.join(scenarioLib.FIXTURE_FORGES_DIR, 'toy', 'bridges', 'toyCrosswalkPlugin.js');
