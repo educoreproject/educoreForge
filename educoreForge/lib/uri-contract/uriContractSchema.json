@@ -311,6 +311,35 @@
 				{ "columnName": "abstentionRecordJson", "sqlType": "TEXT", "constraintText": "NOT NULL" }
 			],
 			"tableConstraintList": ["PRIMARY KEY (decisionBlockHash, rowOrdinal)", "FOREIGN KEY (decisionBlockHash, rowOrdinal) REFERENCES derivedAssertions(decisionBlockHash, rowOrdinal)"]
+		},
+		{
+			"tableName": "derivedDeclaredCorrespondenceSources",
+			"rowRole": "derived",
+			"about": "DERIVED. The completeness record of derivedDeclaredCorrespondences (hubGeneration phase 0, 2026-12-03, WORLDLY_CARAFE ruling (2)): one row per schema block (sourceKind schemaBlockDeclaredCorrespondences, identity = its refId) whose declared correspondences were written, zero rows included. Its own table, as derivedAbstentionSources is its own, because a published file's CHECK on sourceKind cannot be altered: a store indexed before it is FILLED by -rebuildUriContractIndexes, never changed",
+			"columnList": [
+				{ "columnName": "sourceKind", "sqlType": "TEXT", "constraintText": "NOT NULL CHECK (sourceKind IN ('schemaBlockDeclaredCorrespondences'))" },
+				{ "columnName": "sourceIdentity", "sqlType": "TEXT", "constraintText": "NOT NULL" },
+				{ "columnName": "derivedRowCount", "sqlType": "INTEGER", "constraintText": "NOT NULL CHECK (derivedRowCount >= 0)" }
+			],
+			"tableConstraintList": ["PRIMARY KEY (sourceKind, sourceIdentity)"]
+		},
+		{
+			"tableName": "derivedDeclaredCorrespondences",
+			"rowRole": "derived",
+			"about": "DERIVED from schemaBlocks (relationship) ALONE (hubGeneration phase 0, WORLDLY_CARAFE ruling (2)): every DECLARED_CORRESPONDENCE edge whose target is a FORGED node (not a meaning card; those are derivedAnswerEdges rows), so a forged node's element URI answers which source elements declare a correspondence to it. sourcePredicate and matchBasis are the edge's own, verbatim; targetStandardVersion is the relationship block's version for the target's side",
+			"columnList": [
+				{ "columnName": "schemaBlockRefId", "sqlType": "TEXT", "constraintText": "NOT NULL REFERENCES schemaBlocks(refId)" },
+				{ "columnName": "subjectStableId", "sqlType": "TEXT", "constraintText": "NOT NULL" },
+				{ "columnName": "subjectStandardName", "sqlType": "TEXT", "constraintText": "NOT NULL" },
+				{ "columnName": "subjectStandardVersion", "sqlType": "TEXT", "constraintText": "" },
+				{ "columnName": "targetStableId", "sqlType": "TEXT", "constraintText": "NOT NULL" },
+				{ "columnName": "targetStandardName", "sqlType": "TEXT", "constraintText": "NOT NULL" },
+				{ "columnName": "targetStandardVersion", "sqlType": "TEXT", "constraintText": "" },
+				{ "columnName": "sourcePredicate", "sqlType": "TEXT", "constraintText": "" },
+				{ "columnName": "matchBasis", "sqlType": "TEXT", "constraintText": "" },
+				{ "columnName": "decisionBlockHash", "sqlType": "TEXT", "constraintText": "" }
+			],
+			"tableConstraintList": ["UNIQUE (schemaBlockRefId, subjectStableId, targetStableId, sourcePredicate, decisionBlockHash)"]
 		}
 	],
 	"indexList": [
@@ -318,6 +347,7 @@
 		"CREATE INDEX IF NOT EXISTS derivedElementIndexByElement ON derivedElementIndex(standardName, standardVersion, elementStableId)",
 		"CREATE INDEX IF NOT EXISTS derivedElementIndexByParent ON derivedElementIndex(schemaBlockRefId, parentStableId)",
 		"CREATE INDEX IF NOT EXISTS derivedAnswerEdgesByMeaning ON derivedAnswerEdges(meaningIri)",
+		"CREATE INDEX IF NOT EXISTS derivedDeclaredCorrespondencesByTarget ON derivedDeclaredCorrespondences(targetStandardName, targetStableId)",
 		"CREATE INDEX IF NOT EXISTS derivedAnswerEdgesBySubject ON derivedAnswerEdges(subjectStableId, hubSegment)",
 		"CREATE INDEX IF NOT EXISTS publishedManifestMembersByBlock ON publishedManifestMembers(schemaBlockRefId)",
 		"CREATE INDEX IF NOT EXISTS derivedHubCardsByHubDomain ON derivedHubCards(hubSegment, hubReleaseSegment, domainId, meaningIri)",

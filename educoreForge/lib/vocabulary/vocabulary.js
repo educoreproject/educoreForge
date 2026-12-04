@@ -941,7 +941,7 @@ const MAPPING_KIND_BY_MAPPING_SOURCE_FAMILY = Object.freeze({
 const MAPPING_SOURCE_FAMILY_LIST = Object.freeze(Object.keys(MAPPING_KIND_BY_MAPPING_SOURCE_FAMILY));
 // the authored family a SPECIFIED record's matchBasis names; 'derived' has none, so a specified record in a derived block
 // is refused by name rather than given a family it does not have
-const MAPPING_SOURCE_FAMILY_BY_AUTHORED_MATCH_BASIS = Object.freeze({ crosswalk: MAPPING_SOURCE_FAMILY.CROSSWALK, standard: MAPPING_SOURCE_FAMILY.STANDARD, declaredIdentity: MAPPING_SOURCE_FAMILY.DECLARED, declared: MAPPING_SOURCE_FAMILY.DECLARED });
+const MAPPING_SOURCE_FAMILY_BY_AUTHORED_MATCH_BASIS = Object.freeze({ crosswalk: MAPPING_SOURCE_FAMILY.CROSSWALK, standard: MAPPING_SOURCE_FAMILY.STANDARD, declaredIdentity: MAPPING_SOURCE_FAMILY.DECLARED, declared: MAPPING_SOURCE_FAMILY.DECLARED, declaredNodeIdentity: MAPPING_SOURCE_FAMILY.DECLARED });
 // the NAME half: a provider or plugin name as the registries spell them (lower-case initial, then alphanumerics). It
 // excludes the separator, so '<family>-<name>' parses one way only.
 const MAPPING_SOURCE_NAME_PATTERN = /^[a-z][A-Za-z0-9]*$/;

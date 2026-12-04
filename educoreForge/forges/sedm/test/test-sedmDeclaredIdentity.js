@@ -5,14 +5,18 @@
 // (forges/sedm/bridges/sedmBridging.js facet '', composed by the tree's registry with the CEDS hub's own declaration) run over the REAL
 // forged SEDM snapshot and the CEDS hub's TERM cards (fixtures/cedsTermCardsForSedm.json, exported from GOLD_EVAL_261024_wave1),
 // through the framework's graph double, the PESC_LD C3 form (forges/pescld/test/test-pescldDeclaredIdentity.js). Writes nothing.
+// ⟪cedsHub phase 0, 2026-12-03⟫ the basis is declaredNodeIdentity: each identity is a DECLARED_CORRESPONDENCE owl:sameAs to the CEDS
+// FORGED (base) node, never a card. The double holds the term cards AND one base node per card term, stableId = the card's termIri (the
+// form the hub's rules name; measured on the gate graphs), so every conjunct proves the edge reaches the forged node, the cards unread.
 //
 // CONJUNCTS
-//   a  the registry composes sedmCedsDeclaredIdentity, basis declaredIdentity, the CEDS hub's stableIdTemplate rules and no other kind
+//   a  the registry composes sedmCedsDeclaredIdentity, basis declaredNodeIdentity, the CEDS hub's stableIdTemplate rules and no other kind
 //   b  the walk: the 230 elements whose Global ID is six digits are subjects; the 3 'Proposed' are dropped as the declared sentinel;
 //      the 88 with no Global ID are not rows of the channel; nothing is out of the hub's scope (every CURIE is the property-term form)
-//   c  217 subjects resolve: each a specified record whose ONE EXACT_MATCH lands on the card P<its six digits>, 169 distinct cards
+//   c  217 subjects resolve: each a specified record whose ONE DECLARED_CORRESPONDENCE owl:sameAs lands on the forged node P<its six
+//      digits>, 169 distinct nodes, none a card
 //   d  the 13 others are orphans, noCardUnderKey, over the 10 named ids the release does not hold as property terms
-//   e  no edge reaches the CLASS card C001066 (SEDM's 001066 is a property; a property is never mapped to a class card)
+//   e  no edge reaches the CLASS node C001066 (SEDM's 001066 is a property; a property is never mapped to a class)
 //   f  zero judge calls
 //   g  a Global ID cell of neither form is REFUSED by name, before anything is resolved
 
@@ -62,11 +66,14 @@ const frozenBlockOf = (result) => {
 };
 const failureTextOf = (result) => String(result.runError || result.constructionError || result.thrownFromRun || '');
 const graphNodeOf = (forgedNode) => ({ stableId: forgedNode.stableId, labels: forgedNode.labels.slice(), properties: { ...forgedNode.properties, stableId: forgedNode.stableId } });
+// the CEDS forged node for each card term: identity fields only, stableId = the card's termIri
+const baseNodeOfCard = (oneCard) => ({ stableId: oneCard.properties.termIri, labels: ['ForgedNode', 'StandardBase'], properties: { stableId: oneCard.properties.termIri, uri: oneCard.properties.termIri, _source: oneCard.properties._source, name: oneCard.properties.name } });
+const isIdentityEdge = (oneEdge) => oneEdge.type === 'DECLARED_CORRESPONDENCE' && oneEdge.properties.sourcePredicate === 'owl:sameAs' && oneEdge.properties.matchBasis === 'declaredNodeIdentity' && oneEdge.properties.mappingKind === 'authored';
 const scenarioFor = ({ forgedNodeList }) => {
 	const scenario = toyBridgeScenario.makeScenario();
 	scenario.hangGuardMs = HANG_GUARD_MS;
 	scenario.forgesDirOverride = FORGES_DIR_PATH;
-	scenario.graph = { nodeList: CEDS_TERM_CARD_FIXTURE.cardList.map((oneCard) => JSON.parse(JSON.stringify(oneCard))).concat(forgedNodeList.map(graphNodeOf)), edgeList: [] };
+	scenario.graph = { nodeList: CEDS_TERM_CARD_FIXTURE.cardList.map((oneCard) => JSON.parse(JSON.stringify(oneCard))).concat(CEDS_TERM_CARD_FIXTURE.cardList.map(baseNodeOfCard), forgedNodeList.map(graphNodeOf)), edgeList: [] };
 	scenario.spec = {
 		inGraph: { graphName: 'DEV_sedmDeclaredIdentityDouble' },
 		bridge: BRIDGE_NAME,
@@ -98,7 +105,7 @@ if (absentSourceFileList.length !== 0) {
 	const registry = pluginRegistryLib.buildRegistryFromDirectory({ forgesDirPath: FORGES_DIR_PATH });
 	const entry = registry.entryByBridgeName ? registry.entryByBridgeName[BRIDGE_NAME] : undefined;
 	const cedsHubRuleList = require(path.join(FORGES_DIR_PATH, 'ceds', 'lib', 'cedsHubBridging')).hubBridging.declaredTargetRuleList;
-	harness.ok('a: the registry composes sedmCedsDeclaredIdentity, declaredIdentity', entry !== undefined && entry.bridgeDeclaration.matchBasis === 'declaredIdentity', registry.error ? registry.error.message : `entry ${entry === undefined ? 'absent' : 'present'}`);
+	harness.ok('a: the registry composes sedmCedsDeclaredIdentity, declaredNodeIdentity', entry !== undefined && entry.bridgeDeclaration.matchBasis === 'declaredNodeIdentity', registry.error ? registry.error.message : `entry ${entry === undefined ? 'absent' : 'present'}`);
 	harness.equal('a: its rules are the CEDS hub\'s stableIdTemplate rules, in the hub\'s order, and no other kind', JSON.stringify(entry && entry.bridgeDeclaration.declaredTargetRuleList), JSON.stringify(cedsHubRuleList.filter((oneRule) => oneRule.ruleKind === 'stableIdTemplate')));
 
 	const forgedNodeList = forgeResult.nodes.filter((oneNode) => oneNode.role !== 'DmeEmbedText');
@@ -115,19 +122,20 @@ if (absentSourceFileList.length !== 0) {
 		const specifiedList = recordList.filter((oneRecord) => oneRecord.resolution === 'specified');
 		const orphanList = recordList.filter((oneRecord) => oneRecord.classification === 'orphan');
 		const writtenEdgeList = result.graphDouble ? result.graphDouble.state.writtenEdgeList : [];
-		const termIriByCardStableId = CEDS_TERM_CARD_FIXTURE.cardList.reduce((byId, oneCard) => ({ ...byId, [oneCard.stableId]: oneCard.properties.termIri }), {});
+		const cardStableIdSet = new Set(CEDS_TERM_CARD_FIXTURE.cardList.map((oneCard) => oneCard.stableId));
 		const outOfHubScopeList = result.runReport && result.runReport.counts ? result.runReport.counts.outOfHubScopeList : undefined;
 		harness.equal('b: nothing is out of the CEDS hub\'s scope', JSON.stringify(outOfHubScopeList), '[]');
 		harness.ok('b: no record on an element without a six-digit Global ID', recordList.every((oneRecord) => keyBySubject[oneRecord.subjectStableId] !== undefined));
 		harness.equal('c: 217 specified records', specifiedList.length, EXPECTED.specifiedCount);
-		harness.equal('c: one EXACT_MATCH per specified record, and no other edge', `${writtenEdgeList.filter((oneEdge) => oneEdge.type === 'EXACT_MATCH').length} ${writtenEdgeList.length}`, `${EXPECTED.specifiedCount} ${EXPECTED.specifiedCount}`);
-		harness.equal('c: every edge lands on the card P<its own six digits>', writtenEdgeList.filter((oneEdge) => termIriByCardStableId[oneEdge.toStableId] !== `${CEDS_TERM_IRI_PREFIX}${(keyBySubject[oneEdge.fromStableId] || '').replace(/^ceds:/, '')}`).length, 0);
-		harness.equal('c: 169 distinct cards', new Set(writtenEdgeList.map((oneEdge) => oneEdge.toStableId)).size, EXPECTED.distinctCardCount);
-		harness.ok('c: every edge is declaredIdentity, authored', writtenEdgeList.length > 0 && writtenEdgeList.every((oneEdge) => oneEdge.properties.matchBasis === 'declaredIdentity' && oneEdge.properties.mappingKind === 'authored'));
+		harness.equal('c: one DECLARED_CORRESPONDENCE per specified record, and no other edge', `${writtenEdgeList.filter((oneEdge) => oneEdge.type === 'DECLARED_CORRESPONDENCE').length} ${writtenEdgeList.length}`, `${EXPECTED.specifiedCount} ${EXPECTED.specifiedCount}`);
+		harness.equal('c: every edge lands on the forged node P<its own six digits>', writtenEdgeList.filter((oneEdge) => oneEdge.toStableId !== `${CEDS_TERM_IRI_PREFIX}${(keyBySubject[oneEdge.fromStableId] || '').replace(/^ceds:/, '')}`).length, 0);
+		harness.equal('c: 169 distinct forged nodes', new Set(writtenEdgeList.map((oneEdge) => oneEdge.toStableId)).size, EXPECTED.distinctCardCount);
+		harness.equal('c: no edge lands on a card', writtenEdgeList.filter((oneEdge) => cardStableIdSet.has(oneEdge.toStableId)).length, 0);
+		harness.ok('c: every edge is owl:sameAs, declaredNodeIdentity, authored', writtenEdgeList.length > 0 && writtenEdgeList.every(isIdentityEdge));
 		harness.equal('d: 13 orphan subjects', orphanList.length, EXPECTED.orphanSubjectCount);
 		harness.equal('d: the orphans are the 10 named keys, each noCardUnderKey', JSON.stringify([...new Set(orphanList.map((oneRecord) => `${keyBySubject[oneRecord.subjectStableId]} ${oneRecord.reason}`))].sort()), JSON.stringify(EXPECTED.orphanKeyList.map((oneKey) => `${oneKey} noCardUnderKey`)));
-		harness.equal('e: no edge reaches the class card C001066', writtenEdgeList.filter((oneEdge) => termIriByCardStableId[oneEdge.toStableId] === CLASS_CARD_TERM_IRI).length, 0);
-		harness.ok('e: the fixture does hold the class card (so e is not vacuous)', CEDS_TERM_CARD_FIXTURE.cardList.some((oneCard) => oneCard.properties.termIri === CLASS_CARD_TERM_IRI));
+		harness.equal('e: no edge reaches the class node C001066', writtenEdgeList.filter((oneEdge) => oneEdge.toStableId === CLASS_CARD_TERM_IRI).length, 0);
+		harness.ok('e: the fixture does hold the class term (so e is not vacuous)', CEDS_TERM_CARD_FIXTURE.cardList.some((oneCard) => oneCard.properties.termIri === CLASS_CARD_TERM_IRI));
 		harness.equal('f: zero judge calls', result.stores ? result.stores.judgmentCache.getCallCount : -1, 0);
 
 		const malformedNodeList = forgedNodeList.map((oneNode) => (oneNode.stableId === sixDigitNodeList[0].stableId ? { ...oneNode, properties: { ...oneNode.properties, globalIdText: '12345' } } : oneNode));

@@ -47,9 +47,11 @@ const JUDGED_FACET_BY_NAME = Object.freeze({
 });
 const capitalised = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 const judgedBridgeNameFor = ({ facetName, hubToken }) => `pescld${facetName}${capitalised(hubToken)}DerivedPlugin`;
+// ⟪hubGeneration phase 0, 2026-12-03 (EAGER_LIBRETTO)⟫ RE-ANCHORED: the declared facets moved to matchBasis declaredNodeIdentity with
+// the owl:sameAs predicate (was 61c6c9cd / a5245e6b); the judged facets this file guards are unmoved
 const DECLARED_DIGEST_BY_BRIDGE_NAME = Object.freeze({
-	pescldCtdlDeclaredIdentity: '61c6c9cda1b1f7cbca25ecf77f50bdf316c8f685d4447bcc9df5a418c7672ff7',
-	pescldCedsDeclaredIdentity: 'a5245e6b402c54d1c7572da75ecd7dde6589edb5353e65c04273dff483772595',
+	pescldCtdlDeclaredIdentity: 'f2c41876f38a5d64e356238aa1f64846afed2e4de6095f090f257de3f8bf2cd2',
+	pescldCedsDeclaredIdentity: 'f03c86e42bc2eee98b41b009fe536e64d07daa74f381845b97f89327e9330104',
 });
 const sha256Hex = (text) => crypto.createHash('sha256').update(text).digest('hex');
 

@@ -15,6 +15,10 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //       hubCardRowList     one row per HubReference card (a base node labelled HubReference): the hub and domain listings
 //       answerEdgeRowList  one row per answer edge of a relationship block (a SKOS match or DECLARED_CORRESPONDENCE edge whose
 //                          target is a meaning card): what mappingsToMeaningFor and a question URI read
+//   derivedRowsForSchemaBlockDeclaredCorrespondences(schemaBlock) → { declaredCorrespondenceRowList } | { error }
+//       ⟪hubGeneration phase 0, WORLDLY_CARAFE ruling (2)⟫ one row per DECLARED_CORRESPONDENCE edge of a relationship block whose target is a
+//       FORGED node (a target that parses as a meaning is an answer edge, above): the answer index of a forged node's element URI. A separate
+//       derived source, so stores indexed before it keep every row and are filled, never changed
 //   derivedRowsForLayerVersion({ layer, version, blockTextFor }) → { countRowList } | { error }
 //       per standard and per hub: rows, mapped, abstained, read from the version's own member decision blocks
 //   derivedRowsForDecisionBlock({ decisionBlockHash, frozenText }) → { blockFormRow, assertionRowList } | { error }
@@ -130,6 +134,65 @@ const derivedRowsForSchemaBlock = (schemaBlock) => {
 		}
 	}
 	return { elementRowList, hubCardRowList, answerEdgeRowList };
+};
+
+// derivedRowsForSchemaBlockDeclaredCorrespondences — the declared correspondences onto forged nodes. The target's version is the relationship
+// header's version for the side that is NOT the subject's (the subject's standard key prefixes its stableId; a forged target's stableId may
+// be an absolute IRI, so its side is the other one). A block that is not a relationship block yields no rows
+const derivedRowsForSchemaBlockDeclaredCorrespondences = (schemaBlock) => {
+	const lineList = schemaBlock.text.split('\n').filter((oneLine) => oneLine.length > 0);
+	const headerParse = attemptParse(lineList[0]);
+	if (headerParse.error) {
+		return { error: refusalText(`schema block ${schemaBlock.refId}: the header line is not JSON (${headerParse.error})`, 'derivedRowsForSchemaBlockDeclaredCorrespondences') };
+	}
+	const header = headerParse.parsed;
+	const declaredCorrespondenceRowList = [];
+	if (header.blockType !== vocabularyLib.SCHEMA_BLOCK_KIND.RELATIONSHIP) {
+		return { declaredCorrespondenceRowList };
+	}
+	const versionByStandardKey = { [header.pairA]: String(header.pairAVersion), [header.pairB]: String(header.pairBVersion) };
+	const declaredEdgeMarkerText = `"type":"${vocabularyLib.EDGE_TYPES.DECLARED_CORRESPONDENCE}"`;
+	const rowIdentitySet = new Set();
+	for (let lineIndex = 1; lineIndex < lineList.length; lineIndex++) {
+		const oneLine = lineList[lineIndex];
+		if (oneLine.indexOf('"kind":"edge"') === -1 || oneLine.indexOf(declaredEdgeMarkerText) === -1) {
+			continue;
+		}
+		const lineParse = attemptParse(oneLine);
+		if (lineParse.error) {
+			return { error: refusalText(`schema block ${schemaBlock.refId} line ${lineIndex + 1} is not JSON (${lineParse.error})`, 'derivedRowsForSchemaBlockDeclaredCorrespondences') };
+		}
+		const record = lineParse.parsed;
+		if (record.type !== vocabularyLib.EDGE_TYPES.DECLARED_CORRESPONDENCE) {
+			continue;
+		}
+		const meaning = edcUri.parse(record.toRef.id);
+		if (!meaning.error && meaning.kind === 'meaning') {
+			continue;
+		}
+		const properties = record.properties || {};
+		const textOf = (propertyName) => (isNonEmptyString(firstValueOf(properties[propertyName])) ? firstValueOf(properties[propertyName]) : null);
+		const subjectStandardKey = record.fromRef.id.slice(0, record.fromRef.id.indexOf(':'));
+		const targetStandardKey = [header.pairA, header.pairB].find((standardKey) => standardKey !== subjectStandardKey);
+		const declaredCorrespondenceRow = {
+			schemaBlockRefId: schemaBlock.refId,
+			subjectStableId: record.fromRef.id,
+			subjectStandardName: record.fromRef.source,
+			subjectStandardVersion: versionByStandardKey[subjectStandardKey] === undefined ? null : versionByStandardKey[subjectStandardKey],
+			targetStableId: record.toRef.id,
+			targetStandardName: record.toRef.source,
+			targetStandardVersion: targetStandardKey === undefined ? null : versionByStandardKey[targetStandardKey],
+			sourcePredicate: textOf('sourcePredicate'),
+			matchBasis: textOf('matchBasis'),
+			decisionBlockHash: textOf('decisionBlockHash'),
+		};
+		const rowIdentityText = [declaredCorrespondenceRow.subjectStableId, declaredCorrespondenceRow.targetStableId, declaredCorrespondenceRow.sourcePredicate, declaredCorrespondenceRow.decisionBlockHash].join('\u0000');
+		if (!rowIdentitySet.has(rowIdentityText)) {
+			rowIdentitySet.add(rowIdentityText);
+			declaredCorrespondenceRowList.push(declaredCorrespondenceRow);
+		}
+	}
+	return { declaredCorrespondenceRowList };
 };
 
 // countsOfDecisionText(frozenText) → { rowCount, mappedCount, abstainedCount }: a judged block's records (mapped = it names an
@@ -315,4 +378,4 @@ const derivedRowsForCuratedVersion = ({ decisionBlockHash, frozenText, layerKey,
 	return { curatedAssertionIdRowList };
 };
 
-module.exports = { derivedRowsForSchemaBlock, derivedRowsForLayerVersion, derivedRowsForDecisionBlock, derivedRowsForDecisionBlockAbstentions, derivedRowsForDecisionBlockAndAbstentions, derivedRowsForCuratedVersion, countsOfDecisionText, DEFINITION_PROPERTY_NAME_LIST, ANSWER_EDGE_TYPE_SET, NO_TERM_FOUND_OBJECT_LIST, NO_TERM_FOUND_OBJECT_ID, NO_TERM_FOUND_PREDICATE_ID, moduleName };
+module.exports = { derivedRowsForSchemaBlock, derivedRowsForSchemaBlockDeclaredCorrespondences, derivedRowsForLayerVersion, derivedRowsForDecisionBlock, derivedRowsForDecisionBlockAbstentions, derivedRowsForDecisionBlockAndAbstentions, derivedRowsForCuratedVersion, countsOfDecisionText, DEFINITION_PROPERTY_NAME_LIST, ANSWER_EDGE_TYPE_SET, NO_TERM_FOUND_OBJECT_LIST, NO_TERM_FOUND_OBJECT_ID, NO_TERM_FOUND_PREDICATE_ID, moduleName };

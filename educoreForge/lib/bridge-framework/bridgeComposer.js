@@ -39,6 +39,9 @@ const BASIS_NAME_SUFFIX_BY_MATCH_BASIS = Object.freeze({
 	declared: 'DeclaredCorrespondence',
 	// ⟪zeroBacklog lane C, 2026-10-22⟫ the composed declared-identity bridge (option A, BRONZE_CROWN ruling)
 	declaredIdentity: 'DeclaredIdentity',
+	// ⟪hubGeneration phase 0, 2026-12-03⟫ the same closing word: declared identity onto the forged node is the SAME bridge, re-frozen
+	// under the new basis, so its bridgeName and pairKey do not move
+	declaredNodeIdentity: 'DeclaredIdentity',
 });
 const LEGACY_IDENTIFIER_LIST_PATH_TEMPLATE = Object.freeze({ directoryName: 'bridges', fileSuffix: 'IdList.json' });
 

@@ -159,10 +159,15 @@ const baseText = replayBlock.serializeBlock({ header: headerFor('toy'), nodes: [
 const secondText = replayBlock.serializeBlock({ header: headerFor('toy2'), nodes: [nodeFor('toy:c'), nodeFor('toy:a')], edges: [edgeFor('toy:c', 'toy:a'), edgeFor('toy:a', 'toy:b'), edgeFor('toy:c', 'toy:nowhere')] });
 // a relationship block: toy:a EXACT_MATCH one ToyHub meaning card, materialised from judgedMemberBlockList[0]'s decision block
 const TOY_MEANING_IRI = `https://w3id.org/EDUcore/ToyHub/hub/1.0/${'a'.repeat(64)}`;
+const TOY_FORGED_TARGET_STABLE_ID = 'toyhub:term/Beta';
 const relationshipText = replayBlock.serializeBlock({
 	header: { blockType: 'relationship', pairA: 'toyhub', pairAVersion: '1.0', pairB: 'toy', pairBVersion: '1', producer: 'inferred' },
 	nodes: [{ ref: { source: 'ToyHub', id: TOY_MEANING_IRI }, labels: ['ForgedNode', 'HubReference'], stableId: TOY_MEANING_IRI, properties: { name: ['a toy meaning'] } }],
-	edges: [{ type: 'EXACT_MATCH', fromRef: { source: 'Toy', id: 'toy:a' }, toRef: { source: 'ToyHub', id: TOY_MEANING_IRI }, properties: { mappingKind: ['inferred'], decisionBlockHash: [judgedMemberBlockList[0].decisionBlockHash] } }],
+	edges: [
+		{ type: 'EXACT_MATCH', fromRef: { source: 'Toy', id: 'toy:a' }, toRef: { source: 'ToyHub', id: TOY_MEANING_IRI }, properties: { mappingKind: ['inferred'], decisionBlockHash: [judgedMemberBlockList[0].decisionBlockHash] } },
+		// ⟪hubGeneration phase 0⟫ a declared identity onto the hub standard's FORGED node (not a card): the answer index's row
+		{ type: 'DECLARED_CORRESPONDENCE', fromRef: { source: 'Toy', id: 'toy:b' }, toRef: { source: 'ToyHub', id: TOY_FORGED_TARGET_STABLE_ID }, properties: { sourcePredicate: ['owl:sameAs'], matchBasis: ['declaredNodeIdentity'], mappingKind: ['authored'] } },
+	],
 });
 // the hub's own base block, carrying one HubReference card in a domain (as CEDS's base carries its cards)
 const hubBaseText = replayBlock.serializeBlock({ header: { blockType: 'standardBase', standardKey: 'toyhub', version: '1.0', stableUriPropertyName: 'stableId', resolutionKey: 'stableId' }, nodes: [{ ref: { source: 'ToyHub', id: TOY_MEANING_IRI }, labels: ['ForgedNode', 'HubReference', 'StandardBase'], stableId: TOY_MEANING_IRI, properties: { name: ['a toy meaning'], hubName: ['ToyHub'], hubVersion: ['1.0'], referenceTier: ['property'], propertyName: ['Has Toy'], propertyKey: ['P000001'], propertyDefinition: ['the toy property'], domainId: ['C000001'], domainName: ['Toys'], domainUri: ['https://example.org/C000001'], domainDefinition: ['all toys'] } }, { ref: { source: 'ToyHub', id: 'https://w3id.org/EDUcore/ToyHub/hub/hubDefinition/ToyHub' }, labels: ['ForgedNode', 'HubDefinition', 'StandardBase'], stableId: 'https://w3id.org/EDUcore/ToyHub/hub/hubDefinition/ToyHub', properties: { name: ['ToyHub'] } }], edges: [] });
@@ -378,8 +383,8 @@ const answerOf = (readerFunction, argument) => {
 	});
 	return captured;
 };
-// ⟪F-8 R11-H4⟫ twenty-nine: abstentionRowFor and decisionBlockPublicationFor joined the twenty-seven
-sameValue('the uriContractReader lane A is injected with exposes exactly its twenty-nine functions', Object.keys(reader.uriContractReader).sort(), ['abstentionRowFor', 'agentListFor', 'agentRecordFor', 'assertionRowFor', 'curatedAssertionRowFor', 'decisionBlockFormFor', 'decisionBlockPublicationFor', 'decisionSchemaBlockFor', 'elementAssertionRowListFor', 'elementRecordFor', 'hubDomainCardListFor', 'hubDomainListFor', 'layerHistoryFor', 'layerListFor', 'layerVersionRecordFor', 'manifestElementListFor', 'manifestHoldsHubFor', 'manifestHubListFor', 'manifestInventoryFor', 'manifestListHoldingElementFor', 'manifestStandardListFor', 'mappedElementPageFor', 'mappingsToMeaningFor', 'meaningCardFor', 'publishedLayerVersionListForStandard', 'publishedManifestFor', 'publishedManifestListFor', 'rootCountsFor', 'schemaBlockFor']);
+// ⟪F-8 R11-H4⟫ twenty-nine: abstentionRowFor and decisionBlockPublicationFor joined the twenty-seven; ⟪hubGeneration phase 0⟫ thirty: declaredCorrespondenceListFor
+sameValue('the uriContractReader lane A is injected with exposes exactly its thirty functions', Object.keys(reader.uriContractReader).sort(), ['abstentionRowFor', 'agentListFor', 'agentRecordFor', 'assertionRowFor', 'curatedAssertionRowFor', 'decisionBlockFormFor', 'decisionBlockPublicationFor', 'decisionSchemaBlockFor', 'declaredCorrespondenceListFor', 'elementAssertionRowListFor', 'elementRecordFor', 'hubDomainCardListFor', 'hubDomainListFor', 'layerHistoryFor', 'layerListFor', 'layerVersionRecordFor', 'manifestElementListFor', 'manifestHoldsHubFor', 'manifestHubListFor', 'manifestInventoryFor', 'manifestListHoldingElementFor', 'manifestStandardListFor', 'mappedElementPageFor', 'mappingsToMeaningFor', 'meaningCardFor', 'publishedLayerVersionListForStandard', 'publishedManifestFor', 'publishedManifestListFor', 'rootCountsFor', 'schemaBlockFor']);
 sameValue('decisionSchemaBlockFor answers { decisionBlockHash, pairKey, frozenText }', Object.keys(answerOf(reader.uriContractReader.decisionSchemaBlockFor, judgedMemberBlockList[0].decisionBlockHash).answer).sort(), ['decisionBlockHash', 'frozenText', 'pairKey']);
 sameValue('schemaBlockFor answers { schemaBlockRefId, blockKind, subject, version, text }', Object.keys(answerOf(reader.uriContractReader.schemaBlockFor, sha256Hex(baseText)).answer).sort(), ['blockKind', 'schemaBlockRefId', 'subject', 'text', 'version']);
 sameValue('an absent hash answers null, not an error', answerOf(reader.uriContractReader.schemaBlockFor, '0'.repeat(64)), { errorText: '', answer: null });
@@ -440,8 +445,14 @@ sameValue('18 manifestListHoldingElementFor: the manifests holding an element', 
 sameValue('18 manifestListHoldingElementFor: nothing holds an element that is not there', callOf(relationReader.manifestListHoldingElementFor, { standardName: 'Toy', standardVersion: '1', elementStableId: 'toy:nowhere' }).answer, []);
 sameValue('19 manifestHoldsHubFor: a held hub, and one that is not', [callOf(relationReader.manifestHoldsHubFor, { manifestRefId }, { hubSegment: 'ToyHub' }).answer, callOf(relationReader.manifestHoldsHubFor, { manifestRefId }, { hubSegment: 'NoSuch' }).answer], [true, false]);
 sameValue('12 layerListFor: each layer, its version count, its current Standard version', callOf(relationReader.layerListFor).answer, [{ layerKey: 'toyCurated', displayName: 'a toy curator', layerKind: 'curated', versionCount: 1, currentStandardVersionTag: null }, { layerKey: 'toyJudge', displayName: 'a toy judge layer', layerKind: 'judge', versionCount: 2, currentStandardVersionTag: 'wave1' }]);
-// ⟪F-8 R11-H4⟫ 16: the 12 sources before, plus one decisionBlockAbstentions source for each of the world's 4 decision blocks
-sameValue('the derived tables verify: every source recomputes to its stored rows, none absent', reader.uriContract.verifyDerivedIndexes(), { verifiedSourceCount: 16, absentSourceCount: 0, differenceList: [] });
+// ⟪F-8 R11-H4⟫ 16: the 12 sources before, plus one decisionBlockAbstentions source for each of the world's 4 decision blocks;
+// ⟪hubGeneration phase 0⟫ 20: plus one schemaBlockDeclaredCorrespondences source for each of the manifest's 4 schema blocks
+sameValue('the derived tables verify: every source recomputes to its stored rows, none absent', reader.uriContract.verifyDerivedIndexes(), { verifiedSourceCount: 20, absentSourceCount: 0, differenceList: [] });
+// ⟪hubGeneration phase 0, WORLDLY_CARAFE ruling (2)⟫ 21: who declares a correspondence to a forged node
+sameValue('21 declaredCorrespondenceListFor: the forged node lists the source element declaring it, its predicate and basis verbatim, and the manifest', callOf(relationReader.declaredCorrespondenceListFor, { standardName: 'ToyHub', standardVersion: '1.0', elementStableId: TOY_FORGED_TARGET_STABLE_ID }).answer, [{ subjectStandardName: 'Toy', subjectStandardVersion: '1', subjectStableId: 'toy:b', sourcePredicate: 'owl:sameAs', matchBasis: 'declaredNodeIdentity', manifestRefIdList: [manifestRefId] }]);
+sameValue('21 declaredCorrespondenceListFor: a forged node nothing declares answers an empty list', callOf(relationReader.declaredCorrespondenceListFor, { standardName: 'Toy', standardVersion: '1', elementStableId: 'toy:a' }).answer, []);
+sameValue('21 declaredCorrespondenceListFor: the meaning card the EXACT_MATCH reaches is no declared correspondence (it stays an answer edge)', callOf(relationReader.declaredCorrespondenceListFor, { standardName: 'ToyHub', standardVersion: '1.0', elementStableId: TOY_MEANING_IRI }).answer, []);
+sameValue('21 declaredCorrespondenceListFor: another version of the target standard answers an empty list', callOf(relationReader.declaredCorrespondenceListFor, { standardName: 'ToyHub', standardVersion: '2.0', elementStableId: TOY_FORGED_TARGET_STABLE_ID }).answer, []);
 harness.match('the reader factory refuses an absent file', uriContractLib.uriContractReaderFor({ uriContractFilePath: path.join(scratchDirPath, 'absent.sqlite') }).error, /does not exist/);
 reader.uriContract.close();
 
@@ -669,6 +680,62 @@ plantCorruption(tamperedAbstentionWorld.uriContractFilePath, 'UPDATE derivedAbst
 const tamperedAbstentionOpen = uriContractLib.openUriContractFile({ uriContractFilePath: tamperedAbstentionWorld.uriContractFilePath, accessMode: 'read' }).uriContract;
 harness.match('TWIN: a tampered abstention record is reported by the verification, naming its source and table', tamperedAbstentionOpen.verifyDerivedIndexes().differenceList.join('; '), new RegExp(`decisionBlockAbstentions ${abstentionBlockHash}: derivedAbstentionRecords rows differ from a recomputation`));
 tamperedAbstentionOpen.close();
+
+// =====================================================================
+harness.section('hubGeneration phase 0 (WORLDLY_CARAFE ruling (2)): the declared-correspondence answer index; an older store GAINS it and changes nothing');
+// =====================================================================
+const declaredRowsOf = (schemaBlock) => (typeof derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences === 'function' ? derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences(schemaBlock) : { error: 'derivedRowsForSchemaBlockDeclaredCorrespondences is absent' });
+const relationshipSchemaBlock = memberList[3].schemaBlock;
+sameValue('a relationship block yields one row per DECLARED_CORRESPONDENCE onto a forged node, its facts verbatim', declaredRowsOf(relationshipSchemaBlock).declaredCorrespondenceRowList, [{ schemaBlockRefId: relationshipSchemaBlock.refId, subjectStableId: 'toy:b', subjectStandardName: 'Toy', subjectStandardVersion: '1', targetStableId: TOY_FORGED_TARGET_STABLE_ID, targetStandardName: 'ToyHub', targetStandardVersion: '1.0', sourcePredicate: 'owl:sameAs', matchBasis: 'declaredNodeIdentity', decisionBlockHash: null }]);
+const meaningDeclaredText = replayBlock.serializeBlock({ header: { blockType: 'relationship', pairA: 'toyhub', pairAVersion: '1.0', pairB: 'toy', pairBVersion: '1', producer: 'authored' }, nodes: [], edges: [{ type: 'DECLARED_CORRESPONDENCE', fromRef: { source: 'Toy', id: 'toy:a' }, toRef: { source: 'ToyHub', id: TOY_MEANING_IRI }, properties: { sourcePredicate: ['skos:exactMatch'], matchBasis: ['declared'] } }] });
+sameValue('…a DECLARED_CORRESPONDENCE onto a MEANING card yields none (it is an answer edge, derivedAnswerEdges holds it)', declaredRowsOf({ refId: sha256Hex(meaningDeclaredText), text: meaningDeclaredText }).declaredCorrespondenceRowList, []);
+sameValue('…a base block yields none', declaredRowsOf(memberList[0].schemaBlock).declaredCorrespondenceRowList, []);
+sameValue('…and derivedRowsForSchemaBlock answers exactly what every indexed store already holds (no new field)', Object.keys(derivedIndexesLib.derivedRowsForSchemaBlock(relationshipSchemaBlock)).sort(), ['answerEdgeRowList', 'elementRowList', 'hubCardRowList']);
+
+const DECLARED_CORRESPONDENCE_TABLE_NAME_LIST = ['derivedDeclaredCorrespondenceSources', 'derivedDeclaredCorrespondences'];
+const declaredWorldOf = () => {
+	const world = seededContract();
+	const published = world.uriContract.publishManifest(publishArgs);
+	world.uriContract.close();
+	return { ...world, published };
+};
+const olderDeclaredWorld = declaredWorldOf();
+harness.equal('a manifest with a declared identity publishes', olderDeclaredWorld.published.error, undefined);
+const declaredFreeHandle = rawHandleFor(olderDeclaredWorld.uriContractFilePath);
+DECLARED_CORRESPONDENCE_TABLE_NAME_LIST.slice().reverse().forEach((tableName) => declaredFreeHandle.exec(`DROP TABLE IF EXISTS ${tableName}`));
+declaredFreeHandle.close();
+const declaredDumpText = (filePath) => {
+	const handle = rawHandleFor(filePath);
+	const tableNameList = handle.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((oneRow) => oneRow.name).filter((tableName) => DECLARED_CORRESPONDENCE_TABLE_NAME_LIST.indexOf(tableName) === -1);
+	const dumpText = tableNameList.map((tableName) => `${tableName}\n${handle.prepare(`SELECT * FROM ${tableName} ORDER BY rowid`).all().map((oneRow) => JSON.stringify(oneRow, (fieldName, fieldValue) => (Buffer.isBuffer(fieldValue) ? fieldValue.toString('hex') : fieldValue))).join('\n')}`).join('\n');
+	handle.close();
+	return { tableCount: tableNameList.length, dumpHash: sha256Hex(dumpText) };
+};
+const declaredDumpBeforeRebuild = declaredDumpText(olderDeclaredWorld.uriContractFilePath);
+const olderDeclaredReader = uriContractLib.uriContractReaderFor({ uriContractFilePath: olderDeclaredWorld.uriContractFilePath });
+sameValue('a reader of the older store still answers an element (only what reads the new tables refuses)', callOf(olderDeclaredReader.uriContractReader.elementRecordFor, { standardName: 'Toy', standardVersion: '1', elementStableId: 'toy:b' }).answer.node.stableId, 'toy:b');
+harness.match('…while the declared-correspondence read refuses by name, naming the rebuild', callOf(olderDeclaredReader.uriContractReader.declaredCorrespondenceListFor, { standardName: 'ToyHub', standardVersion: '1.0', elementStableId: TOY_FORGED_TARGET_STABLE_ID }).errorText, /predates the derived tables derivedDeclaredCorrespondenceSources, derivedDeclaredCorrespondences.*-rebuildUriContractIndexes/);
+sameValue('…and an assertion block\'s form still answers there', olderDeclaredReader.uriContract.decisionBlockFormFor(judgedMemberBlockList[0].decisionBlockHash).error, undefined);
+olderDeclaredReader.uriContract.close();
+const declaredRebuildOpen = uriContractLib.openUriContractFile({ uriContractFilePath: olderDeclaredWorld.uriContractFilePath, accessMode: 'publish', writerActionName: 'rebuildUriContractIndexes' });
+harness.equal('-rebuildUriContractIndexes opens the older store and adds the two tables', declaredRebuildOpen.error, undefined);
+const declaredFill = declaredRebuildOpen.uriContract.fillAbsentDerivedIndexes();
+sameValue('…it verifies every existing source (no difference) and fills exactly one declared-correspondence source per schema block', [declaredFill.error, declaredFill.differenceList, declaredFill.filledSourceCount], [undefined, [], memberList.length]);
+harness.equal('…a second run fills nothing', declaredRebuildOpen.uriContract.fillAbsentDerivedIndexes().filledSourceCount, 0);
+sameValue('…and the filled rows answer as a fresh publish does', declaredRebuildOpen.uriContract.relations.declaredCorrespondenceListFor({ standardName: 'ToyHub', standardVersion: '1.0', elementStableId: TOY_FORGED_TARGET_STABLE_ID }).answer.map((oneRow) => oneRow.subjectStableId), ['toy:b']);
+declaredRebuildOpen.uriContract.close();
+sameValue('EVERY OTHER TABLE IS BYTE-IDENTICAL before and after the rebuild (every row, every column)', declaredDumpText(olderDeclaredWorld.uriContractFilePath), declaredDumpBeforeRebuild);
+DECLARED_CORRESPONDENCE_TABLE_NAME_LIST.forEach((tableName) => {
+	const handle = rawHandleFor(olderDeclaredWorld.uriContractFilePath);
+	const triggerNameList = handle.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ? ORDER BY name").all(tableName).map((oneRow) => oneRow.name);
+	handle.close();
+	sameValue(`…and the added table ${tableName} carries its write-once triggers`, triggerNameList, [`${tableName}NoDelete`, `${tableName}NoUpdate`]);
+});
+const tamperedDeclaredWorld = declaredWorldOf();
+plantCorruption(tamperedDeclaredWorld.uriContractFilePath, 'UPDATE derivedDeclaredCorrespondences SET sourcePredicate = ? WHERE subjectStableId = ?', ['skos:closeMatch', 'toy:b']);
+const tamperedDeclaredOpen = uriContractLib.openUriContractFile({ uriContractFilePath: tamperedDeclaredWorld.uriContractFilePath, accessMode: 'read' }).uriContract;
+harness.match('TWIN: a tampered declared-correspondence row is reported by the verification, naming its source and table', tamperedDeclaredOpen.verifyDerivedIndexes().differenceList.join('; '), new RegExp(`schemaBlockDeclaredCorrespondences ${relationshipSchemaBlock.refId}: derivedDeclaredCorrespondences rows differ from a recomputation`));
+tamperedDeclaredOpen.close();
 
 // =====================================================================
 harness.section('THE HERMETIC REPLAY COUNT (replay()\'s own deserialize and guards, then MERGE semantics)');

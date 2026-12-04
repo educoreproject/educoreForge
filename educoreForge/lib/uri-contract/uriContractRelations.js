@@ -39,6 +39,10 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //   19 manifestHoldsHubFor({ manifestRefId }, { hubSegment }) → boolean
 //   20 decisionBlockPublicationFor(decisionBlockHash) → { publishedAt, publishedAtSource: 'layerVersion' | 'manifest', layerKey | null, versionTag | null,
 //        manifestRefId | null, publicLabel | null } | null   where a decision block was FIRST published (F-8 R11-H4); a publication date, never a judgment date
+//   21 ⟪hubGeneration phase 0, WORLDLY_CARAFE ruling (2)⟫ declaredCorrespondenceListFor({ standardName, standardVersion, elementStableId })
+//        → [{ subjectStandardName, subjectStandardVersion, subjectStableId, sourcePredicate, matchBasis, manifestRefIdList }]   the source elements
+//        that DECLARE a correspondence to this forged node, from the published manifests' relationship blocks; ordered by standard, then
+//        subjectStableId; empty when none. A store indexed before derivedDeclaredCorrespondences refuses by name, naming the rebuild
 //
 // WHAT "THE STORE KNOWS" MEANS. A card or element is known when a schema block a published manifest lists holds it. Manifests are only ever added and a block
 // never changes, so a thing once known stays known: a card that a later manifest leaves out still answers from the manifest that held it, and it names which do.
@@ -385,7 +389,19 @@ const uriContractRelationsFor = ({ database, uriContract }) => {
 		return { answer: manifestRow === undefined ? null : { publishedAt: manifestRow.publishedAt, publishedAtSource: 'manifest', layerKey: null, versionTag: null, manifestRefId: manifestRow.manifestRefId, publicLabel: manifestRow.publicLabel } };
 	};
 
-	return { decisionBlockPublicationFor, meaningCardFor, mappedElementPageFor, manifestListHoldingElementFor, manifestHoldsHubFor, manifestHubListFor, hubDomainListFor, hubDomainCardListFor, layerListFor, elementRecordFor, publishedLayerVersionListForStandard, mappingsToMeaningFor, layerHistoryFor, layerVersionRecordFor, manifestInventoryFor, rootCountsFor, publishedManifestListFor, manifestStandardListFor, manifestElementListFor, agentListFor };
+	// 21: led by the target's index; a store that predates the table refuses by name (only this read needs it)
+	const declaredCorrespondenceListFor = ({ standardName, standardVersion, elementStableId } = {}) => {
+		const heldTableCount = database.prepare("SELECT COUNT(*) AS rowCount FROM sqlite_master WHERE type = 'table' AND name IN ('derivedDeclaredCorrespondences', 'derivedDeclaredCorrespondenceSources')").get().rowCount;
+		if (heldTableCount !== 2) {
+			return { error: refusalText('this uriContract predates the derived tables derivedDeclaredCorrespondenceSources, derivedDeclaredCorrespondences', 'graphBuilder -rebuildUriContractIndexes adds and fills them') };
+		}
+		const rowList = database
+			.prepare("SELECT declared.subjectStandardName AS subjectStandardName, declared.subjectStandardVersion AS subjectStandardVersion, declared.subjectStableId AS subjectStableId, declared.sourcePredicate AS sourcePredicate, declared.matchBasis AS matchBasis, GROUP_CONCAT(DISTINCT members.manifestRefId) AS manifestRefIdText FROM derivedDeclaredCorrespondences AS declared JOIN publishedManifestMembers AS members ON members.schemaBlockRefId = declared.schemaBlockRefId WHERE declared.targetStandardName = ? AND declared.targetStableId = ? AND declared.targetStandardVersion = ? GROUP BY declared.subjectStandardName, declared.subjectStandardVersion, declared.subjectStableId, declared.sourcePredicate, declared.matchBasis ORDER BY declared.subjectStandardName, declared.subjectStableId, declared.sourcePredicate")
+			.all(standardName, elementStableId, standardVersion);
+		return { answer: rowList.map(({ manifestRefIdText, ...oneRow }) => ({ ...oneRow, manifestRefIdList: manifestRefIdText.split(',').sort() })) };
+	};
+
+	return { declaredCorrespondenceListFor, decisionBlockPublicationFor, meaningCardFor, mappedElementPageFor, manifestListHoldingElementFor, manifestHoldsHubFor, manifestHubListFor, hubDomainListFor, hubDomainCardListFor, layerListFor, elementRecordFor, publishedLayerVersionListForStandard, mappingsToMeaningFor, layerHistoryFor, layerVersionRecordFor, manifestInventoryFor, rootCountsFor, publishedManifestListFor, manifestStandardListFor, manifestElementListFor, agentListFor };
 };
 
 module.exports = { uriContractRelationsFor, PAGE_SIZE_LIMIT, moduleName };

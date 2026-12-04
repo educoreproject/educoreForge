@@ -65,11 +65,14 @@ const isPlainObject = (candidate) =>
 // ⟪ctdlHub P6⟫ declaredIdentity: a spoke term whose OWN IRI is a hub-native term IRI (the same IRI, never a judgment) →
 // EXACT_MATCH to that hub's TERM card. declared: a source's PUBLISHED assertion relating its own term to a DIFFERENT term of
 // another standard → DECLARED_CORRESPONDENCE to that standard's BASE node, the predicate verbatim (never a match edge).
-const MATCH_BASIS_LIST = Object.freeze(['standard', 'crosswalk', 'derived', 'declaredIdentity', 'declared']);
+// ⟪hubGeneration phase 0, 2026-12-03; WORLDLY_CARAFE ruling (1)⟫ declaredNodeIdentity: declared identity's subjects and scope rule, written
+// as DECLARED_CORRESPONDENCE owl:sameAs to the target standard's FORGED node itself (the hub-generation spec, draft 5 §4.4), never a card.
+// 'declaredIdentity' stays registered so a block frozen under it still replays as it was frozen.
+const MATCH_BASIS_LIST = Object.freeze(['standard', 'crosswalk', 'derived', 'declaredIdentity', 'declared', 'declaredNodeIdentity']);
 const PRODUCER_KIND_LIST = Object.freeze(['authored', 'inferred']);
 // producerKind is DECLARED and CHECKED against matchBasis (RULING A1): the two documentary bases are authored;
 // a derived basis is inferred 1:1 (RULING §11.6 — the R6 reversal, owned)
-const PRODUCER_KIND_BY_MATCH_BASIS = Object.freeze({ standard: 'authored', crosswalk: 'authored', derived: 'inferred', declaredIdentity: 'authored', declared: 'authored' });
+const PRODUCER_KIND_BY_MATCH_BASIS = Object.freeze({ standard: 'authored', crosswalk: 'authored', derived: 'inferred', declaredIdentity: 'authored', declared: 'authored', declaredNodeIdentity: 'authored' });
 
 // ---------------------------------------------------------------------
 // SOURCE_ACQUISITION_REGISTRY — ONE frozen row per matchBasis saying HOW a run acquires its subjects and its
@@ -208,10 +211,30 @@ const SOURCE_ACQUISITION_REGISTRY = Object.freeze({
 		forbiddenDeclarationKeyList: DERIVED_ONLY_KEY_LIST,
 		admitsMaterialisationFanout: false,
 	}),
+	// ⟪hubGeneration phase 0, 2026-12-03⟫ declared identity onto the FORGED node: the subjects, the walk and the HUB's rules deciding scope
+	// are declaredIdentity's (a key no rule matches is out of the hub's scope, counted, never an orphan); the pool is the target
+	// standard's BASE nodes, read as a declared bridge reads them; the edge is DECLARED_CORRESPONDENCE with the assertion's own
+	// predicate (owl:sameAs: the same IRI names the same term). A matched key no base node holds is an orphan, named in the block.
+	declaredNodeIdentity: Object.freeze({
+		walkChannelSourceKind: 'forgedGraph',
+		subjectGroupProducerKind: 'walkAssertion',
+		poolProducerKind: 'identityTargetIndex',
+		targetKeyTupleField: 'termIri',
+		edgeShapeKind: 'declaredCorrespondenceToBaseNode',
+		admitsJudgment: false,
+		declaredTargetRuleListPresence: 'required',
+		declaredTargetRuleKindList: Object.freeze(['stableIdTemplate']),
+		objectReferenceTier: null,
+		requiredHookNameList: DOCUMENTARY_REQUIRED_HOOK_NAME_LIST,
+		forbiddenHookNameList: EMPTY_NAME_LIST,
+		requiredDeclarationKeyList: DOCUMENTARY_REQUIRED_KEY_LIST,
+		forbiddenDeclarationKeyList: DERIVED_ONLY_KEY_LIST,
+		admitsMaterialisationFanout: false,
+	}),
 });
 const SOURCE_ACQUISITION_ROW_KEY_LIST = Object.freeze(['walkChannelSourceKind', 'subjectGroupProducerKind', 'poolProducerKind', 'requiredHookNameList', 'forbiddenHookNameList', 'requiredDeclarationKeyList', 'forbiddenDeclarationKeyList', 'admitsMaterialisationFanout', 'targetKeyTupleField', 'edgeShapeKind', 'admitsJudgment', 'declaredTargetRuleListPresence', 'declaredTargetRuleKindList', 'objectReferenceTier']);
 const SUBJECT_GROUP_PRODUCER_KIND_LIST = Object.freeze(['walkAssertion', 'graphLabel']);
-const POOL_PRODUCER_KIND_LIST = Object.freeze(['canonicalKeyIndex', 'vectorRetrieval', 'termIriIndex', 'declaredTargetIndex']);
+const POOL_PRODUCER_KIND_LIST = Object.freeze(['canonicalKeyIndex', 'vectorRetrieval', 'termIriIndex', 'declaredTargetIndex', 'identityTargetIndex']);
 const EDGE_SHAPE_KIND_LIST = Object.freeze(['skosMatchToHubCard', 'declaredCorrespondenceToBaseNode']);
 const SUBJECT_SOURCE_KIND_LIST = Object.freeze(['graphLabel']);
 
@@ -258,6 +281,7 @@ const VARIANT_BY_BASIS_AND_PREDICATE_RULE = Object.freeze({
 	// registered so registration resolves one, as it does for standard and crosswalk, and nothing is ever rendered under it
 	declaredIdentity: Object.freeze({ [NO_JUDGE_PREDICATE_RULE]: 'crosswalk' }),
 	declared: Object.freeze({ [NO_JUDGE_PREDICATE_RULE]: 'crosswalk' }),
+	declaredNodeIdentity: Object.freeze({ [NO_JUDGE_PREDICATE_RULE]: 'crosswalk' }),
 });
 
 // ---------------------------------------------------------------------

@@ -33,6 +33,9 @@ const vocabularyLib = require(path.join(__dirname, '..', 'vocabulary', 'vocabula
 const refuse = require(path.join(__dirname, '..', 'forge-framework', 'refuse'));
 const { TUPLE_LIST_FIELD_LIST, PRODUCER_KIND_BY_MATCH_BASIS, SOURCE_ACQUISITION_REGISTRY } = require('./bridgePluginContract');
 // ⟪ctdlHub P6⟫ the card tier a match edge of a basis may reach, read off its acquisition row (term for declared identity)
+// ⟪hubGeneration phase 0⟫ the bases that write DECLARED_CORRESPONDENCE to a base node, read off the registry (never a list of literals)
+const DECLARED_CORRESPONDENCE_EDGE_SHAPE_KIND = 'declaredCorrespondenceToBaseNode';
+const declaredCorrespondenceMatchBasisList = () => Object.keys(SOURCE_ACQUISITION_REGISTRY).filter((oneBasis) => SOURCE_ACQUISITION_REGISTRY[oneBasis].edgeShapeKind === DECLARED_CORRESPONDENCE_EDGE_SHAPE_KIND).sort();
 const objectReferenceTierFor = (matchBasis) => (SOURCE_ACQUISITION_REGISTRY[matchBasis] === undefined ? undefined : SOURCE_ACQUISITION_REGISTRY[matchBasis].objectReferenceTier);
 
 const { JUDGE_PROVIDER_ROW_LIST, FIXED_MAPPING_CONFIDENCE_BY_PROVIDER_NAME } = require(path.join(__dirname, '..', '..', 'apps', 'graph-builder', 'apps', 'bridge-maker', 'lib', 'judgeProviderRegistry'));
@@ -500,7 +503,7 @@ const closedWriter = (writer) => closedShape({ target: writer, memberList: WRITE
 // these rows and the vocabulary's require cycle makes a top-level read of a later row unsafe)
 const declaredCorrespondenceEdgeRefusal = ({ subjectStableId, objectStableId, objectStandardName, edgeType, edgeProperties, sourceStandardName, subjectEndpoint, objectEndpoint } = {}) => {
 	const { EDGE_TYPES, PROVENANCE_TIER, DECLARED_CORRESPONDENCE_PROPERTY_NAME_LIST } = vocabularyLib;
-	const DECLARED_CORRESPONDENCE_REQUIRED_VALUE_BY_NAME = { provenanceTier: PROVENANCE_TIER.SPEC_AUTHORITATIVE, matchBasis: 'declared', resolution: 'specified', mappingKind: MAPPING_KIND_BY_RESOLUTION.specified };
+	const DECLARED_CORRESPONDENCE_REQUIRED_VALUE_BY_NAME = { provenanceTier: PROVENANCE_TIER.SPEC_AUTHORITATIVE, resolution: 'specified', mappingKind: MAPPING_KIND_BY_RESOLUTION.specified };
 	if (!isNonEmptyString(subjectStableId) || !isNonEmptyString(objectStableId) || !isNonEmptyString(objectStandardName)) {
 		return refuse.byName({ moduleName, what: `writeDeclaredCorrespondenceEdge: subjectStableId ${JSON.stringify(subjectStableId)} / objectStableId ${JSON.stringify(objectStableId)} / objectStandardName ${JSON.stringify(objectStandardName)}`, where: 'both endpoints by stableId, and the standard the object must belong to' });
 	}
@@ -520,7 +523,12 @@ const declaredCorrespondenceEdgeRefusal = ({ subjectStableId, objectStableId, ob
 	}
 	const wrongValueName = Object.keys(DECLARED_CORRESPONDENCE_REQUIRED_VALUE_BY_NAME).find((oneName) => edgeProperties[oneName] !== DECLARED_CORRESPONDENCE_REQUIRED_VALUE_BY_NAME[oneName]);
 	if (wrongValueName !== undefined) {
-		return refuse.byName({ moduleName, what: `writeDeclaredCorrespondenceEdge: ${wrongValueName} is ${JSON.stringify(edgeProperties[wrongValueName])}, not ${JSON.stringify(DECLARED_CORRESPONDENCE_REQUIRED_VALUE_BY_NAME[wrongValueName])}`, where: 'a declared correspondence is specified, authored, spec-authoritative, matchBasis declared' });
+		return refuse.byName({ moduleName, what: `writeDeclaredCorrespondenceEdge: ${wrongValueName} is ${JSON.stringify(edgeProperties[wrongValueName])}, not ${JSON.stringify(DECLARED_CORRESPONDENCE_REQUIRED_VALUE_BY_NAME[wrongValueName])}`, where: 'a declared correspondence is specified, authored, spec-authoritative' });
+	}
+	// ⟪hubGeneration phase 0⟫ the basis is one whose acquisition row writes DECLARED_CORRESPONDENCE (declared, declaredNodeIdentity), read off
+	// the registry's edgeShapeKind, never a literal: a basis that writes match edges cannot come through this door
+	if (declaredCorrespondenceMatchBasisList().indexOf(edgeProperties.matchBasis) === -1) {
+		return refuse.byName({ moduleName, what: `writeDeclaredCorrespondenceEdge: matchBasis is ${JSON.stringify(edgeProperties.matchBasis)}, not one of ${declaredCorrespondenceMatchBasisList().join(', ')}`, where: 'a declared correspondence comes from a basis whose SOURCE_ACQUISITION_REGISTRY row names edgeShapeKind declaredCorrespondenceToBaseNode' });
 	}
 	if (!/^[a-z][A-Za-z0-9]*:[A-Za-z][A-Za-z0-9]*$/.test(String(edgeProperties.sourcePredicate)) || SKOS_PREDICATES.indexOf(edgeProperties.sourcePredicate) !== -1) {
 		return refuse.byName({ moduleName, what: `writeDeclaredCorrespondenceEdge: sourcePredicate ${JSON.stringify(edgeProperties.sourcePredicate)} is not a verbatim CURIE`, where: 'the source\'s predicate as published (owl:equivalentClass, skos:narrowMatch, …), never a translated match predicate' });

@@ -2,8 +2,9 @@
 
 // pescldBridging.js — the STANDARD half of every bridge from PESC_LD (zeroBacklog lane C2; lib/bridge-framework/standardBridgingContract.js).
 // THREE facets. The first (facetName '', C2/C3), basis DECLARED IDENTITY: a PESC_LD shape, profile row or picklist value whose term
-// is a hub's own term IS that hub term (the same IRI), so it meets the hub's TERM card by an EXACT_MATCH that nothing judges and
-// nothing infers. The two JUDGED facets (C4) cover the terms PESC_LD coins itself; they are described where they are declared below.
+// is a hub's own term IS that hub term (the same IRI). ⟪cedsHub phase 0, 2026-12-03⟫ It meets the hub's FORGED node for that term by a
+// DECLARED_CORRESPONDENCE owl:sameAs (basis declaredNodeIdentity; SPEC-cedsHubGeneration draft 5 §4.4), never a card: nothing judges
+// it and nothing infers it. The two JUDGED facets (C4) cover the terms PESC_LD coins itself; they are described where they are declared below.
 //
 // WHAT THIS FILE KNOWS, AND WHAT IT DOES NOT (BRONZE_CROWN ruling, option A; DESIGN-C2-pescLdDeclaredIdentity-102226.md). It knows
 // the source's side only: every PESC_LD node that carries a termCurie (the term exactly as the package writes it, forges/pescld) is
@@ -23,6 +24,8 @@ const { DME_ROLES } = vocabularyLib;
 const CHANNEL_TERM = 'termCurieChannel';
 const NODE_PROPERTY = Object.freeze({ termCurie: 'termCurie' });
 const ABSENT_TERM_SENTINEL = '';
+// the same IRI names the same term: identity of IRI, written as owl:sameAs (the SCD precedent, DECOROUS_INKWELL ruling (b), 2026-12-02)
+const IDENTITY_PREDICATE = 'owl:sameAs';
 // a shape (its target class), a profile row (its property), a picklist value (its concept): the PESC_LD roles that carry a term
 const TERM_BEARING_ROLE_LIST = Object.freeze([DME_ROLES.CLASS, DME_ROLES.PROPERTY, DME_ROLES.OPTION_VALUE]);
 
@@ -30,7 +33,7 @@ const declarationTemplate = Object.freeze({
 	standardKey: 'pescld',
 	pluginVersion: '1.0.0',
 	producerKind: 'authored',
-	matchBasis: 'declaredIdentity',
+	matchBasis: 'declaredNodeIdentity',
 	mappingProvider: {
 		url: 'https://pesc.org/',
 		verifiedBy: {
@@ -65,8 +68,8 @@ const declarationTemplate = Object.freeze({
 		termIri: { column: NODE_PROPERTY.termCurie, transform: 'identity' },
 	},
 	predicateSource: {
-		kind: 'channelAssertion',
-		predicate: 'exactMatch',
+		kind: 'declaredPredicate',
+		predicateList: [IDENTITY_PREDICATE],
 		assertedBy: {
 			documentName: 'PESC Transcript TAP CSVs v0.0.1 (JSON-LD College Transcript package v0.0.2; forges/pescld/assets/standardSourceData/01)',
 			citation: 'A shape names the class it targets (shapes.csv target), a profile row names its property (propertyID), a picklist names its concepts (valueConstraint), each by CURIE. A CURIE under a hub vocabulary USES that hub term as its own: identity of IRI is the assertion, not a judgment of meaning.',
@@ -186,7 +189,7 @@ const walkSourceAssertions = ({ sourceChannelPathByKey, sourceReader, xLog }, ca
 				subjectIdentity: { stableId: oneNode.stableId },
 				rawTargetList: [{ sourceColumnName: NODE_PROPERTY.termCurie, rawValue: rawTermCurie }],
 				tupleFieldValues: { termIri: rawTermCurie },
-				sourcePredicate: null,
+				sourcePredicate: IDENTITY_PREDICATE,
 				sourceLabelByColumn: {},
 				sourceNoteByColumn: {},
 				carriedRecord: {},

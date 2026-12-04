@@ -4,7 +4,8 @@
 // DESIGN-G0-sedm-102426.md §7-8, BRONZE_CROWN rulings 2026-10-24). TWO facets; which hub each pairs with, and every hub-named value, is
 // DATA in sedmHubPairing.json, so this file names no hub. The forge does no bridging (FBB-001); this file is where SEDM meets a hub.
 //
-// FACET '' — DECLARED IDENTITY, nothing judged (PESC_LD's C3 form). The working documents name, per SEDM element, the element of
+// FACET '' — DECLARED IDENTITY, nothing judged (PESC_LD's C3 form). ⟪cedsHub phase 0, 2026-12-03⟫ basis declaredNodeIdentity: each identity is
+// a DECLARED_CORRESPONDENCE owl:sameAs to the CEDS FORGED node itself (SPEC-cedsHubGeneration draft 5 §4.4), never a card. The working documents name, per SEDM element, the element of
 // another standard it annotates, by that element's identifier (the forge carries the cell verbatim as globalIdText). The walk below
 // writes each such cell as the CURIE the paired hub's own term rules resolve, by the form the pairing data declares for that hub
 // (rawValuePatternSource -> curieTemplate): the hub's rules then decide scope and key exactly as for any other declared standard. A cell
@@ -27,6 +28,8 @@ const CHANNEL_IDENTIFIER = 'identifierCurieChannel';
 const JUDGED_FACET_NAME = 'Element';
 const JUDGED_SUBJECT_LABEL = 'SedmElement';
 const GROUP_REFERENCE_PATTERN = /\{(\d+)\}/g;
+// identity of element, written as owl:sameAs (the SCD precedent, DECOROUS_INKWELL ruling (b), 2026-12-02)
+const IDENTITY_PREDICATE = 'owl:sameAs';
 
 // the ONE declared-identity hub this facet pairs with: the pairing data names exactly one identifier form
 const declaredHubTokenList = Object.keys(hubPairing.declaredIdentifierFormByHubToken);
@@ -40,7 +43,7 @@ const declarationTemplate = Object.freeze({
 	standardKey: 'sedm',
 	pluginVersion: '1.0.0',
 	producerKind: 'authored',
-	matchBasis: 'declaredIdentity',
+	matchBasis: 'declaredNodeIdentity',
 	mappingProvider: hubPairing.declaredMappingProvider,
 	sourceCuriePrefix: { prefix: 'sedm', iri: 'urn:educore:sedm:' },
 	subjectCuriePrefix: 'sedm',
@@ -69,8 +72,8 @@ const declarationTemplate = Object.freeze({
 		termIri: { column: identifierForm.sourcePropertyName, transform: 'identity' },
 	},
 	predicateSource: {
-		kind: 'channelAssertion',
-		predicate: 'exactMatch',
+		kind: 'declaredPredicate',
+		predicateList: [IDENTITY_PREDICATE],
 		assertedBy: hubPairing.declaredAssertedBy,
 	},
 	evidenceColumnMap: { subject: [], assertion: [] },
@@ -180,7 +183,7 @@ const walkSourceAssertions = ({ sourceChannelPathByKey, sourceReader, xLog }, ca
 			subjectIdentity: { stableId: oneNode.stableId },
 			rawTargetList: [{ sourceColumnName: identifierForm.sourcePropertyName, rawValue: curieList[nodeIndex].curieText }],
 			tupleFieldValues: { termIri: curieList[nodeIndex].curieText },
-			sourcePredicate: null,
+			sourcePredicate: IDENTITY_PREDICATE,
 			sourceLabelByColumn: {},
 			sourceNoteByColumn: {},
 			carriedRecord: {},

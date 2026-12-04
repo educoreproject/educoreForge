@@ -11,8 +11,11 @@
 //   (d) the writer REFUSES construction without debugMappingSource (no default: without it a debug graph reads as trustworthy)
 //   (e) the meaningTierBreakdown row of a MAPPING edge is tallied by mappingKind + mappingSource and carries NO provenanceTier
 //       field; a non-mapping row keeps its tier (TQ, 2026-10-04)
+//   (f) ⟪hubGeneration phase 0, WORLDLY_CARAFE ruling (3)⟫ the census leaves CITATIONS out: a DECLARED_CORRESPONDENCE whose objectSource
+//       names no HubDefinition is not meaning-bearing, ANDed onto the selection (a hub pairing's declared edge stays counted). The count
+//       with and without the filter is measured on the phase 0 gate graphs (phase0 gate report).
 // RED TWINS, each observed in memory: (a) the census row ignored → island; (b) the debug test dropped; (c) the cypher back
-// to tier-only; (d) the construction refusal removed.
+// to tier-only; (d) the construction refusal removed; (f) the citation exclusion dropped from the census.
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -63,6 +66,12 @@ const conjunctJudgeByRefId = {
 		const pass = Object.keys(mappingRow).sort().join(',') === 'edgeType,mappingKind,mappingSource,tierCount' && otherRow.provenanceTier === 'spec-authoritative';
 		return { pass, detail: `mapping row ${JSON.stringify(mappingRow)}` };
 	},
+	f_censusExcludesCitations: (mutationList) => {
+		const cypher = writerFor(mutationList).MEANING_TIER_CENSUS_CYPHER.replace(/\s+/g, ' ');
+		const exclusionPattern = /\) AND NOT \(type\(r\) = 'DECLARED_CORRESPONDENCE' AND NOT EXISTS \{ MATCH \(hub:`HubDefinition`\) WHERE hub\.hubName = r\.`objectSource` \}\) RETURN/;
+		const pass = exclusionPattern.test(cypher);
+		return { pass, detail: pass ? 'ANDs the citation exclusion onto the selection' : `the census does not exclude citations: ${cypher.slice(0, 400)}` };
+	},
 	d_constructionRefusedWithoutDebugSource: (mutationList) => {
 		let refusalText = '';
 		try {
@@ -77,7 +86,9 @@ const conjunctJudgeByRefId = {
 const TWIN_LIST = [
 	{ conjunctRefId: 'a_judgedMappingRowsTrusted', twinName: 'censusRowIgnored', find: '\t\t\tconst meaningBearingCount = meaningTierRowList.reduce(', replace: '\t\t\tconst meaningBearingCount = [].reduce(' },
 	{ conjunctRefId: 'b_debugSourceUntrusted', twinName: 'debugSourceNotTested', find: 'oneRow.mappingSource === debugMappingSource || ', replace: '' },
-	{ conjunctRefId: 'c_censusSelectsMappingKind', twinName: 'censusTierOnly', find: '\t\t\tWHERE r.mappingKind IS NOT NULL\n\t\t\t   OR ', replace: '\t\t\tWHERE ' },
+	// ⟪hubGeneration phase 0⟫ re-anchored: the selection is parenthesised so the citation exclusion can be ANDed onto it
+	{ conjunctRefId: 'c_censusSelectsMappingKind', twinName: 'censusTierOnly', find: '\t\t\tWHERE (r.mappingKind IS NOT NULL\n\t\t\t   OR ', replace: '\t\t\tWHERE (' },
+	{ conjunctRefId: 'f_censusExcludesCitations', twinName: 'citationExclusionDropped', find: '\n\t\t\t  AND ${CITATION_EXCLUSION_CYPHER_TEXT}', replace: '' },
 	{ conjunctRefId: 'e_mappingRowTalliedByKindAndSource', twinName: 'mappingRowKeepsTier', find: "\t\t\t\tmappingSource: oneRecord.get('mappingSource'),\n\t\t\t\ttierCount", replace: "\t\t\t\tmappingSource: oneRecord.get('mappingSource'),\n\t\t\t\tprovenanceTier: oneRecord.get('provenanceTier'),\n\t\t\t\ttierCount" },
 	{ conjunctRefId: 'd_constructionRefusedWithoutDebugSource', twinName: 'constructionRefusalRemoved', find: "\t\tif (typeof debugMappingSource !== 'string' || !debugMappingSource) {", replace: '\t\tif (false) {' },
 ];

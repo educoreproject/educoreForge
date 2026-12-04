@@ -67,6 +67,10 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //           elementStableId, elementName, relationType, layerKey | null, versionTag | null, manifestRefIdList }] }))
 //       manifestListHoldingElementFor({ standardName, standardVersion, elementStableId }, cb(err, [{ manifestRefId, publicLabel }]))
 //       manifestHoldsHubFor({ manifestRefId }, { hubSegment }, cb(err, isHeld))
+//     ⟪hubGeneration phase 0, WORLDLY_CARAFE ruling (2)⟫ the answer index of a forged node: who declares a correspondence to it
+//       declaredCorrespondenceListFor({ standardName, standardVersion, elementStableId }, cb(err, [{ subjectStandardName, subjectStandardVersion,
+//           subjectStableId, sourcePredicate, matchBasis, manifestRefIdList }]))   empty when none; an element answer carries
+//           declaredCorrespondenceList only when it is not empty, so every other element answer is unchanged
 //       Every hash the reader hands over it has verified on read; null means "not published", never an error.
 //
 // ANSWERS: layer → its current STANDARD version (never merely the newest); layerVersion / layerVersionByContent → the version's
@@ -383,22 +387,34 @@ const elementAnswerFor = ({ partByName, iri, uriContractReader }, done) => {
 				done(answer(500, { kind: 'element', error: listError }));
 				return;
 			}
-			const elementUriOf = (stableId) => mintUriOf({ kind: 'element', standardName, standardVersion, elementStableId: stableId });
-			// a sibling the scheme gives no URI (a CEDS row outside its declared prefix) is named by its stableId, never left a null in the list
-			const siblingMintList = elementRecord.siblingStableIdList.map((oneStableId) => ({ stableId: oneStableId, uri: elementUriOf(oneStableId) }));
-			const siblingWithoutUriStableIdList = siblingMintList.filter((oneSibling) => oneSibling.uri === undefined).map((oneSibling) => oneSibling.stableId);
-			done(answer(200, {
-				kind: 'element',
-				element: iri,
-				partByName,
-				definitionText: elementRecord.definitionText,
-				node: elementRecord.node,
-				schemaBlock: mintUriOf({ kind: 'schemaBlock', schemaBlockRefId: elementRecord.schemaBlockRefId }),
-				parent: elementRecord.parentStableId === null ? null : elementUriOf(elementRecord.parentStableId),
-				siblingList: siblingMintList.filter((oneSibling) => oneSibling.uri !== undefined).map((oneSibling) => oneSibling.uri),
-				...(siblingWithoutUriStableIdList.length === 0 ? {} : { siblingWithoutUriStableIdList }),
-				interpretationList: layerVersionList.map((oneLayerVersion) => ({ ...oneLayerVersion, pinned: mintUriOf({ kind: 'interpretationPinned', standardName, standardVersion, elementStableId, layerKey: oneLayerVersion.layerKey, versionTag: oneLayerVersion.versionTag }), floating: mintUriOf({ kind: 'interpretationFloating', standardName, standardVersion, elementStableId, layerKey: oneLayerVersion.layerKey }) })),
-			}));
+			uriContractReader.declaredCorrespondenceListFor({ standardName, standardVersion, elementStableId }, (declaredError, declaredRowList) => {
+				if (declaredError) {
+					done(answer(500, { kind: 'element', error: declaredError }));
+					return;
+				}
+				// each declaring element by its own URI when the scheme gives it one, else by its stableId (never a null in the list)
+				const declaredCorrespondenceList = declaredRowList.map((oneRow) => {
+					const subjectUri = mintUriOf({ kind: 'element', standardName: oneRow.subjectStandardName, standardVersion: oneRow.subjectStandardVersion, elementStableId: oneRow.subjectStableId });
+					return { ...(subjectUri === undefined ? { elementStableId: oneRow.subjectStableId } : { element: subjectUri }), standardName: oneRow.subjectStandardName, standardVersion: oneRow.subjectStandardVersion, sourcePredicate: oneRow.sourcePredicate, matchBasis: oneRow.matchBasis, manifestRefIdList: oneRow.manifestRefIdList };
+				});
+				const elementUriOf = (stableId) => mintUriOf({ kind: 'element', standardName, standardVersion, elementStableId: stableId });
+				// a sibling the scheme gives no URI (a CEDS row outside its declared prefix) is named by its stableId, never left a null in the list
+				const siblingMintList = elementRecord.siblingStableIdList.map((oneStableId) => ({ stableId: oneStableId, uri: elementUriOf(oneStableId) }));
+				const siblingWithoutUriStableIdList = siblingMintList.filter((oneSibling) => oneSibling.uri === undefined).map((oneSibling) => oneSibling.stableId);
+				done(answer(200, {
+					kind: 'element',
+					element: iri,
+					partByName,
+					definitionText: elementRecord.definitionText,
+					node: elementRecord.node,
+					schemaBlock: mintUriOf({ kind: 'schemaBlock', schemaBlockRefId: elementRecord.schemaBlockRefId }),
+					parent: elementRecord.parentStableId === null ? null : elementUriOf(elementRecord.parentStableId),
+					siblingList: siblingMintList.filter((oneSibling) => oneSibling.uri !== undefined).map((oneSibling) => oneSibling.uri),
+					...(siblingWithoutUriStableIdList.length === 0 ? {} : { siblingWithoutUriStableIdList }),
+					interpretationList: layerVersionList.map((oneLayerVersion) => ({ ...oneLayerVersion, pinned: mintUriOf({ kind: 'interpretationPinned', standardName, standardVersion, elementStableId, layerKey: oneLayerVersion.layerKey, versionTag: oneLayerVersion.versionTag }), floating: mintUriOf({ kind: 'interpretationFloating', standardName, standardVersion, elementStableId, layerKey: oneLayerVersion.layerKey }) })),
+					...(declaredCorrespondenceList.length === 0 ? {} : { declaredCorrespondenceList }),
+				}));
+			});
 		});
 	});
 };

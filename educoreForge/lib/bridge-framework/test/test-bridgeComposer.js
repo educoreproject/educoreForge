@@ -84,7 +84,8 @@ const ADDED_NEXT_STANDARDS_WAVE2_LANE_E = Object.freeze({
 // ⟪nextStandards-102326 wave 2 lane G, 2026-10-24 (RUBY_PORTAL)⟫ ADDED, in this lane's own table: SEDM's two facets, declared identity
 // toward the CEDS hub (the working documents' Global ID column) and the judged Element facet toward the CTDL hub (forges/sedm)
 const ADDED_NEXT_STANDARDS_WAVE2_LANE_G = Object.freeze({
-	sedmCedsDeclaredIdentity: { standardKey: 'sedm', targetHub: 'ceds', declarationDigest: '290cd39cabbd9ffd19f26b9d5b954c4c120104f499a17073bb9b73bc2367eac5', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'nextStandards wave 2 G2: SEDM declared identity to the CEDS hub, its stableIdTemplate rules only (forges/sedm)' },
+	// ⟪hubGeneration phase 0, 2026-12-03 (EAGER_LIBRETTO)⟫ RE-ANCHORED: matchBasis declaredIdentity -> declaredNodeIdentity and the declared owl:sameAs predicate moved this digest (was 290cd39c); bridgeName and pairKey unmoved
+	sedmCedsDeclaredIdentity: { standardKey: 'sedm', targetHub: 'ceds', declarationDigest: 'b0c73214a15cb5c48903cca9679626ae1c4a6cfdfd8a3ca02f6bc3fee577f5b9', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'nextStandards wave 2 G2: SEDM declared identity to the CEDS hub, its stableIdTemplate rules only (forges/sedm)' },
 	sedmElementCtdlDerivedPlugin: { standardKey: 'sedm', targetHub: 'ctdl', declarationDigest: 'fac42e2028d37628aa5b5562990ca2277bf0a9f62a9d8c3e34afbdc916192f32', hookNameList: [], reason: 'nextStandards wave 2 G2: every SEDM element judged toward the CTDL hub (forges/sedm)' },
 });
 // ⟪nextStandards wave 2 lane F2, 2026-10-24 (OCEAN_SPIRE)⟫ ADDED, in this lane's own table: EduAPI 1.0's one judged facet
@@ -135,8 +136,10 @@ const ODITE_P2_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdCtdlasnCitationCt
 const ODITE_P1B_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdDctermsCitationDctermsDeclaredCorrespondence']);
 const CITATION_PAIRING_NAME_LIST = Object.freeze(DR_CITATION_PAIRING_NAME_LIST.concat(ODITE_P2_CITATION_PAIRING_NAME_LIST, ODITE_P1B_CITATION_PAIRING_NAME_LIST).sort());
 const ADDED_SINCE_R3_START = Object.freeze({
-	pescldCtdlDeclaredIdentity: { standardKey: 'pescld', targetHub: 'ctdl', declarationDigest: '61c6c9cda1b1f7cbca25ecf77f50bdf316c8f685d4447bcc9df5a418c7672ff7', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'lane C2: PESC_LD declared identity to the CTDL hub (forges/pescld)' },
-	pescldCedsDeclaredIdentity: { standardKey: 'pescld', targetHub: 'ceds', declarationDigest: 'a5245e6b402c54d1c7572da75ecd7dde6589edb5353e65c04273dff483772595', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'lane C3: PESC_LD declared identity to the CEDS hub, its stableIdTemplate rules only (forges/pescld)' },
+	// ⟪hubGeneration phase 0, 2026-12-03 (EAGER_LIBRETTO)⟫ RE-ANCHORED: matchBasis declaredIdentity -> declaredNodeIdentity and the declared owl:sameAs predicate moved this digest (was 61c6c9cd); bridgeName and pairKey unmoved
+	pescldCtdlDeclaredIdentity: { standardKey: 'pescld', targetHub: 'ctdl', declarationDigest: 'f2c41876f38a5d64e356238aa1f64846afed2e4de6095f090f257de3f8bf2cd2', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'lane C2: PESC_LD declared identity to the CTDL hub (forges/pescld)' },
+	// ⟪hubGeneration phase 0, 2026-12-03 (EAGER_LIBRETTO)⟫ RE-ANCHORED: matchBasis declaredIdentity -> declaredNodeIdentity and the declared owl:sameAs predicate moved this digest (was a5245e6b); bridgeName and pairKey unmoved
+	pescldCedsDeclaredIdentity: { standardKey: 'pescld', targetHub: 'ceds', declarationDigest: 'f03c86e42bc2eee98b41b009fe536e64d07daa74f381845b97f89327e9330104', hookNameList: ['subjectStableIdFor', 'walkSourceAssertions'], reason: 'lane C3: PESC_LD declared identity to the CEDS hub, its stableIdTemplate rules only (forges/pescld)' },
 	// ⟪zeroBacklog lane C4, 2026-10-23, granted⟫ the four JUDGED PESC_LD bridges (the terms PESC_LD coins itself; derived, judgeSlot-v1)
 	pescldPescTermRowCedsDerivedPlugin: { standardKey: 'pescld', targetHub: 'ceds', declarationDigest: 'cafd1ddf9af7be91d19976e287c89d6eb14913c7f838ca03263553a02c1bd8cf', hookNameList: [], reason: 'lane C4: the pesc: profile rows judged toward the CEDS hub' },
 	pescldPescTermRowCtdlDerivedPlugin: { standardKey: 'pescld', targetHub: 'ctdl', declarationDigest: '418958d892d12f2bbec92aa9f920ef58f4f2a0303ada74ad6c464f79336046cc', hookNameList: [], reason: 'lane C4: the pesc: profile rows judged toward the CTDL hub' },

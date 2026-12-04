@@ -2,24 +2,29 @@
 'use strict';
 
 // test-pescldDeclaredIdentity.js — zeroBacklog lane C2, Docker-free: the SHIPPED PESC_LD bridge (forges/pescld/bridges/pescldBridging.js,
-// composed by the tree's registry with the CTDL hub's own declaration) run over the REAL forged PESC_LD snapshot and the CTDL hub's TERM
-// cards (the P6 fixture export, 993 cards), through the framework's graph double. Writes nothing.
+// composed by the tree's registry with the CTDL hub's own declaration) run over the REAL forged PESC_LD snapshot, through the framework's
+// graph double. Writes nothing. ⟪cedsHub phase 0, 2026-12-03⟫ the basis is declaredNodeIdentity: each identity is a DECLARED_CORRESPONDENCE
+// owl:sameAs to the hub standard's FORGED (base) node, never a card. The double holds the hub's TERM cards (the P6 fixture export, 993
+// cards) AND one base node per card term, stableId = the card's termIri (the form the hubs' rules name; measured on the gate graphs), so
+// every conjunct proves the edge reaches the forged node while the cards sit beside it unread.
 //
 // CONJUNCTS
-//   a  the registry composes pescldCtdlDeclaredIdentity, basis declaredIdentity, the CTDL hub's rules taken 'fromHub'
+//   a  the registry composes pescldCtdlDeclaredIdentity, basis declaredNodeIdentity, the CTDL hub's rules taken 'fromHub'
 //   b  every in-scope subject resolves: the 16 ceterms: rows and 2 ceterms: shape targets are 18 specified records, 0 orphan, 18
-//      EXACT_MATCH edges, each landing on the term card whose termIri is the subject's termCurie; 13 distinct IRIs
+//      DECLARED_CORRESPONDENCE owl:sameAs edges, each landing on the base node whose stableId is the subject's termCurie, none on a
+//      card; 13 distinct IRIs
 //   c  every other term-bearing node is OUT OF THE CTDL HUB'S SCOPE: no record, listed in counts.outOfHubScopeList, and the listed
 //      subject counts sum to the term-bearing nodes minus the 18
 //   d  zero judge calls
 //   e  an in-scope miss (a ceterms: term the hub's release does not carry) is an orphan named noCardUnderKey, not out of scope
+//      (the classification's own reason word: under this basis the "card" it names is a base node)
 //
 // C3 (zeroBacklog lane C3, 2026-10-23): the SAME facet paired with the CEDS hub, whose rules come 'fromHubStableIdTemplateRules' (the
 // hub's term-form rules only), over the CEDS term cards those keys name (forges/pescld/test/fixtures/cedsTermCardsForPescLd.json,
 // exported from DEV_p9CedsTermTier):
-//   f  the registry composes pescldCedsDeclaredIdentity, declaredIdentity, the CEDS hub's stableIdTemplate rules and no other kind
-//   g  207 of the 212 distinct ceds: keys resolve, every one of their subjects a specified record whose EXACT_MATCH lands on the term
-//      card the key expands to; the 5 the release does not hold (P001075 and four NI001075… values) are orphans, noCardUnderKey
+//   f  the registry composes pescldCedsDeclaredIdentity, declaredNodeIdentity, the CEDS hub's stableIdTemplate rules and no other kind
+//   g  207 of the 212 distinct ceds: keys resolve, every one of their subjects a specified record whose DECLARED_CORRESPONDENCE lands on
+//      the base node the key expands to; the 5 the release does not hold (P001075 and four NI001075… values) are orphans, noCardUnderKey
 //   h  every term-bearing node with no ceds: key is out of the CEDS hub's scope (subject counts sum)
 //   i  zero judge calls
 
@@ -76,6 +81,10 @@ const frozenBlockOf = (result) => {
 };
 const failureTextOf = (result) => String(result.runError || result.constructionError || result.thrownFromRun || '');
 const graphNodeOf = (forgedNode) => ({ stableId: forgedNode.stableId, labels: forgedNode.labels.slice(), properties: { ...forgedNode.properties, stableId: forgedNode.stableId } });
+// the hub standard's forged node for each card term: identity fields only, stableId = the card's termIri
+const baseNodeOfCard = (oneCard) => ({ stableId: oneCard.properties.termIri, labels: ['ForgedNode', 'StandardBase'], properties: { stableId: oneCard.properties.termIri, uri: oneCard.properties.termIri, _source: oneCard.properties._source, name: oneCard.properties.name } });
+const IDENTITY_PREDICATE = 'owl:sameAs';
+const isIdentityEdge = (oneEdge) => oneEdge.type === 'DECLARED_CORRESPONDENCE' && oneEdge.properties.sourcePredicate === IDENTITY_PREDICATE && oneEdge.properties.matchBasis === 'declaredNodeIdentity' && oneEdge.properties.mappingKind === 'authored';
 
 const scenarioFor = ({ forgedNodeList, hubToken = 'ctdl' }) => {
 	const pairing = PAIRING_BY_HUB_TOKEN[hubToken];
@@ -85,7 +94,7 @@ const scenarioFor = ({ forgedNodeList, hubToken = 'ctdl' }) => {
 	const scenario = toyBridgeScenario.makeScenario();
 	scenario.hangGuardMs = HANG_GUARD_MS;
 	scenario.forgesDirOverride = FORGES_DIR_PATH;
-	scenario.graph = { nodeList: pairing.cardList.map((oneCard) => JSON.parse(JSON.stringify(oneCard))).concat(forgedNodeList.map(graphNodeOf)), edgeList: [] };
+	scenario.graph = { nodeList: pairing.cardList.map((oneCard) => JSON.parse(JSON.stringify(oneCard))).concat(pairing.cardList.map(baseNodeOfCard), forgedNodeList.map(graphNodeOf)), edgeList: [] };
 	scenario.spec = {
 		inGraph: { graphName: 'DEV_pescldDeclaredIdentityDouble' },
 		bridge: pairing.bridgeName,
@@ -104,7 +113,7 @@ const runCedsSection = ({ registry, forgedNodeList, termNodeList }, callback) =>
 	const cedsHubRuleList = require(path.join(FORGES_DIR_PATH, 'ceds', 'lib', 'cedsHubBridging')).hubBridging.declaredTargetRuleList;
 	const cedsEntry = registry.entryByBridgeName ? registry.entryByBridgeName[CEDS_BRIDGE_NAME] : undefined;
 	const composedRuleList = cedsEntry === undefined ? undefined : cedsEntry.bridgeDeclaration.declaredTargetRuleList;
-	harness.ok('f: the registry composes pescldCedsDeclaredIdentity, declaredIdentity', cedsEntry !== undefined && cedsEntry.bridgeDeclaration.matchBasis === 'declaredIdentity', registry.error ? registry.error.message : `entry ${cedsEntry === undefined ? 'absent' : 'present'}`);
+	harness.ok('f: the registry composes pescldCedsDeclaredIdentity, declaredNodeIdentity', cedsEntry !== undefined && cedsEntry.bridgeDeclaration.matchBasis === 'declaredNodeIdentity', registry.error ? registry.error.message : `entry ${cedsEntry === undefined ? 'absent' : 'present'}`);
 	harness.equal('f: its rules are the CEDS hub\'s stableIdTemplate rules, in the hub\'s order, and no other kind', JSON.stringify(composedRuleList), JSON.stringify(cedsHubRuleList.filter((oneRule) => oneRule.ruleKind === 'stableIdTemplate')));
 
 	const cedsTermNodeList = termNodeList.filter((oneNode) => /^ceds:/.test(oneNode.properties.termCurie));
@@ -123,12 +132,14 @@ const runCedsSection = ({ registry, forgedNodeList, termNodeList }, callback) =>
 		const specifiedList = recordList.filter((oneRecord) => oneRecord.resolution === 'specified');
 		const orphanList = recordList.filter((oneRecord) => oneRecord.classification === 'orphan');
 		const writtenEdgeList = result.graphDouble ? result.graphDouble.state.writtenEdgeList : [];
-		const termIriByCardStableId = CEDS_TERM_CARD_FIXTURE.cardList.reduce((byId, oneCard) => ({ ...byId, [oneCard.stableId]: oneCard.properties.termIri }), {});
+		const cardStableIdSet = new Set(CEDS_TERM_CARD_FIXTURE.cardList.map((oneCard) => oneCard.stableId));
 		harness.equal('g: every subject of a held key is a specified record', specifiedList.length, resolvingSubjectList.length);
 		harness.equal('g: 207 distinct keys resolve', new Set(specifiedList.map((oneRecord) => termCurieBySubject[oneRecord.subjectStableId])).size, CEDS_EXPECTED.resolvedKeyCount);
-		harness.equal('g: one EXACT_MATCH per specified record', writtenEdgeList.filter((oneEdge) => oneEdge.type === 'EXACT_MATCH').length, resolvingSubjectList.length);
-		harness.equal('g: every edge lands on the card its key expands to', writtenEdgeList.filter((oneEdge) => termIriByCardStableId[oneEdge.toStableId] !== expandedIriOf(termCurieBySubject[oneEdge.fromStableId] || '')).length, 0);
-		harness.ok('g: every edge is declaredIdentity, authored', writtenEdgeList.length > 0 && writtenEdgeList.every((oneEdge) => oneEdge.properties.matchBasis === 'declaredIdentity' && oneEdge.properties.mappingKind === 'authored'));
+		harness.equal('g: one DECLARED_CORRESPONDENCE per specified record', writtenEdgeList.filter((oneEdge) => oneEdge.type === 'DECLARED_CORRESPONDENCE').length, resolvingSubjectList.length);
+		harness.equal('g: no match edge is written', writtenEdgeList.filter((oneEdge) => oneEdge.type !== 'DECLARED_CORRESPONDENCE').length, 0);
+		harness.equal('g: every edge lands on the forged node its key expands to', writtenEdgeList.filter((oneEdge) => oneEdge.toStableId !== expandedIriOf(termCurieBySubject[oneEdge.fromStableId] || '')).length, 0);
+		harness.equal('g: no edge lands on a card', writtenEdgeList.filter((oneEdge) => cardStableIdSet.has(oneEdge.toStableId)).length, 0);
+		harness.ok('g: every edge is owl:sameAs, declaredNodeIdentity, authored', writtenEdgeList.length > 0 && writtenEdgeList.every(isIdentityEdge));
 		harness.equal('g: the orphans are the 5 named keys, each noCardUnderKey', JSON.stringify([...new Set(orphanList.map((oneRecord) => `${termCurieBySubject[oneRecord.subjectStableId]} ${oneRecord.reason}`))].sort()), JSON.stringify(CEDS_EXPECTED.orphanKeyList.map((oneKey) => `${oneKey} noCardUnderKey`)));
 		harness.equal('g: every subject of an absent key is an orphan', orphanList.length, cedsTermNodeList.length - resolvingSubjectList.length);
 		const outOfHubScopeList = result.runReport && result.runReport.counts ? result.runReport.counts.outOfHubScopeList : undefined;
@@ -149,7 +160,7 @@ bundle.forge({ sourcePath: SNAPSHOT_DIR_PATH, owner: 'test', skipEmbedding: true
 	}
 	const registry = pluginRegistryLib.buildRegistryFromDirectory({ forgesDirPath: FORGES_DIR_PATH });
 	const entry = registry.entryByBridgeName ? registry.entryByBridgeName[BRIDGE_NAME] : undefined;
-	harness.ok('a: the registry composes pescldCtdlDeclaredIdentity, declaredIdentity, the CTDL rules from the hub', entry !== undefined && entry.bridgeDeclaration.matchBasis === 'declaredIdentity' && JSON.stringify(entry.bridgeDeclaration.declaredTargetRuleList) === JSON.stringify(require(path.join(FORGES_DIR_PATH, 'ctdl', 'lib', 'ctdlHubBridging')).hubBridging.declaredTargetRuleList), registry.error ? registry.error.message : JSON.stringify(entry && entry.bridgeDeclaration.declaredTargetRuleList));
+	harness.ok('a: the registry composes pescldCtdlDeclaredIdentity, declaredNodeIdentity, the CTDL rules from the hub', entry !== undefined && entry.bridgeDeclaration.matchBasis === 'declaredNodeIdentity' && JSON.stringify(entry.bridgeDeclaration.declaredTargetRuleList) === JSON.stringify(require(path.join(FORGES_DIR_PATH, 'ctdl', 'lib', 'ctdlHubBridging')).hubBridging.declaredTargetRuleList), registry.error ? registry.error.message : JSON.stringify(entry && entry.bridgeDeclaration.declaredTargetRuleList));
 
 	const forgedNodeList = forgeResult.nodes.filter((oneNode) => oneNode.role !== 'DmeEmbedText');
 	const termNodeList = forgedNodeList.filter((oneNode) => TERM_BEARING_ROLE_LIST.indexOf(oneNode.role) !== -1 && oneNode.properties.termCurie !== undefined);
@@ -161,14 +172,16 @@ bundle.forge({ sourcePath: SNAPSHOT_DIR_PATH, owner: 'test', skipEmbedding: true
 		const specifiedList = recordList.filter((oneRecord) => oneRecord.resolution === 'specified');
 		const orphanList = recordList.filter((oneRecord) => oneRecord.classification === 'orphan');
 		const writtenEdgeList = result.graphDouble ? result.graphDouble.state.writtenEdgeList : [];
-		const termIriByCardStableId = TERM_CARD_FIXTURE.cardList.reduce((byId, oneCard) => ({ ...byId, [oneCard.stableId]: oneCard.properties.termIri }), {});
+		const cardStableIdSet = new Set(TERM_CARD_FIXTURE.cardList.map((oneCard) => oneCard.stableId));
 		const termCurieBySubject = termNodeList.reduce((byId, oneNode) => ({ ...byId, [oneNode.stableId]: oneNode.properties.termCurie }), {});
 		harness.equal('b: 18 specified records (16 rows, 2 shape targets)', specifiedList.length, EXPECTED.specifiedCount);
 		harness.equal('b: 0 orphans', JSON.stringify(orphanList.map((oneRecord) => oneRecord.targetCanonicalKeyList)), '[]');
-		harness.equal('b: 18 EXACT_MATCH edges', writtenEdgeList.filter((oneEdge) => oneEdge.type === 'EXACT_MATCH').length, EXPECTED.specifiedCount);
-		harness.equal('b: every edge lands on the card of its own term', writtenEdgeList.filter((oneEdge) => termIriByCardStableId[oneEdge.toStableId] !== termCurieBySubject[oneEdge.fromStableId]).length, 0);
+		harness.equal('b: 18 DECLARED_CORRESPONDENCE edges', writtenEdgeList.filter((oneEdge) => oneEdge.type === 'DECLARED_CORRESPONDENCE').length, EXPECTED.specifiedCount);
+		harness.equal('b: no match edge is written', writtenEdgeList.filter((oneEdge) => oneEdge.type !== 'DECLARED_CORRESPONDENCE').length, 0);
+		harness.equal('b: every edge lands on the forged node of its own term', writtenEdgeList.filter((oneEdge) => oneEdge.toStableId !== termCurieBySubject[oneEdge.fromStableId]).length, 0);
+		harness.equal('b: no edge lands on a card', writtenEdgeList.filter((oneEdge) => cardStableIdSet.has(oneEdge.toStableId)).length, 0);
 		harness.equal('b: 13 distinct CTDL IRIs', new Set(specifiedList.map((oneRecord) => termCurieBySubject[oneRecord.subjectStableId])).size, EXPECTED.distinctIriCount);
-		harness.ok('b: every edge is declaredIdentity, authored', writtenEdgeList.length > 0 && writtenEdgeList.every((oneEdge) => oneEdge.properties.matchBasis === 'declaredIdentity' && oneEdge.properties.mappingKind === 'authored'));
+		harness.ok('b: every edge is owl:sameAs, declaredNodeIdentity, authored', writtenEdgeList.length > 0 && writtenEdgeList.every(isIdentityEdge));
 		const outOfHubScopeList = result.runReport && result.runReport.counts ? result.runReport.counts.outOfHubScopeList : undefined;
 		const listedSubjectTotal = Array.isArray(outOfHubScopeList) ? outOfHubScopeList.reduce((total, oneEntry) => total + oneEntry.subjectCount, 0) : -1;
 		harness.equal('c: every other term-bearing node is out of the CTDL hub\'s scope (subject counts sum)', listedSubjectTotal, termNodeList.length - EXPECTED.specifiedCount);

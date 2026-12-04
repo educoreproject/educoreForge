@@ -311,6 +311,9 @@ const ASSERTION_INDEX_SQL_BY_NAME = Object.freeze({
 // ⟪F-8 R11-H4⟫ the derived tables of the abstention records: a file indexed before them still answers everything else, and only what reads them
 // refuses, by name, until -rebuildUriContractIndexes adds and fills them
 const ABSTENTION_TABLE_NAME_LIST = Object.freeze(['derivedAbstentionSources', 'derivedAbstentionRecords']);
+// ⟪hubGeneration phase 0, WORLDLY_CARAFE ruling (2)⟫ the derived tables of the declared correspondences onto forged nodes: the same rule, a file
+// indexed before them answers everything else, and only the read that needs them refuses by name until the rebuild adds and fills them
+const DECLARED_CORRESPONDENCE_TABLE_NAME_LIST = Object.freeze(['derivedDeclaredCorrespondenceSources', 'derivedDeclaredCorrespondences']);
 
 const insertSqlFor = (tableName, row) => `INSERT INTO ${tableName} (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map((columnName) => `@${columnName}`).join(', ')})`;
 
@@ -354,7 +357,7 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 		const absentNeededList = absentDerivedTableNameList.filter((tableName) => tableNameList.indexOf(tableName) !== -1);
 		return absentNeededList.length === 0 ? '' : refusalText(`this uriContract predates the derived tables ${absentNeededList.join(', ')}`, 'graphBuilder -rebuildUriContractIndexes adds and fills them');
 	};
-	const PRE_ABSTENTION_DERIVED_TABLE_NAME_LIST = URI_CONTRACT_SCHEMA.tableList.filter((oneTable) => oneTable.rowRole === 'derived' && ABSTENTION_TABLE_NAME_LIST.indexOf(oneTable.tableName) === -1).map((oneTable) => oneTable.tableName);
+	const PRE_ABSTENTION_DERIVED_TABLE_NAME_LIST = URI_CONTRACT_SCHEMA.tableList.filter((oneTable) => oneTable.rowRole === 'derived' && ABSTENTION_TABLE_NAME_LIST.indexOf(oneTable.tableName) === -1 && DECLARED_CORRESPONDENCE_TABLE_NAME_LIST.indexOf(oneTable.tableName) === -1).map((oneTable) => oneTable.tableName);
 
 	// ----- READERS
 	const registryShape = () => {
@@ -544,7 +547,9 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 		const decisionBlockSourceList = database.prepare('SELECT decisionSchemaBlockHash FROM decisionSchemaBlocks ORDER BY rowid').all().map((oneRow) => ({ sourceKind: 'decisionBlock', sourceIdentity: oneRow.decisionSchemaBlockHash }));
 		const curatedVersionSourceList = versionSourceList.filter(({ version }) => isCuratedVersion(version)).map((oneSource) => ({ ...oneSource, sourceKind: 'curatedVersion' }));
 		const abstentionSourceList = decisionBlockSourceList.map((oneSource) => ({ ...oneSource, sourceKind: 'decisionBlockAbstentions' }));
-		return { error: loaded.error, sourceList: database.prepare('SELECT refId FROM schemaBlocks ORDER BY rowid').all().map((oneRow) => ({ sourceKind: 'schemaBlock', sourceIdentity: oneRow.refId })).concat(versionSourceList, decisionBlockSourceList, curatedVersionSourceList, abstentionSourceList) };
+		const schemaBlockSourceList = database.prepare('SELECT refId FROM schemaBlocks ORDER BY rowid').all().map((oneRow) => ({ sourceKind: 'schemaBlock', sourceIdentity: oneRow.refId }));
+		const declaredCorrespondenceSourceList = schemaBlockSourceList.map((oneSource) => ({ ...oneSource, sourceKind: 'schemaBlockDeclaredCorrespondences' }));
+		return { error: loaded.error, sourceList: schemaBlockSourceList.concat(versionSourceList, decisionBlockSourceList, curatedVersionSourceList, abstentionSourceList, declaredCorrespondenceSourceList) };
 	};
 	// a curated version's ids read ITS OWN row's standardList and hubList, so a later version of the layer can never disturb them
 	const curatedVersionRowsFor = ({ layerKey, versionTag, wholeSetBlock, standardList, hubList }) => {
@@ -610,6 +615,19 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 				return derived.error ? derived : { rowListByTable: { derivedAbstentionRecords: derived.abstentionRowList } };
 			},
 			storedRowsFor: (oneSource, tableName) => database.prepare(`SELECT * FROM ${tableName} WHERE decisionBlockHash = ?`).all(oneSource.sourceIdentity),
+		},
+		// ⟪hubGeneration phase 0⟫ a schema block's declared correspondences onto forged nodes: their own source kind, so a store indexed before them is FILLED, never changed
+		schemaBlockDeclaredCorrespondences: {
+			completenessTableName: 'derivedDeclaredCorrespondenceSources',
+			computedRowsFor: (oneSource) => {
+				const read = schemaBlockFor(oneSource.sourceIdentity);
+				if (read.error) {
+					return read;
+				}
+				const derived = derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences(read.schemaBlock);
+				return derived.error ? derived : { rowListByTable: { derivedDeclaredCorrespondences: derived.declaredCorrespondenceRowList } };
+			},
+			storedRowsFor: (oneSource, tableName) => database.prepare(`SELECT * FROM ${tableName} WHERE schemaBlockRefId = ?`).all(oneSource.sourceIdentity),
 		},
 	};
 	const derivedComparisonFor = () => {
@@ -690,6 +708,19 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 		const statement = database.prepare(insertSqlFor(tableName, rowList[0]));
 		rowList.forEach((oneRow) => statement.run(oneRow));
 	};
+	// ⟪hubGeneration phase 0⟫ a schema block's declared correspondences, their own completeness row; written with the block's other derived rows
+	const writeDeclaredCorrespondenceRowsForSchemaBlock = (schemaBlock) => {
+		if (database.prepare('SELECT derivedRowCount FROM derivedDeclaredCorrespondenceSources WHERE sourceKind = ? AND sourceIdentity = ?').get('schemaBlockDeclaredCorrespondences', schemaBlock.refId) !== undefined) {
+			return { alreadyPresent: true };
+		}
+		const derived = derivedIndexesLib.derivedRowsForSchemaBlockDeclaredCorrespondences(schemaBlock);
+		if (derived.error) {
+			return derived;
+		}
+		insertDerivedRows('derivedDeclaredCorrespondences', derived.declaredCorrespondenceRowList);
+		insertDerivedRows('derivedDeclaredCorrespondenceSources', [{ sourceKind: 'schemaBlockDeclaredCorrespondences', sourceIdentity: schemaBlock.refId, derivedRowCount: derived.declaredCorrespondenceRowList.length }]);
+		return { alreadyPresent: false };
+	};
 	const writeDerivedRowsForSchemaBlock = (schemaBlock) => {
 		if (isIndexed('schemaBlock', schemaBlock.refId)) {
 			return { alreadyPresent: true };
@@ -697,6 +728,10 @@ const uriContractFor = ({ database, accessMode, writerActionName } = {}) => {
 		const derived = derivedIndexesLib.derivedRowsForSchemaBlock(schemaBlock);
 		if (derived.error) {
 			return derived;
+		}
+		const declaredWritten = writeDeclaredCorrespondenceRowsForSchemaBlock(schemaBlock);
+		if (declaredWritten.error) {
+			return declaredWritten;
 		}
 		insertDerivedRows('derivedElementIndex', derived.elementRowList);
 		insertDerivedRows('derivedHubCards', derived.hubCardRowList);
@@ -1100,6 +1135,7 @@ const uriContractReaderFor = ({ uriContractFilePath } = {}) => {
 		meaningCardFor: (meaningIri, callback) => answerWith(uriContract.relations.meaningCardFor(meaningIri), ({ answer }) => answer, callback),
 		mappedElementPageFor: (meaningIri, pageSpec, callback) => answerWith(uriContract.relations.mappedElementPageFor(meaningIri, pageSpec), ({ answer }) => answer, callback),
 		manifestListHoldingElementFor: (elementSelector, callback) => answerWith(uriContract.relations.manifestListHoldingElementFor(elementSelector), ({ answer }) => answer, callback),
+		declaredCorrespondenceListFor: (elementSelector, callback) => answerWith(uriContract.relations.declaredCorrespondenceListFor(elementSelector), ({ answer }) => answer, callback),
 		manifestHoldsHubFor: (manifestSelector, hubSelector, callback) => answerWith(uriContract.relations.manifestHoldsHubFor(manifestSelector, hubSelector), ({ answer }) => answer, callback),
 		layerHistoryFor: (layerKey, callback) => answerWith(uriContract.relations.layerHistoryFor(layerKey), ({ answer }) => answer, callback),
 		layerVersionRecordFor: (layerVersionSelector, callback) => answerWith(uriContract.relations.layerVersionRecordFor(layerVersionSelector), ({ answer }) => answer, callback),

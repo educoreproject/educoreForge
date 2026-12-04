@@ -97,8 +97,8 @@ const POOL_JOIN_REPLACE = "const cardListByCanonicalKey = classificationLib.make
 const JUDGMENT_GUARD_FIND = 'if (acquisitionRow.admitsJudgment === false && args.judgedTaskList.length > 0) {';
 const JUDGMENT_GUARD_REPLACE = 'if (false && args.judgedTaskList.length > 0) {';
 // ⟪zeroBacklog lane C⟫ the scope gate removed: a key no rule matches falls through to the join, and orphans
-const SCOPE_GATE_FIND = 'if (resolved.ruleIndex === -1) {\n\t\t\t\t\t\t\t\toutOfScopeRawTargetSet.add(rawTarget);';
-const SCOPE_GATE_REPLACE = 'if (false) {\n\t\t\t\t\t\t\t\toutOfScopeRawTargetSet.add(rawTarget);';
+const SCOPE_GATE_FIND = 'if (resolved.ruleIndex === -1) {\n\t\t\t\t\t\t\toutOfScopeRawTargetSet.add(rawTarget);';
+const SCOPE_GATE_REPLACE = 'if (false) {\n\t\t\t\t\t\t\toutOfScopeRawTargetSet.add(rawTarget);';
 // ⟪zeroBacklog lane C⟫ the rule-kind admission removed: a memberByNotation rule is admitted on declared identity
 const CONTRACT_FILE_PATH = path.join(__dirname, '..', 'bridgePluginContract.js');
 const RULE_KIND_GATE_FIND = 'bridgeDeclaration.declaredTargetRuleList.findIndex((oneRule) => admittedRuleKindList.indexOf(oneRule.ruleKind) === -1);';

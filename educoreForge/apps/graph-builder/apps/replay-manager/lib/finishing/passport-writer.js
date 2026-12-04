@@ -73,7 +73,7 @@ const { pipeRunner, taskListPlus } = new require('qtools-asynchronous-pipe-plus'
 const moduleFunction =
 	({ moduleName } = {}) =>
 	({ vocabulary, debugMappingSource } = {}) => {
-		const { NODE_LABELS, SELF_DOC, SCHEMA_VIEW, GRAPH_META, PROVENANCE_TIER, PASSPORT_FIELD_LIST, STRUCTURAL_VERSION_PATTERN_SOURCE, ENGINE_VERSIONS_NAME_LIST, EMBED_TEXT_VECTOR, MAPPING_PROPERTIES, vectorIndexSlotTable, vectorIndexNameRefusal, vectorIndexNameFor } = vocabulary;
+		const { NODE_LABELS, SELF_DOC, SCHEMA_VIEW, GRAPH_META, PROVENANCE_TIER, PASSPORT_FIELD_LIST, STRUCTURAL_VERSION_PATTERN_SOURCE, ENGINE_VERSIONS_NAME_LIST, EMBED_TEXT_VECTOR, MAPPING_PROPERTIES, vectorIndexSlotTable, vectorIndexNameRefusal, vectorIndexNameFor, EDGE_TYPES, EQUIVALENCE_NODE_LABELS, DECLARED_CORRESPONDENCE_PROPERTIES } = vocabulary;
 		// ⟪lane P, 2026-10-04⟫ the debug judge's mappingSource ('bridge-debug'), INJECTED by the composition root from the
 		// bridge framework's certificationCheck, which composes it from the judge provider registry. This module does not
 		// reach into the bridge framework itself, and it has no default: without the value it cannot tell a debug graph.
@@ -161,10 +161,15 @@ const moduleFunction =
 		// ⟪lane P, 2026-10-04⟫ a MAPPING edge carries mappingKind and no provenanceTier, so it is selected by its
 		// mappingKind; without this every mapping edge would fall out of the census and every graph would read as an
 		// island. A non-mapping edge is still selected by its tier.
+		// ⟪hubGeneration phase 0, 2026-12-03; WORLDLY_CARAFE ruling (3)⟫ a CITATION is not meaning-bearing: pairing kind citation, a declared
+		// reference to a standard that is no hub, identified in the graph as a DECLARED_CORRESPONDENCE whose objectSource names no HubDefinition.
+		// It stays in the graph and in contentEdgeCount; only this census leaves it out. A declared edge INTO a hub (a hub pairing) is counted.
+		const CITATION_EXCLUSION_CYPHER_TEXT = `NOT (type(r) = ${cypherString(EDGE_TYPES.DECLARED_CORRESPONDENCE)} AND NOT EXISTS { MATCH (hub:\`${EQUIVALENCE_NODE_LABELS.HUB_DEFINITION}\`) WHERE hub.hubName = r.\`${DECLARED_CORRESPONDENCE_PROPERTIES.OBJECT_SOURCE}\` })`;
 		const MEANING_TIER_CENSUS_CYPHER = `
 			MATCH ()-[r]->()
-			WHERE r.mappingKind IS NOT NULL
-			   OR (r.provenanceTier IS NOT NULL AND r.provenanceTier <> ${cypherString(PROVENANCE_TIER.STRUCTURAL)})
+			WHERE (r.mappingKind IS NOT NULL
+			   OR (r.provenanceTier IS NOT NULL AND r.provenanceTier <> ${cypherString(PROVENANCE_TIER.STRUCTURAL)}))
+			  AND ${CITATION_EXCLUSION_CYPHER_TEXT}
 			RETURN type(r) AS edgeType, r.provenanceTier AS provenanceTier, r.mappingKind AS mappingKind,
 			       r.mappingSource AS mappingSource, count(r) AS tierCount
 			ORDER BY edgeType, provenanceTier, mappingKind, mappingSource`;

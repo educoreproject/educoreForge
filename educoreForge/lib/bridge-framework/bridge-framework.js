@@ -1038,6 +1038,26 @@ const moduleFunction =
 						});
 					});
 				};
+				// readTargetStandardBaseNodes — the pool population of a basis whose object is a BASE node of the target standard (a declared
+				// bridge; declared identity onto the forged node): the base nodes and the member edges its rules walk, indexed for them
+				const readTargetStandardBaseNodes = (args, next) => {
+					const memberEdgeTypeList = Array.from(new Set(bridgeDeclaration.declaredTargetRuleList.filter((oneRule) => oneRule.memberEdgeType !== undefined).map((oneRule) => oneRule.memberEdgeType))).sort();
+					args.reader.readTargetStandardRecords({ edgeTypeList: memberEdgeTypeList }, (targetError, target) => {
+						if (targetError) {
+							next(`${moduleName}: readTargetStandardRecords: ${targetError}`);
+							return;
+						}
+						if (target.recordList.length === 0) {
+							next(refuse.byName({ moduleName, what: `the target standard '${hubStandardName}' has ZERO base nodes in the dependency graph`, where: 'a declared bridge resolves its targets to the target standard\'s base nodes; restore its base block (BG-EMPTY)' }).message);
+							return;
+						}
+						const declaredTargetIndex = declaredTargetResolutionLib.targetIndexFor({ targetRecordList: target.recordList, targetEdgeList: target.edgeList });
+						// the materialiser and the exporter read an object by stableId; a base node is flattened as a card is
+						const cardByStableId = target.recordList.reduce((soFar, oneRecord) => ({ ...soFar, [oneRecord.stableId]: { ...oneRecord.properties, stableId: oneRecord.stableId } }), {});
+						say(`target base nodes (the pool of a declared bridge): ${target.recordList.length} '${hubStandardName}' node(s), ${target.edgeList.length} ${memberEdgeTypeList.join('/') || '(no)'} edge(s); ${bridgeDeclaration.declaredTargetRuleList.length} declared rule(s)`);
+						next('', { ...args, cardList: null, cardListByCanonicalKey: null, contention: null, cardByStableId, declaredTargetIndex });
+					});
+				};
 				const POOL_POPULATION_READ_BY_PRODUCER_KIND = Object.freeze({
 					canonicalKeyIndex: readPropertyCardPool,
 					vectorRetrieval: readPropertyCardPool,
@@ -1063,24 +1083,10 @@ const moduleFunction =
 							next('', { ...args, cardList: termCardList, cardListByCanonicalKey, contention, cardByStableId });
 						});
 					} }),
-					declaredTargetIndex: readOwnPopulationPool({ populationRead: (args, next) => {
-						const memberEdgeTypeList = Array.from(new Set(bridgeDeclaration.declaredTargetRuleList.filter((oneRule) => oneRule.memberEdgeType !== undefined).map((oneRule) => oneRule.memberEdgeType))).sort();
-						args.reader.readTargetStandardRecords({ edgeTypeList: memberEdgeTypeList }, (targetError, target) => {
-							if (targetError) {
-								next(`${moduleName}: readTargetStandardRecords: ${targetError}`);
-								return;
-							}
-							if (target.recordList.length === 0) {
-								next(refuse.byName({ moduleName, what: `the target standard '${hubStandardName}' has ZERO base nodes in the dependency graph`, where: 'a declared bridge resolves its targets to the target standard\'s base nodes; restore its base block (BG-EMPTY)' }).message);
-								return;
-							}
-							const declaredTargetIndex = declaredTargetResolutionLib.targetIndexFor({ targetRecordList: target.recordList, targetEdgeList: target.edgeList });
-							// the materialiser and the exporter read an object by stableId; a base node is flattened as a card is
-							const cardByStableId = target.recordList.reduce((soFar, oneRecord) => ({ ...soFar, [oneRecord.stableId]: { ...oneRecord.properties, stableId: oneRecord.stableId } }), {});
-							say(`target base nodes (the pool of a declared bridge): ${target.recordList.length} '${hubStandardName}' node(s), ${target.edgeList.length} ${memberEdgeTypeList.join('/') || '(no)'} edge(s); ${bridgeDeclaration.declaredTargetRuleList.length} declared rule(s)`);
-							next('', { ...args, cardList: null, cardListByCanonicalKey: null, contention: null, cardByStableId, declaredTargetIndex });
-						});
-					} }),
+					declaredTargetIndex: readOwnPopulationPool({ populationRead: (args, next) => readTargetStandardBaseNodes(args, next) }),
+					// ⟪hubGeneration phase 0⟫ declared identity onto the forged node reads the same population as a declared bridge: the target
+					// standard's base nodes, indexed for the hub's rules
+					identityTargetIndex: readOwnPopulationPool({ populationRead: (args, next) => readTargetStandardBaseNodes(args, next) }),
 				});
 				taskList.push((args, next) => POOL_POPULATION_READ_BY_PRODUCER_KIND[acquisitionRow.poolProducerKind](args, next));
 
@@ -1527,6 +1533,39 @@ const moduleFunction =
 				// from the canonicalKey multimap; a retrieved pool is assembled by the declared retrieval method's row. Both
 				// hand STEP 7 the SAME two outputs, so the judge, the freeze, the materialiser and the census below are
 				// shared byte-for-byte between the two bases.
+				// ⟪zeroBacklog lane C option A; hubGeneration phase 0⟫ identityScopeSplit — the scope rule BOTH identity pools share: each distinct raw key the
+				// walk named goes through the declaration's declaredTargetRuleList, FIRST match wins. No rule matches: OUT OF THE HUB'S SCOPE (the key
+				// is not this hub's term; its assertions leave the run, counted). A rule matches: the nodes it names (indexedCardListFor maps one
+				// resolved id to its pool objects) are indexed under the raw key, so a key that names none is an orphan. Pure; reads nothing else.
+				const identityScopeSplit = ({ leafList, targetIndex, indexedCardListFor }) => {
+					const rawTargetList = Array.from(new Set(leafList.reduce((soFar, oneLeaf) => soFar.concat(oneLeaf.assertionList.reduce((leafSoFar, oneAssertion) => leafSoFar.concat(oneAssertion.targetKeyList), [])), []))).sort(compareStrings);
+					const outOfScopeRawTargetSet = new Set();
+					const indexedCardList = [];
+					rawTargetList.forEach((rawTarget) => {
+						const resolved = declaredTargetResolutionLib.resolveDeclaredTarget({ ruleList: bridgeDeclaration.declaredTargetRuleList, rawTarget, targetIndex });
+						if (resolved.ruleIndex === -1) {
+							outOfScopeRawTargetSet.add(rawTarget);
+							return;
+						}
+						resolved.stableIdList.forEach((resolvedStableId) => indexedCardListFor(resolvedStableId).forEach((oneCard) => indexedCardList.push({ ...oneCard, declaredTarget: rawTarget })));
+					});
+					const inScopeLeafList = leafList
+						.map((oneLeaf) => ({ ...oneLeaf, assertionList: oneLeaf.assertionList.map((oneAssertion) => ({ ...oneAssertion, targetKeyList: oneAssertion.targetKeyList.filter((rawTarget) => !outOfScopeRawTargetSet.has(rawTarget)) })).filter((oneAssertion) => oneAssertion.targetKeyList.length > 0) }))
+						.filter((oneLeaf) => oneLeaf.assertionList.length > 0);
+					const outOfHubScopeList = Array.from(outOfScopeRawTargetSet).sort(compareStrings).map((rawTarget) => ({
+						rawTarget,
+						subjectCount: leafList.filter((oneLeaf) => oneLeaf.assertionList.some((oneAssertion) => oneAssertion.targetKeyList.indexOf(rawTarget) !== -1)).length,
+					}));
+					return { rawTargetList, outOfScopeRawTargetSet, indexedCardList, inScopeLeafList, outOfHubScopeList, subjectLeftCount: leafList.length - inScopeLeafList.length };
+				};
+				// identityPoolFrom — the shared tail: the out-of-scope list into the run report, the indexed nodes keyed by raw key, the keyed pool
+				const identityPoolFrom = ({ args, scoped, contentionTier }, next) => {
+					report.outOfHubScopeList = scoped.outOfHubScopeList;
+					const cardListByCanonicalKey = classificationLib.makeCardListByJoinField({ cardList: scoped.indexedCardList, joinFieldName: 'declaredTarget' });
+					const contention = censusLib.contentionCensus({ cardListByCanonicalKey, tier: contentionTier });
+					say(`declared identity: ${scoped.rawTargetList.length} distinct subject key(s); ${scoped.rawTargetList.length - scoped.outOfScopeRawTargetSet.size} in the hub's scope by its ${bridgeDeclaration.declaredTargetRuleList.length} rule(s), ${scoped.outOfScopeRawTargetSet.size} out of scope (${scoped.subjectLeftCount} subject(s) leave the run)`);
+					poolProducerByKind.canonicalKeyIndex({ ...args, leafList: scoped.inScopeLeafList, cardListByCanonicalKey, contention }, (poolError, pooled) => (poolError ? next(poolError) : next('', { ...pooled, contention })));
+				};
 				const poolProducerByKind = Object.freeze({
 					canonicalKeyIndex: (args, next) => {
 					const remodelTable = args.remodelTable;
@@ -1681,30 +1720,17 @@ const moduleFunction =
 					//                          raw key, so a key with no card is an ORPHAN (noCardUnderKey) and two cards are refused
 					// The term cards ARE the rule's target index (recordByStableId keyed by termIri): resolveDeclaredTarget is reused as is.
 					termIriIndex: (args, next) => {
-						const rawTargetList = Array.from(new Set(args.leafList.reduce((soFar, oneLeaf) => soFar.concat(oneLeaf.assertionList.reduce((leafSoFar, oneAssertion) => leafSoFar.concat(oneAssertion.targetKeyList), [])), []))).sort(compareStrings);
 						// built in one pass: a hub's term tier runs to tens of thousands of cards, and a spread per card would be quadratic
 						const termIriTargetIndex = { recordByStableId: Object.fromEntries(args.cardList.map((oneCard) => [oneCard[acquisitionRow.targetKeyTupleField], oneCard])), memberStableIdListByContainerAndEdgeType: {} };
-						const outOfScopeRawTargetSet = new Set();
-						const indexedCardList = [];
-						rawTargetList.forEach((rawTarget) => {
-							const resolved = declaredTargetResolutionLib.resolveDeclaredTarget({ ruleList: bridgeDeclaration.declaredTargetRuleList, rawTarget, targetIndex: termIriTargetIndex });
-							if (resolved.ruleIndex === -1) {
-								outOfScopeRawTargetSet.add(rawTarget);
-								return;
-							}
-							resolved.stableIdList.forEach((termIri) => args.cardListByCanonicalKey.get(termIri).forEach((oneCard) => indexedCardList.push({ ...oneCard, declaredTarget: rawTarget })));
-						});
-						const inScopeLeafList = args.leafList
-							.map((oneLeaf) => ({ ...oneLeaf, assertionList: oneLeaf.assertionList.map((oneAssertion) => ({ ...oneAssertion, targetKeyList: oneAssertion.targetKeyList.filter((rawTarget) => !outOfScopeRawTargetSet.has(rawTarget)) })).filter((oneAssertion) => oneAssertion.targetKeyList.length > 0) }))
-							.filter((oneLeaf) => oneLeaf.assertionList.length > 0);
-						report.outOfHubScopeList = Array.from(outOfScopeRawTargetSet).sort(compareStrings).map((rawTarget) => ({
-							rawTarget,
-							subjectCount: args.leafList.filter((oneLeaf) => oneLeaf.assertionList.some((oneAssertion) => oneAssertion.targetKeyList.indexOf(rawTarget) !== -1)).length,
-						}));
-						const cardListByCanonicalKey = classificationLib.makeCardListByJoinField({ cardList: indexedCardList, joinFieldName: 'declaredTarget' });
-						const contention = censusLib.contentionCensus({ cardListByCanonicalKey, tier: graphSeamRulesLib.TERM_REFERENCE_TIER });
-						say(`declared identity: ${rawTargetList.length} distinct subject key(s); ${rawTargetList.length - outOfScopeRawTargetSet.size} in the hub's scope by its ${bridgeDeclaration.declaredTargetRuleList.length} rule(s), ${outOfScopeRawTargetSet.size} out of scope (${args.leafList.length - inScopeLeafList.length} subject(s) leave the run)`);
-						poolProducerByKind.canonicalKeyIndex({ ...args, leafList: inScopeLeafList, cardListByCanonicalKey, contention }, (poolError, pooled) => (poolError ? next(poolError) : next('', { ...pooled, contention })));
+						const scoped = identityScopeSplit({ leafList: args.leafList, targetIndex: termIriTargetIndex, indexedCardListFor: (termIri) => args.cardListByCanonicalKey.get(termIri) });
+						identityPoolFrom({ args, scoped, contentionTier: graphSeamRulesLib.TERM_REFERENCE_TIER }, next);
+					},
+					// ⟪hubGeneration phase 0⟫ identityTargetIndex — declared identity onto the FORGED node: termIriIndex's scope rule over the target
+					// standard's BASE nodes (STEP 1's declared read). A key no rule matches is out of the hub's scope, counted; a matched key
+					// whose filled template names no base node is an orphan record; a resolved key is indexed under the raw key.
+					identityTargetIndex: (args, next) => {
+						const scoped = identityScopeSplit({ leafList: args.leafList, targetIndex: args.declaredTargetIndex, indexedCardListFor: (baseStableId) => [args.cardByStableId[baseStableId]] });
+						identityPoolFrom({ args, scoped, contentionTier: 'baseNode' }, next);
 					},
 					// ⟪ctdlHub P6⟫ declaredTargetIndex — each distinct raw target the walk named is resolved ONCE by the plugin's declared
 					// rules (declaredTargetResolution.js) against the target standard's base nodes, and the resolved nodes are indexed
