@@ -134,10 +134,35 @@ gateSet.gatedRecipeList.forEach((recipeName) => {
 });
 
 harness.section('(b) every excluded recipe still shows its declared verdict');
+// excludedVerdictFaultListFor — what an excluded entry's stated verdict says that the gate's rows contradict ([] when it holds).
+// Without differingBridgeNameList: EVERY bridge shows expectedVerdict (a store frozen before a change that moved every declaration).
+// ⟪cedsHub phase 0, WORLDLY_CARAFE ruling aea1bc66⟫ With it: EXACTLY the listed bridges show expectedVerdict and every other bridge PASS or
+// STRUCTURAL (a store left behind when only those bridges moved: goldWave1, goldWave2 after phase 0, superseded by goldWave3). A listed
+// name the recipe does not carry, or a list that is not non-empty names, is a fault by name; it never passes silently.
+const excludedVerdictFaultListFor = ({ rowList, expectedVerdict, differingBridgeNameList }) => {
+	if (differingBridgeNameList === undefined) {
+		return rowList.filter((oneRow) => oneRow.verdict !== expectedVerdict).map(rowText);
+	}
+	if (!Array.isArray(differingBridgeNameList) || differingBridgeNameList.length === 0 || differingBridgeNameList.some((bridgeName) => typeof bridgeName !== 'string' || bridgeName.length === 0)) {
+		return [`differingBridgeNameList must be a non-empty list of bridge names, got ${JSON.stringify(differingBridgeNameList)}`];
+	}
+	const absentFaultList = differingBridgeNameList.filter((bridgeName) => !rowList.some((oneRow) => oneRow.bridgeName === bridgeName)).map((bridgeName) => `${bridgeName} NOT_IN_RECIPE`);
+	const rowFaultList = rowList.filter((oneRow) => (differingBridgeNameList.indexOf(oneRow.bridgeName) !== -1 ? oneRow.verdict !== expectedVerdict : oneRow.verdict !== digestGateLib.VERDICT_PASS && oneRow.verdict !== digestGateLib.VERDICT_STRUCTURAL)).map(rowText);
+	return absentFaultList.concat(rowFaultList);
+};
 gateSet.excludedRecipeList.forEach((oneExcluded) => {
 	const excluded = gateFor(oneExcluded.recipeName);
-	harness.equal(`${oneExcluded.recipeName}: every bridge ${oneExcluded.expectedVerdict} (${oneExcluded.reason.slice(0, 60)}…)`, excluded.rowList.filter((oneRow) => oneRow.verdict !== oneExcluded.expectedVerdict).map(rowText).join(','), '');
+	const scopeText = oneExcluded.differingBridgeNameList === undefined ? 'every bridge' : `exactly ${oneExcluded.differingBridgeNameList.length} listed bridge(s), the rest PASS,`;
+	harness.equal(`${oneExcluded.recipeName}: ${scopeText} ${oneExcluded.expectedVerdict} (${oneExcluded.reason.slice(0, 60)}…)`, excludedVerdictFaultListFor({ rowList: excluded.rowList, expectedVerdict: oneExcluded.expectedVerdict, differingBridgeNameList: oneExcluded.differingBridgeNameList }).join(','), '');
 });
+// RED TWINS of the listed form, on rows built in memory (no store is read): each must name its fault
+const twinRowList = [{ bridgeName: 'listedBridge', verdict: digestGateLib.VERDICT_DIGEST_DIFFERS }, { bridgeName: 'otherBridge', verdict: digestGateLib.VERDICT_PASS }, { bridgeName: 'hublessBridge', verdict: digestGateLib.VERDICT_STRUCTURAL }];
+const listedFaultsFor = (rowList, differingBridgeNameList) => excludedVerdictFaultListFor({ rowList, expectedVerdict: digestGateLib.VERDICT_DIGEST_DIFFERS, differingBridgeNameList }).join(',');
+harness.equal('listed form: the rows the list states pass', listedFaultsFor(twinRowList, ['listedBridge']), '');
+harness.equal('RED TWIN: a listed bridge that PASSes is named', listedFaultsFor(twinRowList.map((oneRow) => (oneRow.bridgeName === 'listedBridge' ? { ...oneRow, verdict: digestGateLib.VERDICT_PASS } : oneRow)), ['listedBridge']), `listedBridge ${digestGateLib.VERDICT_PASS}`);
+harness.equal('RED TWIN: an unlisted bridge that differs is named', listedFaultsFor(twinRowList.map((oneRow) => (oneRow.bridgeName === 'otherBridge' ? { ...oneRow, verdict: digestGateLib.VERDICT_DIGEST_DIFFERS } : oneRow)), ['listedBridge']), `otherBridge ${digestGateLib.VERDICT_DIGEST_DIFFERS}`);
+harness.equal('RED TWIN: a listed name the recipe does not carry is named', listedFaultsFor(twinRowList, ['listedBridge', 'goneBridge']), 'goneBridge NOT_IN_RECIPE');
+harness.match('RED TWIN: an empty list is refused by name', listedFaultsFor(twinRowList, []), /differingBridgeNameList must be a non-empty list/);
 
 harness.section('(c) RED TWIN: one declaration value altered in memory');
 const twinRecipeName = gateSet.gatedRecipeList[0];
