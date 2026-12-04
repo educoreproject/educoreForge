@@ -158,7 +158,9 @@ const contractConjunctList = [
 			const contractLib = scenario.frameworkMutationList.length ? moduleDouble.loadWithMutations({ modulePath: frameworkFile(CONTRACT_FILE), mutationList: scenario.frameworkMutationList }) : require(frameworkFile(CONTRACT_FILE));
 			const admitsByBasis = Object.keys(contractLib.SOURCE_ACQUISITION_REGISTRY).sort().reduce((soFar, oneBasis) => ({ ...soFar, [oneBasis]: contractLib.SOURCE_ACQUISITION_REGISTRY[oneBasis].admitsMaterialisationFanout }), {});
 			// ⟪ctdlHub P6⟫ the two declared bases (declaredIdentity, declared) are documentary and admit no fan-out
-			return { pass: JSON.stringify(admitsByBasis) === JSON.stringify({ crosswalk: false, declared: false, declaredIdentity: false, derived: true, standard: false }), detail: JSON.stringify(admitsByBasis) };
+			// ⟪hubGeneration phase 0, 2026-12-04, RE-ANCHORED⟫ a third documentary basis, declaredNodeIdentity (declared identity onto the
+			// forged node, WORLDLY_CARAFE ruling (1)), joins them: it admits no fan-out either
+			return { pass: JSON.stringify(admitsByBasis) === JSON.stringify({ crosswalk: false, declared: false, declaredIdentity: false, declaredNodeIdentity: false, derived: true, standard: false }), detail: JSON.stringify(admitsByBasis) };
 		},
 	}),
 	// f1 runs the derived toy under a derived row that does NOT admit fan-out, so removing the check lets a whole plugin
