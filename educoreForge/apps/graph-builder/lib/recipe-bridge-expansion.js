@@ -23,6 +23,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //   - a new-form entry carries only NEW_FORM_KEY_LIST; an entry mixing hubs with hub/bridge is refused (it names a bridge twice)
 //   - hubs is a non-empty list of distinct tokens
 //   - facet may be omitted only when the standard has ONE facet; with several it is required, '' included (no silent pick)
+//     ⟪odite P2b Option B, TQ Q41⟫ unless the standard DECLARES, as data, which facet an omitted facet means (standardBridging
+//     .recipeOmittedFacetName, validated by standardBridgingContract.js); a standard that declares nothing keeps the refusal
 //   - every hub must be declared by that facet's pairByHubToken (a pairing exists only when the standard declares it)
 //   - each pair's dependencies are the entry's dependencies WITHOUT the entry's OTHER hubs (a pair depends on its own hub only)
 // The derived name is still confirmed at run by the registry (lookupPlugin), exactly as a hand-written bridge name was.
@@ -85,10 +87,12 @@ const expandedEntryListFor = ({ bridgeEntry, entryIndex, standardBridgingFor }) 
 	}
 	const { standardBridging } = found;
 	const facetNameList = standardBridging.facetList.map((oneFacet) => oneFacet.facetName);
-	if (bridgeEntry.facet === undefined && facetNameList.length !== 1) {
+	const declaresOmittedFacet = typeof standardBridging.recipeOmittedFacetName === 'string';
+	if (bridgeEntry.facet === undefined && facetNameList.length !== 1 && !declaresOmittedFacet) {
 		return { error: refuse.byName({ moduleName, what: `${whereText} names no facet, and '${bridgeEntry.source}' declares ${facetNameList.length} [${facetNameList.map((oneName) => JSON.stringify(oneName)).join(', ')}]`, where: 'facet may be omitted only for a standard with one facet; state it ("" included)' }) };
 	}
-	const facetName = bridgeEntry.facet === undefined ? facetNameList[0] : bridgeEntry.facet;
+	const omittedFacetName = declaresOmittedFacet ? standardBridging.recipeOmittedFacetName : facetNameList[0];
+	const facetName = bridgeEntry.facet === undefined ? omittedFacetName : bridgeEntry.facet;
 	const oneFacet = standardBridging.facetList.find((candidateFacet) => candidateFacet.facetName === facetName);
 	if (oneFacet === undefined) {
 		return { error: refuse.byName({ moduleName, what: `${whereText} facet ${JSON.stringify(facetName)} is not declared by '${bridgeEntry.source}' [${facetNameList.map((oneName) => JSON.stringify(oneName)).join(', ')}]`, where: 'the standard bridging file\'s facetList' }) };

@@ -60,6 +60,11 @@ harness.equal('the judged facet\'s pairings are exactly the data file\'s', judge
 const judgedEntryList = ctdlasnEntryList.filter((oneEntry) => oneEntry.bridgeDeclaration.matchBasis === 'derived');
 harness.equal('it retrieves by cosineTopK-v1, k 40, floor 0.3 (no text nodes)', judgedEntryList.map((oneEntry) => `${oneEntry.bridgeDeclaration.candidateRetrieval.method}/${oneEntry.bridgeDeclaration.candidateRetrieval.k}/${oneEntry.bridgeDeclaration.candidateRetrieval.floor}`).join(','), 'cosineTopK-v1/40/0.3');
 harness.equal('its subjects come from the scope file, label CtdlasnProperty', judgedFacet === undefined ? 'absent' : `${judgedFacet.declarationTemplate.subjectSource.label}/${judgedFacet.declarationTemplate.subjectSource.scopeStableIdListPath}`, 'CtdlasnProperty/bridges/ctdlasnJudgedSubjectIdList.json');
+// ⟪odite P2b Option B, TQ Q41⟫ seven recipes of record (six GOLD) name ctdlasn with no facet and mean its DECLARED links; the standard
+// says so as data, and a bare row may never pick up judging
+const omittedFacet = ctdlasnBridging.standardBridging.facetList.find((oneFacet) => oneFacet.facetName === ctdlasnBridging.standardBridging.recipeOmittedFacetName);
+harness.equal('a recipe that names no ctdlasn facet means facet \'\' (recipeOmittedFacetName)', JSON.stringify(ctdlasnBridging.standardBridging.recipeOmittedFacetName), '""');
+harness.equal('that facet is the declared one, never Judged', omittedFacet === undefined ? 'absent' : `${JSON.stringify(omittedFacet.facetName)}:${omittedFacet.declarationTemplate.matchBasis}`, '"":declared');
 
 const forgeResultHolder = {};
 const sequence = [];

@@ -108,6 +108,12 @@ const PAIR_ROW_OPTIONAL_CONTRACT = Object.freeze({
 });
 const PAIR_ROW_OPTIONAL_KEY_LIST = Object.freeze(Object.keys(PAIR_ROW_OPTIONAL_CONTRACT));
 const STANDARD_BRIDGING_KEY_LIST = Object.freeze(['standardKey', 'bridgeNameStem', 'facetList']);
+// ⟪odite P2b Option B, TQ Q41, 2026-12-04⟫ ONE OPTIONAL top-level key, so no existing bridging file changes: recipeOmittedFacetName, the
+// facet a recipe means when its entry names none (recipe-bridge-expansion.js). Absent: a standard with several facets REFUSES an entry
+// that names none, as before. Present: it must be a string naming one of the standard's own facets, else it is refused by name. Why:
+// recipes of record (GOLD among them) name a standard with no facet; when that standard gains a second facet they stop loading, and
+// stating the facet in them would move the recipeHash under existing stamps (the first case: odite P2b, DEVLOG-P2b.md).
+const STANDARD_BRIDGING_OPTIONAL_KEY_LIST = Object.freeze(['recipeOmittedFacetName']);
 const FACET_KEY_LIST = Object.freeze(['facetName', 'declarationTemplate', 'subjectRenderingAllowList', 'pairByHubToken']);
 // ⟪odite DR, 2026-12-01; DEVLOG-DR.md⟫ ONE OPTIONAL facet key, so no existing bridging file changes: pairByCitationToken, one row per
 // NON-hub standard this facet's subjects declare a citation to. A CITATION ROW names no hub and takes nothing from one:
@@ -176,7 +182,7 @@ const validateStandardBridging = ({ standardBridging, bridgeHooksByFacetName, bu
 	if (!isPlainObject(standardBridging)) {
 		return refusal('standardBridging is not an object', 'a bridging file exports { standardBridging, bridgeHooksByFacetName }');
 	}
-	const topError = exactKeyRefusal({ value: standardBridging, keyList: STANDARD_BRIDGING_KEY_LIST, whatName: 'standardBridging' });
+	const topError = exactKeyRefusal({ value: standardBridging, keyList: STANDARD_BRIDGING_KEY_LIST, whatName: 'standardBridging', optionalKeyList: STANDARD_BRIDGING_OPTIONAL_KEY_LIST });
 	if (topError) {
 		return topError;
 	}
@@ -195,6 +201,14 @@ const validateStandardBridging = ({ standardBridging, bridgeHooksByFacetName, bu
 	const facetNameList = standardBridging.facetList.map((oneFacet) => (isPlainObject(oneFacet) ? oneFacet.facetName : undefined));
 	if (new Set(facetNameList).size !== facetNameList.length) {
 		return refusal(`facetList repeats a facetName (${facetNameList.join(', ')})`, 'a facet name is unique; it joins the bridgeName');
+	}
+	if (Object.prototype.hasOwnProperty.call(standardBridging, 'recipeOmittedFacetName')) {
+		if (typeof standardBridging.recipeOmittedFacetName !== 'string') {
+			return refusal(`recipeOmittedFacetName ${JSON.stringify(standardBridging.recipeOmittedFacetName)} is not a string`, 'it names the facet a recipe means when it names none; omit the key to keep the refusal');
+		}
+		if (facetNameList.indexOf(standardBridging.recipeOmittedFacetName) === -1) {
+			return refusal(`recipeOmittedFacetName ${JSON.stringify(standardBridging.recipeOmittedFacetName)} names no declared facet [${facetNameList.map((oneName) => JSON.stringify(oneName)).join(', ')}]`, 'it must name one of the standard\'s own facets');
+		}
 	}
 	const hookNameList = Object.keys(bridgeHooksByFacetName).sort();
 	if (JSON.stringify(hookNameList) !== JSON.stringify(facetNameList.slice().sort())) {
@@ -269,6 +283,7 @@ module.exports = {
 	PAIR_ROW_KEY_LIST,
 	PAIR_ROW_OPTIONAL_KEY_LIST,
 	STANDARD_BRIDGING_KEY_LIST,
+	STANDARD_BRIDGING_OPTIONAL_KEY_LIST,
 	FACET_KEY_LIST,
 	FACET_OPTIONAL_KEY_LIST,
 	CITATION_ROW_KEY_LIST,

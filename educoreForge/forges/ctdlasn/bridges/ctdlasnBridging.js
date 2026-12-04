@@ -146,6 +146,10 @@ const JUDGED_FACET_NAME = 'Judged';
 const standardBridging = Object.freeze({
 	standardKey: 'ctdlasn',
 	bridgeNameStem: 'ctdlasn',
+	// ⟪odite P2b Option B, TQ Q41, 2026-12-04⟫ a recipe that names no ctdlasn facet means facet '' (the declared CTDL identities), never
+	// 'Judged': seven recipes of record (GOLD goldCtdlHub, goldZeroBacklog, goldWave1-3, goldUseCases; DEV ctdlFamilyDeclared) name ctdlasn
+	// bare, and stating the facet in them would move their recipeHash under existing stamps (standardBridgingContract.js)
+	recipeOmittedFacetName: '',
 	facetList: [
 		{
 			facetName: '',
