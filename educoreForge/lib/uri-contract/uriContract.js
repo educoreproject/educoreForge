@@ -1136,6 +1136,7 @@ const uriContractReaderFor = ({ uriContractFilePath } = {}) => {
 		mappedElementPageFor: (meaningIri, pageSpec, callback) => answerWith(uriContract.relations.mappedElementPageFor(meaningIri, pageSpec), ({ answer }) => answer, callback),
 		manifestListHoldingElementFor: (elementSelector, callback) => answerWith(uriContract.relations.manifestListHoldingElementFor(elementSelector), ({ answer }) => answer, callback),
 		declaredCorrespondenceListFor: (elementSelector, callback) => answerWith(uriContract.relations.declaredCorrespondenceListFor(elementSelector), ({ answer }) => answer, callback),
+		declaredCorrespondenceIndexStateFor: (callback) => answerWith(uriContract.relations.declaredCorrespondenceIndexStateFor(), ({ answer }) => answer, callback),
 		manifestHoldsHubFor: (manifestSelector, hubSelector, callback) => answerWith(uriContract.relations.manifestHoldsHubFor(manifestSelector, hubSelector), ({ answer }) => answer, callback),
 		layerHistoryFor: (layerKey, callback) => answerWith(uriContract.relations.layerHistoryFor(layerKey), ({ answer }) => answer, callback),
 		layerVersionRecordFor: (layerVersionSelector, callback) => answerWith(uriContract.relations.layerVersionRecordFor(layerVersionSelector), ({ answer }) => answer, callback),

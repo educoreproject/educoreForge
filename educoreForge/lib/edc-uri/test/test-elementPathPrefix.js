@@ -140,6 +140,7 @@ const reader = {
 	// ⟪hubGeneration phase 0, 2026-12-04⟫ the element answer now asks which source elements declare a correspondence to this node (relation 21);
 	// none here, so the answer carries no declaredCorrespondenceList and every assertion below is unchanged
 	declaredCorrespondenceListFor: (elementSelector, done) => done('', []),
+	declaredCorrespondenceIndexStateFor: (done) => done('', { indexPresent: true }),
 };
 const resolved = {};
 const askResolver = (label, uriOrPath) => resolveEdcUri({ uriOrPath, registry, uriContractReader: reader }, (resolveError, oneAnswer) => { resolved[label] = resolveError ? { httpStatus: 0, body: { error: resolveError } } : oneAnswer; });
