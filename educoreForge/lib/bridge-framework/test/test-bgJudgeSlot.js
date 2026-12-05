@@ -87,7 +87,10 @@ const ODITE_P2_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdCtdlasnCitationCt
 // ⟪odite P1b, 2026-12-03 (GENTEEL_GRAMOPHONE); WORKORDER-P1b-dctermsForge-120326⟫ SCD's citation of DCMI Metadata Terms (its dcterms
 // terms; the same data file's dcterms row, composed with no code change)
 const ODITE_P1B_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdDctermsCitationDctermsDeclaredCorrespondence']);
-const CITATION_PAIRING_NAME_LIST = Object.freeze(DR_CITATION_PAIRING_NAME_LIST.concat(ODITE_P2_CITATION_PAIRING_NAME_LIST, ODITE_P1B_CITATION_PAIRING_NAME_LIST).sort());
+// ⟪odite P1c, 2026-12-04 (INGENIOUS_SNUFFBOX); WORKORDER-P1c-scd2022Forge-120526⟫ the SCD 2022 edition's pairing with the working draft
+// (each 2022 row edc:revisedAs the draft row of the same class and alias; the citation mechanism, rulings R4 to R6)
+const ODITE_P1C_CITATION_PAIRING_NAME_LIST = Object.freeze(['scd2022ScdEditionScdDeclaredCorrespondence']);
+const CITATION_PAIRING_NAME_LIST = Object.freeze(DR_CITATION_PAIRING_NAME_LIST.concat(ODITE_P2_CITATION_PAIRING_NAME_LIST, ODITE_P1B_CITATION_PAIRING_NAME_LIST, ODITE_P1C_CITATION_PAIRING_NAME_LIST).sort());
 const SHIPPED_PLUGIN_LIST = [
 	// RETIRED 2026-10-22 (zeroBacklog lane D, D3-6; TQ ruling Q-Z4 under the mandate): sifCedsStandardPlugin left with the old SIF forge
 	// (codeAttic/forges/sif). It was the one shipped 'standard'-basis plugin; that registry row is now exercised by no shipped plugin.

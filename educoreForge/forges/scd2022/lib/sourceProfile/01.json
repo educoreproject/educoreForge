@@ -1,0 +1,386 @@
+{
+	"profileNote": "The SCD 2022 edition forge's knowledge of ONE snapshot of its source, as DATA (this file serves standardSourceData/01, scd-staging fbf2a0f6, the community Markdown of IEEE 1484.20.3-2022). Measured by the odite P1c survey (SURVEY-P1c.md sections 1 and 3) with a scratch parser that shares no code with the forge. The loader (scd2022TableLoader.js) reads every captioned table, including the one NOTE row inside it, and refuses any caption, header, row, NOTE row or markup line this profile does not expect; the walk (scd2022Walk.js) reads the tables named below. Errata are SELF-RETIRING: a declared defect the source no longer shows refuses the forge until the erratum is removed (README_ERRATA.md).",
+	"sourceFileName": "1484.20.3-2022.md",
+	"captionPatternSource": "^<p align=\"center\"><strong>Table (\\d+)—([^<]*)</strong></p>$",
+	"headingPatternSource": "^#{2,4} (.+)$",
+	"tableList": [
+		{
+			"tableNumber": 1,
+			"caption": "SCD classes",
+			"headerList": [
+				"Ref",
+				"Class (type)",
+				"Definition"
+			],
+			"tableKind": "classTable"
+		},
+		{
+			"tableNumber": 2,
+			"caption": "Properties in CompetencyDefinition class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 3,
+			"caption": "Properties of the CompetencyFramework class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 4,
+			"caption": "Properties of the ResourceAssociation class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 5,
+			"caption": "ResourceAssociation type concepts/properties",
+			"headerList": [
+				"Concept/Property",
+				"Definition"
+			],
+			"tableKind": "optionSetTable"
+		},
+		{
+			"tableNumber": 6,
+			"caption": "Properties of the rubric class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 7,
+			"caption": "Concept scheme for the method property",
+			"headerList": [
+				"Concept",
+				"Definition",
+				"Domain",
+				"Range"
+			],
+			"tableKind": "optionSetTable"
+		},
+		{
+			"tableNumber": 8,
+			"caption": "Properties of the RubricCriterion class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 9,
+			"caption": "Properties of the RubricCriterionLevel class",
+			"headerList": [
+				"Ref",
+				"Property",
+				"Definition",
+				"Range",
+				"Ord.",
+				"Card."
+			],
+			"tableKind": "clause5Property"
+		},
+		{
+			"tableNumber": 10,
+			"caption": "Limited set of widely used public namespace schemas",
+			"headerList": [
+				"Prefix",
+				"URI"
+			],
+			"tableKind": "namespaceTable"
+		}
+	],
+	"columnPropertyNameByHeader": {
+		"Ref": "clauseRef",
+		"Class (type)": "alias",
+		"Property": "alias",
+		"Concept/Property": "alias",
+		"Concept": "alias",
+		"Definition": "description",
+		"Range": "range",
+		"Ord.": "ordinality",
+		"Card.": "cardinality",
+		"Domain": "domain",
+		"Prefix": "namespacePrefix",
+		"URI": "namespaceText"
+	},
+	"classTableNumber": 1,
+	"propertyTableList": [
+		{
+			"owningClass": "CompetencyDefinition",
+			"tableNumber": 2
+		},
+		{
+			"owningClass": "CompetencyFramework",
+			"tableNumber": 3
+		},
+		{
+			"owningClass": "ResourceAssociation",
+			"tableNumber": 4
+		},
+		{
+			"owningClass": "Rubric",
+			"tableNumber": 6
+		},
+		{
+			"owningClass": "RubricCriterion",
+			"tableNumber": 8
+		},
+		{
+			"owningClass": "RubricCriterionLevel",
+			"tableNumber": 9
+		}
+	],
+	"optionSetList": [
+		{
+			"owningClass": "ResourceAssociation",
+			"propertyAlias": "associationType",
+			"tableNumber": 5
+		},
+		{
+			"owningClass": "Rubric",
+			"propertyAlias": "method",
+			"tableNumber": 7
+		}
+	],
+	"notCarriedTableList": [
+		{
+			"tableNumber": 10,
+			"why": "Ruling R3 (DECOROUS_INKWELL, odite P1c GO): Table 10 lists six public namespaces an application profile may draw on (Clause 6, informative of extension, not of the SCD model); no SCD term names one, so it is read strictly and declared omitted by the round trip, never carried"
+		}
+	],
+	"tableNoteRowRule": {
+		"note": "This edition states each table's NOTEs in ONE last row of the table, a single <td colspan=\"<header width>\"> cell holding 'NOTE n—text' NOTEs separated by one space (Table 10: one unnumbered 'NOTE—'). Measured at fbf2a0f6. A NOTE row in an undeclared table, not last, of another width, with numbering that is not 1..n (or a lone unnumbered NOTE), with text before its first NOTE, or with trailing whitespace no M1 entry declares, refuses by name.",
+		"tableNumberList": [
+			1,
+			2,
+			3,
+			4,
+			5,
+			6,
+			8,
+			9,
+			10
+		],
+		"noteRowPatternSource": "^<tr><td colspan=\"(\\d+)\">(.*)</td></tr>$",
+		"noteSplitPatternSource": "NOTE(?: (\\d+))?—",
+		"noteSeparatorText": " ",
+		"clauseNumberPatternSource": "^(\\d+(?:\\.\\d+)+) ",
+		"trailingWhitespaceErratumList": [
+			{
+				"erratumId": "M1",
+				"tableNumber": 1,
+				"trailingSpaceCount": 2
+			},
+			{
+				"erratumId": "M1",
+				"tableNumber": 2,
+				"trailingSpaceCount": 5
+			},
+			{
+				"erratumId": "M1",
+				"tableNumber": 5,
+				"trailingSpaceCount": 1
+			},
+			{
+				"erratumId": "M1",
+				"tableNumber": 8,
+				"trailingSpaceCount": 5
+			},
+			{
+				"erratumId": "M1",
+				"tableNumber": 9,
+				"trailingSpaceCount": 5
+			}
+		],
+		"clauseNumberedNoteErratumList": [
+			{
+				"erratumId": "E4",
+				"tableNumber": 2,
+				"noteNumber": "1",
+				"clauseNumber": "5.1.12"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 2,
+				"noteNumber": "2",
+				"clauseNumber": "5.1.13"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 3,
+				"noteNumber": "1",
+				"clauseNumber": "5.2.8"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 3,
+				"noteNumber": "2",
+				"clauseNumber": "5.2.9"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 4,
+				"noteNumber": "1",
+				"clauseNumber": "5.3.7"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 4,
+				"noteNumber": "2",
+				"clauseNumber": "5.3.8"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 6,
+				"noteNumber": "1",
+				"clauseNumber": "5.4.6"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 6,
+				"noteNumber": "2",
+				"clauseNumber": "5.4.7"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 6,
+				"noteNumber": "3",
+				"clauseNumber": "5.4.8"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 8,
+				"noteNumber": "1",
+				"clauseNumber": "5.5.8"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 8,
+				"noteNumber": "2",
+				"clauseNumber": "5.5.9"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 9,
+				"noteNumber": "1",
+				"clauseNumber": "5.6.7"
+			},
+			{
+				"erratumId": "E4",
+				"tableNumber": 9,
+				"noteNumber": "2",
+				"clauseNumber": "5.6.8"
+			}
+		]
+	},
+	"cellTextErratumList": [
+		{
+			"erratumId": "E1",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.2",
+			"header": "Ord.",
+			"cellText": "M"
+		},
+		{
+			"erratumId": "E1",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.2",
+			"header": "Card.",
+			"cellText": "0..1"
+		},
+		{
+			"erratumId": "E1",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.2",
+			"header": "Ord.",
+			"cellText": "M"
+		},
+		{
+			"erratumId": "E1",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.2",
+			"header": "Card.",
+			"cellText": "0..1"
+		},
+		{
+			"erratumId": "E2",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.3",
+			"header": "Ord.",
+			"cellText": "O"
+		},
+		{
+			"erratumId": "E2",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.3",
+			"header": "Card.",
+			"cellText": "1"
+		},
+		{
+			"erratumId": "E2",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.6",
+			"header": "Ord.",
+			"cellText": "O"
+		},
+		{
+			"erratumId": "E2",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.6",
+			"header": "Card.",
+			"cellText": "1"
+		}
+	],
+	"tableShapeErratumList": [
+		{
+			"erratumId": "E3",
+			"tableNumber": 5,
+			"lacksHeader": "Ref"
+		}
+	],
+	"noteReferencePatternSource": "See (NOTE \\d+(?: and NOTE \\d+)*)",
+	"noteCitationRule": {
+		"note": "A Definition cell that mentions a NOTE (any case) must cite it by the declared pattern, case and all, once, at its end: 'See NOTE n[ and NOTE m].' Any other phrasing refuses, so a NOTE can never move from carried to omitted silently. Measured at fbf2a0f6: all 27 such cells match.",
+		"definitionHeader": "Definition",
+		"mentionPatternSource": "note",
+		"mentionPatternFlags": "i",
+		"citationPatternSource": "^(?:(?!note).)*See NOTE \\d+(?: and NOTE \\d+)*\\.?\\s*$",
+		"citationPatternFlags": ""
+	},
+	"emptyCellRule": {
+		"note": "No cell of any table is empty at fbf2a0f6 (survey section 1); an empty cell anywhere refuses by name, and no erratum declares one."
+	}
+}

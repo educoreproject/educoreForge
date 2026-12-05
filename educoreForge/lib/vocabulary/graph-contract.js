@@ -68,7 +68,7 @@ const LIST_VALUED_PROPERTY_NAME_LIST = Object.freeze([
 // Oneroster so the use-case vocabulary test's twin, which removes '|Uc' from the alternation's tail, still finds its text.
 // ⟪odite P1b, 2026-12-03⟫ Dcterms (forges/dcterms: DctermsRoot, DctermsClass, DctermsProperty, DctermsSyntaxEncodingScheme,
 // DctermsVocabularyEncodingScheme), placed after Scd and before Oneroster for the same reason.
-const PRODUCER_LOCAL_LABEL_PATTERN_SOURCE_LIST = Object.freeze(['^(Ceds|Edfi|Sif|Sif260928|Pesc[A-Za-z0-9]+|Ctdl|Ctdlasn|Ctdlqdata|OpenBadges|Jedx|Lif|Clr|Case|Eduapi|Sedm|Scd|Dcterms|Oneroster|Medbiq|Uc)[A-Z]', '^StandardBase$', '^StandardLayer$', '^BridgedRelation_']);
+const PRODUCER_LOCAL_LABEL_PATTERN_SOURCE_LIST = Object.freeze(['^(Ceds|Edfi|Sif|Sif260928|Pesc[A-Za-z0-9]+|Ctdl|Ctdlasn|Ctdlqdata|OpenBadges|Jedx|Lif|Clr|Case|Eduapi|Sedm|Scd|Scd2022|Dcterms|Oneroster|Medbiq|Uc)[A-Z]', '^StandardBase$', '^StandardLayer$', '^BridgedRelation_']);
 // names that END in List / Keys but are JSON strings or literals by declaration: the name-rule test exempts exactly these
 const LIST_NAME_RULE_EXEMPTION_BY_NAME = Object.freeze({
 	importList: 'JSON string (pesc-release-forge walk.js)',

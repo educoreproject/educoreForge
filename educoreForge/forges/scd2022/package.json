@@ -1,0 +1,7 @@
+{
+	"name": "forge-scd2022",
+	"version": "1.0.0",
+	"main": "forgeScd2022.js",
+	"description": "SCD 2022 edition forge bundle — IEEE 1484.20.3-2022 Shareable Competency Definitions (the community's open-source Markdown, scd-staging fbf2a0f6) from its Clause 5 tables: classes, properties, the two value vocabularies. Its bridges/ folder declares the edition pairing to the working draft (forges/scd) as edc:revisedAs.",
+	"private": true
+}

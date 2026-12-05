@@ -1,0 +1,117 @@
+{
+	"$comment": "scd2022EditionPairing.json — DATA for bridges/scd2022Bridging.js (odite P1c, rulings R4 to R6, DECOROUS_INKWELL GO 2026-12-05). THE RULE (README_identityRules.md, 'The edition pairing'): a row of the 2022 edition is joined to the row of the same class and alias in the working draft (forges/scd). EDUCORE ASSERTS IT, under identity rule 2; neither edition states the pairing. The edge's declaredBy reads SCD-2022 only because the bridge framework's door requires declaredBy === subjectSource (lib/bridge-framework/graphSeamRules.js); the bridge's mappingProvider names EDUcore. The raw target is the 2022 stableId with subjectStableIdPrefix replaced by rawTargetPrefix, resolved against the draft's BASE nodes by citationTargetRuleList (a stableIdTemplate: the exact stableId or an ORPHAN named in the frozen block, never a nearest match). The predicate is edc:revisedAs (lib/edc-uri/uriScheme.json). columnCorrespondenceList states which draft column each 2022 column restates, for the change record (scdEditionChangeRecord.js): the 2022 property tables' Range is the draft's Range Includes; every other carried column keeps its name.",
+	"subjectStableIdPrefix": "scd2022:",
+	"rawTargetPrefix": "scd:",
+	"targetToken": "scd",
+	"sourcePredicate": "edc:revisedAs",
+	"pairedRoleList": [
+		"DmeClass",
+		"DmeProperty",
+		"DmeOptionSet",
+		"DmeOptionValue"
+	],
+	"citationTargetRuleList": [
+		{
+			"ruleKind": "stableIdTemplate",
+			"pattern": "^(scd:[A-Za-z][A-Za-z0-9]*(?:/[A-Za-z][A-Za-z0-9]*)*)$",
+			"stableIdTemplate": "{1}"
+		}
+	],
+	"columnCorrespondenceList": [
+		{
+			"editionPropertyName": "range",
+			"draftPropertyName": "rangeIncludes",
+			"why": "the 2022 property tables and Table 7 head the column 'Range'; the draft heads it 'Range Includes' (SURVEY-P1c §1, headers)"
+		},
+		{
+			"editionPropertyName": "clauseRef",
+			"draftPropertyName": "clauseRef",
+			"why": "Ref"
+		},
+		{
+			"editionPropertyName": "description",
+			"draftPropertyName": "description",
+			"why": "Definition"
+		},
+		{
+			"editionPropertyName": "ordinality",
+			"draftPropertyName": "ordinality",
+			"why": "Ord."
+		},
+		{
+			"editionPropertyName": "cardinality",
+			"draftPropertyName": "cardinality",
+			"why": "Card."
+		},
+		{
+			"editionPropertyName": "domain",
+			"draftPropertyName": "domain",
+			"why": "Domain (Table 7)"
+		},
+		{
+			"editionPropertyName": "referencedNotes",
+			"draftPropertyName": "referencedNotes",
+			"why": "the NOTEs a definition cites"
+		},
+		{
+			"editionPropertyName": "name",
+			"draftPropertyName": "name",
+			"why": "the alias, or an option set's caption"
+		},
+		{
+			"editionPropertyName": "sectionHeading",
+			"draftPropertyName": "sectionHeading",
+			"why": "an option set's heading"
+		}
+	],
+	"notComparedPropertyNameList": [
+		{
+			"propertyName": "_id",
+			"why": "framework identity"
+		},
+		{
+			"propertyName": "_source",
+			"why": "each edition's own source name"
+		},
+		{
+			"propertyName": "role",
+			"why": "framework; a pair has one role on both sides by the identity rule"
+		},
+		{
+			"propertyName": "scd2022StableId",
+			"why": "framework identity (the 2022 stableUriPropertyName)"
+		},
+		{
+			"propertyName": "scdStableId",
+			"why": "framework identity (the draft's stableUriPropertyName)"
+		},
+		{
+			"propertyName": "searchText",
+			"why": "derived by the framework"
+		},
+		{
+			"propertyName": "parentId",
+			"why": "structural; the pair is by path"
+		},
+		{
+			"propertyName": "path",
+			"why": "structural; the pair IS the path"
+		},
+		{
+			"propertyName": "depth",
+			"why": "derived by the framework"
+		},
+		{
+			"propertyName": "crossRefs",
+			"why": "framework; empty on both forges"
+		},
+		{
+			"propertyName": "sourceTables",
+			"why": "provenance: table numbers differ by construction (the draft adds Clause 8 tables)"
+		},
+		{
+			"propertyName": "sourceErratum",
+			"why": "provenance: erratum ids are each bundle's own list"
+		}
+	]
+}
