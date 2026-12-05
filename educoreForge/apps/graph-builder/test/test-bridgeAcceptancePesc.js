@@ -1219,7 +1219,14 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // string naming a declared facet or refused by name); the roster tests that freeze the plugin lists, test-bgDecl.js 5/2, test-bgJudgeSlot.js 7/0,
 // test-bridgeComposer.js 8/0, test-renderedProseIdentifierRule.js 8/1 (the two new judged pairings scdBorrowedCtdlDerivedPlugin and
 // ctdlasnJudgedCtdlDerivedPlugin). No bridge-maker, build, interfaces or vocabulary change. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postOditeP2bPescCompose-120426'; // re-anchored by CORDIAL_LACQUER (odite P2b, TQ Q42; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-05 (INGENIOUS_SNUFFBOX; odite P1c, the SCD 2022 edition forge and its edition pairing with the working draft, granted by
+// TQ 2026-12-05, Q43, relayed by DECOROUS_INKWELL/GENTEEL_POSY) ═══ postOditeP2bPescCompose-120426 -> postOditeP1cScd2022PescCompose-120526, tag cut ON
+// this commit. Observed RED first by the full suite on odite/p1c 59d38d2c (329/331; odite/P1c/evidence/fullSuite-59d38d2c.log). CENSUS over this
+// gate's paths (numstat from the postOditeP2b tag): the citation roster row scd2022ScdEditionScdDeclaredCorrespondence in lib/bridge-framework/test/
+// test-bgJudgeSlot.js 4/1, test-bridgeCitationPairing.js 5/2, test-bridgeComposer.js 5/2, test-judgeWording.js 5/2; and lib/vocabulary/
+// graph-contract.js 1/1 (producer-local stem Scd2022). ZERO framework source; no bridge-maker, build or interfaces change; the pairing composes from
+// forges/scd2022/bridges/ alone. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postOditeP1cScd2022PescCompose-120526'; // re-anchored by INGENIOUS_SNUFFBOX (odite P1c, TQ Q43; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 

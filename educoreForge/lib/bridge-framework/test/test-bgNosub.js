@@ -273,7 +273,12 @@ const BASE_TAG = 'preBridgeFramework-081626';
 // 369773f5. CENSUS (lib/vocabulary/, numstat from the P1 tag): graph-contract.js 5/1 (producer-local stem Dcterms; LIST_NAME_RULE_EXEMPTION_BY_NAME
 // row rdfTypeList, DECOROUS_INKWELL ruling 2026-12-03), vocabulary.js 2/1 (STANDARD_FAMILY.DCTERMS). graph-contract.js is outside (ii)'s allowed
 // vocabulary.js+tests, as D0's, C0's, K0's, ML1's, W3A's, Uc's and P1's rows were. Allowed-path list NOT widened.
-const POST_D1_BASE_TAG = 'postOditeP1bVocabularyIi-120326'; // re-anchored by GENTEEL_GRAMOPHONE (odite P1b; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-05 (INGENIOUS_SNUFFBOX; odite P1c, the SCD 2022 edition forge, granted by TQ 2026-12-05, Q43) ═══ (ii)
+// postOditeP1bVocabularyIi-120326 -> postOditeP1cVocabularyIi-120526, tag cut ON this commit. Observed RED first by the full suite on odite/p1c
+// 59d38d2c (329/331). CENSUS (lib/vocabulary/, numstat from the P1b tag): graph-contract.js 1/1 (producer-local stem Scd2022, this phase), and
+// vocabulary.js 1/1 (cedsHub phase 0 d76c293d, already on main: MAPPING_SOURCE_FAMILY_BY_AUTHORED_MATCH_BASIS; not this phase's change, carried by
+// the new anchor). graph-contract.js is outside (ii)'s allowed vocabulary.js+tests, as P1b's and earlier rows were. Allowed-path list NOT widened.
+const POST_D1_BASE_TAG = 'postOditeP1cVocabularyIi-120526'; // re-anchored by INGENIOUS_SNUFFBOX (odite P1c; census in the block above); the tag is cut ON this commit
 // ⟪A THIRD BASELINE — RULING P1-R11, BRIEF-SEAM-reanchorBgSeamUntouched.md, applied 2026-08-29 by
 // STERLING_PEAK during hub kit role migration Phase 0.E4⟫
 //
@@ -1262,7 +1267,12 @@ const PHASE1_ANCHOR_TAG = 'postCedsForgeMigration-082926'; // superseded as seam
 // finishing/passport-writer.js 8/3 (MEANING_TIER_CENSUS_CYPHER excludes a DECLARED_CORRESPONDENCE whose objectSource names no HubDefinition:
 // a citation, WORLDLY_CARAFE ruling (3)) and test/test-passportTrustVerdict.js 13/2 (conjunct f_censusExcludesCitations and its twin). No forger,
 // replay or build source, no lib/forge-framework/ change. Allowed-path list NOT widened.
-const PHASE3_ANCHOR_TAG = 'postCedsHubP0SeamDiffEmpty-120426'; // re-anchored by EAGER_LIBRETTO (cedsHub phase 0, TQ Q54; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-05 (INGENIOUS_SNUFFBOX; odite P1c, the SCD 2022 edition forge, granted by TQ 2026-12-05, Q43) ═══ PHASE3_ANCHOR_TAG
+// postCedsHubP0SeamDiffEmpty-120426 -> postOditeP1cSeamDiffEmpty-120526, tag cut ON this commit. Observed RED first by the full suite on odite/p1c
+// 59d38d2c (329/331). CENSUS (numstat from the postCedsHubP0 tag): a NEW forge's three seam files, forges/scd2022/forgeScd2022.js 26/0,
+// lib/scd2022ForgeDeclaration.js 42/0, lib/scd2022Hooks.js 69/0. No forger, replay or replay-manager source (the (e) producer-stem regex in
+// test-schemaViewContractProjection.js already admits Scd2022), no lib/forge-framework/ change. Allowed-path list NOT widened.
+const PHASE3_ANCHOR_TAG = 'postOditeP1cSeamDiffEmpty-120526'; // re-anchored by INGENIOUS_SNUFFBOX (odite P1c, TQ Q43; census in the block above); the tag is cut ON this commit
 const GIT_PREFIX = String(spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: TREE_ROOT, encoding: 'utf8' }).stdout || '').trim();
 const cloneJson = scenarioLib.cloneJson;
 const CROSSWALK_PLUGIN_PATH = path.join(scenarioLib.FIXTURE_FORGES_DIR, 'toy', 'bridges', 'toyCrosswalkPlugin.js');
