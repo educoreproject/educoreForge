@@ -12,6 +12,7 @@
 		{ "switchName": "stampPromotion" },
 		{ "switchName": "spendLedger" },
 		{ "switchName": "foldStore" },
+		{ "switchName": "composeManifest" },
 		{ "switchName": "truncateStore" },
 		{ "switchName": "publishLayer" },
 		{ "switchName": "importLayer" },

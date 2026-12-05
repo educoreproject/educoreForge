@@ -44,6 +44,7 @@ SYNOPSIS
                                    --reforgeEvidencePath=<reforgeCompare -summarize output>
      graphBuilder   -spendLedger [--since=YYYY-MM-DD] [--recipe=<recipeName>] [--lifetimeLedgerFilePath=<path>]
      graphBuilder   -foldStore --sourceFilePath=<a delta or a store> --targetFilePath=<the store of record> [--apply=true]
+     graphBuilder   -composeManifest --compositionPath=<compose.json> [--standardsDatabaseFilePath=<path>] [--apply=true]
      graphBuilder   -truncateStore [--standardsDatabaseFilePath=<the store to empty>]
      graphBuilder   -publishLayer --layerKey=<key> --versionTag=<tag> --sssomPath=<set.sssom.tsv>
                                    --decisionStoreFilePath=<path> --sssomValidatorPath=<sssom-py's sssom binary>
@@ -244,6 +245,8 @@ OPTIONS
                            recorded as the new manifest's parent (lineage). It must already be in
                            the support store; a blank value is refused by name. Omitted, the
                            manifest records that no parent was named.
+     --compositionPath=<path>
+                           REQUIRED for -composeManifest, no default: the composition JSON file.
      --manifestRefId=<refId>
                            The stored manifest to reproduce. REQUIRED for -replay; there is NO
                            default -- there is nothing to open without it. A refId absent from the
@@ -524,6 +527,30 @@ OPTIONS
                   educoreForgeStoreFold.lock, one fold per machine). The target's tables are created by
                   their OWNING modules, never by the fold. Exit 0 a clean plan or an applied fold;
                   1 a plan with conflicts, or refused.
+     -composeManifest --compositionPath=<compose.json> [--standardsDatabaseFilePath=<path>] [--apply=true]
+                  Compose a NEW manifest from blocks ALREADY IN THE STORE: no forging, no bridge run, no
+                  Voyage, no judge. The composition is a JSON file (recipes/compositions/<name>.compose.json):
+                  { compositionName, description, basedOnManifestRefId, removeSubjectList, addList }, where
+                  each addList entry is { fromManifestRefId, subjectList } (each subject a MEMBER of that
+                  manifest, which pins its block and carries its description) or { schemaBlockRefId,
+                  description }. The base's members come first in the base's order, minus the removals;
+                  additions follow, bases before layers before relationships. There is NO bare-subject
+                  lookup over the whole store: a store can hold two blocks for one subject, and the newest
+                  is not thereby the right one. The store resolves exactly as for -replay (the flag, else
+                  [stores] graphBuilderSupportFilePath; silence on both is refused by name).
+                  READS ONLY, and WITHOUT --apply=true WRITES NOTHING: it prints the planned membership
+                  (position, kind, subject, block, origin) and the manifest address it would have. With
+                  --apply=true it writes ONE new manifest (lineage basedOnManifestRefId; recipeName =
+                  compositionName, recipeHash = the composition file's content address, recipeFileName =
+                  its file name, because a graph's passport must be able to name its recipe). An opened
+                  manifest is never edited. Applying the same composition twice yields the same manifest.
+                  REFUSED BY NAME: an absent base or source manifest; a subject not a member of its named
+                  source; a block the store does not hold (including a manifest member whose block row is
+                  gone); a subject already present (to replace one, remove it and add the replacement);
+                  a removal the base does not hold; a relationship or layer whose required base is not a
+                  member; an undeclared field, a blank description, a composition that changes nothing.
+                  Then -replay --manifestRefId=<the printed address> materializes it.
+                  Exit 0 a plan or an applied composition; 1 refused.
      -truncateStore [--standardsDatabaseFilePath=<path>]
                   EMPTY the support store's tables (blocks, manifests, manifestBlocks, decisionBlocks,
                   vectors, vectorCacheEntries, judgmentCacheEntries, judgmentFillingSpend,

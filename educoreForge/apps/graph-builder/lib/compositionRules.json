@@ -1,0 +1,10 @@
+{
+	"_comment": "compose-manifest.js's rules as DATA (odite P6, 2026-12-05). compositionFieldList: every field a composition document may carry; compositionRequiredFieldList: the ones it must (lists may be empty, never absent: no default stands in). additionShapeList: the two shapes of an addList entry, each pinning a block by content address; an entry must match exactly one shape's field list. additionKindOrderList: the order additions are placed in (after the base's members), because manifestEditor.add refuses a member whose requires is not already a member; a kind not listed is refused by name.",
+	"compositionFieldList": ["compositionName", "description", "basedOnManifestRefId", "removeSubjectList", "addList", "_comment"],
+	"compositionRequiredFieldList": ["compositionName", "description", "basedOnManifestRefId", "removeSubjectList", "addList"],
+	"additionShapeList": [
+		{ "shapeName": "fromManifest", "fieldList": ["fromManifestRefId", "subjectList"] },
+		{ "shapeName": "byBlockAddress", "fieldList": ["schemaBlockRefId", "description"] }
+	],
+	"additionKindOrderList": ["standardBase", "layer", "relationship"]
+}

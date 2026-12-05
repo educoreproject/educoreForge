@@ -861,6 +861,79 @@ const foldStoreAction = (callback) => {
 };
 
 // ---------------------------------------------------------------------
+// -composeManifest — ⟪odite P6, 2026-12-05⟫ compose a NEW manifest from stored blocks (lib/compose-manifest.js holds the whole
+// body). The store resolves through the SAME resolveStoreFamilyPath as -replay, so the no-default refusal of an unnamed store
+// is preserved, not relaxed (the 2026-07-17 lesson: `manifestEditor -save` silently wrote the canonical store). DRY RUN
+// unless --apply=true, the -foldStore pattern: the plan is printed and nothing is written.
+const composeManifestAction = (callback) => {
+	const { xLog, commandLineParameters } = process.global;
+	const compositionPath = firstValue(commandLineParameters, 'compositionPath');
+	const applyText = firstValue(commandLineParameters, 'apply');
+	if (applyText !== undefined && applyText !== 'true') {
+		callback(`graphBuilder -composeManifest: --apply must be 'true' when given (got '${applyText}'); without it the composition is a dry run.`);
+		return;
+	}
+	if (typeof compositionPath !== 'string' || compositionPath.trim() === '') {
+		callback('graphBuilder -composeManifest: --compositionPath=<compose.json> is REQUIRED and has no default — it names the composition (recipes/compositions/<name>.compose.json).');
+		return;
+	}
+	if (!fs.existsSync(compositionPath)) {
+		callback(`graphBuilder -composeManifest: --compositionPath names '${compositionPath}', which does not exist.`);
+		return;
+	}
+	const compositionText = fs.readFileSync(compositionPath, 'utf8');
+	const parsedComposition = (() => {
+		const parseOutcome = { compositionDocument: null, parseFault: '' };
+		try {
+			parseOutcome.compositionDocument = JSON.parse(compositionText);
+		} catch (parseError) {
+			parseOutcome.parseFault = parseError.message;
+		}
+		return parseOutcome;
+	})();
+	if (parsedComposition.parseFault) {
+		callback(`graphBuilder -composeManifest: '${compositionPath}' is not JSON: ${parsedComposition.parseFault}`);
+		return;
+	}
+	const supportStoreResolution = resolveStoreFamilyPath({ familyName: 'standardsDatabase', commandLineParameters, storesConfig: process.global.getConfig('stores'), actionName: '-composeManifest' });
+	if (supportStoreResolution.error) {
+		callback(supportStoreResolution.error);
+		return;
+	}
+	requireStandardsDatabase()().open({ databaseFilePath: supportStoreResolution.filePath }, (openError, standardsDatabase) => {
+		if (openError) {
+			callback(`graphBuilder -composeManifest: ${openError}`);
+			return;
+		}
+		const manifestEditorFactory = require(path.join(__dirname, '..', 'apps', 'manifest-editor'));
+		const composer = require('./compose-manifest')({ standardsDatabase, manifestEditor: manifestEditorFactory({ standardsDatabase }) });
+		composer.planComposition({ compositionDocument: parsedComposition.compositionDocument }, (planError, plan) => {
+			if (planError) {
+				callback(`graphBuilder -composeManifest: ${planError}`);
+				return;
+			}
+			xLog.status(
+				[`graphBuilder -composeManifest: ${plan.compositionName} over ${standardsDatabase.databaseFilePath}`, `  based on ${plan.basedOnManifestRefId}; ${plan.memberPlanList.length} member(s); would be manifest ${plan.manifestRefId}`]
+					.concat(plan.memberPlanList.map((oneMember) => `  ${String(oneMember.position).padStart(3)} ${oneMember.kind.padEnd(12)} ${oneMember.schemaBlockRefId.slice(0, 12)} ${oneMember.subject}  [${oneMember.origin}]`))
+					.join('\n'),
+			);
+			if (applyText !== 'true') {
+				callback('', { exitCode: 0, resultText: JSON.stringify({ dryRun: true, plan }, null, 2) });
+				return;
+			}
+			composer.applyComposition({ plan, compositionText, compositionFileName: path.basename(compositionPath) }, (applyError, applied) => {
+				if (applyError) {
+					callback(`graphBuilder -composeManifest: ${applyError}`);
+					return;
+				}
+				xLog.status(`graphBuilder -composeManifest: APPLIED — manifest ${applied.manifestRefId} (${applied.memberCount} member(s))${applied.alreadyPresent ? ', already present' : ''}; -replay --manifestRefId=${applied.manifestRefId} materializes it`);
+				callback('', { exitCode: 0, resultText: JSON.stringify({ dryRun: false, manifestRefId: applied.manifestRefId, memberCount: applied.memberCount, alreadyPresent: applied.alreadyPresent, basedOnManifestRefId: plan.basedOnManifestRefId }, null, 2) });
+			});
+		});
+	});
+};
+
+// ---------------------------------------------------------------------
 // -validate
 // ---------------------------------------------------------------------
 
@@ -2363,6 +2436,7 @@ return {
 	goldEvalCheck: goldEvalCheckAction,
 	truncateStore: truncateStoreAction,
 	foldStore: foldStoreAction,
+	composeManifest: composeManifestAction,
 	stampPromotion: stampPromotionAction,
 	spendLedger: spendLedgerAction,
 	publishLayer: publishLayerAction,
