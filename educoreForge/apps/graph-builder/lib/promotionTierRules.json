@@ -1,0 +1,9 @@
+{
+	"_comment": "-stampPromotion's name tiers as DATA (odite P6, 2026-12-05; replaces the PROMOTION_EXEMPT_NAME_PATTERN regex). A container name takes the FIRST row whose namePrefix it starts with, in list order (so GOLD_EVAL_ precedes GOLD_); a name no row matches is REFUSED BY NAME (GENTEEL_POSY's condition). recipeKindRequirement: 'none' (the tier admits any recipe kind) or the name of a recipe.js RECIPE_KIND_RULE flag the passport's recipe kind must carry. requiredEvidenceList: the evidence the stamp must be given, each one of goldEvalCheck | replay | reforgeDeterminism (replay = exactly one of --replayLogPath / --replayBuildLogPath); evidence a tier does not list is REFUSED when named. buildGateRowsBinding: 'required' (the goldEvalCheck certificate's gateAttestationRows.json is read, sha-checked and held to the graph's rows: today's gold path) or 'notApplicableReplayTier' (a DEMO_ graph is a -replay of a COMPOSED manifest: no -build ran, so no rows file exists; promotion-stamp.js skips the comparison and refuses any gold-implying row). DEV_ keeps exactly the behaviour it had (no kind gate, the full evidence set).",
+	"tierRowList": [
+		{ "tierName": "scratch", "namePrefix": "DEV_", "recipeKindRequirement": "none", "requiredEvidenceList": ["goldEvalCheck", "replay", "reforgeDeterminism"], "buildGateRowsBinding": "required" },
+		{ "tierName": "demo", "namePrefix": "DEMO_", "recipeKindRequirement": "none", "requiredEvidenceList": ["replay"], "buildGateRowsBinding": "notApplicableReplayTier" },
+		{ "tierName": "goldEval", "namePrefix": "GOLD_EVAL_", "recipeKindRequirement": "promotionRenameAllowed", "requiredEvidenceList": ["goldEvalCheck", "replay", "reforgeDeterminism"], "buildGateRowsBinding": "required" },
+		{ "tierName": "gold", "namePrefix": "GOLD_", "recipeKindRequirement": "promotionRenameAllowed", "requiredEvidenceList": ["goldEvalCheck", "replay", "reforgeDeterminism"], "buildGateRowsBinding": "required" }
+	]
+}

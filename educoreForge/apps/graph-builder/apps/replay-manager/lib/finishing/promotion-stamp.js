@@ -24,6 +24,13 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //
 //   factory({ vocabulary, passportWriter }) → { stampPromotion, … }
 //   stampPromotion({ runCypher, promotedGraphName, gateVerdictList }, callback(errorText, { before, after, ... }))
+//     ⟪odite P6, 2026-12-05⟫ buildGateRowsBinding (OPTIONAL): ABSENT is today's contract, unchanged and the stricter one — the
+//     build's gateAttestationRows.json (buildGateRowsDocument) is REQUIRED and the graph's build rows are held to it. The one
+//     other value, 'notApplicableReplayTier', is for a graph that comes from -replay of a COMPOSED manifest (a DEMO_ graph):
+//     no -build ran, so no run directory and no rows file exist. Then buildGateRowsDocument must be ABSENT, the comparison is
+//     skipped (the single-passport check, the attestation rows, the index renames and the content census all still run),
+//     and the verdict list may carry NO goldEvalCheck or reforgeDeterminism row: a replay-tier stamp never writes or implies
+//     a gold certification. Any other value is refused by name.
 //     gateVerdictList: [{ gate, verdict, detail, evidencePath, evidenceSha256 }]; gate ∈ STAMPABLE_GATE_LIST
 //
 // Async style: callback(errString, result). No async/await, no try/catch-for-control-flow.
@@ -180,7 +187,11 @@ const moduleFunction =
 		// stampPromotion — ⟪guardFixes Build 1b, R02-B8⟫ EVERY READ AND EVERY PLAN BEFORE THE FIRST WRITE: the content census, the
 		// passport, the build's gate rows against the graph's, and both index censuses run first, so any refusal leaves the graph
 		// exactly as it was found. Until then the passport name and the rows were written before the index checks that can refuse.
-		const stampPromotion = ({ runCypher, promotedGraphName, gateVerdictList, buildGateRowsDocument } = {}, callback) => {
+		// ⟪odite P6⟫ the one exemption from the build-rows binding, and the gates it may never record (see the header)
+		const REPLAY_TIER_BINDING = 'notApplicableReplayTier';
+		const BUILD_GATE_ROWS_BINDING_EXEMPTION_LIST = Object.freeze([REPLAY_TIER_BINDING]);
+		const REPLAY_TIER_FORBIDDEN_GATE_LIST = Object.freeze(['goldEvalCheck', 'reforgeDeterminism']);
+		const stampPromotion = ({ runCypher, promotedGraphName, gateVerdictList, buildGateRowsDocument, buildGateRowsBinding } = {}, callback) => {
 			if (typeof runCypher !== 'function') {
 				callback(`${moduleName} REFUSED: a runCypher is required`);
 				return;
@@ -198,7 +209,21 @@ const moduleFunction =
 				callback(firstRefusal);
 				return;
 			}
-			if (!buildGateRowsDocument || typeof buildGateRowsDocument.manifestRefId !== 'string' || !Array.isArray(buildGateRowsDocument.gateRowList)) {
+			if (buildGateRowsBinding !== undefined && !BUILD_GATE_ROWS_BINDING_EXEMPTION_LIST.includes(buildGateRowsBinding)) {
+				callback(`${moduleName} REFUSED: buildGateRowsBinding ${JSON.stringify(buildGateRowsBinding)} is not one of ${BUILD_GATE_ROWS_BINDING_EXEMPTION_LIST.join(', ')} (absent means the build's rows file is required)`);
+				return;
+			}
+			const buildGateRowsExempt = buildGateRowsBinding === REPLAY_TIER_BINDING;
+			if (buildGateRowsExempt && buildGateRowsDocument !== undefined) {
+				callback(`${moduleName} REFUSED: buildGateRowsBinding '${REPLAY_TIER_BINDING}' and a buildGateRowsDocument were both given — a replay-tier graph has no build rows file, so one of the two is mistaken`);
+				return;
+			}
+			const goldImplyingVerdictList = buildGateRowsExempt ? gateVerdictList.filter((oneVerdict) => REPLAY_TIER_FORBIDDEN_GATE_LIST.includes(oneVerdict.gate)) : [];
+			if (goldImplyingVerdictList.length) {
+				callback(`${moduleName} REFUSED: a '${REPLAY_TIER_BINDING}' stamp may not record ${goldImplyingVerdictList.map((oneVerdict) => oneVerdict.gate).join(', ')} — a replay-tier graph is never stamped as gold-certified`);
+				return;
+			}
+			if (!buildGateRowsExempt && (!buildGateRowsDocument || typeof buildGateRowsDocument.manifestRefId !== 'string' || !Array.isArray(buildGateRowsDocument.gateRowList))) {
 				callback(`${moduleName} REFUSED: buildGateRowsDocument is required ({ manifestRefId, gateRowList }, the build's gateAttestationRows.json) — the graph's build rows are compared with it before anything is stamped`);
 				return;
 			}
@@ -220,6 +245,10 @@ const moduleFunction =
 						return;
 					}
 					const passportManifestRefId = passportRowList[0].get('manifestRefId');
+					if (buildGateRowsExempt) {
+						next('', args);
+						return;
+					}
 					if (passportManifestRefId !== buildGateRowsDocument.manifestRefId) {
 						next(`${moduleName} REFUSED: the graph's passport names manifest ${passportManifestRefId}, and the build's gate rows were written for ${buildGateRowsDocument.manifestRefId} — they are not this graph's build`);
 						return;
@@ -229,6 +258,10 @@ const moduleFunction =
 			};
 			// the graph's build rows (channel A) against the run directory's: what the certificate says is what the check read
 			const compareBuildGateRowsTask = (args, next) => {
+				if (buildGateRowsExempt) {
+					next('', args);
+					return;
+				}
 				runCypher({ cypher: BUILD_GATE_ROW_CYPHER }, (err, result) => {
 					if (err) {
 						next(`${moduleName}: reading the graph's build attestation rows failed: ${err}`);
@@ -400,7 +433,7 @@ const moduleFunction =
 					before: args.before,
 					after: args.after,
 					summary:
-						`promotion stamp: graphName '${args.graphName}' (scratch '${args.scratchGraphName}'); build gate rows equal the run directory's (${BUILD_GATE_LIST.join(', ')}); attested ${args.stampedGateList.join(', ')}; ` +
+						`promotion stamp: graphName '${args.graphName}' (scratch '${args.scratchGraphName}'); ${buildGateRowsExempt ? `build gate rows not compared (${REPLAY_TIER_BINDING}: a replay of a composed manifest has no build run directory)` : `build gate rows equal the run directory's (${BUILD_GATE_LIST.join(', ')})`}; attested ${args.stampedGateList.join(', ')}; ` +
 						`vector indexes ${args.vectorIndexNameList.join(', ')} (${args.vectorIndexPlan.dropCreateList.length} renamed); ` +
 						`fulltext index ${args.fulltextIndexPlan.declaredName} (${args.fulltextIndexPlan.dropCreateList.length} renamed); ` +
 						`content unchanged: ${args.after.contentNodeCount} node(s), ${args.after.contentEdgeCount} edge(s) before and after`,
@@ -408,7 +441,7 @@ const moduleFunction =
 			});
 		};
 
-		return { stampPromotion, STAMPABLE_GATE_LIST, STAMPABLE_VERDICT_LIST, BUILD_GATE_LIST, BUILD_GATE_ROW_CYPHER, buildGateRowDisagreementListFor, CONTENT_CENSUS_CYPHER, VECTOR_INDEX_CENSUS_CYPHER, FULLTEXT_INDEX_CENSUS_CYPHER, fulltextIndexRenamePlanFor, vectorIndexRenamePlanFor };
+		return { stampPromotion, REPLAY_TIER_BINDING, STAMPABLE_GATE_LIST, STAMPABLE_VERDICT_LIST, BUILD_GATE_LIST, BUILD_GATE_ROW_CYPHER, buildGateRowDisagreementListFor, CONTENT_CENSUS_CYPHER, VECTOR_INDEX_CENSUS_CYPHER, FULLTEXT_INDEX_CENSUS_CYPHER, fulltextIndexRenamePlanFor, vectorIndexRenamePlanFor };
 	};
 
 // END OF moduleFunction() ============================================================

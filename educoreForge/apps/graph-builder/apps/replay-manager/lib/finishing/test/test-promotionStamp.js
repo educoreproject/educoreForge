@@ -127,11 +127,37 @@ const runStamp = ({ mutationList, censusList, passportCount, gateVerdictList, in
 	const cypherDouble = runCypherDouble({ censusList, passportCount, indexRowList, fulltextIndexRowList, graphBuildRowList });
 	stampFor(mutationList).stampPromotion({ runCypher: cypherDouble.runCypher, promotedGraphName: 'GOLD_EVAL_TEST_promoted', gateVerdictList, buildGateRowsDocument: buildGateRowsDocument || buildGateRowsDocumentOf() }, (err, stamped) => callback({ err, stamped, statementList: cypherDouble.statementList }));
 };
+// ⟪odite P6⟫ the stamp called as -stampPromotion calls it for a tier: binding and document passed EXACTLY as given (absent stays absent)
+const runTierStamp = ({ mutationList, gateVerdictList, stampArgumentByName }, callback) => {
+	const cypherDouble = runCypherDouble({ censusList: [SAME_CENSUS, SAME_CENSUS] });
+	stampFor(mutationList).stampPromotion({ runCypher: cypherDouble.runCypher, promotedGraphName: 'DEMO_testComposed', gateVerdictList, ...stampArgumentByName }, (err, stamped) => callback({ err, stamped, statementList: cypherDouble.statementList }));
+};
+const replayOnlyVerdictList = () => [goodVerdictList()[1]];
 // a write statement: the passport stamp, an attestation row, an index statement, the passport's index list
 const WRITE_STATEMENT_PATTERN = /SET p\.scratchGraphName|MERGE \(a:`BuildAttestation`|^DROP INDEX|^CREATE (VECTOR|FULLTEXT) INDEX|SET p\.vectorIndexNameList/;
 const SAME_CENSUS = { contentNodeCount: 100, contentEdgeCount: 200 };
 
 const conjunctJudgeByRefId = {
+	// ⟪odite P6⟫ a replay-tier (DEMO_) stamp: no rows file, the rows comparison skipped, the replay row written, no gold row
+	p_replayTierStampsWithoutRowsFile: (mutationList, done) =>
+		runTierStamp({ mutationList, gateVerdictList: replayOnlyVerdictList(), stampArgumentByName: { buildGateRowsBinding: 'notApplicableReplayTier' } }, ({ err, stamped, statementList }) => {
+			const rowsRead = statementList.some((oneStatement) => /^MATCH \(a:`BuildAttestation`\) WHERE a\.gate IN/.test(oneStatement));
+			const goldRowWritten = statementList.some((oneStatement) => /MERGE \(a(:`BuildAttestation`)? \{(stableId|gate):[^}]*goldEvalCheck/.test(oneStatement));
+			done({ pass: !err && stamped && /build gate rows not compared \(notApplicableReplayTier/.test(stamped.summary) && !rowsRead && !goldRowWritten && stamped.graphName === 'DEMO_testComposed', detail: err || `${stamped.summary.slice(0, 140)}; rows read ${rowsRead}; gold row ${goldRowWritten}` });
+		}),
+	// ⟪odite P6, GENTEEL_POSY's condition⟫ the GOLD path is unchanged: with no binding, a stamp WITHOUT the rows file still refuses
+	q_goldPathStillRequiresRowsFile: (mutationList, done) =>
+		runTierStamp({ mutationList, gateVerdictList: goodVerdictList(), stampArgumentByName: {} }, ({ err, statementList }) =>
+			done({ pass: /REFUSED: buildGateRowsDocument is required/.test(String(err)) && statementList.length === 0, detail: `${String(err || 'STAMPED without the rows file').slice(0, 140)}; ${statementList.length} statement(s)` })),
+	// a replay-tier stamp may not record a gold certification, nor carry a rows file, nor name an unknown binding
+	r_replayTierNeverGold: (mutationList, done) =>
+		runTierStamp({ mutationList, gateVerdictList: goodVerdictList(), stampArgumentByName: { buildGateRowsBinding: 'notApplicableReplayTier' } }, ({ err: goldErr, statementList }) =>
+			runTierStamp({ mutationList, gateVerdictList: replayOnlyVerdictList(), stampArgumentByName: { buildGateRowsBinding: 'notApplicableReplayTier', buildGateRowsDocument: buildGateRowsDocumentOf() } }, ({ err: bothErr }) =>
+				runTierStamp({ mutationList, gateVerdictList: replayOnlyVerdictList(), stampArgumentByName: { buildGateRowsBinding: 'skip' } }, ({ err: unknownErr }) =>
+					done({
+						pass: /may not record goldEvalCheck — a replay-tier graph is never stamped as gold-certified/.test(String(goldErr)) && statementList.length === 0 && /and a buildGateRowsDocument were both given/.test(String(bothErr)) && /buildGateRowsBinding "skip" is not one of notApplicableReplayTier/.test(String(unknownErr)),
+						detail: `${String(goldErr || 'STAMPED gold').slice(0, 90)} | ${String(bothErr || 'both admitted').slice(0, 60)} | ${String(unknownErr || 'unknown admitted').slice(0, 60)}`,
+					})))),
 	a_stampWritesNameAndVerdictsOnly: (mutationList, done) =>
 		runStamp({ mutationList, censusList: [SAME_CENSUS, SAME_CENSUS], gateVerdictList: goodVerdictList() }, ({ err, stamped }) => {
 			const pass = !err && stamped.graphName === 'GOLD_EVAL_TEST_promoted' && stamped.scratchGraphName === 'DEV_gb_materialize_1_1' && stamped.stampedGateList.join(',') === 'goldEvalCheck,replay' && stamped.after.contentEdgeCount === 200;
@@ -224,6 +250,9 @@ const conjunctJudgeByRefId = {
 };
 
 const TWIN_LIST = [
+	{ conjunctRefId: 'p_replayTierStampsWithoutRowsFile', twinName: 'rowsComparedAnyway', find: "				if (buildGateRowsExempt) {\n					next('', args);\n					return;\n				}\n				runCypher({ cypher: BUILD_GATE_ROW_CYPHER }", replace: "				if (buildGateRowsExempt) {\n					runCypher({ cypher: BUILD_GATE_ROW_CYPHER }, () => next('', args));\n					return;\n				}\n				runCypher({ cypher: BUILD_GATE_ROW_CYPHER }" },
+	{ conjunctRefId: 'q_goldPathStillRequiresRowsFile', twinName: 'exemptionForEveryone', find: "			const buildGateRowsExempt = buildGateRowsBinding === REPLAY_TIER_BINDING;", replace: "			const buildGateRowsExempt = true;" },
+	{ conjunctRefId: 'r_replayTierNeverGold', twinName: 'goldRowAdmittedOnReplayTier', find: "			if (goldImplyingVerdictList.length) {", replace: "			if (false) {" },
 	{ conjunctRefId: 'a_stampWritesNameAndVerdictsOnly', twinName: 'scratchNameNotKept', find: 'SET p.scratchGraphName = coalesce(p.scratchGraphName, p.graphName),', replace: 'SET p.scratchGraphName = null,' },
 	{ conjunctRefId: 'b_contentChangeRefused', twinName: 'censusComparisonRemoved', find: '\t\t\t\t\tif (after.contentNodeCount !== args.before.contentNodeCount || after.contentEdgeCount !== args.before.contentEdgeCount) {', replace: '\t\t\t\t\tif (false) {' },
 	{ conjunctRefId: 'c_verdictWithoutEvidenceRefused', twinName: 'evidenceCheckRemoved', find: "\t\t\t\t.concat(oneVerdict && /^[0-9a-f]{64}$/.test(String(oneVerdict.evidenceSha256)) ? [] : ['evidenceSha256 is not 64 hex']);", replace: ';' },

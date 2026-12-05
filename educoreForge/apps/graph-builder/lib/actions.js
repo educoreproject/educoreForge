@@ -1744,11 +1744,27 @@ const goldEvalCheckAction = (callback) => {
 // name is gated (Build 1b); its recipe must be locatable by name and its kind must permit promotion (recipe.js RECIPE_KIND_RULE).
 // ⟪guardFixes Build 1b, R02-B6⟫ EVERY promoted name is gated, not only GOLD_EVAL_*: a stamp under any name but a scratch DEV_ one
 // is a promotion (GNC-001 GOLD_<date>, GOLD_EVAL_<date> and any other), and only a recipe kind that permits it may carry one
-const PROMOTION_EXEMPT_NAME_PATTERN = /^DEV_/;
+// ⟪odite P6, 2026-12-05⟫ THE NAME TIERS ARE DATA (lib/promotionTierRules.json): a name takes the first row whose prefix it carries,
+// and a name no row carries is refused by name. The rows say which recipe kind a tier needs, which evidence the stamp records,
+// and whether the build's rows file binds it (DEMO_, a replay of a composed manifest, has none).
+const PROMOTION_TIER_RULES = require('./promotionTierRules.json');
+const promotionTierRowFor = (containerName) => PROMOTION_TIER_RULES.tierRowList.find((oneRow) => `${containerName}`.startsWith(oneRow.namePrefix));
+const promotionTierRefusalFor = (containerName) =>
+	`graphBuilder -stampPromotion: REFUSED — '${containerName}' carries none of the tier prefixes in promotionTierRules.json (${PROMOTION_TIER_RULES.tierRowList.map((oneRow) => oneRow.namePrefix).join(', ')}); a name outside the declared tiers is never stamped`;
 // ⟪lane FIX⟫ which evidence reader (promotion-evidence.js) reads the replay row's evidence, by the parameter that names it
 const STAMP_REPLAY_EVIDENCE_READER_BY_PARAMETER_NAME = Object.freeze({ replayLogPath: 'replayRun', replayBuildLogPath: 'replayBuild' });
+// ⟪odite P6⟫ the evidence a tier may require, each with the parameter(s) that name it (replay: exactly one of two)
+const STAMP_EVIDENCE_PARAMETER_BY_EVIDENCE_NAME = Object.freeze({
+	goldEvalCheck: { parameterNameList: ['goldEvalCheckLogPath'], missingText: '--goldEvalCheckLogPath=<the saved -goldEvalCheck output>' },
+	replay: { parameterNameList: Object.keys(STAMP_REPLAY_EVIDENCE_READER_BY_PARAMETER_NAME), missingText: 'ONE of --replayLogPath=<the -replay run log of this manifest> or --replayBuildLogPath=<the zero-judge replay build log>' },
+	reforgeDeterminism: { parameterNameList: ['reforgeEvidencePath'], missingText: '--reforgeEvidencePath=<the reforgeCompare -summarize evidence file>' },
+});
 const promotionKindRefusal = ({ containerName, recipeName, recipesDirPath = path.join(__dirname, '..', '..', '..', 'recipes') }) => {
-	if (PROMOTION_EXEMPT_NAME_PATTERN.test(`${containerName}`)) {
+	const tierRow = promotionTierRowFor(containerName);
+	if (!tierRow) {
+		return promotionTierRefusalFor(containerName);
+	}
+	if (tierRow.recipeKindRequirement === 'none') {
 		return '';
 	}
 	const recipePath = path.join(recipesDirPath, `${recipeName}.recipe.jsonc`);
@@ -1757,7 +1773,7 @@ const promotionKindRefusal = ({ containerName, recipeName, recipesDirPath = path
 	}
 	const loaded = recipeLib.loadRecipe(recipePath, { forgesDirPath: FORGES_DIR });
 	const kindRule = loaded.recipe ? recipeLib.RECIPE_KIND_RULE[loaded.recipe.kind] : undefined;
-	if (!kindRule || !kindRule.promotionRenameAllowed) {
+	if (!kindRule || !kindRule[tierRow.recipeKindRequirement]) {
 		return `graphBuilder -stampPromotion: REFUSED — recipe '${recipeName}' is kind ${JSON.stringify(loaded.recipe && loaded.recipe.kind)}, which does not permit a promoted name such as '${containerName}' (RECIPE_KIND_RULE: only 'golden' does); declare the acceptance recipe kind 'golden'`;
 	}
 	return '';
@@ -1771,17 +1787,33 @@ const stampPromotionAction = (callback) => {
 	// claim of promotion)
 	// ⟪lane FIX, 2026-10-09⟫ the replay row's evidence is EITHER a true -replay run log (--replayLogPath, ~10 min) OR a replay
 	// build log (--replayBuildLogPath, ~25 min): exactly one is named, and the evidence reader is the one for the kind named
+	if (!containerName) {
+		callback('graphBuilder -stampPromotion: --containerName=<the PROMOTED container name> REQUIRED, with no default — the stamp records evidence, and evidence must be named');
+		return;
+	}
+	// ⟪odite P6⟫ the tier first: it says which evidence this stamp needs, and evidence it does not need is refused when named
+	const tierRow = promotionTierRowFor(containerName);
+	if (!tierRow) {
+		callback(promotionTierRefusalFor(containerName));
+		return;
+	}
 	const replayEvidenceReaderNameList = Object.keys(STAMP_REPLAY_EVIDENCE_READER_BY_PARAMETER_NAME).filter((parameterName) => firstValue(commandLineParameters, parameterName));
-	const evidenceList = [
-		{ evidenceReaderName: 'goldEvalCheck', evidencePath: firstValue(commandLineParameters, 'goldEvalCheckLogPath') },
-		...replayEvidenceReaderNameList.map((parameterName) => ({ evidenceReaderName: STAMP_REPLAY_EVIDENCE_READER_BY_PARAMETER_NAME[parameterName], evidencePath: firstValue(commandLineParameters, parameterName) })),
-		{ evidenceReaderName: 'reforgeDeterminism', evidencePath: firstValue(commandLineParameters, 'reforgeEvidencePath') },
-	];
-	const missingParameterList = []
-		.concat(containerName ? [] : ['--containerName=<the PROMOTED container name>'])
-		.concat(evidenceList[0].evidencePath ? [] : ['--goldEvalCheckLogPath=<the saved -goldEvalCheck output>'])
-		.concat(replayEvidenceReaderNameList.length ? [] : ['ONE of --replayLogPath=<the -replay run log of this manifest> or --replayBuildLogPath=<the zero-judge replay build log>'])
-		.concat(evidenceList[evidenceList.length - 1].evidencePath ? [] : ['--reforgeEvidencePath=<the reforgeCompare -summarize evidence file>']);
+	const unrequiredNamedList = Object.keys(STAMP_EVIDENCE_PARAMETER_BY_EVIDENCE_NAME)
+		.filter((evidenceName) => !tierRow.requiredEvidenceList.includes(evidenceName))
+		.reduce((soFar, evidenceName) => soFar.concat(STAMP_EVIDENCE_PARAMETER_BY_EVIDENCE_NAME[evidenceName].parameterNameList.filter((parameterName) => firstValue(commandLineParameters, parameterName))), []);
+	if (unrequiredNamedList.length) {
+		callback(`graphBuilder -stampPromotion: REFUSED — ${unrequiredNamedList.map((parameterName) => `--${parameterName}`).join(', ')} named for '${containerName}', a ${tierRow.tierName} name (${tierRow.namePrefix}) whose stamp records only ${tierRow.requiredEvidenceList.join(', ')}; evidence a tier does not record is not quietly ignored`);
+		return;
+	}
+	const evidenceList = tierRow.requiredEvidenceList.reduce((soFar, evidenceName) => {
+		if (evidenceName === 'replay') {
+			return soFar.concat(replayEvidenceReaderNameList.map((parameterName) => ({ evidenceName, evidenceReaderName: STAMP_REPLAY_EVIDENCE_READER_BY_PARAMETER_NAME[parameterName], evidencePath: firstValue(commandLineParameters, parameterName) })));
+		}
+		return soFar.concat([{ evidenceName, evidenceReaderName: evidenceName, evidencePath: firstValue(commandLineParameters, STAMP_EVIDENCE_PARAMETER_BY_EVIDENCE_NAME[evidenceName].parameterNameList[0]) }]);
+	}, []);
+	const missingParameterList = tierRow.requiredEvidenceList
+		.filter((evidenceName) => (evidenceName === 'replay' ? replayEvidenceReaderNameList.length === 0 : !evidenceList.find((oneEvidence) => oneEvidence.evidenceName === evidenceName).evidencePath))
+		.map((evidenceName) => STAMP_EVIDENCE_PARAMETER_BY_EVIDENCE_NAME[evidenceName].missingText);
 	if (missingParameterList.length) {
 		callback(`graphBuilder -stampPromotion: ${missingParameterList.join(', ')} REQUIRED, with no default — the stamp records evidence, and evidence must be named`);
 		return;
@@ -1791,8 +1823,9 @@ const stampPromotionAction = (callback) => {
 		return;
 	}
 	// ⟪EC, ruling 2026-10-25⟫ the store the -goldEvalCheck evidence certified (its certificate's standardsDatabaseFilePath) must not be an unfolded delta
-	const goldEvalCheckLogPath = evidenceList[0].evidencePath;
-	const certifiedStoreFilePathList = fs.existsSync(goldEvalCheckLogPath) ? [...new Set([...fs.readFileSync(goldEvalCheckLogPath, 'utf8').matchAll(/"standardsDatabaseFilePath":\s*"([^"]+)"/g)].map((oneMatch) => oneMatch[1]))] : [];
+	const goldEvalCheckEvidence = evidenceList.find((oneEvidence) => oneEvidence.evidenceName === 'goldEvalCheck');
+	const goldEvalCheckLogPath = goldEvalCheckEvidence ? goldEvalCheckEvidence.evidencePath : '';
+	const certifiedStoreFilePathList = goldEvalCheckLogPath && fs.existsSync(goldEvalCheckLogPath) ? [...new Set([...fs.readFileSync(goldEvalCheckLogPath, 'utf8').matchAll(/"standardsDatabaseFilePath":\s*"([^"]+)"/g)].map((oneMatch) => oneMatch[1]))] : [];
 	const promotionDeltaRefusal = certifiedStoreFilePathList.map((databaseFilePath) => unfoldedDeltaRefusal({ databaseFilePath, actionName: '-stampPromotion' })).find(Boolean);
 	if (promotionDeltaRefusal) {
 		callback(promotionDeltaRefusal);
@@ -1845,7 +1878,7 @@ const stampPromotionAction = (callback) => {
 		next('', args);
 	});
 	taskList.push((args, next) => {
-		const readList = evidenceList.map((oneEvidence) => promotionEvidenceLib.gateVerdictFor({ ...oneEvidence, manifestRefId: args.manifestRefId, graphNameList: args.graphNameList }));
+		const readList = evidenceList.map(({ evidenceName, ...oneEvidence }) => promotionEvidenceLib.gateVerdictFor({ ...oneEvidence, manifestRefId: args.manifestRefId, graphNameList: args.graphNameList }));
 		const refusedRead = readList.find((oneRead) => oneRead.error);
 		if (refusedRead) {
 			next(`graphBuilder -stampPromotion: ${refusedRead.error}`);
@@ -1863,6 +1896,12 @@ const stampPromotionAction = (callback) => {
 	// ⟪guardFixes Build 1b, F-1 binding⟫ the build's gate rows the goldEvalCheck certificate names, unchanged since it read them
 	// (sha256), handed to the stamp, which holds the graph's BuildAttestation rows to them before any write
 	taskList.push((args, next) => {
+		// ⟪odite P6⟫ a tier whose rows file does not exist (DEMO_: a replay of a composed manifest) skips this step; promotion-stamp
+		// is told so by name and refuses any gold-implying row
+		if (tierRow.buildGateRowsBinding !== 'required') {
+			next('', args);
+			return;
+		}
 		const goldEvalCheckRead = args.gateVerdictList.find((oneRead) => oneRead.gate === 'goldEvalCheck');
 		const gateRowsFilePath = goldEvalCheckRead.gateAttestationRows.filePath;
 		if (!fs.existsSync(gateRowsFilePath)) {
@@ -1883,7 +1922,8 @@ const stampPromotionAction = (callback) => {
 		next('', { ...args, buildGateRowsDocument: gateRowsRead.gateRowsDocument });
 	});
 	taskList.push((args, next) => {
-		promotionStamp.stampPromotion({ runCypher: args.runCypher, promotedGraphName: containerName, gateVerdictList: args.gateVerdictList, buildGateRowsDocument: args.buildGateRowsDocument }, (err, stamped) => (err ? next(err) : next('', { ...args, stamped })));
+		const bindingArgumentByName = tierRow.buildGateRowsBinding === 'required' ? { buildGateRowsDocument: args.buildGateRowsDocument } : { buildGateRowsBinding: tierRow.buildGateRowsBinding };
+		promotionStamp.stampPromotion({ runCypher: args.runCypher, promotedGraphName: containerName, gateVerdictList: args.gateVerdictList, ...bindingArgumentByName }, (err, stamped) => (err ? next(err) : next('', { ...args, stamped })));
 	});
 	pipeRunner(taskList.getList(), {}, (err, args) => {
 		const finishWith = () => {
@@ -2456,6 +2496,7 @@ return {
 	embeddingCacheFilePathFor,
 	// ⟪campaign P2, W-C-10⟫ the GOLD_EVAL kind gate and the -build lineage flag, for their hermetic gates
 	promotionKindRefusal,
+	promotionTierRowFor,
 	resolveBasedOnManifestRefId,
 	// ⟪Build 13⟫ for test-portability's hermetic gate
 	matchForensicsDefaultDirPathFor,
