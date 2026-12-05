@@ -1,0 +1,26 @@
+{
+	"_comment": "odite P6 (2026-12-05): the complete demo graph DEMO_allPlusOditeScdScd2022 = gold manifest 783aef40 (83 members, unchanged) plus the twelve ODITE members of the P1c gate manifest 250f2cd1: the SCD working draft, Dublin Core Terms and SCD 2022 bases and their bridges. P1c position 13 (ctdl_rel_ctdlasn_exact, block f5e566e7) is deliberately NOT added: gold's own block 53878b3f for that subject stays (GENTEEL_POSY gate-1 ruling 4). usecase@1.1 stays out; gold's usecase@1_0 stays (ruling 5).",
+	"compositionName": "completeOdite",
+	"description": "Gold (783aef40) plus the ODITE standards: SCD working draft, SCD 2022 edition, Dublin Core Terms, with their bridges to CEDS, CTDL, CTDL-ASN and each other.",
+	"basedOnManifestRefId": "783aef401fafe0189b551972ba801b1dababf2fec2b7bd3e4653424d544e0999",
+	"removeSubjectList": [],
+	"addList": [
+		{
+			"fromManifestRefId": "250f2cd1b6b8de61695da64819652989ede796196b94e084fbf240bf4448261f",
+			"subjectList": [
+				"scd@1484_20_3_working_draft_2026_11_05_439f092f_base",
+				"dcterms@DCMI_Metadata_Terms_2020_01_20_base",
+				"scd2022@1484_20_3_2022_open_source_Markdown_scd_staging_fbf2a0f6_base",
+				"ceds@14_0_0_0_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_close",
+				"ctdl@Release_20260927_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_close",
+				"ceds@14_0_0_0_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_exact",
+				"ctdl@Release_20260927_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_exact",
+				"ctdlasn@20260626_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_exact",
+				"dcterms@DCMI_Metadata_Terms_2020_01_20_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_exact",
+				"ctdl@Release_20260927_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_close~borrowed",
+				"ctdl@Release_20260927_rel_ctdlasn@20260626_close",
+				"scd@1484_20_3_working_draft_2026_11_05_439f092f_rel_scd2022@1484_20_3_2022_open_source_Markdown_scd_staging_fbf2a0f6_exact"
+			]
+		}
+	]
+}
