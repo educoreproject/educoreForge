@@ -8,6 +8,8 @@
   //                            term, owl:sameAs, to the exact node of forges/dcterms (whose stableId IS the term IRI)
   //   facet Borrowed           JUDGED toward ctdl only (odite P2b, 2026-12-03): SCD's reused terms that are no CTDL term (7)
   //   ctdlasn facet Judged     JUDGED toward ctdl only (odite P2b): CTDL-ASN's properties but its 4 declared CTDL identities (93)
+  //   scd2022 facet ScdEdition DECLARED (odite P1c, 2026-12-04): each row of the SCD 2022 edition (forges/scd2022) edc:revisedAs the
+  //                            draft row of the same class and alias (58 edges; EDUcore asserts it, rulings R4 to R6)
   // Pre-declared judge spend: about $0.05 (82 subjects x 2 hubs x $0.00029, CASE's rate); STOP at $1.00 (the work order's cap). Rehearsed
   // under --useDebugJudge first. A DEV graph only: never published, never a GOLD_ graph. roundTripStage true: goldEvalCheck refuses a run
   // directory whose round-trip stage did not run (the first real run, 681c87e6, was refused for exactly that).
@@ -15,13 +17,14 @@
   "recipeName": "scdBridged",
   "kind": "dev",
   "roundTripStage": true,
-  "description": "SCD (IEEE 1484.20.3 working draft) beside the CEDS and CTDL hubs, CTDL-ASN and DCMI Metadata Terms, with SCD's judged facet and its declared reuse and citation links (odite P2, P1b), and the CTDL-hub judging of SCD's borrowed terms and of CTDL-ASN (odite P2b).",
+  "description": "SCD (IEEE 1484.20.3 working draft) beside the CEDS and CTDL hubs, CTDL-ASN, DCMI Metadata Terms and the SCD 2022 edition, with SCD's judged facet and its declared reuse and citation links (odite P2, P1b), the CTDL-hub judging of SCD's borrowed terms and of CTDL-ASN (odite P2b), and the 2022 edition's pairing with the draft (odite P1c).",
   "standards": [
     { "token": "ceds", "version": "current" },
     { "token": "ctdl", "version": "current" },
     { "token": "ctdlasn", "version": "current" },
     { "token": "scd", "version": "current" },
-    { "token": "dcterms", "version": "current" }
+    { "token": "dcterms", "version": "current" },
+    { "token": "scd2022", "version": "current" }
   ],
   "hubs": [
     { "standard": "ceds" },
@@ -34,6 +37,7 @@
     { "source": "scd", "facet": "CtdlasnCitation", "citations": ["ctdlasn"], "dependencies": ["scd", "ctdlasn"] },
     { "source": "scd", "facet": "DctermsCitation", "citations": ["dcterms"], "dependencies": ["scd", "dcterms"] },
     { "source": "scd", "facet": "Borrowed", "hubs": ["ctdl"], "dependencies": ["scd", "ctdl"] },
-    { "source": "ctdlasn", "facet": "Judged", "hubs": ["ctdl"], "dependencies": ["ctdlasn", "ctdl"] }
+    { "source": "ctdlasn", "facet": "Judged", "hubs": ["ctdl"], "dependencies": ["ctdlasn", "ctdl"] },
+    { "source": "scd2022", "facet": "ScdEdition", "citations": ["scd"], "dependencies": ["scd2022", "scd"] }
   ]
 }

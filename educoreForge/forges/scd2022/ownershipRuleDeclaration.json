@@ -1,0 +1,13 @@
+{
+	"_note": "guardFixes Build 5b (F-10, D16 'declare and check, change no graph'): what the SCD 2022 edition forge (forges/scd2022/lib/scd2022Walk.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. The draft forge's shape (forges/scd) less HAS_SUPPORT: this edition carries no namespace node (ruling R3). Written in odite P1c, 2026-12-04: every node filed under one parent by one declared edge; nothing shared.",
+	"kitName": "scd2022Forge",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every class under the root (scd2022Walk.js, the classes)" },
+		{ "parentRole": "DmeClass", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "a class's properties (scd2022Walk.js, the properties)" },
+		{ "parentRole": "DmeProperty", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "a property's vocabulary (scd2022Walk.js, the option sets)" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "a vocabulary's values" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": []
+}

@@ -103,9 +103,12 @@ const ODITE_P2_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdCtdlasnCitationCt
 // ⟪odite P1b, 2026-12-03 (GENTEEL_GRAMOPHONE); WORKORDER-P1b-dctermsForge-120326⟫ SCD's citation of DCMI Metadata Terms (its dcterms
 // terms; the same data file's dcterms row, composed with no code change)
 const ODITE_P1B_CITATION_PAIRING_NAME_LIST = Object.freeze(['scdDctermsCitationDctermsDeclaredCorrespondence']);
-const CITATION_PAIRING_NAME_LIST = Object.freeze(DR_CITATION_PAIRING_NAME_LIST.concat(ODITE_P2_CITATION_PAIRING_NAME_LIST, ODITE_P1B_CITATION_PAIRING_NAME_LIST).sort());
+// ⟪odite P1c, 2026-12-04 (INGENIOUS_SNUFFBOX); WORKORDER-P1c-scd2022Forge-120526⟫ the SCD 2022 edition's pairing with the working draft
+// (each 2022 row edc:revisedAs the draft row of the same class and alias; the citation mechanism, rulings R4 to R6)
+const ODITE_P1C_CITATION_PAIRING_NAME_LIST = Object.freeze(['scd2022ScdEditionScdDeclaredCorrespondence']);
+const CITATION_PAIRING_NAME_LIST = Object.freeze(DR_CITATION_PAIRING_NAME_LIST.concat(ODITE_P2_CITATION_PAIRING_NAME_LIST, ODITE_P1B_CITATION_PAIRING_NAME_LIST, ODITE_P1C_CITATION_PAIRING_NAME_LIST).sort());
 const citationPairingText = Object.keys(registry.entryByBridgeName).sort().filter((bridgeName) => registry.entryByBridgeName[bridgeName].bridgeDeclaration.pairingKind !== undefined).map((bridgeName) => `${bridgeName}:${JSON.stringify(registry.entryByBridgeName[bridgeName].judgeWording)}`).join(',');
-harness.equal('the citation pairings are exactly the DR four, odite P2\'s one and odite P1b\'s one, each with judgeWording null', citationPairingText, CITATION_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:null`).join(','));
+harness.equal('the citation pairings are exactly the DR four, odite P2\'s one, odite P1b\'s one and odite P1c\'s one, each with judgeWording null', citationPairingText, CITATION_PAIRING_NAME_LIST.map((bridgeName) => `${bridgeName}:null`).join(','));
 Object.keys(registry.entryByBridgeName).sort().filter((bridgeName) => registry.entryByBridgeName[bridgeName].bridgeDeclaration.pairingKind === undefined).forEach((bridgeName) => {
 	const entry = registry.entryByBridgeName[bridgeName];
 	const hubLoad = hubBridgingLoaderLib.loadHubBridging({ forgesDirPath: FORGES_DIR_PATH, hubToken: entry.targetHub });

@@ -1,0 +1,36 @@
+{
+  // oditeP1cGate — odite P1c gate graph (WORKORDER-P1c-scd2022Forge-120526): oditeP2bGate's standards and bridges, plus the SCD 2022
+  // edition (forges/scd2022) and its one bridge, facet ScdEdition: each 2022 row edc:revisedAs the draft row of the same class and
+  // alias, a DECLARED citation pairing (58 edges, nothing judged; EDUcore asserts it, rulings R4 to R6). The gate reads: exactly 58
+  // DECLARED_CORRESPONDENCE edges from Scd2022 nodes, no orphan; SCD's 61 judged, 40 declared and P2b's 14 judged edges identical to
+  // main's; no Scd2022 node in any SCD judged or derived facet; judge spend $0 (a replay over the cache). A DEV graph only: never
+  // published, never a GOLD_ graph.
+  "schemaVersion": "1.0.0",
+  "recipeName": "oditeP1cGate",
+  "kind": "dev",
+  "roundTripStage": true,
+  "description": "odite P1c gate: the SCD 2022 edition beside oditeP2bGate's standards, bridges and citations, paired row by row with the SCD working draft (edc:revisedAs).",
+  "standards": [
+    { "token": "ceds", "version": "current" },
+    { "token": "ctdl", "version": "current" },
+    { "token": "ctdlasn", "version": "current" },
+    { "token": "scd", "version": "current" },
+    { "token": "dcterms", "version": "current" },
+    { "token": "scd2022", "version": "current" }
+  ],
+  "hubs": [
+    { "standard": "ceds" },
+    { "standard": "ctdl" }
+  ],
+  "bridges": [
+    { "source": "scd", "facet": "", "hubs": ["ceds", "ctdl"], "dependencies": ["scd", "ceds", "ctdl"] },
+    { "source": "scd", "facet": "CedsReuse", "hubs": ["ceds"], "dependencies": ["scd", "ceds"] },
+    { "source": "scd", "facet": "CtdlReuse", "hubs": ["ctdl"], "dependencies": ["scd", "ctdl"] },
+    { "source": "scd", "facet": "CtdlasnCitation", "citations": ["ctdlasn"], "dependencies": ["scd", "ctdlasn"] },
+    { "source": "scd", "facet": "DctermsCitation", "citations": ["dcterms"], "dependencies": ["scd", "dcterms"] },
+    { "source": "scd", "facet": "Borrowed", "hubs": ["ctdl"], "dependencies": ["scd", "ctdl"] },
+    { "source": "ctdlasn", "facet": "", "hubs": ["ctdl"], "dependencies": ["ctdlasn", "ctdl"] },
+    { "source": "ctdlasn", "facet": "Judged", "hubs": ["ctdl"], "dependencies": ["ctdlasn", "ctdl"] },
+    { "source": "scd2022", "facet": "ScdEdition", "citations": ["scd"], "dependencies": ["scd2022", "scd"] }
+  ]
+}
