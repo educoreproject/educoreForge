@@ -44,6 +44,7 @@ SYNOPSIS
                                    --reforgeEvidencePath=<reforgeCompare -summarize output>
      graphBuilder   -spendLedger [--since=YYYY-MM-DD] [--recipe=<recipeName>] [--lifetimeLedgerFilePath=<path>]
      graphBuilder   -foldStore --sourceFilePath=<a delta or a store> --targetFilePath=<the store of record> [--apply=true]
+                                   [--orderByCreatedAt=true]
      graphBuilder   -composeManifest --compositionPath=<compose.json> [--standardsDatabaseFilePath=<path>] [--apply=true]
      graphBuilder   -truncateStore [--standardsDatabaseFilePath=<the store to empty>]
      graphBuilder   -publishLayer --layerKey=<key> --versionTag=<tag> --sssomPath=<set.sssom.tsv>
@@ -510,7 +511,7 @@ OPTIONS
      -quiet                Suppress progress; results and errors only.
      -silent               Suppress progress and errors (qtools-x-log); only results reach stdout.
 
-     -foldStore --sourceFilePath=<path> --targetFilePath=<path> [--apply=true]
+     -foldStore --sourceFilePath=<path> --targetFilePath=<path> [--apply=true] [--orderByCreatedAt=true]
                   Return a store's novel rows to the store of record (EC3). READS both, and WITHOUT
                   --apply=true WRITES NOTHING: it prints, per table (blocks, manifests, manifestBlocks,
                   vectors, decisionBlocks, judgmentCacheEntries, judgmentFillingSpend,
@@ -527,6 +528,19 @@ OPTIONS
                   educoreForgeStoreFold.lock, one fold per machine). The target's tables are created by
                   their OWNING modules, never by the fold. Exit 0 a clean plan or an applied fold;
                   1 a plan with conflicts, or refused.
+                  --orderByCreatedAt=true (odite P7; opt-in, NO default: absent, the rule above is
+                  unchanged and so is the plan, byte for byte): a decision-block ORDER CONFLICT from a
+                  source that is NOT a delta of the target is RESOLVED when the target's latest block for
+                  the pair and every source block for it that the target lacks carry a createdAt, every
+                  one of those source blocks is STRICTLY later than the target's latest, and the source's
+                  seq order agrees with their createdAt order. They are then inserted in that order, take
+                  new higher seqs, and the newest becomes the pair's latest. STILL REFUSED BY NAME: an
+                  equal time, a missing or unparseable time (only UTC 'YYYY-MM-DD HH:MM:SS' or ISO with
+                  T and optional Z), any source block older than the target's latest (one older block
+                  refuses the whole pair), seq order against createdAt order, and any conflict from a
+                  delta (its stamp decides, as above). The plan reports, per table, the conflicts
+                  resolved by creation time with both times named, and a run that resolves any says so
+                  on stderr even under -quiet. Any value but 'true' is refused.
      -composeManifest --compositionPath=<compose.json> [--standardsDatabaseFilePath=<path>] [--apply=true]
                   Compose a NEW manifest from blocks ALREADY IN THE STORE: no forging, no bridge run, no
                   Voyage, no judge. The composition is a JSON file (recipes/compositions/<name>.compose.json):

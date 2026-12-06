@@ -795,10 +795,12 @@ const foldPlanText = (plan) =>
 			plan.tablePlanList.map(
 				(tablePlan) =>
 					`  ${tablePlan.tableName.padEnd(22)} source ${tablePlan.sourceRowCount}, target before ${tablePlan.targetRowCountBefore}${tablePlan.targetTablePresent ? '' : ' (no table yet)'}, MISSING ${tablePlan.missingCount}, overlap ${tablePlan.overlapCount}, conflicts ${tablePlan.conflictCount}, order conflicts ${tablePlan.orderConflictCount}` +
-					tablePlan.conflictExampleList.concat(tablePlan.orderConflictExampleList).map((exampleText) => `\n      CONFLICT ${exampleText}`).join(''),
+					tablePlan.conflictExampleList.concat(tablePlan.orderConflictExampleList).map((exampleText) => `\n      CONFLICT ${exampleText}`).join('') +
+					// ⟪odite P7⟫ only under --orderByCreatedAt=true does a plan carry these, so the text without it is unchanged
+					(plan.orderByCreatedAt ? `\n      resolved by creation time ${tablePlan.orderConflictResolvedByCreationTimeCount}` + tablePlan.orderConflictResolvedByCreationTimeExampleList.map((exampleText) => `\n      RESOLVED BY CREATION TIME ${exampleText}`).join('') : ''),
 			),
 		)
-		.concat([`  total missing ${plan.missingTotal}, total conflicts ${plan.conflictTotal}${plan.conflictTotal > 0 ? ' — a fold with any conflict is a STOP' : ''}`])
+		.concat([`  total missing ${plan.missingTotal}, total conflicts ${plan.conflictTotal}${plan.conflictTotal > 0 ? ' — a fold with any conflict is a STOP' : ''}${plan.orderByCreatedAt ? `, order conflicts resolved by creation time ${plan.resolvedByCreationTimeTotal}` : ''}`])
 		.join('\n');
 
 const foldStoreAction = (callback) => {
@@ -809,6 +811,12 @@ const foldStoreAction = (callback) => {
 	const applyText = firstValue(commandLineParameters, 'apply');
 	if (applyText !== undefined && applyText !== 'true') {
 		callback(`graphBuilder -foldStore: --apply must be 'true' when given (got '${applyText}'); without it the fold is a dry run.`);
+		return;
+	}
+	// ⟪odite P7, 2026-12-06⟫ opt-in only: absent, an order conflict is never resolved by creation time (the pre-P7 rule)
+	const orderByCreatedAtText = firstValue(commandLineParameters, 'orderByCreatedAt');
+	if (orderByCreatedAtText !== undefined && orderByCreatedAtText !== 'true') {
+		callback(`graphBuilder -foldStore: --orderByCreatedAt must be 'true' when given (got '${orderByCreatedAtText}'); without it an order conflict is never resolved by creation time.`);
 		return;
 	}
 	const absentList = [['sourceFilePath', sourceFilePath], ['targetFilePath', targetFilePath]].filter((oneFlag) => typeof oneFlag[1] !== 'string' || oneFlag[1].trim() === '').map((oneFlag) => `--${oneFlag[0]}`);
@@ -825,12 +833,16 @@ const foldStoreAction = (callback) => {
 		const releaseRefusal = storeFold.releaseFoldLock({});
 		callback(err ? `${err}${releaseRefusal ? `; AND ${releaseRefusal}` : ''}` : releaseRefusal ? `graphBuilder -foldStore: ${releaseRefusal}` : '', err || releaseRefusal ? undefined : result);
 	};
-	const planned = storeFold.planFold({ sourceFilePath, targetFilePath });
+	const planned = storeFold.planFold({ sourceFilePath, targetFilePath, ...(orderByCreatedAtText === 'true' ? { orderByCreatedAt: true } : {}) });
 	if (planned.error) {
 		finishUnlocked(`graphBuilder -foldStore: ${planned.error}`);
 		return;
 	}
 	xLog.status(foldPlanText(planned.plan));
+	if (planned.plan.resolvedByCreationTimeTotal > 0) {
+		// xLog.error, not status: stderr even under -quiet, because a fold that trusted creation time must always say so
+		xLog.error(`graphBuilder -foldStore: NOTICE — --orderByCreatedAt=true resolved ${planned.plan.resolvedByCreationTimeTotal} order conflict(s) BY CREATION TIME: each source block named above is strictly later than the target's latest block for its pair and will land as that pair's newest.`);
+	}
 	if (applyText !== 'true') {
 		finishUnlocked('', { exitCode: planned.plan.conflictTotal > 0 ? 1 : 0, resultText: JSON.stringify({ dryRun: true, plan: planned.plan }, null, 2) });
 		return;

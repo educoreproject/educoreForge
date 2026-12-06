@@ -12,7 +12,9 @@
 //      names the first few;
 //   3. a decision block for a pair the target already holds blocks for is an ORDER CONFLICT (the latest block for a pair is the
 //      highest seq, and an insert lands last): allowed only when the source is a delta of THIS target stamped after every one of
-//      the target's blocks for that pair (lib/store-reference's referenceMaxSequenceAtStamp);
+//      the target's blocks for that pair (lib/store-reference's referenceMaxSequenceAtStamp); or, ONLY under orderByCreatedAt
+//      (odite P7, 2026-12-06, TQ: "the point here is to get the complete latest graph"), when the source is NOT a delta and every
+//      source block for the pair that the target lacks is STRICTLY later by createdAt than the target's latest (creationTimeVerdictFor);
 //   4. on --apply, ONE transaction: INSERT OR IGNORE the missing rows in the source's own order, check every table's
 //      after = before + missing, run PRAGMA foreign_key_check (a delta ran without FOREIGN KEYs, ruling F: the store of record is
 //      where they hold), and ROLLBACK on any failure, so a refused fold leaves the target exactly as it was;
@@ -22,7 +24,9 @@
 // streams rows with bound parameters (BLOB vectors, decision blocks of hundreds of MB), which sqlite-instance's string SQL
 // cannot do, and every exception is turned into an error string at the one boundary (attemptSql) rather than used for control.
 //
-//   planFold({ sourceFilePath, targetFilePath }) -> { plan } | { error }                            (reads both, writes neither)
+//   planFold({ sourceFilePath, targetFilePath, orderByCreatedAt }) -> { plan } | { error }          (reads both, writes neither)
+//      orderByCreatedAt: absent or false = the pre-P7 rule, and a plan byte-identical to it; true = creationTimeVerdictFor may
+//      resolve an order conflict; any other value is refused by name
 //   applyFold({ plan, ensureTargetSchema }, callback) -> ('', report) | (refusal)                   (writes the target only)
 //      ensureTargetSchema(familyNameList, done): the action's; opens each owning module on the target so its tables exist
 //   acquireFoldLock({ lockDirPath, ownerText }) -> '' | refusal;  releaseFoldLock({ lockDirPath }) -> '' | refusal
@@ -68,9 +72,67 @@ const orderThresholdFor = ({ sourceConnection, targetFilePath }) => {
 	return stampRow && path.resolve(stampRow.referenceDatabaseFilePath) === path.resolve(targetFilePath) && stampRow.referenceMaxSequenceAtStamp != null ? Number(stampRow.referenceMaxSequenceAtStamp) : null;
 };
 
+// creationTimeMillisecondsOf — a stored createdAt as UTC epoch milliseconds, or null when it is absent or not one of the two UTC
+// spellings (SQLite CURRENT_TIMESTAMP 'YYYY-MM-DD HH:MM:SS', or ISO with T and an optional Z; optional fraction). A time-zone offset,
+// a number or an impossible date (2026-02-30) is null: the caller refuses it by name rather than guess what it meant.
+const CREATION_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3})\d*)?Z?$/;
+const creationTimeMillisecondsOf = (creationTimeText) => {
+	if (typeof creationTimeText !== 'string') {
+		return null;
+	}
+	const matched = CREATION_TIME_PATTERN.exec(creationTimeText);
+	if (!matched) {
+		return null;
+	}
+	const [yearNumber, monthNumber, dayNumber, hourNumber, minuteNumber, secondNumber] = matched.slice(1, 7).map(Number);
+	const millisecondNumber = matched[7] ? Number(matched[7].padEnd(3, '0')) : 0;
+	const epochMilliseconds = Date.UTC(yearNumber, monthNumber - 1, dayNumber, hourNumber, minuteNumber, secondNumber, millisecondNumber);
+	const roundTrip = new Date(epochMilliseconds);
+	const componentsHold = roundTrip.getUTCFullYear() === yearNumber && roundTrip.getUTCMonth() === monthNumber - 1 && roundTrip.getUTCDate() === dayNumber && roundTrip.getUTCHours() === hourNumber && roundTrip.getUTCMinutes() === minuteNumber && roundTrip.getUTCSeconds() === secondNumber;
+	return componentsHold ? epochMilliseconds : null;
+};
+const shownTime = (creationTimeText) => (typeof creationTimeText === 'string' ? `'${creationTimeText}'` : String(creationTimeText));
+
+// creationTimeVerdictFor — under orderByCreatedAt, for ONE pair the target already holds and the source (not a delta) adds to:
+// { resolvedText } when the target's latest block and every source block for the pair that the target LACKS carry a parseable
+// createdAt, each of those source blocks is STRICTLY later than the target's latest, and the source's seq order agrees with their
+// createdAt order (the fold inserts in source seq order, so the new seqs then land in creation order and the newest becomes the
+// pair's latest). Otherwise { refusalText } naming the first reason. Source blocks the target already holds (the overlap) are its
+// own history and are not compared. Equal times refuse: two rebridges can land in one clock-second (decision-store.js buildSchema).
+const creationTimeVerdictFor = ({ sourceConnection, tableRow, pairText, latestTargetRow, targetAddressSet }) => {
+	const { tableName, addressColumnList, pairColumnName, sourceOrderColumnName, creationTimeColumnName } = tableRow;
+	const targetLatestCreationText = latestTargetRow[creationTimeColumnName];
+	const targetLatestMilliseconds = creationTimeMillisecondsOf(targetLatestCreationText);
+	if (targetLatestMilliseconds === null) {
+		return { refusalText: `the target's latest block (seq ${latestTargetRow.seq}) has no parseable ${creationTimeColumnName} (got ${shownTime(targetLatestCreationText)})` };
+	}
+	const pendingSourceRowList = sourceConnection
+		.prepare(`SELECT ${addressColumnList.map(quoted).join(', ')}, ${quoted(sourceOrderColumnName)} AS sourceOrder, ${quoted(creationTimeColumnName)} AS creationText FROM ${quoted(tableName)} WHERE ${quoted(pairColumnName)} = ? ORDER BY ${quoted(sourceOrderColumnName)}`)
+		.all(pairText)
+		.filter((oneRow) => !targetAddressSet.has(addressOf(oneRow, addressColumnList)))
+		.map((oneRow) => ({ ...oneRow, creationMilliseconds: creationTimeMillisecondsOf(oneRow.creationText) }));
+	const untimedRow = pendingSourceRowList.find((oneRow) => oneRow.creationMilliseconds === null);
+	if (untimedRow) {
+		return { refusalText: `source block ${sourceOrderColumnName} ${untimedRow.sourceOrder} has no parseable ${creationTimeColumnName} (got ${shownTime(untimedRow.creationText)})` };
+	}
+	const notLaterRow = pendingSourceRowList.find((oneRow) => !(oneRow.creationMilliseconds > targetLatestMilliseconds));
+	if (notLaterRow) {
+		return { refusalText: `source block ${sourceOrderColumnName} ${notLaterRow.sourceOrder} was created ${shownTime(notLaterRow.creationText)}, ${notLaterRow.creationMilliseconds === targetLatestMilliseconds ? 'EQUAL to' : 'EARLIER than'} the target's latest block (seq ${latestTargetRow.seq}, created ${shownTime(targetLatestCreationText)}); only a STRICTLY later block is plainly newer` };
+	}
+	const outOfOrderIndex = pendingSourceRowList.findIndex((oneRow, rowIndex) => rowIndex > 0 && oneRow.creationMilliseconds < pendingSourceRowList[rowIndex - 1].creationMilliseconds);
+	if (outOfOrderIndex !== -1) {
+		const earlierRow = pendingSourceRowList[outOfOrderIndex - 1];
+		const laterRow = pendingSourceRowList[outOfOrderIndex];
+		return { refusalText: `the source's seq order disagrees with its ${creationTimeColumnName} order (${sourceOrderColumnName} ${earlierRow.sourceOrder} created ${shownTime(earlierRow.creationText)} precedes ${sourceOrderColumnName} ${laterRow.sourceOrder} created ${shownTime(laterRow.creationText)}), so the inserted order would not be the creation order` };
+	}
+	const firstRow = pendingSourceRowList[0];
+	const lastRow = pendingSourceRowList[pendingSourceRowList.length - 1];
+	return { resolvedText: `${pairColumnName} '${pairText}': ${pendingSourceRowList.length} source block(s) created ${shownTime(firstRow.creationText)}${pendingSourceRowList.length > 1 ? ` to ${shownTime(lastRow.creationText)}` : ''}, all STRICTLY later than the target's latest block (seq ${latestTargetRow.seq}, created ${shownTime(targetLatestCreationText)}); they land as the pair's newest` };
+};
+
 // planTable — one registry table: counts, overlap, conflicts. Reads only.
-const planTable = ({ sourceConnection, targetConnection, tableRow, orderThreshold }) => {
-	const { tableName, addressColumnList, payloadColumnList, pairColumnName } = tableRow;
+const planTable = ({ sourceConnection, targetConnection, tableRow, orderThreshold, creationTimeRuleInForce }) => {
+	const { tableName, addressColumnList, payloadColumnList, pairColumnName, creationTimeColumnName } = tableRow;
 	const sourceRowCount = sourceConnection.prepare(`SELECT COUNT(*) AS rowCount FROM ${quoted(tableName)}`).get().rowCount;
 	const targetTablePresent = tableExists(targetConnection, tableName);
 	const targetRowCountBefore = targetTablePresent ? targetConnection.prepare(`SELECT COUNT(*) AS rowCount FROM ${quoted(tableName)}`).get().rowCount : 0;
@@ -78,13 +140,16 @@ const planTable = ({ sourceConnection, targetConnection, tableRow, orderThreshol
 	const targetAddressSet = new Set(targetTablePresent ? targetConnection.prepare(`SELECT ${addressSelect} FROM ${quoted(tableName)}`).all().map((oneRow) => addressOf(oneRow, addressColumnList)) : []);
 	const payloadSelect = addressColumnList.concat(payloadColumnList).map(quoted).join(', ');
 	const targetPayloadStatement = targetTablePresent ? targetConnection.prepare(`SELECT ${payloadColumnList.map(quoted).join(', ')} FROM ${quoted(tableName)} WHERE ${addressColumnList.map((columnName) => `${quoted(columnName)} = ?`).join(' AND ')}`) : null;
-	const targetPairStatement = pairColumnName && targetTablePresent ? targetConnection.prepare(`SELECT seq FROM ${quoted(tableName)} WHERE ${quoted(pairColumnName)} = ? ORDER BY seq DESC LIMIT 1`) : null;
+	const creationTimeConsulted = creationTimeRuleInForce && orderThreshold === null && Boolean(pairColumnName);
+	const targetPairStatement = pairColumnName && targetTablePresent ? targetConnection.prepare(`SELECT seq${creationTimeConsulted ? `, ${quoted(creationTimeColumnName)}` : ''} FROM ${quoted(tableName)} WHERE ${quoted(pairColumnName)} = ? ORDER BY seq DESC LIMIT 1`) : null;
 	let missingCount = 0;
 	let overlapCount = 0;
 	const conflictExampleList = [];
 	let conflictCount = 0;
 	const orderConflictExampleList = [];
 	let orderConflictCount = 0;
+	const orderConflictResolvedByCreationTimeExampleList = [];
+	let orderConflictResolvedByCreationTimeCount = 0;
 	const checkedPairSet = new Set();
 	for (const sourceRow of sourceConnection.prepare(`SELECT ${payloadSelect}${pairColumnName && payloadColumnList.indexOf(pairColumnName) === -1 ? `, ${quoted(pairColumnName)}` : ''} FROM ${quoted(tableName)}`).iterate()) {
 		const sourceAddress = addressOf(sourceRow, addressColumnList);
@@ -94,9 +159,18 @@ const planTable = ({ sourceConnection, targetConnection, tableRow, orderThreshol
 				checkedPairSet.add(sourceRow[pairColumnName]);
 				const latestTargetRow = targetPairStatement.get(sourceRow[pairColumnName]);
 				if (latestTargetRow && (orderThreshold === null || Number(latestTargetRow.seq) > orderThreshold)) {
-					orderConflictCount += 1;
-					if (orderConflictExampleList.length < CONFLICT_EXAMPLE_LIMIT) {
-						orderConflictExampleList.push(`${pairColumnName} '${sourceRow[pairColumnName]}': the target already holds its block seq ${latestTargetRow.seq}${orderThreshold === null ? ' and the source is not a delta of this target, so which is later is unknown' : `, written after the source's stamp (seq ${orderThreshold})`}`);
+					const creationTimeVerdict = creationTimeConsulted ? creationTimeVerdictFor({ sourceConnection, tableRow, pairText: sourceRow[pairColumnName], latestTargetRow, targetAddressSet }) : null;
+					if (creationTimeVerdict && creationTimeVerdict.resolvedText) {
+						orderConflictResolvedByCreationTimeCount += 1;
+						if (orderConflictResolvedByCreationTimeExampleList.length < CONFLICT_EXAMPLE_LIMIT) {
+							orderConflictResolvedByCreationTimeExampleList.push(creationTimeVerdict.resolvedText);
+						}
+					} else {
+						orderConflictCount += 1;
+						if (orderConflictExampleList.length < CONFLICT_EXAMPLE_LIMIT) {
+							const creationTimeSuffix = creationTimeVerdict ? `; NOT resolved by creation time: ${creationTimeVerdict.refusalText}` : creationTimeRuleInForce && orderThreshold !== null ? '; creation time is not consulted for a delta of this target' : '';
+							orderConflictExampleList.push(`${pairColumnName} '${sourceRow[pairColumnName]}': the target already holds its block seq ${latestTargetRow.seq}${orderThreshold === null ? ' and the source is not a delta of this target, so which is later is unknown' : `, written after the source's stamp (seq ${orderThreshold})`}${creationTimeSuffix}`);
+						}
 					}
 				}
 			}
@@ -112,12 +186,22 @@ const planTable = ({ sourceConnection, targetConnection, tableRow, orderThreshol
 			}
 		}
 	}
-	return { tableName, familyName: tableRow.familyName, sourceRowCount, targetTablePresent, targetRowCountBefore, missingCount, overlapCount, conflictCount, conflictExampleList, orderConflictCount, orderConflictExampleList };
+	const tablePlan = { tableName, familyName: tableRow.familyName, sourceRowCount, targetTablePresent, targetRowCountBefore, missingCount, overlapCount, conflictCount, conflictExampleList, orderConflictCount, orderConflictExampleList };
+	// the P7 fields exist ONLY under the flag, so a plan without it is byte-identical to the pre-P7 plan
+	return creationTimeRuleInForce ? { ...tablePlan, orderConflictResolvedByCreationTimeCount, orderConflictResolvedByCreationTimeExampleList } : tablePlan;
 };
 
 // -----
 // planFold — what a fold WOULD do. Both stores are opened read-only; nothing is written anywhere.
-const planFold = ({ sourceFilePath, targetFilePath }) => {
+const planFold = ({ sourceFilePath, targetFilePath, orderByCreatedAt }) => {
+	if (orderByCreatedAt !== undefined && typeof orderByCreatedAt !== 'boolean') {
+		return { error: `storeFold.planFold: orderByCreatedAt must be true or false when given (got ${typeof orderByCreatedAt === 'string' ? `'${orderByCreatedAt}'` : String(orderByCreatedAt)}, a ${typeof orderByCreatedAt}); absent, an order conflict is never resolved by creation time` };
+	}
+	const creationTimeRuleInForce = orderByCreatedAt === true;
+	const untimedPairTableList = creationTimeRuleInForce ? tableRegistry.tableList.filter((tableRow) => tableRow.pairColumnName && !tableRow.creationTimeColumnName).map((tableRow) => tableRow.tableName) : [];
+	if (untimedPairTableList.length > 0) {
+		return { error: `storeFold.planFold: orderByCreatedAt needs a creationTimeColumnName in storeFoldTableRegistry.json for every table with a pairColumnName; absent for ${untimedPairTableList.join(', ')}` };
+	}
 	if (typeof sourceFilePath !== 'string' || sourceFilePath.trim() === '' || typeof targetFilePath !== 'string' || targetFilePath.trim() === '') {
 		return { error: `storeFold.planFold: sourceFilePath and targetFilePath are both REQUIRED (got '${sourceFilePath}', '${targetFilePath}'); there is no default` };
 	}
@@ -145,7 +229,7 @@ const planFold = ({ sourceFilePath, targetFilePath }) => {
 		const orderThreshold = orderThresholdFor({ sourceConnection, targetFilePath: absoluteTargetFilePath });
 		const tablePlanList = tableRegistry.tableList
 			.filter((tableRow) => tableExists(sourceConnection, tableRow.tableName))
-			.map((tableRow) => planTable({ sourceConnection, targetConnection, tableRow, orderThreshold }));
+			.map((tableRow) => planTable({ sourceConnection, targetConnection, tableRow, orderThreshold, creationTimeRuleInForce }));
 		return { tablePlanList, orderThreshold };
 	});
 	sourceConnection.close();
@@ -158,7 +242,8 @@ const planFold = ({ sourceFilePath, targetFilePath }) => {
 		return { error: `storeFold.planFold: '${absoluteSourceFilePath}' holds none of the tables in storeFoldTableRegistry.json (${tableRegistry.tableList.map((tableRow) => tableRow.tableName).join(', ')}): it is not a graphBuilder store` };
 	}
 	const conflictTotal = tablePlanList.reduce((soFar, tablePlan) => soFar + tablePlan.conflictCount + tablePlan.orderConflictCount, 0);
-	return { plan: { sourceFilePath: absoluteSourceFilePath, targetFilePath: absoluteTargetFilePath, orderThreshold, tablePlanList, conflictTotal, missingTotal: tablePlanList.reduce((soFar, tablePlan) => soFar + tablePlan.missingCount, 0) } };
+	const plan = { sourceFilePath: absoluteSourceFilePath, targetFilePath: absoluteTargetFilePath, orderThreshold, tablePlanList, conflictTotal, missingTotal: tablePlanList.reduce((soFar, tablePlan) => soFar + tablePlan.missingCount, 0) };
+	return { plan: creationTimeRuleInForce ? { ...plan, orderByCreatedAt: true, resolvedByCreationTimeTotal: tablePlanList.reduce((soFar, tablePlan) => soFar + tablePlan.orderConflictResolvedByCreationTimeCount, 0) } : plan };
 };
 
 // copiedColumnListFor — every source column but the omitted ones, or a refusal naming the columns the target's table lacks (two
