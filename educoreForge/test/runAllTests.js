@@ -30,7 +30,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { suiteTimeoutMinutesFrom, runOneSuite } = require('./testLib/suiteRun');
 const { discoverSuites, moduleOwnTestDirSuites } = require('./testLib/suiteDiscovery');
 
 const treeRoot = path.join(__dirname, '..');
@@ -45,7 +45,7 @@ NAME
      runAllTests -- run the educoreForge tree's test suites and report one verdict
 
 SYNOPSIS
-     runAllTests [-list] [--app=<name>] [--suite=<name>] [-verbose] [-quiet] [-help]
+     runAllTests [-list] [--app=<name>] [--suite=<name>] [--suiteTimeoutMinutes=<n>] [-verbose] [-quiet] [-help]
 
 DESCRIPTION
      Discovers every file named test-*.js below a directory named test, ANYWHERE in the tree
@@ -66,6 +66,10 @@ OPTIONS
      -list             List the discovered suites and exit without running anything.
      --app=<name>      Run only the suites belonging to that app (e.g. --app=graph-builder).
      --suite=<name>    Run only suites whose filename contains this (e.g. --suite=recipe).
+     --suiteTimeoutMinutes=<n>
+                       Kill any one suite still running after n minutes (default 30) and report it
+                       as FAIL (TIMED OUT); it is not re-run. A positive number; fractions allowed.
+                       Each suite's elapsed time is shown beside its verdict.
      -verbose          Show every individual assertion, not just failures and tallies.
                        Forwarded to each suite.
      -quiet            Suppress progress; show failures and tallies only. Forwarded.
@@ -93,6 +97,15 @@ const commandLineParameters = require('./testLib/testAppStartup')({
 const { xLog } = process.global;
 
 const firstValue = (name) => (commandLineParameters.values[name] || [])[0];
+
+// --suiteTimeoutMinutes: absent → 30 (the whole suite took 67 min on 2026-12-03; no healthy suite comes near 30); bad → refused
+const SUITE_TIMEOUT_MINUTES_DEFAULT = 30;
+const suiteTimeoutChoice = suiteTimeoutMinutesFrom({ givenValue: firstValue('suiteTimeoutMinutes'), defaultMinutes: SUITE_TIMEOUT_MINUTES_DEFAULT });
+if (suiteTimeoutChoice.refusalText) {
+	xLog.error(`${moduleName}: ${suiteTimeoutChoice.refusalText}\nusage: runAllTests [-list] [--app=<name>] [--suite=<name>] [--suiteTimeoutMinutes=<n>] [-verbose] [-quiet] [-help]  (-help for more)`);
+	process.exit(1);
+}
+const { suiteTimeoutMinutes } = suiteTimeoutChoice;
 
 // =====================================================================
 // DISCOVERY
@@ -240,32 +253,24 @@ const doRun = () => {
 	xLog.status(`${moduleName}: ${allSuites.length} suite(s)\n`);
 
 	const childArgs = forwardedFlags();
-	// A suite killed by a SIGNAL (SIGSEGV, SIGBUS, SIGILL) gave no verdict: Node itself crashed. test-bgEts has been seen to
-	// die that way under full-suite load (exit 139, V8 ClearStaleLeftTrimmedPointerVisitor, DEVLOG-R5; 49/49 alone every
-	// time). Such a suite is run ONCE more and the crash is reported by name either way; a suite that FAILS (exits with a
-	// status) is never re-run, and a second crash is a FAIL.
-	const CRASH_SIGNAL_LIST = ['SIGSEGV', 'SIGBUS', 'SIGILL'];
-	const runSuite = (suitePath) => spawnSync(process.execPath, [suitePath, ...childArgs], {
-		encoding: 'utf8',
-		cwd: treeRoot,
-		stdio: 'inherit',
-	});
+	// Each suite runs through testLib/suiteRun.js: its own process, a time limit (a deadlocked suite once stalled the whole
+	// run for two days), and one re-run for a Node crash signal. The reasons are in that module's header.
 	const results = allSuites.map((suitePath) => {
-		const firstRun = runSuite(suitePath);
-		if (!CRASH_SIGNAL_LIST.includes(firstRun.signal)) {
-			return { label: relative(suitePath), ok: firstRun.status === 0, status: firstRun.status };
+		const suiteResult = runOneSuite({ suitePath, childArgList: childArgs, cwd: treeRoot, suiteTimeoutMinutes, stdio: 'inherit' });
+		if (suiteResult.timedOut) {
+			xLog.error(`${moduleName}: ${relative(suitePath)} TIMED OUT after ${suiteTimeoutMinutes} min and was killed`);
+		} else if (suiteResult.crashNote) {
+			xLog.error(`${moduleName}: ${relative(suitePath)} ${suiteResult.crashNote}`);
 		}
-		xLog.error(`${moduleName}: ${relative(suitePath)} CRASHED (${firstRun.signal}) without a verdict; running it once more`);
-		const secondRun = runSuite(suitePath);
-		const crashNote = `crashed ${firstRun.signal} once, re-run ${secondRun.signal ? `crashed ${secondRun.signal}` : `exit ${secondRun.status}`}`;
-		return { label: relative(suitePath), ok: secondRun.status === 0, status: secondRun.signal || secondRun.status, crashNote };
+		return { label: relative(suitePath), ...suiteResult };
 	});
 
 	const failed = results.filter((r) => !r.ok);
 
 	xLog.status('='.repeat(70));
 	results.forEach((r) => {
-		const line = `${r.ok ? 'PASS' : 'FAIL'}  ${r.label}${r.ok ? '' : `  (exit ${r.status})`}${r.crashNote ? `  [${r.crashNote}]` : ''}`;
+		const failText = r.timedOut ? `  (TIMED OUT after ${suiteTimeoutMinutes} min)` : `  (exit ${r.status})`;
+		const line = `${r.ok ? 'PASS' : 'FAIL'}  ${r.label}${r.ok ? '' : failText}${r.crashNote ? `  [${r.crashNote}]` : ''}  ${r.elapsedSeconds}s`;
 		if (r.ok) {
 			xLog.status(line);
 		} else {
