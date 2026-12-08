@@ -1272,7 +1272,13 @@ const PHASE1_ANCHOR_TAG = 'postCedsForgeMigration-082926'; // superseded as seam
 // 59d38d2c (329/331). CENSUS (numstat from the postCedsHubP0 tag): a NEW forge's three seam files, forges/scd2022/forgeScd2022.js 26/0,
 // lib/scd2022ForgeDeclaration.js 42/0, lib/scd2022Hooks.js 69/0. No forger, replay or replay-manager source (the (e) producer-stem regex in
 // test-schemaViewContractProjection.js already admits Scd2022), no lib/forge-framework/ change. Allowed-path list NOT widened.
-const PHASE3_ANCHOR_TAG = 'postOditeP1cSeamDiffEmpty-120526'; // re-anchored by INGENIOUS_SNUFFBOX (odite P1c, TQ Q43; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-08 (QUIXOTIC_ARMCHAIR; odite P6, promotion tiers as data, granted by TQ 2026-12-08: "bless today's version") ═══
+// PHASE3_ANCHOR_TAG postOditeP1cSeamDiffEmpty-120526 -> postOditeP6SeamDiffEmpty-120826, tag cut ON this commit. Observed RED first by the full
+// suite on odite/p6 267e7178 (331/332, the only red). CENSUS (seam paths, numstat from the P1c tag): replay-manager/lib/finishing/promotion-stamp.js
+// 37/4 (optional buildGateRowsBinding 'notApplicableReplayTier' for a DEMO_ replay of a composed manifest: skips only the build-rows comparison,
+// refuses goldEvalCheck and reforgeDeterminism rows; absent = the old, stricter contract) and finishing/test/test-promotionStamp.js 29/0. No build.js,
+// forger, lib/replay or forge seam file, no lib/forge-framework/ change. Allowed-path list NOT widened.
+const PHASE3_ANCHOR_TAG = 'postOditeP6SeamDiffEmpty-120826'; // re-anchored by QUIXOTIC_ARMCHAIR (odite P6, TQ 2026-12-08; census in the block above); the tag is cut ON this commit
 const GIT_PREFIX = String(spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: TREE_ROOT, encoding: 'utf8' }).stdout || '').trim();
 const cloneJson = scenarioLib.cloneJson;
 const CROSSWALK_PLUGIN_PATH = path.join(scenarioLib.FIXTURE_FORGES_DIR, 'toy', 'bridges', 'toyCrosswalkPlugin.js');
