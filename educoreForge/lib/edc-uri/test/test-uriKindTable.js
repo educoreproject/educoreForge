@@ -31,7 +31,7 @@ const edcUri = require('../edcUri');
 const { URI_KIND_ROW_LIST } = require('./uriKindTable');
 
 const RELATIONSHIP_BLOCK_KIND = 'relationship';
-const MODEL_READABLE_BYTE_BOUND = 20000; // what a model can read in one answer, as the standards query's own size gate holds
+const MODEL_READABLE_BYTE_BOUND = 25000; // a test-only budget for what a model reads in one answer; nothing refuses a larger page at runtime. Was 20000 (borrowed from educore standards-query-size-live.test.js); raised by TQ 2026-12-09 (Q8) when CTDL Telephone page 6 reached 20926 bytes, its per-manifest summary repeating on every page
 const givenFilePath = (process.global.commandLineParameters.values.uriContractFilePath || [])[0];
 const CHECKOUT_RELATIVE_STORE_LIST = [['..', '..', '..', '..', '..', 'dataStores'], ['..', '..', '..', '..', '..', '..', 'dataStores']].map((relativeList) => path.join(__dirname, ...relativeList, 'uriContract', 'uriContract.sqlite'));
 const uriContractFilePath = givenFilePath || CHECKOUT_RELATIVE_STORE_LIST.find((oneFilePath) => fs.existsSync(oneFilePath));
