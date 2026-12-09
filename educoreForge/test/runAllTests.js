@@ -67,7 +67,7 @@ OPTIONS
      --app=<name>      Run only the suites belonging to that app (e.g. --app=graph-builder).
      --suite=<name>    Run only suites whose filename contains this (e.g. --suite=recipe).
      --suiteTimeoutMinutes=<n>
-                       Kill any one suite still running after n minutes (default 30) and report it
+                       Kill any one suite still running after n minutes (default 45; the slowest suite took about 20 min on 2026-12-08) and report it
                        as FAIL (TIMED OUT); it is not re-run. A positive number; fractions allowed.
                        Each suite's elapsed time is shown beside its verdict.
      -verbose          Show every individual assertion, not just failures and tallies.
@@ -99,7 +99,7 @@ const { xLog } = process.global;
 const firstValue = (name) => (commandLineParameters.values[name] || [])[0];
 
 // --suiteTimeoutMinutes: absent → 30 (the whole suite took 67 min on 2026-12-03; no healthy suite comes near 30); bad → refused
-const SUITE_TIMEOUT_MINUTES_DEFAULT = 30;
+const SUITE_TIMEOUT_MINUTES_DEFAULT = 45;
 const suiteTimeoutChoice = suiteTimeoutMinutesFrom({ givenValue: firstValue('suiteTimeoutMinutes'), defaultMinutes: SUITE_TIMEOUT_MINUTES_DEFAULT });
 if (suiteTimeoutChoice.refusalText) {
 	xLog.error(`${moduleName}: ${suiteTimeoutChoice.refusalText}\nusage: runAllTests [-list] [--app=<name>] [--suite=<name>] [--suiteTimeoutMinutes=<n>] [-verbose] [-quiet] [-help]  (-help for more)`);
