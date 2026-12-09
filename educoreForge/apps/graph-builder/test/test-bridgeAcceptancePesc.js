@@ -1226,7 +1226,12 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // test-bgJudgeSlot.js 4/1, test-bridgeCitationPairing.js 5/2, test-bridgeComposer.js 5/2, test-judgeWording.js 5/2; and lib/vocabulary/
 // graph-contract.js 1/1 (producer-local stem Scd2022). ZERO framework source; no bridge-maker, build or interfaces change; the pairing composes from
 // forges/scd2022/bridges/ alone. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postOditeP1cScd2022PescCompose-120526'; // re-anchored by INGENIOUS_SNUFFBOX (odite P1c, TQ Q43; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-08 (QUIXOTIC_ARMCHAIR; the follow-on of the odite P6 seam re-anchor, granted by TQ 2026-12-08, Q5) ═══
+// postOditeP1cScd2022PescCompose-120526 -> postOditeP6PescCompose-120826, tag cut ON this commit. Observed RED first by the full suite on odite/p7
+// 51852044 (332/334; repoCleanup-120826/fullSuite/fullSuite.log). CENSUS over this gate's paths: lib/bridge-framework/test/test-bgNosub.js 7/1, the
+// RE-ANCHOR block and PHASE3_ANCHOR_TAG value recording BG-SEAM-UNTOUCHED's move (same shape as the 12-04 Q55 follow-on). ZERO framework source; no
+// bridge-maker, build, interfaces or vocabulary change. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postOditeP6PescCompose-120826'; // re-anchored by QUIXOTIC_ARMCHAIR (follow-on of the P6 seam re-anchor, TQ Q5; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 
