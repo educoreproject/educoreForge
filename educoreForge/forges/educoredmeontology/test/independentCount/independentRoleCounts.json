@@ -1,0 +1,55 @@
+{
+	"derivedBy": "countRolesWithRdflib.py, rdflib 7.6.0, sharing no code with the forge",
+	"sourceSha256ByFile": {
+		"educoreOntology.ttl": "30d8f8df060a72ba7e3010b6f9d3ba86afc18884fa30baaebceab68a2c5a472a",
+		"educoreOntologyShapes.ttl": "3ec00d988e4610b52ca94c5ffe46e694552c63b9235a13022d61f2d0f9da7bc2"
+	},
+	"tripleCountByFile": {
+		"educoreOntology.ttl": 928,
+		"educoreOntologyShapes.ttl": 482
+	},
+	"iriSubjectCount": 284,
+	"blankNodeSubjectCount": 71,
+	"subjectCountByRdfType": {
+		"<https://w3id.org/EDUcore/ClaimKind>": 5,
+		"<https://w3id.org/EDUcore/MeaningKind>": 3,
+		"<https://w3id.org/EDUcore/ProvenanceTier>": 5,
+		"<https://w3id.org/EDUcore/RegistrationStatus>": 4,
+		"<https://w3id.org/EDUcore/Relation>": 11,
+		"<https://w3id.org/EDUcore/StandardKind>": 4,
+		"owl:AnnotationProperty": 16,
+		"owl:Class": 47,
+		"owl:DatatypeProperty": 23,
+		"owl:FunctionalProperty": 26,
+		"owl:InverseFunctionalProperty": 1,
+		"owl:NamedIndividual": 39,
+		"owl:ObjectProperty": 56,
+		"owl:Ontology": 2,
+		"owl:SymmetricProperty": 1,
+		"owl:TransitiveProperty": 1,
+		"sh:NodeShape": 48,
+		"sh:PropertyShape": 48,
+		"sh:SPARQLConstraint": 4,
+		"skos:ConceptScheme": 7
+	},
+	"nodeCountByRole": {
+		"DmeClass": 45,
+		"DmeOptionSet": 7,
+		"DmeOptionValue": 32,
+		"DmeProperty": 76,
+		"DmeStandardRoot": 1,
+		"DmeSupport": 124
+	},
+	"nodeCountByReason": {
+		"borrowedTerm": 21,
+		"concept": 32,
+		"conceptScheme": 7,
+		"documentHeader": 2,
+		"owlClass": 45,
+		"owlProperty": 76,
+		"prefixDeclaration": 1,
+		"shaclShape": 100
+	},
+	"nodeTotal": 285,
+	"problemList": []
+}
