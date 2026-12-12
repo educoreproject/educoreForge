@@ -9,30 +9,25 @@
 		"http://www.w3.org/2000/01/rdf-schema#comment",
 		"http://www.w3.org/2004/02/skos/core#scopeNote",
 		"http://www.w3.org/ns/shacl#message",
-		"http://purl.org/dc/terms/description",
-		"https://w3id.org/EDUcore/statesRule"
+		"http://purl.org/dc/terms/description"
 	],
 	"carrierCountByPredicate": {
 		"http://purl.org/dc/terms/description": 1,
 		"http://www.w3.org/2000/01/rdf-schema#comment": 61,
 		"http://www.w3.org/2004/02/skos/core#definition": 92,
 		"http://www.w3.org/2004/02/skos/core#scopeNote": 1,
-		"http://www.w3.org/ns/shacl#message": 14,
-		"https://w3id.org/EDUcore/statesRule": 15
+		"http://www.w3.org/ns/shacl#message": 14
 	},
 	"distinctTextCountByPredicate": {
 		"http://purl.org/dc/terms/description": 1,
 		"http://www.w3.org/2000/01/rdf-schema#comment": 60,
 		"http://www.w3.org/2004/02/skos/core#definition": 92,
 		"http://www.w3.org/2004/02/skos/core#scopeNote": 1,
-		"http://www.w3.org/ns/shacl#message": 14,
-		"https://w3id.org/EDUcore/statesRule": 12
+		"http://www.w3.org/ns/shacl#message": 14
 	},
-	"embedTextNodeCount": 180,
-	"embedsTextOfEdgeCount": 184,
+	"embedTextNodeCount": 168,
+	"embedsTextOfEdgeCount": 169,
 	"textSharedBySubjectsList": [
-		"11",
-		"5",
 		"No physical form yet."
 	],
 	"blankSubjectTextCount": 0,

@@ -5,8 +5,9 @@
 # restated here by PREDICATE, not by the forge's carried property names or roles:
 #
 #   the descriptive text of a subject the forge makes a node of (every IRI subject of either file) is each literal object of
-#     skos:definition, rdfs:comment, skos:scopeNote, sh:message, dcterms:description, edc:statesRule
-#   NOT labels or names (rdfs:label, skos:prefLabel, skos:notation), NOT the shapes' edc:proof, NOT addresses or codes.
+#     skos:definition, rdfs:comment, skos:scopeNote, sh:message, dcterms:description
+#   NOT labels or names (rdfs:label, skos:prefLabel, skos:notation), NOT the shapes' edc:proof or edc:statesRule (ruled OUT 2026-12-12:
+#   8 of 0.4's 12 statesRule values are bare rule numbers), NOT addresses or codes.
 #   a text is the literal's lexical form with surrounding white space removed; an empty text is no text.
 #   one text node per DISTINCT text; one edge per distinct (text, subject) pair.
 #
@@ -29,7 +30,6 @@ TEXT_PREDICATE_IRI_LIST = [
     'http://www.w3.org/2004/02/skos/core#scopeNote',
     'http://www.w3.org/ns/shacl#message',
     'http://purl.org/dc/terms/description',
-    'https://w3id.org/EDUcore/statesRule',
 ]
 
 
