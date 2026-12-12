@@ -119,6 +119,73 @@ taskList.push((args, next) => {
 	next('', args);
 });
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// step 4 — the loader: both files through the shared reader, the version from owl:versionIRI, the two files' agreement, and the
+// refusal of a changed text under an old version label (work order 4.2)
+// ---------------------------------------------------------------------------------------------------------------------------
+const VERSION_IRI_TEXT = 'owl:versionIRI <https://w3id.org/EDUcore/ontology/0.1>';
+const VERSION_INFO_TEXT = 'owl:versionInfo "0.1 draft"';
+// fixtureContainerFrom — a fresh standardSourceData/ holding snapshot 01 (copied) and, per entry, a snapshot edited from it; the edit
+// rewrites each named file's text and its SHA256SUMS line, so the framework's own checksum check would also pass
+const fixtureContainerFrom = ({ containerName, editedSnapshotList }) => {
+	const containerDirPath = path.join(temporaryDirPath, containerName, 'standardSourceData');
+	fs.mkdirSync(containerDirPath, { recursive: true });
+	fs.cpSync(SNAPSHOT_DIR, path.join(containerDirPath, '01'), { recursive: true });
+	editedSnapshotList.forEach(({ snapshotName, textEditByFileName }) => {
+		const snapshotDirPath = path.join(containerDirPath, snapshotName);
+		fs.cpSync(SNAPSHOT_DIR, snapshotDirPath, { recursive: true });
+		const sumsPath = path.join(snapshotDirPath, 'SHA256SUMS');
+		Object.keys(textEditByFileName).forEach((fileName) => {
+			const filePath = path.join(snapshotDirPath, fileName);
+			const originalHash = sha256Of(filePath);
+			const editedText = textEditByFileName[fileName](fs.readFileSync(filePath, 'utf8'));
+			fs.writeFileSync(filePath, editedText);
+			fs.writeFileSync(sumsPath, fs.readFileSync(sumsPath, 'utf8').replace(originalHash, sha256Of(filePath)));
+		});
+	});
+	return containerDirPath;
+};
+const toVersion = (versionLabel) => (turtleText) => turtleText.replace(VERSION_IRI_TEXT, VERSION_IRI_TEXT.replace('0.1', versionLabel)).replace(VERSION_INFO_TEXT, VERSION_INFO_TEXT.replace('0.1', versionLabel));
+const oneCharacterChanged = (turtleText) => turtleText.replace('# EDUcore ontology, version 0.1', '# EDUcore ontology, version 0.l');
+taskList.push((args, next) => {
+	harness.section('step 4 — the loader and the version rules');
+	const sourceProfile = require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologySourceProfile.json'));
+	const turtleLoader = require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologyTurtleLoader'));
+	const loadSnapshot = turtleLoader.loadSnapshotWith({ sourceProfile });
+	const loadOutcomeOf = (snapshotDirPath) => {
+		let outcome;
+		loadSnapshot({ sourcePath: snapshotDirPath }, (loadError, loaded) => {
+			outcome = { loadError, loaded };
+		});
+		return outcome;
+	};
+	const clean = loadOutcomeOf(SNAPSHOT_DIR);
+	harness.ok('s4_loader snapshot 01 loads', !clean.loadError, clean.loadError);
+	harness.equal('s4_loader version 0.1 from owl:versionIRI, versionInfo "0.1 draft" in both files', JSON.stringify(clean.loaded ? [clean.loaded.version, clean.loaded.versionInfo] : null), JSON.stringify(['0.1', '0.1 draft']));
+	harness.equal('s4_loader the two files, through the shared reader: 928 and 482 triples (rdflib and the reader, Phase 2)', JSON.stringify(clean.loaded ? clean.loaded.fileReadingList.map((oneReading) => [oneReading.sourceFileName, oneReading.tripleList.length]) : null), JSON.stringify([[ONTOLOGY_FILE_NAME, 928], [SHAPES_FILE_NAME, 482]]));
+	harness.equal('s4_loader the merged prefixes include edc: as the EDUcore root', clean.loaded ? clean.loaded.iriByPrefix.edc : null, EDC_NAMESPACE_IRI);
+
+	const collisionDir = fixtureContainerFrom({ containerName: 'versionCollision', editedSnapshotList: [{ snapshotName: '02', textEditByFileName: { [ONTOLOGY_FILE_NAME]: oneCharacterChanged } }] });
+	const collision = loadOutcomeOf(path.join(collisionDir, '02'));
+	harness.match('s4_version REFUSED: snapshot 02 differs from 01 by one character and still says 0.1', String(collision.loadError || 'ACCEPTED'), /states version '0\.1', as snapshot 01 does, but its educoreOntology\.ttl differs/);
+	const admittedDir = fixtureContainerFrom({ containerName: 'versionAdmitted', editedSnapshotList: [{ snapshotName: '02', textEditByFileName: { [ONTOLOGY_FILE_NAME]: (text) => toVersion('0.2')(oneCharacterChanged(text)), [SHAPES_FILE_NAME]: toVersion('0.2') } }] });
+	const admitted = loadOutcomeOf(path.join(admittedDir, '02'));
+	harness.ok('s4_version admitted: the same changed text saying 0.2', !admitted.loadError && admitted.loaded.version === '0.2', admitted.loadError || JSON.stringify(admitted.loaded && admitted.loaded.version));
+	const disagreeDir = fixtureContainerFrom({ containerName: 'versionDisagree', editedSnapshotList: [{ snapshotName: '02', textEditByFileName: { [SHAPES_FILE_NAME]: toVersion('0.2') } }] });
+	harness.match('s4_version REFUSED: the two files disagree on owl:versionInfo', String(loadOutcomeOf(path.join(disagreeDir, '02')).loadError || 'ACCEPTED'), /disagree on owl:versionInfo/);
+	const noVersionIriDir = fixtureContainerFrom({ containerName: 'noVersionIri', editedSnapshotList: [{ snapshotName: '02', textEditByFileName: { [ONTOLOGY_FILE_NAME]: (text) => text.replace(`${VERSION_IRI_TEXT} ;\n`, '') } }] });
+	harness.match('s4_version REFUSED: the ontology file states no owl:versionIRI', String(loadOutcomeOf(path.join(noVersionIriDir, '02')).loadError || 'ACCEPTED'), /states no owl:versionIRI/);
+	const prefixConflictDir = fixtureContainerFrom({ containerName: 'prefixConflict', editedSnapshotList: [{ snapshotName: '02', textEditByFileName: { [SHAPES_FILE_NAME]: (text) => text.replace('@prefix skos: <http://www.w3.org/2004/02/skos/core#> .', '@prefix skos: <https://example.org/skos#> .') } }] });
+	harness.match('s4_loader REFUSED: one prefix bound to two IRIs across the files', String(loadOutcomeOf(path.join(prefixConflictDir, '02')).loadError || 'ACCEPTED'), /prefix 'skos:' is/);
+	const unreadableSiblingDir = fixtureContainerFrom({ containerName: 'unreadableSibling', editedSnapshotList: [] });
+	fs.mkdirSync(path.join(unreadableSiblingDir, '00'));
+	harness.match('s4_version REFUSED: a sibling snapshot that cannot be read is never passed over', String(loadOutcomeOf(path.join(unreadableSiblingDir, '01')).loadError || 'ACCEPTED'), /snapshot 00 beside 01 cannot be read/);
+	const reservedLoad = {};
+	turtleLoader.loadAddressScheme({}, (loadError, loaded) => Object.assign(reservedLoad, { loadError, loaded }));
+	harness.ok('s4_loader the address scheme loads its reserved first segments at run time', !reservedLoad.loadError && reservedLoad.loaded.reservedFirstSegmentList.indexOf('manifest') !== -1, reservedLoad.loadError);
+	next('', args);
+});
+
 pipeRunner(taskList.getList(), {}, (pipeError) => {
 	if (pipeError) {
 		harness.ok('the suite ran to the end', false, pipeError);
