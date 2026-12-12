@@ -1,0 +1,11 @@
+{
+	"about": "The spike's fixed inputs (ontology forge Phase 1, NIMBLE_MANTEL brief 2026-12-12). Every path is required; nothing here is defaulted in code. The graph name is the one demoQ.sh is hard-wired to: runSpike refuses any other --graph.",
+	"graphName": "DEMO_currentAll_261206",
+	"demoQueryScriptPath": "../demoQ.sh",
+	"ontologyFilePath": "/Users/tqwhite/Documents/webdev/educore/system/management/zNotesPlansDocs/educoreOntology-v0.1/educoreOntology.ttl",
+	"shapesFilePath": "/Users/tqwhite/Documents/webdev/educore/system/management/zNotesPlansDocs/educoreOntology-v0.1/educoreOntologyShapes.ttl",
+	"pythonExecutablePath": "/Users/tqwhite/Documents/webdev/educoreForge/system/dataStores/ontologyViewSpike/venv/bin/python",
+	"spikeDataDirectoryPath": "/Users/tqwhite/Documents/webdev/educoreForge/system/dataStores/ontologyViewSpike",
+	"pageRowLimit": 5000,
+	"identitySampleSize": 6000
+}
