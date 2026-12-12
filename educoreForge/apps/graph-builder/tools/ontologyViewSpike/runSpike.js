@@ -50,7 +50,8 @@ const { makeGraphReader } = require(path.join(__dirname, 'lib', 'graphReader'));
 const { makeGraphQueries, identityAgreementOf, localIdentityGroupingOf } = require(path.join(__dirname, 'lib', 'graphQueries'));
 const { makeMeaningExporter } = require(path.join(__dirname, 'lib', 'meaningExporter'));
 const { makeClaimExporter } = require(path.join(__dirname, 'lib', 'claimExporter'));
-const { plantFaultsIn, plantedVerdictOf } = require(path.join(__dirname, 'lib', 'plantFaults'));
+const { plantFaultsIn, plantedVerdictOf, plantShapeFaultIn, SHAPE_FAULT_LIST } = require(path.join(__dirname, 'lib', 'plantFaults'));
+const { sliceLinesOf } = require(path.join(__dirname, 'lib', 'shapeSlice'));
 const { graphRefusalOf, configRefusalOf } = require(path.join(__dirname, 'lib', 'spikeArguments'));
 
 const spikeConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'spikeConfig.json'), 'utf8'));
@@ -262,7 +263,7 @@ taskList.push((args, next) => {
 		}
 		report.claimShapeList.push({ shapeCurie, ...shapeRun.result });
 	}
-	next('', { ...args, claimFilePath });
+	next('', { ...args, claimFilePath, claimRowList });
 });
 
 // 3. the judged pairs, by query
@@ -360,6 +361,63 @@ taskList.push((args, next) => {
 	next('', args);
 });
 
+// 6. Phase 1b: the five further active shapes at full size, each on its own slice, each with one planted fault in a copy
+taskList.push((args, next) => {
+	const exportStart = Date.now();
+	const propertySlotEdgeTypeList = args.hubRowList.map((oneHub) => viewRulesLib.rowFor(viewRules, 'edc:propertySlot').carrier.edgeTypeTemplate.replace('{HUB}', oneHub.hubName));
+	const paged = args.graphReader.pagedRowListOf({ pageCypherFor: (afterOrderText, pageRowLimit) => args.graphQueries.statementFor('elementPage', afterOrderText, pageRowLimit, propertySlotEdgeTypeList).cypherText, orderColumnIndex: 0, pageRowLimit: spikeConfig.pageRowLimit });
+	if (paged.error) {
+		return next(`element export: ${paged.error}`);
+	}
+	const elementRowList = paged.rowList.map(args.graphQueries.elementRowOf);
+	const elementCountByRole = {};
+	elementRowList.forEach((oneRow) => {
+		elementCountByRole[oneRow.role] = (elementCountByRole[oneRow.role] || 0) + 1;
+	});
+	report.elementExport = { elementCount: elementRowList.length, elementCountByRole, propertySlotEdgeTypeList, pageCount: paged.pageCount, cachedPageCount: paged.cachedPageCount, serverSecondsWhenAsked: paged.askSecondsTotal, unrecordedPageCount: paged.unrecordedPageCount, exportSeconds: secondsSince(exportStart) };
+	const rowListByFamily = { meaning: args.meaningRowList, claim: args.claimRowList, element: elementRowList };
+	const plantedDirectoryPath = path.join(runDirectoryPath, 'planted');
+	fs.mkdirSync(plantedDirectoryPath, { recursive: true });
+	report.furtherShapeList = [];
+	for (const shapeCurie of SHAPE_FAULT_LIST.map((oneFault) => oneFault.expectedShape)) {
+		const sliceStart = Date.now();
+		const slice = sliceLinesOf({ shapeCurie, viewRules, turtleFacts: args.turtleFacts, standardVersionBySourceKey: args.standardVersionBySourceKey, rowListByFamily });
+		if (slice.error) {
+			return next(`${shapeCurie} slice: ${slice.error}`);
+		}
+		// a refused row is left out of this slice exactly as of the claim export: only for a named not-producible reason
+		const refusalCountByEntryName = {};
+		slice.refusalList.forEach((refusalText) => {
+			const entryName = (viewRulesLib.notProducibleEntryFor(viewRules, refusalText) || { name: 'UNEXPLAINED' }).name;
+			refusalCountByEntryName[entryName] = (refusalCountByEntryName[entryName] || 0) + 1;
+		});
+		if (refusalCountByEntryName.UNEXPLAINED) {
+			return next(`${shapeCurie} slice: ${refusalCountByEntryName.UNEXPLAINED} refusals no notProducibleList entry names: ${JSON.stringify(slice.refusalList.filter((refusalText) => !viewRulesLib.notProducibleEntryFor(viewRules, refusalText)).slice(0, EXAMPLE_COUNT))}`);
+		}
+		const localName = shapeCurie.replace('edc:', '');
+		const sliceFilePath = path.join(exportDirectoryPath, `further-${localName}.nt`);
+		fs.writeFileSync(sliceFilePath, `${slice.lineList.join('\n')}\n`);
+		const sliceSeconds = secondsSince(sliceStart);
+		const cleanRun = shapeRunOf({ dataFilePathList: [sliceFilePath], shapeCurieList: [shapeCurie] });
+		if (cleanRun.error) {
+			return next(`${shapeCurie} at full size: ${cleanRun.error}`);
+		}
+		const planted = plantShapeFaultIn({ shapeCurie, lineList: slice.lineList });
+		if (planted.error) {
+			return next(planted.error);
+		}
+		const plantedFilePath = path.join(plantedDirectoryPath, `further-${localName}-planted.nt`);
+		fs.writeFileSync(plantedFilePath, `${planted.lineList.join('\n')}\n`);
+		const plantedRun = shapeRunOf({ dataFilePathList: [plantedFilePath], shapeCurieList: [shapeCurie], watchedFocusIriList: [planted.planted.focusIri] });
+		if (plantedRun.error) {
+			return next(`${shapeCurie} planted: ${plantedRun.error}`);
+		}
+		const plantedVerdict = plantedVerdictOf({ plantedList: [planted.planted], watchedFocusReport: plantedRun.result.watchedFocusReport });
+		report.furtherShapeList.push({ shapeCurie, rowCountByFamily: slice.rowCountByFamily, lineCount: slice.lineList.length, sliceSeconds, refusalCountByEntryName, sliceFilePath, plantedFilePath, ...cleanRun.result, planted: planted.planted, plantedVerdict, plantedRunSeconds: plantedRun.result.validateSeconds, plantedRunViolationCount: plantedRun.result.violationCount });
+	}
+	next('', args);
+});
+
 pipeRunner(taskList.getList(), {}, (pipeError, args) => {
 	report.outcome = pipeError ? `STOPPED: ${pipeError}` : 'ran to the end';
 	report.viewRuleSummary = viewRulesLib.summaryOf(viewRules);
@@ -389,10 +447,14 @@ pipeRunner(taskList.getList(), {}, (pipeError, args) => {
 		`identity, shape on ${report.identity.sampleRowsFound}: conforms ${identityShape.conforms}; agrees with the grouped query on the same ${report.identity.sampleRowsFound}: ${report.identity.agreement.agrees ? 'yes' : 'no'}`,
 		`planted faults: ${report.plantedFaults.verdict.plantedCount} planted, ${report.plantedFaults.verdict.reportedCount} reported`,
 		...report.plantedFaults.verdict.lineList,
+		`further shapes (Phase 1b): elements exported ${report.elementExport.elementCount} (${Object.entries(report.elementExport.elementCountByRole).map(([roleValue, roleCount]) => `${roleCount} ${roleValue}`).join(', ')}), ${report.elementExport.exportSeconds} s`,
+		...report.furtherShapeList.map((one) => `${one.shapeCurie}: conforms ${one.conforms}, violations ${one.violationCount}, ${one.tripleCount} triples, validate ${one.validateSeconds} s, peak memory ${one.peakMemoryMegabytes} MB; left out: ${Object.keys(one.refusalCountByEntryName).length ? Object.entries(one.refusalCountByEntryName).map(([entryName, entryCount]) => `${entryCount} ${entryName}`).join(', ') : 'none'}`),
+		...report.furtherShapeList.map((one) => one.plantedVerdict.lineList[0]),
+		`further-shape planted faults: ${report.furtherShapeList.length} planted, ${report.furtherShapeList.filter((one) => one.plantedVerdict.reportedCount === 1).length} reported`,
 		`view rule: ${report.viewRuleSummary.rowCount} rows, ${report.viewRuleSummary.readFromTurtleCount} read from the Turtle, ${report.viewRuleSummary.notInTurtleCount} not in the Turtle yet`,
 		`run report: ${path.join(runDirectoryPath, 'runReport.json')}`,
 	];
 	xLog.result(`${lineList.join('\n')}\n`);
-	const passed = report.plantedFaults.verdict.reportedCount === report.plantedFaults.verdict.plantedCount && claimExport.leftOutOfView.expectationVerdict.agrees;
+	const passed = report.plantedFaults.verdict.reportedCount === report.plantedFaults.verdict.plantedCount && claimExport.leftOutOfView.expectationVerdict.agrees && report.furtherShapeList.every((one) => one.plantedVerdict.reportedCount === 1);
 	process.exit(passed ? 0 : 1);
 });
