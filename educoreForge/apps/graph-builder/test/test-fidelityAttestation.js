@@ -91,6 +91,7 @@ const runMaterialize = (buildLib, fidelityGateRunner, done) => {
 			embeddingCoverageGateRunner: (spec, callback) => callback('', { gate: 'embeddingCoverage', verdict: 'notRun', detail: 'double: census not run' }), // campaign P2 (W-A-11)
 			finishReportFilePath: null, // campaign P2 (W-A-8): no run directory here
 			forgeCensusGateRunner: (spec, callback) => callback('', { gate: 'forgeCensus', verdict: 'notRun', detail: 'double' }), forgeCensusSpec: null, // campaign P2 (W-C-21)
+			ontologyShapesGateRunner: (spec, callback) => callback('', []), ontologyShapesSpec: { memberList: [] }, // educoreOntologyForge P6: no ontology shapes in a double
 		},
 		(materializeError) => done({ materializeError, gateResults: finishCallList.length ? finishCallList[0].gateResults : null }),
 	);

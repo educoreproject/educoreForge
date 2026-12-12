@@ -1,0 +1,21 @@
+{
+	"about": "ontology-shapes-gate.js's settings as DATA (educoreOntologyForge Phase 6, 2026-12-12). The stage runs every ACTIVE shape of the ontology version the manifest holds, over the graph's RDF view (lib/graph-view), and writes one attestation row per shape in the shapes file. ontologyStandardKey names the standard whose base block carries the ontology; a manifest without it gets one notRun row (stageRowName). The two file names are the ontology and its shapes inside the forge bundle's snapshot directory; the snapshot is the one whose ontology file states the member's version (owl:versionIRI's last segment, as the forge reads it). A shape in the file is a TOP shape, the subject of one of topShapeTargetPredicateIriList (as graph-view reads it); a node shape reached only from another is part of its parent. pageRowLimit and identitySampleSize are the export's page size and the fixed identity sample (ruling d, 2026-12-12: 5000 and 1000). Every field is required; there are no defaults.",
+	"ontologyStandardKey": "educoredmeontology",
+	"ontologyFileName": "educoreOntology.ttl",
+	"shapesFileName": "educoreOntologyShapes.ttl",
+	"snapshotParentDirRelativePath": "assets/standardSourceData",
+	"pageRowLimit": 5000,
+	"identitySampleSize": 1000,
+	"stageRowName": "stage",
+	"rdfTypeIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+	"documentHeaderTypeIri": "http://www.w3.org/2002/07/owl#Ontology",
+	"versionIriPredicateIri": "http://www.w3.org/2002/07/owl#versionIRI",
+	"topShapeTargetPredicateIriList": [
+		"http://www.w3.org/ns/shacl#targetClass",
+		"http://www.w3.org/ns/shacl#targetNode",
+		"http://www.w3.org/ns/shacl#targetSubjectsOf",
+		"http://www.w3.org/ns/shacl#targetObjectsOf"
+	],
+	"deactivatedPredicateIri": "http://www.w3.org/ns/shacl#deactivated",
+	"notRunReasonPredicateIri": "https://w3id.org/EDUcore/proof"
+}
