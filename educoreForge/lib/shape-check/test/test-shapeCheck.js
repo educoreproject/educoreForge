@@ -25,7 +25,7 @@ require('../../../test/testLib/testAppStartup')({ moduleName, helpText: helpText
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { pipeRunner, taskListPlus } = new require('qtools-asynchronous-pipe-plus')();
+const { pipeRunner, taskListPlus } = new (require('qtools-asynchronous-pipe-plus'))();
 const harness = require('../../../test/testLib/harness')(moduleName);
 const moduleDouble = require(path.join(__dirname, '..', '..', 'forge-framework', 'test', 'testSupport', 'moduleDouble'));
 
