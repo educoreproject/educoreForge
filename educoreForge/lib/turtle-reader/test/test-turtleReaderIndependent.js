@@ -151,8 +151,8 @@ const realEnvironmentProvider = (callback) => rdfIndependentCheck.ensureEnvironm
 const withheldEnvironmentProvider = (callback) => callback('environment withheld BY THIS TEST (the unmeasured twin): no rdflib is offered');
 
 // readerRestatementFor — the reader's read of one fixture, as N-Triples lines (refusal text when it refuses)
-const readerRestatementFor = (fileName) => {
-	const readResult = reader.readTurtleText({ turtleText: fs.readFileSync(path.join(ONTOLOGY_FIXTURE_DIR_PATH, fileName), 'utf8'), sourceFileName: fileName });
+const readerRestatementFor = (fileName, fixtureDirPath = ONTOLOGY_FIXTURE_DIR_PATH) => {
+	const readResult = reader.readTurtleText({ turtleText: fs.readFileSync(path.join(fixtureDirPath, fileName), 'utf8'), sourceFileName: fileName });
 	return readResult.refusalText !== undefined ? { refusalText: readResult.refusalText } : { nTriplesLineList: readResult.tripleList.map(reader.nTriplesLineFor) };
 };
 
@@ -199,6 +199,35 @@ ONTOLOGY_FILE_NAME_LIST.forEach((fileName) =>
 		});
 	}),
 );
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The subset fixtures: small texts that exercise what the ontology files do not (every escape, keyword and punctuation form the
+// reader accepts), held to the same standard.
+const SUBSET_FIXTURE_DIR_PATH = path.join(__dirname, 'fixtures', 'subset');
+fs.readdirSync(SUBSET_FIXTURE_DIR_PATH)
+	.filter((fileName) => fileName.endsWith('.ttl'))
+	.sort()
+	.forEach((fileName, fileIndex) =>
+		taskList.push((args, next) => {
+			if (fileIndex === 0) {
+				harness.section('the subset fixtures — each against rdflib, triple for triple');
+			}
+			const restatement = readerRestatementFor(fileName, SUBSET_FIXTURE_DIR_PATH);
+			if (restatement.refusalText !== undefined) {
+				harness.ok(`the reader reads subset/${fileName}`, false, restatement.refusalText);
+				next('', args);
+				return;
+			}
+			compareWithRdflib({ turtlePath: path.join(SUBSET_FIXTURE_DIR_PATH, fileName), nTriplesText: restatement.nTriplesLineList.join('\n') + '\n', environmentProvider: realEnvironmentProvider }, (plumbingError, outcome) => {
+				if (plumbingError) {
+					next(plumbingError, args);
+					return;
+				}
+				harness.ok(`subset/${fileName}: ${outcome.verdictText}${outcome.comparison ? ` (${outcome.comparison.rdflibTripleCount} triples)` : ''}`, verdictPasses(outcome.verdictText), comparisonTextFor(outcome));
+				next('', args);
+			});
+		}),
+	);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The twins. Each changes the READER'S SIDE only (the restatement handed to rdflib), so it measures the comparison itself.

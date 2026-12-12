@@ -1,0 +1,8 @@
+# the keywords a, true and false read as Turtle 1.1 reads them, and the punctuation it permits: 'a' with no space after it,
+# prefixes named 'a' and 'true', a boolean ending its statement with no space before the '.', a repeated ';' and a trailing ';'
+@prefix ex: <https://example.org/ns/> .
+@prefix true: <https://example.org/true/> .
+@prefix a: <https://example.org/a/> .
+ex:s a<https://example.org/ns/C> ;; ex:p true:x , true ; .
+a:x ex:p false.
+ex:t ex:q a:y ; a ex:D .

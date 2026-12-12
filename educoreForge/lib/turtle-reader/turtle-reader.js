@@ -110,6 +110,8 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 		}
 	};
 	const isAt = (tokenText) => turtleText.startsWith(tokenText, cursor);
+	// isKeywordAt — 'a', 'true', 'false' are keywords only where no name continues them ('a:x', 'true:y', 'atom' are names)
+	const isKeywordAt = (keywordText) => isAt(keywordText) && !NAME_CONTINUES_RE.test(turtleText.slice(cursor + keywordText.length, cursor + keywordText.length + 2));
 	const expect = (tokenText) => {
 		skipSpace();
 		if (!isAt(tokenText)) {
@@ -273,8 +275,9 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 			cursor += integerMatch[0].length;
 			return { termKind: 'literal', lexicalForm: integerMatch[0], datatypeIri: IMPLIED_IRI_BY_NAME.xsdInteger };
 		}
-		if (/^(true|false)\b/.test(turtleText.slice(cursor))) {
-			const lexicalForm = isAt('true') ? 'true' : 'false';
+		const booleanText = ['true', 'false'].find((keywordText) => isKeywordAt(keywordText));
+		if (booleanText !== undefined) {
+			const lexicalForm = booleanText;
 			cursor += lexicalForm.length;
 			return { termKind: 'literal', lexicalForm, datatypeIri: IMPLIED_IRI_BY_NAME.xsdBoolean };
 		}
@@ -290,7 +293,7 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 				return true;
 			}
 			let predicateIri;
-			if (/^a\s/.test(turtleText.slice(cursor))) {
+			if (isKeywordAt('a')) {
 				cursor += 1;
 				predicateIri = IMPLIED_IRI_BY_NAME.rdfType;
 			} else {
@@ -320,7 +323,11 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 			if (!isAt(';')) {
 				return true;
 			}
-			cursor += 1;
+			// Turtle 1.1 [7]: ';' may repeat, and may end the list ('; .')
+			while (isAt(';')) {
+				cursor += 1;
+				skipSpace();
+			}
 		}
 	};
 

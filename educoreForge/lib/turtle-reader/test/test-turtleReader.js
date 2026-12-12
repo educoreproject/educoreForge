@@ -216,4 +216,34 @@ runTwinList(
 	refusalRegisterFaultFor,
 );
 
+// =====================================================================================================================
+harness.section("step 7 — the keywords a, true, false and the ';' forms read as Turtle 1.1 reads them");
+// =====================================================================================================================
+// the six triples rdflib 7.6.0 reads from the fixture (also compared live in test-turtleReaderIndependent)
+const EXPECTED_STEP_SEVEN_LINE_LIST = [
+	'<https://example.org/a/x> <https://example.org/ns/p> "false"^^<http://www.w3.org/2001/XMLSchema#boolean> .',
+	'<https://example.org/ns/s> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/ns/C> .',
+	'<https://example.org/ns/s> <https://example.org/ns/p> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> .',
+	'<https://example.org/ns/s> <https://example.org/ns/p> <https://example.org/true/x> .',
+	'<https://example.org/ns/t> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/ns/D> .',
+	'<https://example.org/ns/t> <https://example.org/ns/q> <https://example.org/a/y> .',
+];
+const stepSevenFaultFor = (candidateReader) => {
+	const fixtureResult = readFixture(candidateReader, 'subset/keywordsAndPunctuation.ttl');
+	if (fixtureResult.refusalText !== undefined) {
+		return fixtureResult.refusalText;
+	}
+	const actualText = fixtureResult.tripleList.map(candidateReader.nTriplesLineFor).sort().join('\n');
+	return actualText === EXPECTED_STEP_SEVEN_LINE_LIST.join('\n') ? '' : `read as:\n${actualText}`;
+};
+harness.equal('the keyword fixture reads as the six triples rdflib reads', stepSevenFaultFor(reader), '');
+runTwinList(
+	[
+		{ twinName: 'keywordAMustBeFollowedBySpace', find: "if (isKeywordAt('a')) {", replace: "if (/^a\\s/.test(turtleText.slice(cursor))) {" },
+		{ twinName: 'booleanEndsAtWordBoundary', find: "const booleanText = ['true', 'false'].find((keywordText) => isKeywordAt(keywordText));", replace: "const booleanText = ['true', 'false'].find((keywordText) => new RegExp(`^${keywordText}\\\\b`).test(turtleText.slice(cursor)));" },
+		{ twinName: 'semicolonMayNotRepeat', find: "while (isAt(';')) {\n\t\t\t\tcursor += 1;\n\t\t\t\tskipSpace();\n\t\t\t}", replace: 'cursor += 1;' },
+	],
+	stepSevenFaultFor,
+);
+
 harness.report();
