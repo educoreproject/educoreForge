@@ -1,0 +1,22 @@
+{
+  // educoredmeontologyWithCeds — EDUcore's own ontology FIRST, then CEDS: no hub, no bridge (educoreOntologyForge Phase 4).
+  // The acceptance recipe for manifestOrderRules.json (work order D11: where a manifest holds the ontology, it holds the
+  // lowest position). The order of standards[] IS the order of the base blocks; swapping the two is refused by name at
+  // -validate and -build. Nothing maps to or from the ontology here.
+  "schemaVersion": "1.0.0",
+  "recipeName": "educoredmeontologyWithCeds",
+  "kind": "dev",
+  "description": "Forge the EDUcoreDmeOntology standard base first and CEDS second, no hub, no bridge - proves the ontology takes the lowest manifest position.",
+  "standards": [
+    {
+      "token": "educoredmeontology",
+      "version": "current"
+    },
+    {
+      "token": "ceds",
+      "version": "current"
+    }
+  ],
+  "hubs": [],
+  "bridges": []
+}

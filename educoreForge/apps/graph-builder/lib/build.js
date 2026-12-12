@@ -61,6 +61,7 @@ const { readOptionalBooleanValue } = require('./optional-boolean-value');
 // The base block's subject is <standard>@<version> plus the marker its KIND requires; the
 // marker comes from ONE table (SCHEMA_BLOCK_KIND_SUFFIX), never a literal composed here.
 const vocabulary = require(path.join(__dirname, '..', '..', '..', 'lib', 'vocabulary', 'vocabulary'));
+const manifestOrderRule = require(path.join(__dirname, 'manifest-order-rule'));
 const bridgeCollisionRuleLib = require(path.join(__dirname, 'bridgeCollisionRule'));
 // ⟪R0 proof kit, 2026-10-21, trap T1⟫ a golden recipe refuses a mapping bridge that materialised from no frozen block
 const frozenDecisionBlockRuleLib = require(path.join(__dirname, 'frozenDecisionBlockRule'));
@@ -2978,6 +2979,13 @@ const build = (recipe, deps, buildCallback) => {
 						`no manifest to address. A build that materializes nothing and reports success is ` +
 						`the failure this refuses to be.`,
 				);
+				return;
+			}
+
+			// ⟪educoreOntologyForge P4⟫ manifestOrderRules.json on the members AS ADDED (D11); build() is reachable without validateRecipe
+			const orderRefusal = manifestOrderRule.manifestOrderRefusalOf({ memberList: manifest.members(), judgedText: `the build of recipe '${recipe.recipeName}'` });
+			if (orderRefusal) {
+				callback(`compose failed: ${orderRefusal}`);
 				return;
 			}
 
