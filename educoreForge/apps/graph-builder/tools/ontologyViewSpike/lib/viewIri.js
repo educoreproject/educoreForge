@@ -13,6 +13,10 @@
 // View-only kinds (ruling D10: under urn:educore:view:, never published, no new public address kind):
 //   hubViewIriFor({ hubName, version })                      urn:educore:view:hub/{hubName}/{version}
 //   standardVersionViewIriFor({ sourceKey, version })        urn:educore:view:standardVersion/{sourceKey}/{version}
+//   standardLayerViewIriFor({ stableId })                   urn:educore:view:standardLayer/{stableId} (ruling 2026-12-12)
+//   graphClueViewIriFor({ stableId })                       urn:educore:view:graphClue/{stableId} (ruling 2026-12-12)
+//       Each brace part is percent-encoded with encodeURIComponent, as every view-only part here; ontology 0.2's template says
+//       'percent-encoded' without naming a rule, and the address scheme's segment rule spells ':' and '(' ')' differently.
 //   judgmentViewIriFor({ judgeIri, judgedSubjectIri, meaningIri })
 //       urn:educore:view:judgment/{sha256(judgeIri \n judgedSubjectIri \n meaningIri)}. The judged subject's IRI carries its
 //       standard and version. THE RELATION IS NOT IN IT (D10): any other part is refused by name, so two bridges that say
@@ -69,6 +73,8 @@ const viewIriOf = (viewKindName, partTextList) => {
 
 const hubViewIriFor = ({ hubName, version } = {}) => viewIriOf('hub', [hubName, version]);
 const standardVersionViewIriFor = ({ sourceKey, version } = {}) => viewIriOf('standardVersion', [sourceKey, version]);
+const standardLayerViewIriFor = ({ stableId } = {}) => viewIriOf('standardLayer', [stableId]);
+const graphClueViewIriFor = ({ stableId } = {}) => viewIriOf('graphClue', [stableId]);
 
 const judgmentViewIriFor = (partByName = {}) => {
 	const strayPartName = Object.keys(partByName).find((onePartName) => JUDGMENT_PART_NAME_LIST.indexOf(onePartName) === -1);
@@ -82,4 +88,4 @@ const judgmentViewIriFor = (partByName = {}) => {
 	return viewIriOf('judgment', [crypto.createHash('sha256').update(partTextList.join('\n'), 'utf8').digest('hex')]);
 };
 
-module.exports = { elementIriFor, meaningIriFor, assertionIriFor, judgeIriFor, decisionBlockIriFor, hubViewIriFor, standardVersionViewIriFor, judgmentViewIriFor, VIEW_IRI_BASE };
+module.exports = { elementIriFor, meaningIriFor, assertionIriFor, judgeIriFor, decisionBlockIriFor, hubViewIriFor, standardVersionViewIriFor, standardLayerViewIriFor, graphClueViewIriFor, judgmentViewIriFor, VIEW_IRI_BASE };

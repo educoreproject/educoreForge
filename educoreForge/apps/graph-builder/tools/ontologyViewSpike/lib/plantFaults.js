@@ -123,6 +123,7 @@ const SHAPE_FAULT_LIST = [
 	{ faultName: 'a declared claim ending at no element', expectedShape: 'edc:PublisherClaimShape', how: 'a non-bridge claim\'s object changed to an untyped IRI' },
 	{ faultName: 'a citation leaving a property', expectedShape: 'edc:CitationSubjectShape', how: 'a citation\'s subject changed to the subject of a claim that is not a citation' },
 	{ faultName: 'a copied name changed', expectedShape: 'edc:DenormalizedPropertyNameShape', how: 'a meaning\'s propertyName literal changed so it no longer equals its property element\'s name' },
+	{ faultName: 'a clue with no caveat', expectedShape: 'edc:GraphClueShape', how: 'a clue\'s caveat line removed' },
 	{ faultName: 'a judgment given a second relation', expectedShape: 'edc:JudgmentOneRelationShape', how: 'a second assertion reporting a judgment that had one relation, with another relation' },
 ];
 
@@ -204,6 +205,15 @@ const plantShapeFaultIn = ({ shapeCurie, lineList } = {}) => {
 			const otherRelationText = [...relationTextSet][0] === `<${EDC}exact>` ? `<${EDC}close>` : `<${EDC}exact>`;
 			lineCopy.push(`<urn:educore:planted:secondRelation> <${EDC}reportsJudgment> <${judgmentIri}> .`, `<urn:educore:planted:secondRelation> <${EDC}relation> ${otherRelationText} .`);
 			return judgmentIri;
+		},
+		'a clue with no caveat': () => {
+			const lineIndex = indexWhere((parsed) => parsed.predicateIri === `${EDC}caveat`);
+			if (lineIndex === -1) {
+				return undefined;
+			}
+			const clueIri = parsedList[lineIndex].subjectIri;
+			lineCopy.splice(lineIndex, 1);
+			return clueIri;
 		},
 		'a copied name changed': () => {
 			const lineIndex = indexWhere((parsed) => parsed.predicateIri === `${EDC}propertyName`);

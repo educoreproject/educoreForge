@@ -6,13 +6,14 @@
 //
 //   sliceLinesOf({ shapeCurie, viewRules, turtleFacts, standardVersionBySourceKey, rowListByFamily })
 //     → { lineList, refusalList, rowCountByFamily } | { error }
-//   rowListByFamily: { meaning: [meaningRow], claim: [claimRow], element: [elementRow] }; a family the shape reads must be
+//   rowListByFamily: { meaning: [meaningRow], claim: [claimRow], element: [elementRow], graphClue: [graphClueRow] }; a family the shape reads must be
 //   present. refusalList carries every refused row's refusal text; the caller decides which are explained (not producible).
 
 const path = require('path');
 const { makeMeaningExporter } = require(path.join(__dirname, 'meaningExporter'));
 const { makeClaimExporter } = require(path.join(__dirname, 'claimExporter'));
 const { makeElementExporter } = require(path.join(__dirname, 'elementExporter'));
+const { makeGraphClueExporter } = require(path.join(__dirname, 'graphClueExporter'));
 
 const rowFamilyListByShape = {
 	'edc:ExternalReferenceShape': ['claim', 'element'],
@@ -21,12 +22,14 @@ const rowFamilyListByShape = {
 	'edc:CitationSubjectShape': ['claim'],
 	'edc:DenormalizedPropertyNameShape': ['meaning', 'element'],
 	'edc:JudgmentOneRelationShape': ['claim'],
+	'edc:GraphClueShape': ['graphClue'],
 };
 
 const exporterMakerByFamily = {
 	meaning: { make: makeMeaningExporter, linesOf: (exporter, oneRow) => exporter.meaningLinesOf(oneRow) },
 	claim: { make: makeClaimExporter, linesOf: (exporter, oneRow) => exporter.claimLinesOf(oneRow) },
 	element: { make: makeElementExporter, linesOf: (exporter, oneRow) => exporter.elementLinesOf(oneRow) },
+	graphClue: { make: makeGraphClueExporter, linesOf: (exporter, oneRow) => exporter.graphClueLinesOf(oneRow) },
 };
 
 const sliceLinesOf = ({ shapeCurie, viewRules, turtleFacts, standardVersionBySourceKey, rowListByFamily } = {}) => {

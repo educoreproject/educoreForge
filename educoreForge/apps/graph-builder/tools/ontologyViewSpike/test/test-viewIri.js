@@ -50,7 +50,12 @@ const checksOver = (modulePath) => {
 	const otherMeaningJudgment = viewIri.judgmentViewIriFor({ judgeIri: judge.iri, judgedSubjectIri: edfiElement.iri, meaningIri: `${MEANING_IRI.slice(0, -1)}0` });
 	const withRelation = viewIri.judgmentViewIriFor(bridgeList[0]);
 	const hub = viewIri.hubViewIriFor({ hubName: 'CTDL', version: 'Release 20260927' });
+	const layerIri = viewIri.standardLayerViewIriFor({ stableId: 'https://w3id.org/EDUcore/CEDStandards/layer/guide/14/' });
+	const clueIri = viewIri.graphClueViewIriFor({ stableId: 'usagePattern:whereDoIStart' });
+	const noClue = viewIri.graphClueViewIriFor({});
 	return [
+		check('a layer and a clue get view-only addresses, each part percent-encoded', layerIri.iri === 'urn:educore:view:standardLayer/https%3A%2F%2Fw3id.org%2FEDUcore%2FCEDStandards%2Flayer%2Fguide%2F14%2F' && clueIri.iri === 'urn:educore:view:graphClue/usagePattern%3AwhereDoIStart', JSON.stringify([layerIri, clueIri])),
+		check('a clue with no stableId is refused by name', /graphClue part 1 is absent/.test(noClue.error || ''), JSON.stringify(noClue)),
 		check('a CEDS element gets the minted edc:CEDS/14.0.0.0/ceds:P000033 form', cedsElement.iri === 'https://w3id.org/EDUcore/CEDS/14.0.0.0/ceds:P000033', JSON.stringify(cedsElement)),
 		check('a CEDS element is NOT given CEDS\'s own IRI', cedsElement.iri !== CEDS_NATIVE_IRI, JSON.stringify(cedsElement)),
 		check('an Ed-Fi element mints under _source and version', edfiElement.iri === 'https://w3id.org/EDUcore/EdFi/5.2.0/edfi:property/abstractEntity.EducationOrganization.NameOfInstitution', JSON.stringify(edfiElement)),

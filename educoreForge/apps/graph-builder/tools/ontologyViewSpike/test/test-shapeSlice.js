@@ -38,8 +38,9 @@ const fixtureOf = (fileName) => JSON.parse(fs.readFileSync(path.join(__dirname, 
 const meaningFixture = fixtureOf('meaningRows.json');
 const claimFixture = fixtureOf('claimRows.json');
 const elementFixture = fixtureOf('elementRows.json');
+const graphClueFixture = fixtureOf('graphClueRows.json');
 const standardVersionBySourceKey = Object.assign({}, meaningFixture.standardVersionBySourceKey, claimFixture.standardVersionBySourceKey);
-const rowListByFamily = { meaning: meaningFixture.meaningRowList, claim: claimFixture.claimRowList, element: elementFixture.elementRowList };
+const rowListByFamily = { meaning: meaningFixture.meaningRowList, claim: claimFixture.claimRowList, element: elementFixture.elementRowList, graphClue: graphClueFixture.graphClueRowList };
 const SHAPE_LIST = SHAPE_FAULT_LIST.map((oneFault) => oneFault.expectedShape);
 const EDC = 'https://w3id.org/EDUcore/';
 let fileCounter = 0;
@@ -89,6 +90,7 @@ const checksOver = (modulePath) => {
 	return [
 		check('the denormalized-name slice has copied names, property slots and element labels, and no claim', /propertyName> "Birthdate"/.test(nameText) && /propertySlot>/.test(nameText) && /prefLabel> "Birthdate"/.test(nameText) && nameText.indexOf('/assertion/') === -1, nameText),
 		check('the external-reference slice types the uncited reference too', referenceText.indexOf(`<${EDC}UseCase/1.1/usecase:ref/whole-standard> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${EDC}ExternalReferenceElement>`) !== -1, referenceText),
+		check('the clue slice types each clue at its view-only address and carries its three texts', (lineListOf('edc:GraphClueShape').join('\n').match(/<urn:educore:view:graphClue\/usagePattern%3AwhereDoIStart> /g) || []).length === 4, lineListOf('edc:GraphClueShape').join('\n')),
 		check('a shape with no row families named is refused by name', /no row families are named for "edc:MeaningShape"/.test(unknownShape.error || ''), JSON.stringify(unknownShape)),
 		check('a family the shape reads but was not given is refused by name', /reads element rows and none were given/.test(absentFamily.error || ''), JSON.stringify(absentFamily)),
 		check('the fixture slices refuse no row', allRefusalList.length === 0, JSON.stringify(allRefusalList)),
@@ -104,6 +106,7 @@ runChecksWithTwins({
 	realModulePath: REAL_MODULE_PATH,
 	checksOver,
 	twinList: [
+		{ twinName: 'cluesNotRead', fromText: "'edc:GraphClueShape': ['graphClue'],", toText: "'edc:GraphClueShape': [],", expectRedLabel: 'the clue slice types each clue at its view-only address and carries its three texts' },
 		{ twinName: 'referencesFromClaimsOnly', fromText: "'edc:ExternalReferenceShape': ['claim', 'element'],", toText: "'edc:ExternalReferenceShape': ['claim'],", expectRedLabel: 'the external-reference slice types the uncited reference too' },
 		{ twinName: 'namesWithoutElements', fromText: "'edc:DenormalizedPropertyNameShape': ['meaning', 'element'],", toText: "'edc:DenormalizedPropertyNameShape': ['meaning'],", expectRedLabel: 'every Phase 1b shape conforms on the clean fixture slices, but for the fixture\'s one fanned-out judgment' },
 	],

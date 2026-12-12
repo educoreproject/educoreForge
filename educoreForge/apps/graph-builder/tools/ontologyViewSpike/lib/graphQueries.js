@@ -28,6 +28,7 @@ const makeGraphQueries = (viewRules) => {
 	const assertionEdgeTypeList = assertionEdgeTypeListOf(viewRules);
 	const bridgeEdgeTypeList = bridgeEdgeTypeListOf(viewRules);
 	const externalReferenceRoleValue = viewRulesLib.rowFor(viewRules, 'edc:ExternalReferenceElement').carrier.roleValue;
+	const clueRow = viewRulesLib.rowFor(viewRules, 'edc:GraphClue');
 
 	const statementByName = {
 		standardVersionList: () => 'MATCH (d:StandardDefinition) RETURN d.sourceKey, d.version ORDER BY d.sourceKey',
@@ -61,6 +62,8 @@ const makeGraphQueries = (viewRules) => {
 			'RETURN elementOrderText, n.stableId, n._source, n.role, n.name',
 			'ORDER BY elementOrderText',
 		].join('\n'),
+		// the graph's clues (edc:GraphClue), with the three properties edc:GraphClueShape reads, as the view rule names them
+		graphClueList: () => `MATCH (u:${clueRow.carrier.nodeLabel}) RETURN u.stableId, ${['edc:question', 'edc:query', 'edc:caveat'].map((termCurie) => `u.${viewRulesLib.rowFor(viewRules, termCurie).carrier.propertyName}`).join(', ')} ORDER BY u.stableId LIMIT 5000`,
 		judgedPairCounts: () => [
 			`MATCH (s)-[e]->(m:HubReference) WHERE type(e) IN ${cypherListOf(bridgeEdgeTypeList)}`,
 			'WITH coalesce(e.judgedSubjectStableId, s.stableId) AS judgedSubjectStableId, m.stableId AS meaningStableId, collect(DISTINCT type(e)) AS relationList, collect(DISTINCT e.judgeIdentity) AS judgeList, collect(DISTINCT e.decisionBlockHash) AS blockList',
@@ -115,8 +118,9 @@ const makeGraphQueries = (viewRules) => {
 	};
 
 	const elementRowOf = (pageRow) => ({ stableId: pageRow[1], source: pageRow[2], role: pageRow[3], name: pageRow[4] });
+	const graphClueRowOf = (answerRow) => ({ stableId: answerRow[0], question: answerRow[1], query: answerRow[2], caveat: answerRow[3] });
 
-	return { statementFor, meaningRowOf, claimRowOf, elementRowOf, claimPropertyNameList, assertionEdgeTypeList, bridgeEdgeTypeList };
+	return { statementFor, meaningRowOf, claimRowOf, elementRowOf, graphClueRowOf, claimPropertyNameList, assertionEdgeTypeList, bridgeEdgeTypeList };
 };
 
 // identityAgreementOf — the grouped query's verdict against the shape's on the same sample: the set of meanings each calls a
