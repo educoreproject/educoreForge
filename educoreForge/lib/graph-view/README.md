@@ -21,7 +21,8 @@ every statement is checked to hold no write clause before it is asked.
 1. **Which terms.** The view holds the terms some ACTIVE shape of the shapes file reaches (the walk follows `sh:property`,
    `sh:node`, `sh:or`, `sh:xone`, `sh:and`, `sh:not`, `sh:sparql` and the RDF lists they name; terms named inside a SPARQL
    constraint's text are read from that text), plus the address-bearing class a used property ranges over. On 0.4: 13 active
-   shapes, 71 terms, 75 rule rows. `test/fixtures/rdflibWalk-0.4.json` is rdflib's walk; the test holds the two equal.
+   shapes, 71 terms, 75 rule rows. `test/fixtures/rdflibWalk-0.4.json` is rdflib's walk (regenerate it with
+   `test/turtleFacts.py`, carried from the Phase 1 spike); the test holds the two equal.
 2. **How a class is carried**, read in this order from its annotations: `graphDerivedFromEdgeType` (derived from claim
    edges: the Judgment); `graphEdgeType`; `graphRoleValue` (the value of the node property the supplement names, `role`);
    `graphLabel` (one label, or two joined by `graphJoinEdgeType`, the record label being the one an `addressPart` names);

@@ -1,5 +1,5 @@
 {
-	"about": "rdflib 7.6.0 walk of the 0.4 shapes (apps/graph-builder/tools/ontologyViewSpike/lib/turtleFacts.py, run with -I from the spike venv) on forges/educoredmeontology/assets/standardSourceData/02: the terms reachable from the 13 active shapes, each with the shapes that use it. test-graphView.js checks that lib/ontologyFacts.js walks to exactly this list. Regenerate when the snapshot changes.",
+	"about": "rdflib 7.6.0 walk of the 0.4 shapes (lib/graph-view/test/turtleFacts.py, carried from the Phase 1 spike; run with python -I turtleFacts.py <ontology.ttl> <shapes.ttl> from a venv with rdflib 7.6.0, e.g. dataStores/ontologyViewSpike/venv, then reduce termList to iri, kind and sorted usedByShapeList as this file holds them) on forges/educoredmeontology/assets/standardSourceData/02: the terms reachable from the 13 active shapes, each with the shapes that use it. test-graphView.js checks that lib/ontologyFacts.js walks to exactly this list. Regenerate when the snapshot changes.",
 	"ontologySha256": "5c1a9181edcd89abca02ddf596bdf39db617e5d7eb496e133a7939d96d826354",
 	"shapesSha256": "d4ea9760b515db9166048d6c900ea96602c03262ee64ef05d23d55977a25846a",
 	"activeShapeList": [
