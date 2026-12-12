@@ -10,7 +10,8 @@
 //   (c) a page that overlaps the last (a '>=' query) is refused, nothing merged
 //   (d) a server error is returned at once, NOT retried and NOT cached
 //   (e) a page size above 5,000 is refused (the brief's ceiling)
-// RED TWINS: the cache bypassed; the overlap check dropped; a server error read as an empty answer.
+//   (f) the server's time is measured when first asked and kept in the cache, so a cached run still reports it
+// RED TWINS: the cache bypassed; the ask time not kept; the overlap check dropped; a server error read as an empty answer.
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 const helpText = () => `
@@ -60,6 +61,7 @@ const checksOver = (modulePath) => {
 		check('12 rows paged at 5 come back whole and in order, in 3 pages', first.rowList && first.rowList.length === 12 && first.pageCount === 3 && first.rowList.map((row) => row[0]).join(',') === Array.from({ length: 12 }, (u, i) => `row${String(i + 1).padStart(2, '0')}`).join(','), JSON.stringify(first)),
 		check('each page was asked of the server once', callsAfterFirst === 3, `calls ${callsAfterFirst}`),
 		check('a re-run is served from the cache: no further call', callsAfterSecond === 3 && second.rowList.length === 12, `calls ${callsAfterSecond}`),
+		check('the server time is measured on first asking and kept for a cached re-run', typeof first.askSecondsTotal === 'number' && first.unrecordedPageCount === 0 && second.cachedPageCount === 3 && second.unrecordedPageCount === 0 && second.askSecondsTotal === first.askSecondsTotal, JSON.stringify({ first: [first.askSecondsTotal, first.unrecordedPageCount, first.cachedPageCount], second: [second.askSecondsTotal, second.unrecordedPageCount, second.cachedPageCount] })),
 		check('an overlapping page is refused, nothing merged', /not strictly after/.test(overlap.error || ''), JSON.stringify(overlap).slice(0, 400)),
 		check('a server error is returned at once', /answered with errors/.test(failed.error || ''), JSON.stringify(failed).slice(0, 400)),
 		check('a server error is asked once per call, never retried in a loop', callsAfterError - callsBeforeError === 1, `calls ${callsAfterError - callsBeforeError}`),
@@ -74,6 +76,7 @@ runChecksWithTwins({
 	checksOver,
 	twinList: [
 		{ twinName: 'cacheBypassed', fromText: 'if (fs.existsSync(cacheFilePath)) {', toText: 'if (false) {', expectRedLabel: 'a re-run is served from the cache: no further call' },
+		{ twinName: 'askTimeNotKept', fromText: 'JSON.stringify({ cypherText, askedAt: new Date().toISOString(), askSeconds, rowList })', toText: 'JSON.stringify({ cypherText, askedAt: new Date().toISOString(), rowList })', expectRedLabel: 'the server time is measured on first asking and kept for a cached re-run' },
 		{ twinName: 'overlapAccepted', fromText: "if (typeof orderText !== 'string' || !(orderText > previousOrderText)) {", toText: "if (typeof orderText !== 'string') {", expectRedLabel: 'an overlapping page is refused, nothing merged' },
 		{ twinName: 'errorReadAsEmpty', fromText: 'if (!Array.isArray(answer.errors) || answer.errors.length !== 0 || !Array.isArray(answer.results)', toText: 'if (!Array.isArray(answer.results)', expectRedLabel: 'a server error is returned at once' },
 	],

@@ -32,7 +32,8 @@ OPTIONS
 
 EXIT STATUS
      0 the spike ran to the end (a shape's verdict, conforms or not, is a measurement, not a failure);
-     1 refused, a server error, a refusal by the rule, a stopped run, or a planted fault not reported.
+     1 refused, a server error, a refusal no notProducibleList entry names, a stopped run, a planted fault not reported, or a
+       count of left-out claims that differs from the rule's exact expectation for this graph.
 `;
 
 const fs = require('fs');
@@ -75,6 +76,8 @@ if (graphRefusal) {
 const runDirectoryPath = path.join(spikeConfig.spikeDataDirectoryPath, 'runs', `${graphName}-${new Date().toISOString().replace(/[:.]/g, '')}`);
 const exportDirectoryPath = path.join(runDirectoryPath, 'exports');
 fs.mkdirSync(exportDirectoryPath, { recursive: true });
+// the run report is the program's own record, kept outside the pipe's args so a stopped run still writes what it measured
+const report = { graphName, runDirectoryPath, startedAt: new Date().toISOString() };
 const secondsSince = (startMilliseconds) => Math.round((Date.now() - startMilliseconds) / 100) / 10;
 
 // one Python program, its JSON on stdin and out; the ten-minute stop is the timeout
@@ -132,7 +135,7 @@ taskList.push((args, next) => {
 	if (graphReader.error) {
 		return next(graphReader.error);
 	}
-	next('', { ...args, turtleFacts, graphReader, graphQueries: makeGraphQueries(viewRules), report: { graphName, runDirectoryPath, startedAt: new Date().toISOString() } });
+	next('', { ...args, turtleFacts, graphReader, graphQueries: makeGraphQueries(viewRules) });
 });
 
 // the graph's own small facts
@@ -151,7 +154,7 @@ taskList.push((args, next) => {
 		standardVersionBySourceKey[oneRow[0]] = oneRow[1];
 	});
 	const hubRowList = answerByName.hubList.map((oneRow) => ({ hubName: oneRow[0], version: oneRow[1] }));
-	args.report.graphFacts = { standardVersionBySourceKey, hubRowList, meaningCount: answerByName.meaningCount[0][0], claimCountByEdgeType: answerByName.claimCountByEdgeType };
+	report.graphFacts = { standardVersionBySourceKey, hubRowList, meaningCount: answerByName.meaningCount[0][0], claimCountByEdgeType: answerByName.claimCountByEdgeType };
 	next('', { ...args, standardVersionBySourceKey, hubRowList });
 });
 
@@ -167,7 +170,7 @@ taskList.push((args, next) => {
 	const meaningFilePath = path.join(exportDirectoryPath, 'meanings-MeaningShape.nt');
 	const written = writeLinesOf({ filePath: meaningFilePath, headLineList: exporter.hubLinesOf(args.hubRowList).lineList, rowList: meaningRowList, linesOfRow: exporter.meaningLinesOf });
 	const exportSeconds = secondsSince(exportStart);
-	args.report.meaningExport = { meaningCount: meaningRowList.length, pageCount: paged.pageCount, lineCount: written.lineCount, exportSeconds, filePath: meaningFilePath, ...refusalSummaryOf(written.refusalList) };
+	report.meaningExport = { meaningCount: meaningRowList.length, pageCount: paged.pageCount, cachedPageCount: paged.cachedPageCount, serverSecondsWhenAsked: paged.askSecondsTotal, unrecordedPageCount: paged.unrecordedPageCount, lineCount: written.lineCount, exportSeconds, filePath: meaningFilePath, ...refusalSummaryOf(written.refusalList) };
 	if (written.refusalList.length > 0) {
 		return next(`the rule refused ${written.refusalList.length} meaning rows: ${JSON.stringify(written.refusalList.slice(0, EXAMPLE_COUNT))}`);
 	}
@@ -175,7 +178,7 @@ taskList.push((args, next) => {
 	if (shapeRun.error) {
 		return next(`edc:MeaningShape on all meanings: ${shapeRun.error}`);
 	}
-	args.report.meaningShape = shapeRun.result;
+	report.meaningShape = shapeRun.result;
 	next('', { ...args, meaningRowList, meaningFilePath });
 });
 
@@ -190,6 +193,8 @@ taskList.push((args, next) => {
 	const exporter = makeClaimExporter({ viewRules, turtleFacts: args.turtleFacts, standardVersionBySourceKey: args.standardVersionBySourceKey, termCurieSet: termSetFor(args.turtleFacts, CLAIM_SHAPE_LIST) });
 	const judgmentIriSet = new Set();
 	const relationSetByJudgmentIri = new Map();
+	// a claim the address scheme cannot address is LEFT OUT of the view, counted and named (never given an invented address)
+	const leftOutList = [];
 	const claimFilePath = path.join(exportDirectoryPath, 'claims-AssertionBridgeJudgment.nt');
 	const written = writeLinesOf({
 		filePath: claimFilePath,
@@ -197,6 +202,13 @@ taskList.push((args, next) => {
 		rowList: claimRowList,
 		linesOfRow: (oneRow) => {
 			const made = exporter.claimLinesOf(oneRow);
+			if (made.refusalList.length > 0) {
+				const entryList = made.refusalList.map((refusalText) => viewRulesLib.notProducibleEntryFor(viewRules, refusalText) || { name: 'UNEXPLAINED', reason: refusalText });
+				const unmintableElementList = [oneRow.startNode, oneRow.endNode.isMeaning ? null : oneRow.endNode, oneRow.judgedSubjectNode]
+					.filter((oneNode) => oneNode && args.standardVersionBySourceKey[oneNode.source] !== undefined && viewIri.elementIriFor({ sourceKey: oneNode.source, standardVersion: args.standardVersionBySourceKey[oneNode.source], stableId: oneNode.stableId }).error !== undefined)
+					.map((oneNode) => ({ standard: oneNode.source, stableId: oneNode.stableId }));
+				leftOutList.push({ notProducibleNameList: [...new Set(entryList.map((oneEntry) => oneEntry.name))], reasonList: [...new Set(entryList.map((oneEntry) => oneEntry.reason))], unmintableElementList, assertionId: oneRow.assertionId, edgeType: oneRow.edgeType, subjectSource: oneRow.startNode.source, objectSource: oneRow.endNode.source, sourcePredicate: oneRow.edgePropertyByName.sourcePredicate, declaredBy: oneRow.edgePropertyByName.declaredBy, refusalList: made.refusalList });
+			}
 			if (made.judgmentIri) {
 				judgmentIriSet.add(made.judgmentIri);
 				relationSetByJudgmentIri.set(made.judgmentIri, (relationSetByJudgmentIri.get(made.judgmentIri) || new Set()).add(oneRow.edgeType));
@@ -206,7 +218,7 @@ taskList.push((args, next) => {
 	});
 	const bridgeEdgeTypeSet = new Set(args.graphQueries.bridgeEdgeTypeList);
 	const bridgeCount = claimRowList.filter((oneRow) => bridgeEdgeTypeSet.has(oneRow.edgeType)).length;
-	args.report.claimExport = {
+	report.claimExport = {
 		claimCount: claimRowList.length,
 		bridgeCount,
 		declaredCorrespondenceCount: claimRowList.filter((oneRow) => oneRow.edgeType === 'DECLARED_CORRESPONDENCE').length,
@@ -214,21 +226,37 @@ taskList.push((args, next) => {
 		judgmentCount: judgmentIriSet.size,
 		judgmentsWithMoreThanOneRelationInTheView: [...relationSetByJudgmentIri.values()].filter((relationSet) => relationSet.size > 1).length,
 		pageCount: paged.pageCount,
+		cachedPageCount: paged.cachedPageCount,
+		serverSecondsWhenAsked: paged.askSecondsTotal,
+		unrecordedPageCount: paged.unrecordedPageCount,
 		lineCount: written.lineCount,
 		exportSeconds: secondsSince(exportStart),
 		filePath: claimFilePath,
 		...refusalSummaryOf(written.refusalList),
 	};
-	if (written.refusalList.length > 0) {
-		return next(`the rule refused ${written.refusalList.length} claim rows: ${JSON.stringify(written.refusalList.slice(0, EXAMPLE_COUNT))}`);
+	const leftOutCountByKind = {};
+	leftOutList.forEach((oneLeftOut) => {
+		const kindText = `${oneLeftOut.notProducibleNameList.join('+')}: ${oneLeftOut.edgeType} ${oneLeftOut.subjectSource} -> ${oneLeftOut.objectSource}${oneLeftOut.sourcePredicate ? ` ${oneLeftOut.sourcePredicate}` : ''}`;
+		leftOutCountByKind[kindText] = (leftOutCountByKind[kindText] || 0) + 1;
+	});
+	report.claimExport.leftOutOfView = { leftOutCount: leftOutList.length, leftOutCountByKind, exampleList: leftOutList.slice(0, EXAMPLE_COUNT), leftOutList };
+	const leftOutCountByEntryName = {};
+	leftOutList.forEach((oneLeftOut) => oneLeftOut.notProducibleNameList.forEach((entryName) => {
+		leftOutCountByEntryName[entryName] = (leftOutCountByEntryName[entryName] || 0) + 1;
+	}));
+	report.claimExport.leftOutOfView.leftOutCountByEntryName = leftOutCountByEntryName;
+	report.claimExport.leftOutOfView.expectationVerdict = viewRulesLib.leftOutVerdictOf({ viewRules, graphName, leftOutCountByEntryName });
+	const unexplainedList = leftOutList.filter((oneLeftOut) => oneLeftOut.notProducibleNameList.indexOf('UNEXPLAINED') !== -1);
+	if (unexplainedList.length > 0) {
+		return next(`${unexplainedList.length} claims were refused for a reason no notProducibleList entry names: ${JSON.stringify(unexplainedList.slice(0, EXAMPLE_COUNT))}`);
 	}
-	args.report.claimShapeList = [];
+	report.claimShapeList = [];
 	for (const shapeCurie of CLAIM_SHAPE_LIST) {
 		const shapeRun = shapeRunOf({ dataFilePathList: [claimFilePath], shapeCurieList: [shapeCurie] });
 		if (shapeRun.error) {
 			return next(`${shapeCurie} on all claims: ${shapeRun.error}`);
 		}
-		args.report.claimShapeList.push({ shapeCurie, ...shapeRun.result });
+		report.claimShapeList.push({ shapeCurie, ...shapeRun.result });
 	}
 	next('', { ...args, claimFilePath });
 });
@@ -240,7 +268,7 @@ taskList.push((args, next) => {
 		return next(`judged pairs: ${answer.error}`);
 	}
 	const [judgedPairCount, moreThanOneRelation, moreThanOneJudge, moreThanOneBlock] = answer.rowList[0];
-	args.report.judgedPairs = { judgedPairCount, moreThanOneRelation, moreThanOneJudge, moreThanOneBlock };
+	report.judgedPairs = { judgedPairCount, moreThanOneRelation, moreThanOneJudge, moreThanOneBlock };
 	next('', args);
 });
 
@@ -251,7 +279,8 @@ taskList.push((args, next) => {
 	if (grouped.error) {
 		return next(`identity grouped query: ${grouped.error}`);
 	}
-	const groupedSeconds = secondsSince(groupedStart);
+	const groupedSeconds = grouped.fromCache ? grouped.askSeconds : secondsSince(groupedStart);
+	const groupedFromCache = grouped.fromCache;
 	const groupedOf = (rowList) => rowList.map((oneRow) => ({ isTerm: oneRow[0], identityCount: oneRow[1], meaningCount: oneRow[2], duplicateGroupList: oneRow[3] }));
 	const groupedAll = groupedOf(grouped.rowList);
 	const localAll = localIdentityGroupingOf(args.meaningRowList);
@@ -277,9 +306,10 @@ taskList.push((args, next) => {
 		shapeViolatingFocusIriList: shapeRun.result.violatingFocusIriListByTopShape['edc:MeaningIdentityShape'],
 		meaningIriOfStableId: (stableId) => viewIri.meaningIriFor(stableId).iri,
 	});
-	args.report.identity = {
+	report.identity = {
 		groupedAll,
 		groupedSeconds,
+		groupedFromCache,
 		localAll: localAll.map((one) => ({ isTerm: one.isTerm, identityCount: one.identityCount, meaningCount: one.meaningCount, duplicateGroupCount: one.duplicateGroupList.length })),
 		localAgreesWithGrouped: JSON.stringify(localAll.map((one) => [one.isTerm, one.identityCount, one.meaningCount])) === JSON.stringify(groupedAll.map((one) => [one.isTerm, one.identityCount, one.meaningCount])),
 		sampleSize,
@@ -322,12 +352,11 @@ taskList.push((args, next) => {
 		watchedFocusReport[focusIri] = (meaningRun.result.watchedFocusReport[focusIri] || []).concat(claimRun.result.watchedFocusReport[focusIri] || []);
 	});
 	const verdict = plantedVerdictOf({ plantedList: planted.plantedList, watchedFocusReport });
-	args.report.plantedFaults = { plantedList: planted.plantedList, verdict, plantedMeaningFilePath, plantedClaimFilePath, meaningRunSeconds: meaningRun.result.validateSeconds, claimRunSeconds: claimRun.result.validateSeconds, meaningRunViolationCount: meaningRun.result.violationCount, claimRunViolationCountByTopShape: claimRun.result.violationCountByTopShape };
+	report.plantedFaults = { plantedList: planted.plantedList, verdict, plantedMeaningFilePath, plantedClaimFilePath, meaningRunSeconds: meaningRun.result.validateSeconds, claimRunSeconds: claimRun.result.validateSeconds, meaningRunViolationCount: meaningRun.result.violationCount, claimRunViolationCountByTopShape: claimRun.result.violationCountByTopShape };
 	next('', args);
 });
 
 pipeRunner(taskList.getList(), {}, (pipeError, args) => {
-	const report = (args && args.report) || { graphName, runDirectoryPath };
 	report.outcome = pipeError ? `STOPPED: ${pipeError}` : 'ran to the end';
 	report.viewRuleSummary = viewRulesLib.summaryOf(viewRules);
 	report.finishedAt = new Date().toISOString();
@@ -345,11 +374,14 @@ pipeRunner(taskList.getList(), {}, (pipeError, args) => {
 	const lineList = [
 		`graph: ${graphName}; pySHACL ${meaningShape.pyshaclVersion}, rdflib ${meaningShape.rdflibVersion}, Python ${meaningShape.pythonVersion}`,
 		`meanings exported: ${report.meaningExport.meaningCount}`,
-		`edc:MeaningShape: conforms ${meaningShape.conforms}, violations ${meaningShape.violationCount}, export ${report.meaningExport.exportSeconds} s, validate ${meaningShape.validateSeconds} s, peak memory ${meaningShape.peakMemoryMegabytes} MB`,
+		`edc:MeaningShape: conforms ${meaningShape.conforms}, violations ${meaningShape.violationCount}, export ${report.meaningExport.exportSeconds} s (${report.meaningExport.pageCount} pages, ${report.meaningExport.cachedPageCount} from the local cache; the server's time when asked: ${report.meaningExport.unrecordedPageCount === 0 ? `${report.meaningExport.serverSecondsWhenAsked} s` : `not recorded for ${report.meaningExport.unrecordedPageCount} pages`}), validate ${meaningShape.validateSeconds} s, peak memory ${meaningShape.peakMemoryMegabytes} MB`,
 		`claims exported: ${claimExport.claimCount} (${claimExport.bridgeCount} bridges, ${claimExport.declaredCorrespondenceCount} declared correspondences${claimExport.otherCount ? `, ${claimExport.otherCount} other` : ''}); judgments in the view: ${claimExport.judgmentCount}`,
+		`claims left out of the view (no honest address; never given an invented one): ${claimExport.leftOutOfView.leftOutCount}${claimExport.leftOutOfView.leftOutCount ? ` (${Object.entries(claimExport.leftOutOfView.leftOutCountByKind).map(([kindText, kindCount]) => `${kindCount} ${kindText}`).join('; ')})` : ''}`,
+		...claimExport.leftOutOfView.expectationVerdict.lineList.map((lineText) => `  expected: ${lineText}`),
+		...claimExport.leftOutOfView.leftOutList.map((oneLeftOut) => `  left out: ${oneLeftOut.assertionId} ${oneLeftOut.edgeType}: ${oneLeftOut.reasonList.join('; ')}: ${oneLeftOut.unmintableElementList.map((oneElement) => `${oneElement.standard} ${oneElement.stableId}`).join(', ')}`),
 		...report.claimShapeList.map((one) => `${one.shapeCurie}: conforms ${one.conforms}, violations ${one.violationCount}, ${one.validateSeconds} s`),
 		`judged pairs with more than one relation: ${report.judgedPairs.moreThanOneRelation}; more than one judge: ${report.judgedPairs.moreThanOneJudge}; more than one decision block: ${report.judgedPairs.moreThanOneBlock}`,
-		`identity, grouped query: ${groupedNonTerm.identityCount} keys for ${groupedNonTerm.meaningCount} non-term meanings; ${groupedTerm.identityCount} term keys for ${groupedTerm.meaningCount} term meanings; ${report.identity.groupedSeconds} s`,
+		`identity, grouped query: ${groupedNonTerm.identityCount} keys for ${groupedNonTerm.meaningCount} non-term meanings; ${groupedTerm.identityCount} term keys for ${groupedTerm.meaningCount} term meanings; ${typeof report.identity.groupedSeconds === 'number' ? `${report.identity.groupedSeconds} s${report.identity.groupedFromCache ? ' (the server\'s time when first asked; this run read the cache)' : ''}` : 'server time not recorded (cached before timing was kept)'}`,
 		`identity, shape on ${report.identity.sampleRowsFound}: conforms ${identityShape.conforms}; agrees with the grouped query on the same ${report.identity.sampleRowsFound}: ${report.identity.agreement.agrees ? 'yes' : 'no'}`,
 		`planted faults: ${report.plantedFaults.verdict.plantedCount} planted, ${report.plantedFaults.verdict.reportedCount} reported`,
 		...report.plantedFaults.verdict.lineList,
@@ -357,5 +389,6 @@ pipeRunner(taskList.getList(), {}, (pipeError, args) => {
 		`run report: ${path.join(runDirectoryPath, 'runReport.json')}`,
 	];
 	xLog.result(`${lineList.join('\n')}\n`);
-	process.exit(report.plantedFaults.verdict.reportedCount === report.plantedFaults.verdict.plantedCount ? 0 : 1);
+	const passed = report.plantedFaults.verdict.reportedCount === report.plantedFaults.verdict.plantedCount && claimExport.leftOutOfView.expectationVerdict.agrees;
+	process.exit(passed ? 0 : 1);
 });
