@@ -1010,8 +1010,9 @@ const SSSOM_VERSION_FOR_ONE_ONE_SLOTS = '1.1';
 // finisher. The configs/dmeStandardUsageTips.json stopgap is retired.
 // ⟪useCaseForge-102926 Phase V⟫ useCaseCorpus: the EDUcore Enhanced Cockburn use cases (forges/usecase), a standard of use cases that CITE
 // data standards; it is neither a data standard nor a taxonomy, and its StandardDefinition card must not say it is.
-const STANDARD_KIND = Object.freeze({ DATA_STANDARD: 'dataStandard', CLASSIFICATION_TAXONOMY: 'classificationTaxonomy', USE_CASE_CORPUS: 'useCaseCorpus' });
-const STANDARD_KIND_LIST = Object.freeze([STANDARD_KIND.DATA_STANDARD, STANDARD_KIND.CLASSIFICATION_TAXONOMY, STANDARD_KIND.USE_CASE_CORPUS]);
+// ⟪educoreOntologyForge Phase 3, 2026-12-12⟫ ontology: EDUcore's own ontology held as a standard (forges/educoredmeontology); the value is the ontology's own skos:notation for edc:ontologyStandard.
+const STANDARD_KIND = Object.freeze({ DATA_STANDARD: 'dataStandard', CLASSIFICATION_TAXONOMY: 'classificationTaxonomy', USE_CASE_CORPUS: 'useCaseCorpus', ONTOLOGY: 'ontology' });
+const STANDARD_KIND_LIST = Object.freeze([STANDARD_KIND.DATA_STANDARD, STANDARD_KIND.CLASSIFICATION_TAXONOMY, STANDARD_KIND.USE_CASE_CORPUS, STANDARD_KIND.ONTOLOGY]);
 // STANDARD_FAMILY — the family a standard belongs to (campaign P3, W-C-4; CONTRACTS §7; ruling A5: a family name in a DME
 // standard filter expands to its releases). A CLOSED word list, so a family is DECLARED by each forge (forge declaration
 // standardFamily, stamped on the root, read by the StandardDefinition finisher) and never inferred from a _source prefix.
@@ -1036,7 +1037,8 @@ const STANDARD_KIND_LIST = Object.freeze([STANDARD_KIND.DATA_STANDARD, STANDARD_
 // SHADOW_MEADOW 2026-10-29), a one-member family released by an EDUcore committee (REVISION 1, R1).
 // ⟪odite P1, 2026-11-30⟫ SCD: IEEE 1484.20.3 Shareable Competency Definitions, working draft (forges/scd; _source 'SCD').
 // ⟪odite P1b, 2026-12-03⟫ DCTERMS: DCMI Metadata Terms 2020-01-20, the http://purl.org/dc/terms/ namespace (forges/dcterms; _source 'DCTERMS').
-const STANDARD_FAMILY = Object.freeze({ CEDS: 'CEDS', EDFI: 'EdFi', SIF: 'SIF', PESC: 'PESC', CTDL: 'CTDL', CTDLASN: 'CTDLASN', CTDLQDATA: 'CTDLQData', PESCLD: 'PESCLD', OPENBADGES: 'OpenBadges', JEDX: 'JEDx', LIF: 'LIF', CLR: 'CLR', CASE: 'CASE', EDUAPI: 'EduAPI', SEDM: 'SEDM', ONEROSTER: 'OneRoster', MEDBIQ: 'MedBiquitous', USECASE: 'UseCase', TOY: 'Toy', SCD: 'SCD', DCTERMS: 'DCTERMS' });
+// ⟪educoreOntologyForge Phase 3, 2026-12-12⟫ EDUCOREDMEONTOLOGY: EDUcore's own DME ontology (forges/educoredmeontology; _source 'EDUcoreDmeOntology').
+const STANDARD_FAMILY = Object.freeze({ CEDS: 'CEDS', EDFI: 'EdFi', SIF: 'SIF', PESC: 'PESC', CTDL: 'CTDL', CTDLASN: 'CTDLASN', CTDLQDATA: 'CTDLQData', PESCLD: 'PESCLD', OPENBADGES: 'OpenBadges', JEDX: 'JEDx', LIF: 'LIF', CLR: 'CLR', CASE: 'CASE', EDUAPI: 'EduAPI', SEDM: 'SEDM', ONEROSTER: 'OneRoster', MEDBIQ: 'MedBiquitous', USECASE: 'UseCase', TOY: 'Toy', SCD: 'SCD', DCTERMS: 'DCTERMS', EDUCOREDMEONTOLOGY: 'EDUcoreDmeOntology' });
 const STANDARD_FAMILY_LIST = Object.freeze(Object.keys(STANDARD_FAMILY).map((oneMember) => STANDARD_FAMILY[oneMember]));
 // BUILD_ATTESTATION_VERDICT — the words a :BuildAttestation row's verdict may be (lane R, 2026-10-05; FINDING 5-A of 2026-09-01).
 //   pass                 the gate ran and found nothing wrong
