@@ -168,7 +168,8 @@ const preFixResidue = forgeFamilyResidueFor(require(COVERAGE_PATH)({ vocabulary:
 // ⟪useCaseForge-102926, 2026-10-30⟫ and the use-case standard's Uc* (forges/usecase, UcRoot)
 // ⟪odite P1, 2026-11-30⟫ and the SCD standard's Scd* (forges/scd, ScdRoot)
 // ⟪odite P1b, 2026-12-03⟫ and the DCMI Metadata Terms standard's Dcterms* (forges/dcterms, DctermsRoot)
-harness.ok('(e) observed RED with the pre-fix pattern list (families it never declared: today the CTDL ones and the nextStandards wave)', preFixResidue.length > 0 && preFixResidue.every((oneLabel) => /^(Ctdl|OpenBadges|Jedx|Lif|Clr|Case|Eduapi|Sedm|Oneroster|Medbiq|Uc|Scd|Dcterms)/.test(oneLabel)), preFixResidue.join(', '));
+// ⟪educoreOntologyForge Phase 3, 2026-12-12⟫ and EDUcore's own ontology's Educoredmeontology* (forges/educoredmeontology, EducoredmeontologyRoot)
+harness.ok('(e) observed RED with the pre-fix pattern list (families it never declared: today the CTDL ones and the nextStandards wave)', preFixResidue.length > 0 && preFixResidue.every((oneLabel) => /^(Ctdl|OpenBadges|Jedx|Lif|Clr|Case|Eduapi|Sedm|Oneroster|Medbiq|Uc|Scd|Dcterms|Educoredmeontology)/.test(oneLabel)), preFixResidue.join(', '));
 harness.note(`RED-OBSERVED e twin='oldSifFamilyUndeclared' → residue [${preFixResidue.join(', ')}]`);
 
 harness.report();
