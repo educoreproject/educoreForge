@@ -141,7 +141,7 @@ runTwinList(
 );
 
 // =====================================================================================================================
-harness.section('step 5 — the refusals: each construct outside the subset is refused by the NAME of its construct');
+harness.section('steps 5 and 6 — the refusals: each construct outside the subset is refused by the NAME of its construct');
 // =====================================================================================================================
 // REFUSAL_CASE_LIST is the register README.md's refusal table is checked against (step 8). Each case is one fixture under
 // fixtures/refusal/ whose only statement or directive is the construct, on line 3.
@@ -161,6 +161,22 @@ const REFUSAL_CASE_LIST = [
 	{ fixtureFileName: 'rdf12TripleTerm.ttl', constructName: 'rdf12TripleSyntax' },
 	{ fixtureFileName: 'rdf12ReifiedTripleSubject.ttl', constructName: 'rdf12TripleSyntax' },
 	{ fixtureFileName: 'rdf12Annotation.ttl', constructName: 'rdf12TripleSyntax' },
+	// step 6: the lexical refusals
+	{ fixtureFileName: 'decimalLiteral.ttl', constructName: 'decimalLiteral' },
+	{ fixtureFileName: 'decimalLeadingDot.ttl', constructName: 'decimalLiteral' },
+	{ fixtureFileName: 'doubleLiteral.ttl', constructName: 'doubleLiteral' },
+	{ fixtureFileName: 'singleQuotedString.ttl', constructName: 'singleQuotedString' },
+	{ fixtureFileName: 'singleQuotedLongString.ttl', constructName: 'singleQuotedString' },
+	{ fixtureFileName: 'relativeIri.ttl', constructName: 'relativeIri' },
+	{ fixtureFileName: 'iriEscape.ttl', constructName: 'iriEscape' },
+	{ fixtureFileName: 'prefixedNameLocalEscape.ttl', constructName: 'prefixedNameBeyondSubset' },
+	{ fixtureFileName: 'prefixedNamePercent.ttl', constructName: 'prefixedNameBeyondSubset' },
+	{ fixtureFileName: 'prefixedNameColonInLocal.ttl', constructName: 'prefixedNameBeyondSubset' },
+	{ fixtureFileName: 'prefixedNameNonAscii.ttl', constructName: 'prefixedNameBeyondSubset' },
+	{ fixtureFileName: 'prefixedNameDotInPrefix.ttl', constructName: 'prefixedNameBeyondSubset' },
+	{ fixtureFileName: 'prefixedNameEmptyPrefixUsed.ttl', constructName: 'prefixedNameBeyondSubset' },
+	{ fixtureFileName: 'emptyPrefix.ttl', constructName: 'emptyPrefix' },
+	{ fixtureFileName: 'prefixRedeclared.ttl', constructName: 'prefixRedeclared' },
 ];
 // refusalCaseFaultFor — '' when the case is refused at line 3 by its construct's name
 const refusalCaseFaultFor = (candidateReader, oneCase) => {
@@ -191,6 +207,10 @@ runTwinList(
 		{ twinName: 'blankNodeLabelRuleDropped', find: "	{ startPattern: /^_:/, constructName: 'blankNodeLabel' },\n", replace: '' },
 		{ twinName: 'annotationNotChecked', find: "if (isAt('{|')) {", replace: 'if (false) {' },
 		{ twinName: 'baseFallsToGenericAtRule', find: "	{ startPattern: /^@base\\b/, constructName: 'baseDirective' },\n", replace: '' },
+		{ twinName: 'relativeIriAccepted', find: "if (!IRI_SCHEME_RE.test(iriText)) {", replace: 'if (false) {' },
+		{ twinName: 'nameContinuationUnchecked', find: 'if (NAME_CONTINUES_RE.test(', replace: 'if (false && NAME_CONTINUES_RE.test(' },
+		{ twinName: 'prefixRedeclarationAccepted', find: "if (Object.prototype.hasOwnProperty.call(iriByPrefix, prefixMatch[1])) {", replace: 'if (false) {' },
+		{ twinName: 'decimalReadAsInteger', find: "	{ startPattern: DECIMAL_RE, constructName: 'decimalLiteral' },\n", replace: '' },
 		{ twinName: 'statementStartRulesIgnored', find: 'refusedRuleAt(REFUSED_TERM_START_RULE_LIST.concat(REFUSED_STATEMENT_START_RULE_LIST))', replace: 'refusedRuleAt(REFUSED_TERM_START_RULE_LIST)' },
 	],
 	refusalRegisterFaultFor,

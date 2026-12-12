@@ -1,0 +1,3 @@
+# refusal fixture: a colon in a prefixed name's local part
+@prefix ex: <https://example.org/ns/> .
+ex:a ex:p ex:a:b .

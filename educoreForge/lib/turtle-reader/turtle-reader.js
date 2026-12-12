@@ -44,12 +44,31 @@ const OUTSIDE_SUBSET_TEXT_BY_CONSTRUCT = Object.freeze({
 	sparqlPrefixDirective: 'a SPARQL-style PREFIX directive',
 	otherAtDirective: 'an @-directive other than @prefix (for example @version)',
 	rdf12TripleSyntax: 'RDF 1.2 triple-term, reified-triple or annotation syntax (<< ... >>, {| ... |})',
+	decimalLiteral: 'a decimal number (1.5, .5)',
+	doubleLiteral: 'a double number (1e3, 1.5E-2)',
+	singleQuotedString: "a single-quoted string ('...' or '''...''')",
+	relativeIri: 'a relative IRI reference: this reader resolves none, so every IRI must carry its scheme',
+	iriEscape: 'a \\u or \\U escape inside an IRI reference',
+	prefixedNameBeyondSubset: 'a prefixed name using a character outside A-Z a-z 0-9 _ - and an inner . (an escape, %-encoding, a colon in the local part, a dot in the prefix, a non-ASCII character, or the empty prefix)',
+	emptyPrefix: 'a declaration of the empty prefix (@prefix : <...>)',
+	prefixRedeclared: 'a prefix declared a second time (even to the same IRI)',
 });
+// an absolute IRI starts with a scheme (RFC 3987 / RFC 3986 section 3.1)
+const IRI_SCHEME_RE = /^[A-Za-z][A-Za-z0-9+.-]*:/;
+// what a prefixed name might look like if it were not limited to this subset: matched only after PREFIXED_NAME_RE fails, or
+// just after it succeeds, to tell a name this reader declines from text that is no name at all
+const BROADER_PREFIXED_NAME_START_RE = /^([A-Za-z\u0080-\uFFFF][\w.\u0080-\uFFFF-]*)?:/;
+const NAME_CONTINUES_RE = /^([\w:%\\\u0080-\uFFFF-]|\.[\w:%\\\u0080-\uFFFF-])/;
+const DOUBLE_RE = /^[+-]?([0-9]+\.[0-9]*[eE][+-]?[0-9]+|\.[0-9]+[eE][+-]?[0-9]+|[0-9]+[eE][+-]?[0-9]+)/;
+const DECIMAL_RE = /^[+-]?[0-9]*\.[0-9]+/;
 // constructs refused wherever a term may start (subject, object, collection item)
 const REFUSED_TERM_START_RULE_LIST = Object.freeze([
 	{ startPattern: /^<</, constructName: 'rdf12TripleSyntax' },
 	{ startPattern: /^_:/, constructName: 'blankNodeLabel' },
 	{ startPattern: /^\[/, constructName: 'blankNodePropertyList' },
+	{ startPattern: /^'/, constructName: 'singleQuotedString' },
+	{ startPattern: DOUBLE_RE, constructName: 'doubleLiteral' },
+	{ startPattern: DECIMAL_RE, constructName: 'decimalLiteral' },
 ]);
 // constructs refused where a statement or directive may start
 const REFUSED_STATEMENT_START_RULE_LIST = Object.freeze([
@@ -112,10 +131,16 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 
 	const readIriText = () => {
 		const closeIndex = turtleText.indexOf('>', cursor);
+		if (closeIndex !== -1 && /\\[uU]/.test(turtleText.slice(cursor + 1, closeIndex))) {
+			return refuseConstruct('iriEscape');
+		}
 		if (closeIndex === -1 || /[\s<"{}|^`\\]/.test(turtleText.slice(cursor + 1, closeIndex))) {
 			return fail('an IRI reference does not close cleanly');
 		}
 		const iriText = turtleText.slice(cursor + 1, closeIndex);
+		if (!IRI_SCHEME_RE.test(iriText)) {
+			return refuseConstruct('relativeIri');
+		}
 		cursor = closeIndex + 1;
 		return iriText;
 	};
@@ -123,7 +148,10 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 	const readPrefixedNameIri = () => {
 		const nameMatch = turtleText.slice(cursor).match(PREFIXED_NAME_RE);
 		if (nameMatch === null) {
-			return fail('expected a prefixed name');
+			return BROADER_PREFIXED_NAME_START_RE.test(turtleText.slice(cursor, cursor + 200)) ? refuseConstruct('prefixedNameBeyondSubset') : fail('expected an IRI, a prefixed name or a literal');
+		}
+		if (NAME_CONTINUES_RE.test(turtleText.slice(cursor + nameMatch[0].length, cursor + nameMatch[0].length + 2))) {
+			return refuseConstruct('prefixedNameBeyondSubset');
 		}
 		const colonIndex = nameMatch[0].indexOf(':');
 		const prefixName = nameMatch[0].slice(0, colonIndex);
@@ -306,7 +334,19 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 			skipSpace();
 			const prefixMatch = turtleText.slice(cursor).match(/^([A-Za-z][A-Za-z0-9_-]*)?:/);
 			if (prefixMatch === null) {
-				fail('a @prefix directive names no prefix');
+				if (BROADER_PREFIXED_NAME_START_RE.test(turtleText.slice(cursor, cursor + 200))) {
+					refuseConstruct('prefixedNameBeyondSubset');
+				} else {
+					fail('a @prefix directive names no prefix');
+				}
+				break;
+			}
+			if (prefixMatch[1] === undefined) {
+				refuseConstruct('emptyPrefix');
+				break;
+			}
+			if (Object.prototype.hasOwnProperty.call(iriByPrefix, prefixMatch[1])) {
+				refuseConstruct('prefixRedeclared');
 				break;
 			}
 			cursor += prefixMatch[0].length;
@@ -319,7 +359,7 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 			if (prefixIri === undefined || expect('.') === undefined) {
 				break;
 			}
-			iriByPrefix[prefixMatch[1] || ''] = prefixIri;
+			iriByPrefix[prefixMatch[1]] = prefixIri;
 			continue;
 		}
 		// a subject is an <iri> or a prefixed name (the ontology writes edc:Meaning); anything else is refused by name
@@ -328,7 +368,7 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 			refuseConstruct(refusedStartRule.constructName);
 			break;
 		}
-		if (!isAt('<') && turtleText.slice(cursor).match(PREFIXED_NAME_RE) === null) {
+		if (!isAt('<') && turtleText.slice(cursor).match(PREFIXED_NAME_RE) === null && !BROADER_PREFIXED_NAME_START_RE.test(turtleText.slice(cursor, cursor + 200))) {
 			fail('a statement subject is neither an IRI reference nor a prefixed name');
 			break;
 		}

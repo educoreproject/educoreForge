@@ -1,0 +1,3 @@
+# refusal fixture: a decimal number with no integer part
+@prefix ex: <https://example.org/ns/> .
+ex:a ex:p .5 .
