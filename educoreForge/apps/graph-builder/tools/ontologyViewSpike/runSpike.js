@@ -1,0 +1,361 @@
+#!/usr/bin/env node
+'use strict';
+
+const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
+const helpText = `
+NAME
+     ${moduleName} -- the ontology forge Phase 1 spike: the graph's RDF view, run through the ontology's shapes at full size
+
+SYNOPSIS
+     node ${moduleName}.js --graph=<graphName> [-help]
+
+DESCRIPTION
+     Reads the graph ONLY through the query script named in spikeConfig.json (demoQ.sh: HTTP with Access-Mode: READ, the
+     password read on the server and never seen here), one statement at a time, 5,000 rows a page at most, keyset-ordered;
+     each answer is cached under <spikeDataDirectoryPath>/queryCache so a re-run asks the server nothing.
+     Then, by measurement:
+       1. exports every meaning (HubReference) as the edc:MeaningShape slice and runs that shape on all of them;
+       2. exports every claim edge (the view rule's Assertion edge types) as the AssertionShape/BridgeShape/JudgmentShape slice,
+          with each bridge's Judgment at its D10 view address, and runs each of the three shapes;
+       3. counts by query the judged pairs with more than one relation, judge or decision block;
+       4. runs the identity rule (rules 3 and 4) as one grouped query on all meanings, and as edc:MeaningIdentityShape on the
+          first <identitySampleSize> meanings by addressSignature, and compares the two verdicts meaning by meaning;
+       5. plants the work order's five faults in COPIES of the exported files and checks each is reported under its shape;
+       6. prints the view rule's row counts.
+     Prints the acceptance block, and writes the full run report (examples, refusals, every timing) to
+     <spikeDataDirectoryPath>/runs/<graphName>-<time>/runReport.json.
+
+     A full-size shape run that passes ten minutes is stopped and reported (the brief's stop): nothing is redesigned here.
+
+OPTIONS
+     --graph=<graphName>   required; must equal spikeConfig.json graphName (the graph the query script is wired to)
+
+EXIT STATUS
+     0 the spike ran to the end (a shape's verdict, conforms or not, is a measurement, not a failure);
+     1 refused, a server error, a refusal by the rule, a stopped run, or a planted fault not reported.
+`;
+
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const TREE_ROOT = path.join(__dirname, '..', '..', '..', '..');
+require(path.join(TREE_ROOT, 'test', 'testLib', 'testAppStartup'))({ moduleName, helpText });
+const { xLog, commandLineParameters } = process.global;
+const { pipeRunner, taskListPlus } = new (require('qtools-asynchronous-pipe-plus'))();
+
+const viewRulesLib = require(path.join(__dirname, 'lib', 'viewRules'));
+const viewIri = require(path.join(__dirname, 'lib', 'viewIri'));
+const { makeGraphReader } = require(path.join(__dirname, 'lib', 'graphReader'));
+const { makeGraphQueries, identityAgreementOf, localIdentityGroupingOf } = require(path.join(__dirname, 'lib', 'graphQueries'));
+const { makeMeaningExporter } = require(path.join(__dirname, 'lib', 'meaningExporter'));
+const { makeClaimExporter } = require(path.join(__dirname, 'lib', 'claimExporter'));
+const { plantFaultsIn, plantedVerdictOf } = require(path.join(__dirname, 'lib', 'plantFaults'));
+const { graphRefusalOf } = require(path.join(__dirname, 'lib', 'spikeArguments'));
+
+const spikeConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'spikeConfig.json'), 'utf8'));
+const viewRules = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphViewRules.json'), 'utf8'));
+const CLAIM_SHAPE_LIST = ['edc:AssertionShape', 'edc:BridgeShape', 'edc:JudgmentShape'];
+const SHAPE_RUN_TIMEOUT_MILLISECONDS = 10 * 60 * 1000;
+const EXAMPLE_COUNT = 3;
+
+const flagValueOf = (flagName) => {
+	const flagValue = commandLineParameters.values[flagName];
+	return Array.isArray(flagValue) ? flagValue[0] : flagValue;
+};
+const refuse = (refusalText) => {
+	xLog.error(`${moduleName}: REFUSED: ${refusalText}\n(${moduleName} -help for the full page)`);
+	process.exit(1);
+};
+
+const graphName = flagValueOf('graph');
+const graphRefusal = graphRefusalOf({ graphName, configuredGraphName: spikeConfig.graphName });
+if (graphRefusal) {
+	refuse(graphRefusal);
+}
+const runDirectoryPath = path.join(spikeConfig.spikeDataDirectoryPath, 'runs', `${graphName}-${new Date().toISOString().replace(/[:.]/g, '')}`);
+const exportDirectoryPath = path.join(runDirectoryPath, 'exports');
+fs.mkdirSync(exportDirectoryPath, { recursive: true });
+const secondsSince = (startMilliseconds) => Math.round((Date.now() - startMilliseconds) / 100) / 10;
+
+// one Python program, its JSON on stdin and out; the ten-minute stop is the timeout
+const pythonJsonOf = (scriptName, argumentList, stdinText) => {
+	const ran = spawnSync(spikeConfig.pythonExecutablePath, ['-I', path.join(__dirname, 'lib', scriptName)].concat(argumentList), { encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024, input: stdinText, timeout: SHAPE_RUN_TIMEOUT_MILLISECONDS });
+	if (ran.error && ran.error.code === 'ETIMEDOUT') {
+		return { error: `STOP: ${scriptName} passed ten minutes (${SHAPE_RUN_TIMEOUT_MILLISECONDS / 1000} s) and was stopped; this is the brief's stop for the supervisor` };
+	}
+	if (ran.status !== 0) {
+		return { error: `${scriptName} exited ${ran.status}${ran.signal ? ` (signal ${ran.signal}: possibly out of memory)` : ''}: ${(ran.stderr || '').slice(-1500)}` };
+	}
+	return { result: JSON.parse(ran.stdout) };
+};
+const shapeRunOf = ({ dataFilePathList, shapeCurieList, watchedFocusIriList }) => pythonJsonOf('runShapes.py', [], JSON.stringify({ ontologyFilePath: spikeConfig.ontologyFilePath, shapesFilePath: spikeConfig.shapesFilePath, dataFilePathList, shapeCurieList, watchedFocusIriList: watchedFocusIriList || [] }));
+const termSetFor = (turtleFacts, shapeCurieList) => new Set(turtleFacts.termList.filter((oneTerm) => shapeCurieList.some((shapeCurie) => oneTerm.usedByShapeList.indexOf(shapeCurie) !== -1)).map((oneTerm) => oneTerm.term));
+
+// writes the lines a row list gives, row by row (the full files are too large to hold as one string comfortably)
+const writeLinesOf = ({ filePath, headLineList, rowList, linesOfRow }) => {
+	const fileDescriptor = fs.openSync(filePath, 'w');
+	const refusalList = [];
+	let lineCount = 0;
+	const writeList = (lineList) => {
+		if (lineList.length > 0) {
+			fs.writeSync(fileDescriptor, `${lineList.join('\n')}\n`);
+			lineCount += lineList.length;
+		}
+	};
+	writeList(headLineList);
+	rowList.forEach((oneRow) => {
+		const made = linesOfRow(oneRow);
+		made.refusalList.forEach((refusalText) => refusalList.push(refusalText));
+		writeList(made.lineList);
+	});
+	fs.closeSync(fileDescriptor);
+	return { lineCount, refusalList };
+};
+const refusalSummaryOf = (refusalList) => ({ refusalCount: refusalList.length, exampleList: refusalList.slice(0, EXAMPLE_COUNT) });
+
+const taskList = new taskListPlus();
+
+// the inputs: the Turtle's facts, the view rule checked against them, and the road to the graph
+taskList.push((args, next) => {
+	const facts = pythonJsonOf('turtleFacts.py', [spikeConfig.ontologyFilePath, spikeConfig.shapesFilePath]);
+	if (facts.error) {
+		return next(`turtleFacts: ${facts.error}`);
+	}
+	const turtleFacts = facts.result;
+	const rulesRefusal = viewRulesLib.rulesRefusalFor(viewRules);
+	const coverage = viewRulesLib.coverageOf(viewRules, turtleFacts);
+	const disagreementList = viewRulesLib.turtleDisagreementListOf(viewRules, turtleFacts);
+	if (rulesRefusal || coverage.termWithNoRowList.length > 0 || disagreementList.length > 0) {
+		return next(`the view rule does not stand: ${JSON.stringify({ rulesRefusal, termWithNoRowList: coverage.termWithNoRowList, disagreementList })}`);
+	}
+	const graphReader = makeGraphReader({ queryScriptPath: path.resolve(__dirname, spikeConfig.demoQueryScriptPath), cacheDirectoryPath: path.join(spikeConfig.spikeDataDirectoryPath, 'queryCache', graphName) });
+	if (graphReader.error) {
+		return next(graphReader.error);
+	}
+	next('', { ...args, turtleFacts, graphReader, graphQueries: makeGraphQueries(viewRules), report: { graphName, runDirectoryPath, startedAt: new Date().toISOString() } });
+});
+
+// the graph's own small facts
+taskList.push((args, next) => {
+	const answerByName = {};
+	for (const statementName of ['standardVersionList', 'hubList', 'meaningCount', 'claimCountByEdgeType']) {
+		const statement = args.graphQueries.statementFor(statementName);
+		const answer = statement.error ? statement : args.graphReader.rowListOf(statement.cypherText);
+		if (answer.error) {
+			return next(`${statementName}: ${answer.error}`);
+		}
+		answerByName[statementName] = answer.rowList;
+	}
+	const standardVersionBySourceKey = {};
+	answerByName.standardVersionList.forEach((oneRow) => {
+		standardVersionBySourceKey[oneRow[0]] = oneRow[1];
+	});
+	const hubRowList = answerByName.hubList.map((oneRow) => ({ hubName: oneRow[0], version: oneRow[1] }));
+	args.report.graphFacts = { standardVersionBySourceKey, hubRowList, meaningCount: answerByName.meaningCount[0][0], claimCountByEdgeType: answerByName.claimCountByEdgeType };
+	next('', { ...args, standardVersionBySourceKey, hubRowList });
+});
+
+// 1. every meaning: export the MeaningShape slice, run the shape
+taskList.push((args, next) => {
+	const exportStart = Date.now();
+	const paged = args.graphReader.pagedRowListOf({ pageCypherFor: (afterOrderText, pageRowLimit) => args.graphQueries.statementFor('meaningPage', afterOrderText, pageRowLimit).cypherText, orderColumnIndex: 0, pageRowLimit: spikeConfig.pageRowLimit });
+	if (paged.error) {
+		return next(`meaning export: ${paged.error}`);
+	}
+	const meaningRowList = paged.rowList.map(args.graphQueries.meaningRowOf);
+	const exporter = makeMeaningExporter({ viewRules, turtleFacts: args.turtleFacts, standardVersionBySourceKey: args.standardVersionBySourceKey, termCurieSet: termSetFor(args.turtleFacts, ['edc:MeaningShape']) });
+	const meaningFilePath = path.join(exportDirectoryPath, 'meanings-MeaningShape.nt');
+	const written = writeLinesOf({ filePath: meaningFilePath, headLineList: exporter.hubLinesOf(args.hubRowList).lineList, rowList: meaningRowList, linesOfRow: exporter.meaningLinesOf });
+	const exportSeconds = secondsSince(exportStart);
+	args.report.meaningExport = { meaningCount: meaningRowList.length, pageCount: paged.pageCount, lineCount: written.lineCount, exportSeconds, filePath: meaningFilePath, ...refusalSummaryOf(written.refusalList) };
+	if (written.refusalList.length > 0) {
+		return next(`the rule refused ${written.refusalList.length} meaning rows: ${JSON.stringify(written.refusalList.slice(0, EXAMPLE_COUNT))}`);
+	}
+	const shapeRun = shapeRunOf({ dataFilePathList: [meaningFilePath], shapeCurieList: ['edc:MeaningShape'] });
+	if (shapeRun.error) {
+		return next(`edc:MeaningShape on all meanings: ${shapeRun.error}`);
+	}
+	args.report.meaningShape = shapeRun.result;
+	next('', { ...args, meaningRowList, meaningFilePath });
+});
+
+// 2. every claim: export the three claim shapes' slice, run each
+taskList.push((args, next) => {
+	const exportStart = Date.now();
+	const paged = args.graphReader.pagedRowListOf({ pageCypherFor: (afterOrderText, pageRowLimit) => args.graphQueries.statementFor('claimPage', afterOrderText, pageRowLimit).cypherText, orderColumnIndex: 0, pageRowLimit: spikeConfig.pageRowLimit });
+	if (paged.error) {
+		return next(`claim export: ${paged.error}`);
+	}
+	const claimRowList = paged.rowList.map(args.graphQueries.claimRowOf);
+	const exporter = makeClaimExporter({ viewRules, turtleFacts: args.turtleFacts, standardVersionBySourceKey: args.standardVersionBySourceKey, termCurieSet: termSetFor(args.turtleFacts, CLAIM_SHAPE_LIST) });
+	const judgmentIriSet = new Set();
+	const relationSetByJudgmentIri = new Map();
+	const claimFilePath = path.join(exportDirectoryPath, 'claims-AssertionBridgeJudgment.nt');
+	const written = writeLinesOf({
+		filePath: claimFilePath,
+		headLineList: [],
+		rowList: claimRowList,
+		linesOfRow: (oneRow) => {
+			const made = exporter.claimLinesOf(oneRow);
+			if (made.judgmentIri) {
+				judgmentIriSet.add(made.judgmentIri);
+				relationSetByJudgmentIri.set(made.judgmentIri, (relationSetByJudgmentIri.get(made.judgmentIri) || new Set()).add(oneRow.edgeType));
+			}
+			return made;
+		},
+	});
+	const bridgeEdgeTypeSet = new Set(args.graphQueries.bridgeEdgeTypeList);
+	const bridgeCount = claimRowList.filter((oneRow) => bridgeEdgeTypeSet.has(oneRow.edgeType)).length;
+	args.report.claimExport = {
+		claimCount: claimRowList.length,
+		bridgeCount,
+		declaredCorrespondenceCount: claimRowList.filter((oneRow) => oneRow.edgeType === 'DECLARED_CORRESPONDENCE').length,
+		otherCount: claimRowList.length - bridgeCount - claimRowList.filter((oneRow) => oneRow.edgeType === 'DECLARED_CORRESPONDENCE').length,
+		judgmentCount: judgmentIriSet.size,
+		judgmentsWithMoreThanOneRelationInTheView: [...relationSetByJudgmentIri.values()].filter((relationSet) => relationSet.size > 1).length,
+		pageCount: paged.pageCount,
+		lineCount: written.lineCount,
+		exportSeconds: secondsSince(exportStart),
+		filePath: claimFilePath,
+		...refusalSummaryOf(written.refusalList),
+	};
+	if (written.refusalList.length > 0) {
+		return next(`the rule refused ${written.refusalList.length} claim rows: ${JSON.stringify(written.refusalList.slice(0, EXAMPLE_COUNT))}`);
+	}
+	args.report.claimShapeList = [];
+	for (const shapeCurie of CLAIM_SHAPE_LIST) {
+		const shapeRun = shapeRunOf({ dataFilePathList: [claimFilePath], shapeCurieList: [shapeCurie] });
+		if (shapeRun.error) {
+			return next(`${shapeCurie} on all claims: ${shapeRun.error}`);
+		}
+		args.report.claimShapeList.push({ shapeCurie, ...shapeRun.result });
+	}
+	next('', { ...args, claimFilePath });
+});
+
+// 3. the judged pairs, by query
+taskList.push((args, next) => {
+	const answer = args.graphReader.rowListOf(args.graphQueries.statementFor('judgedPairCounts').cypherText);
+	if (answer.error) {
+		return next(`judged pairs: ${answer.error}`);
+	}
+	const [judgedPairCount, moreThanOneRelation, moreThanOneJudge, moreThanOneBlock] = answer.rowList[0];
+	args.report.judgedPairs = { judgedPairCount, moreThanOneRelation, moreThanOneJudge, moreThanOneBlock };
+	next('', args);
+});
+
+// 4. the identity rule: grouped query on all meanings (and the same rule locally as a second witness); shape on the sample
+taskList.push((args, next) => {
+	const groupedStart = Date.now();
+	const grouped = args.graphReader.rowListOf(args.graphQueries.statementFor('identityGrouped').cypherText);
+	if (grouped.error) {
+		return next(`identity grouped query: ${grouped.error}`);
+	}
+	const groupedSeconds = secondsSince(groupedStart);
+	const groupedOf = (rowList) => rowList.map((oneRow) => ({ isTerm: oneRow[0], identityCount: oneRow[1], meaningCount: oneRow[2], duplicateGroupList: oneRow[3] }));
+	const groupedAll = groupedOf(grouped.rowList);
+	const localAll = localIdentityGroupingOf(args.meaningRowList);
+	const sampleSize = spikeConfig.identitySampleSize;
+	const sampleMembers = args.graphReader.rowListOf(args.graphQueries.statementFor('identitySampleMemberList', sampleSize).cypherText);
+	const groupedSample = args.graphReader.rowListOf(args.graphQueries.statementFor('identityGrouped', sampleSize).cypherText);
+	if (sampleMembers.error || groupedSample.error) {
+		return next(`identity sample: ${sampleMembers.error || groupedSample.error}`);
+	}
+	const sampleStableIdSet = new Set(sampleMembers.rowList[0][0]);
+	const sampleRowList = args.meaningRowList.filter((oneRow) => sampleStableIdSet.has(oneRow.stableId));
+	const localSampleOrderList = args.meaningRowList.map((oneRow) => oneRow.addressSignature).sort().slice(0, sampleSize);
+	const exporter = makeMeaningExporter({ viewRules, turtleFacts: args.turtleFacts, standardVersionBySourceKey: args.standardVersionBySourceKey, termCurieSet: termSetFor(args.turtleFacts, ['edc:MeaningIdentityShape']) });
+	const sampleFilePath = path.join(exportDirectoryPath, `meanings-MeaningIdentityShape-sample${sampleSize}.nt`);
+	const written = writeLinesOf({ filePath: sampleFilePath, headLineList: [], rowList: sampleRowList, linesOfRow: exporter.meaningLinesOf });
+	const shapeRun = shapeRunOf({ dataFilePathList: [sampleFilePath], shapeCurieList: ['edc:MeaningIdentityShape'] });
+	if (shapeRun.error) {
+		return next(`edc:MeaningIdentityShape on the sample: ${shapeRun.error}`);
+	}
+	const groupedSampleList = groupedOf(groupedSample.rowList);
+	const agreement = identityAgreementOf({
+		groupedDuplicateGroupList: groupedSampleList.reduce((soFar, one) => soFar.concat(one.duplicateGroupList), []),
+		shapeViolatingFocusIriList: shapeRun.result.violatingFocusIriListByTopShape['edc:MeaningIdentityShape'],
+		meaningIriOfStableId: (stableId) => viewIri.meaningIriFor(stableId).iri,
+	});
+	args.report.identity = {
+		groupedAll,
+		groupedSeconds,
+		localAll: localAll.map((one) => ({ isTerm: one.isTerm, identityCount: one.identityCount, meaningCount: one.meaningCount, duplicateGroupCount: one.duplicateGroupList.length })),
+		localAgreesWithGrouped: JSON.stringify(localAll.map((one) => [one.isTerm, one.identityCount, one.meaningCount])) === JSON.stringify(groupedAll.map((one) => [one.isTerm, one.identityCount, one.meaningCount])),
+		sampleSize,
+		sampleMemberCount: sampleStableIdSet.size,
+		sampleRowsFound: sampleRowList.length,
+		sampleIsFirstByAddressSignature: sampleRowList.every((oneRow) => oneRow.addressSignature <= localSampleOrderList[localSampleOrderList.length - 1]) && sampleRowList.length === sampleSize,
+		sampleLineCount: written.lineCount,
+		groupedSample: groupedSampleList.map((one) => ({ isTerm: one.isTerm, identityCount: one.identityCount, meaningCount: one.meaningCount, duplicateGroupCount: one.duplicateGroupList.length })),
+		shapeOnSample: shapeRun.result,
+		agreement,
+		...refusalSummaryOf(written.refusalList),
+	};
+	if (written.refusalList.length > 0) {
+		return next(`the rule refused ${written.refusalList.length} sample meaning rows: ${JSON.stringify(written.refusalList.slice(0, EXAMPLE_COUNT))}`);
+	}
+	next('', args);
+});
+
+// 5. the five planted faults, in copies of the exported files
+taskList.push((args, next) => {
+	const linesOfFile = (filePath) => fs.readFileSync(filePath, 'utf8').split('\n').filter((lineText) => lineText.length > 0);
+	const planted = plantFaultsIn({ meaningLineList: linesOfFile(args.meaningFilePath), claimLineList: linesOfFile(args.claimFilePath) });
+	if (planted.error) {
+		return next(planted.error);
+	}
+	const plantedDirectoryPath = path.join(runDirectoryPath, 'planted');
+	fs.mkdirSync(plantedDirectoryPath, { recursive: true });
+	const plantedMeaningFilePath = path.join(plantedDirectoryPath, 'meanings-MeaningShape-planted.nt');
+	const plantedClaimFilePath = path.join(plantedDirectoryPath, 'claims-AssertionBridgeJudgment-planted.nt');
+	fs.writeFileSync(plantedMeaningFilePath, `${planted.meaningLineList.join('\n')}\n`);
+	fs.writeFileSync(plantedClaimFilePath, `${planted.claimLineList.join('\n')}\n`);
+	const watchedFocusIriList = planted.plantedList.map((one) => one.focusIri);
+	const meaningRun = shapeRunOf({ dataFilePathList: [plantedMeaningFilePath], shapeCurieList: ['edc:MeaningShape'], watchedFocusIriList });
+	const claimRun = meaningRun.error ? meaningRun : shapeRunOf({ dataFilePathList: [plantedClaimFilePath], shapeCurieList: CLAIM_SHAPE_LIST, watchedFocusIriList });
+	if (claimRun.error) {
+		return next(`planted-fault shape runs: ${claimRun.error}`);
+	}
+	const watchedFocusReport = {};
+	watchedFocusIriList.forEach((focusIri) => {
+		watchedFocusReport[focusIri] = (meaningRun.result.watchedFocusReport[focusIri] || []).concat(claimRun.result.watchedFocusReport[focusIri] || []);
+	});
+	const verdict = plantedVerdictOf({ plantedList: planted.plantedList, watchedFocusReport });
+	args.report.plantedFaults = { plantedList: planted.plantedList, verdict, plantedMeaningFilePath, plantedClaimFilePath, meaningRunSeconds: meaningRun.result.validateSeconds, claimRunSeconds: claimRun.result.validateSeconds, meaningRunViolationCount: meaningRun.result.violationCount, claimRunViolationCountByTopShape: claimRun.result.violationCountByTopShape };
+	next('', args);
+});
+
+pipeRunner(taskList.getList(), {}, (pipeError, args) => {
+	const report = (args && args.report) || { graphName, runDirectoryPath };
+	report.outcome = pipeError ? `STOPPED: ${pipeError}` : 'ran to the end';
+	report.viewRuleSummary = viewRulesLib.summaryOf(viewRules);
+	report.finishedAt = new Date().toISOString();
+	fs.writeFileSync(path.join(runDirectoryPath, 'runReport.json'), `${JSON.stringify(report, null, '\t')}\n`);
+	if (pipeError) {
+		xLog.error(`${moduleName}: ${report.outcome}\nrun report: ${path.join(runDirectoryPath, 'runReport.json')}`);
+		process.exit(1);
+	}
+	const meaningShape = report.meaningShape;
+	const claimExport = report.claimExport;
+	const byTerm = (list, isTerm) => list.find((one) => one.isTerm === isTerm) || {};
+	const groupedNonTerm = byTerm(report.identity.groupedAll, false);
+	const groupedTerm = byTerm(report.identity.groupedAll, true);
+	const identityShape = report.identity.shapeOnSample;
+	const lineList = [
+		`graph: ${graphName}; pySHACL ${meaningShape.pyshaclVersion}, rdflib ${meaningShape.rdflibVersion}, Python ${meaningShape.pythonVersion}`,
+		`meanings exported: ${report.meaningExport.meaningCount}`,
+		`edc:MeaningShape: conforms ${meaningShape.conforms}, violations ${meaningShape.violationCount}, export ${report.meaningExport.exportSeconds} s, validate ${meaningShape.validateSeconds} s, peak memory ${meaningShape.peakMemoryMegabytes} MB`,
+		`claims exported: ${claimExport.claimCount} (${claimExport.bridgeCount} bridges, ${claimExport.declaredCorrespondenceCount} declared correspondences${claimExport.otherCount ? `, ${claimExport.otherCount} other` : ''}); judgments in the view: ${claimExport.judgmentCount}`,
+		...report.claimShapeList.map((one) => `${one.shapeCurie}: conforms ${one.conforms}, violations ${one.violationCount}, ${one.validateSeconds} s`),
+		`judged pairs with more than one relation: ${report.judgedPairs.moreThanOneRelation}; more than one judge: ${report.judgedPairs.moreThanOneJudge}; more than one decision block: ${report.judgedPairs.moreThanOneBlock}`,
+		`identity, grouped query: ${groupedNonTerm.identityCount} keys for ${groupedNonTerm.meaningCount} non-term meanings; ${groupedTerm.identityCount} term keys for ${groupedTerm.meaningCount} term meanings; ${report.identity.groupedSeconds} s`,
+		`identity, shape on ${report.identity.sampleRowsFound}: conforms ${identityShape.conforms}; agrees with the grouped query on the same ${report.identity.sampleRowsFound}: ${report.identity.agreement.agrees ? 'yes' : 'no'}`,
+		`planted faults: ${report.plantedFaults.verdict.plantedCount} planted, ${report.plantedFaults.verdict.reportedCount} reported`,
+		...report.plantedFaults.verdict.lineList,
+		`view rule: ${report.viewRuleSummary.rowCount} rows, ${report.viewRuleSummary.readFromTurtleCount} read from the Turtle, ${report.viewRuleSummary.notInTurtleCount} not in the Turtle yet`,
+		`run report: ${path.join(runDirectoryPath, 'runReport.json')}`,
+	];
+	xLog.result(`${lineList.join('\n')}\n`);
+	process.exit(report.plantedFaults.verdict.reportedCount === report.plantedFaults.verdict.plantedCount ? 0 : 1);
+});
