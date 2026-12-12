@@ -41,6 +41,8 @@ const educoredmeontologyIdentity = require('./educoredmeontologyIdentity');
 const TERM_KIND = Object.freeze({ IRI: 'iri', BLANK_NODE: 'blankNode', LITERAL: 'literal' });
 const DESCRIPTION_CARRIED_NAME = 'description';
 const TERM_IRI_PROPERTY_NAME = 'termIri';
+// a borrowed term's bare CURIE (its stableId is educoredmeontology:borrowed/<curie>); PESC_LD's name for the same thing
+const TERM_CURIE_PROPERTY_NAME = 'termCurie';
 const RDF_TYPE_LIST_PROPERTY_NAME = 'rdfTypeList';
 const SOURCE_FILE_NAME_PROPERTY_NAME = 'sourceFileName';
 const CROSS_REFS_PROPERTY_NAME = 'crossRefs';
@@ -165,6 +167,10 @@ const graphPlanOf = ({ loaded, reservedFirstSegmentList, sourceProfile, rootStab
 		}
 	}
 	const subjectIriList = Object.keys(statementListBySubjectIri);
+	// the own prefix is the profile's: the snapshot must bind it to the own namespace, or an own term's stableId would name another IRI
+	if (loaded.iriByPrefix[sourceProfile.ownPrefixName] !== sourceProfile.ownNamespaceIri) {
+		return { problemText: `the snapshot binds the ontology's own prefix '${sourceProfile.ownPrefixName}:' to ${JSON.stringify(loaded.iriByPrefix[sourceProfile.ownPrefixName])}, not the own namespace <${sourceProfile.ownNamespaceIri}> (profile ownPrefixName, ownNamespaceIri)` };
+	}
 	const documentSegment = educoredmeontologyIdentity.documentFirstSegmentOf({ headerSubjectIri: headerSubjectIriByFileName[sourceProfile.versionIriFileName], ownNamespaceIri: sourceProfile.ownNamespaceIri });
 	if (documentSegment.problemText !== undefined) {
 		return documentSegment;
@@ -175,11 +181,18 @@ const graphPlanOf = ({ loaded, reservedFirstSegmentList, sourceProfile, rootStab
 	const identityBySubjectIri = {};
 	for (let subjectIndex = 0; subjectIndex < subjectIriList.length; subjectIndex++) {
 		const subjectIri = subjectIriList[subjectIndex];
-		const identity = educoredmeontologyIdentity.curieOf({ termIri: subjectIri, iriByPrefix: loaded.iriByPrefix });
-		if (identity.problemText !== undefined) {
-			return identity;
+		const curieReading = educoredmeontologyIdentity.curieOf({ termIri: subjectIri, iriByPrefix: loaded.iriByPrefix });
+		if (curieReading.problemText !== undefined) {
+			return curieReading;
 		}
-		if (subjectIri.startsWith(sourceProfile.ownNamespaceIri)) {
+		const isOwnTerm = subjectIri.startsWith(sourceProfile.ownNamespaceIri);
+		// an own term is its CURIE; a borrowed term is educoredmeontology:borrowed/<its CURIE> (Phase 5b, amending D5)
+		const stableIdReading = isOwnTerm ? { stableId: curieReading.curie } : educoredmeontologyIdentity.borrowedStableIdOf({ curie: curieReading.curie, prefixName: curieReading.prefixName, ownPrefixName: sourceProfile.ownPrefixName });
+		if (stableIdReading.problemText !== undefined) {
+			return stableIdReading;
+		}
+		const identity = { stableId: stableIdReading.stableId, curie: curieReading.curie, localName: curieReading.localName, isOwnTerm };
+		if (isOwnTerm) {
 			const namingProblem = educoredmeontologyIdentity.namingProblemOf({ stableId: identity.stableId, localName: identity.localName, reservedFirstSegmentList, standardSource });
 			if (namingProblem !== undefined) {
 				return { problemText: namingProblem };
@@ -209,7 +222,7 @@ const graphPlanOf = ({ loaded, reservedFirstSegmentList, sourceProfile, rootStab
 
 	for (let subjectIndex = 0; subjectIndex < orderedSubjectIriList.length; subjectIndex++) {
 		const subjectIri = orderedSubjectIriList[subjectIndex];
-		const { stableId, localName } = identityBySubjectIri[subjectIri];
+		const { stableId, localName, curie, isOwnTerm } = identityBySubjectIri[subjectIri];
 		const subjectReading = readingBySubjectIri[subjectIri];
 		const statementList = statementListBySubjectIri[subjectIri];
 		const sourceFileName = sourceFileNameBySubjectIri[subjectIri];
@@ -338,6 +351,7 @@ const graphPlanOf = ({ loaded, reservedFirstSegmentList, sourceProfile, rootStab
 			structural: { parentId: parentStableId, path: stableId, ...(owningName === undefined ? {} : { owningName }) },
 			carriedProperties: {
 				[TERM_IRI_PROPERTY_NAME]: subjectIri,
+				...(isOwnTerm ? {} : { [TERM_CURIE_PROPERTY_NAME]: curie }),
 				[RDF_TYPE_LIST_PROPERTY_NAME]: JSON.stringify(subjectReading.rdfTypeIriList),
 				[SOURCE_FILE_NAME_PROPERTY_NAME]: sourceFileName,
 				...otherCarriedProperties,

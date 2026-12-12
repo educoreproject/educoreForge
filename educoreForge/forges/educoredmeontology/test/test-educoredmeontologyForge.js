@@ -95,15 +95,15 @@ taskList.push((args, next) => {
 	harness.section('step 3 — identity: CURIE stableIds and the naming rule');
 	const identity = require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologyIdentity'));
 	const iriByPrefix = { edc: EDC_NAMESPACE_IRI, skos: 'http://www.w3.org/2004/02/skos/core#' };
-	harness.equal('s3_identity edc:Meaning is written as its CURIE', JSON.stringify(identity.curieOf({ termIri: `${EDC_NAMESPACE_IRI}Meaning`, iriByPrefix })), JSON.stringify({ stableId: 'edc:Meaning', prefixName: 'edc', localName: 'Meaning' }));
-	harness.equal('s3_identity a borrowed term keeps its own prefix', identity.curieOf({ termIri: 'http://www.w3.org/2004/02/skos/core#Concept', iriByPrefix }).stableId, 'skos:Concept');
-	harness.equal('s3_identity the shapes document header is edc:ontology/shapes', identity.curieOf({ termIri: `${EDC_NAMESPACE_IRI}ontology/shapes`, iriByPrefix }).stableId, 'edc:ontology/shapes');
+	harness.equal('s3_identity edc:Meaning is written as its CURIE', JSON.stringify(identity.curieOf({ termIri: `${EDC_NAMESPACE_IRI}Meaning`, iriByPrefix })), JSON.stringify({ curie: 'edc:Meaning', prefixName: 'edc', localName: 'Meaning' }));
+	harness.equal('s3_identity a borrowed term\'s CURIE keeps its own prefix (its stableId is scoped: step 11)', identity.curieOf({ termIri: 'http://www.w3.org/2004/02/skos/core#Concept', iriByPrefix }).curie, 'skos:Concept');
+	harness.equal('s3_identity the shapes document header is edc:ontology/shapes', identity.curieOf({ termIri: `${EDC_NAMESPACE_IRI}ontology/shapes`, iriByPrefix }).curie, 'edc:ontology/shapes');
 	harness.match('s3_identity REFUSED: an IRI no declared prefix covers', identity.curieOf({ termIri: 'https://example.org/x', iriByPrefix }).problemText || '', /no prefix the snapshot declares/);
 	harness.match('s3_identity REFUSED: an IRI two declared prefixes cover', identity.curieOf({ termIri: `${EDC_NAMESPACE_IRI}a/b`, iriByPrefix: { ...iriByPrefix, edca: `${EDC_NAMESPACE_IRI}a/` } }).problemText || '', /2 declared prefixes/);
 	harness.match('s3_identity REFUSED: a prefix named http', identity.curieOf({ termIri: 'https://e.org/n#x', iriByPrefix: { http: 'https://e.org/n#' } }).problemText || '', /never starts with http/);
 	harness.match('s3_identity REFUSED: a local name outside the pattern', identity.curieOf({ termIri: `${EDC_NAMESPACE_IRI}9lives`, iriByPrefix }).problemText || '', /outside/);
 	const stableIdRegExp = new RegExp(identity.STABLE_ID_PATTERN.pattern);
-	harness.ok('s3_identity STABLE_ID_PATTERN admits the root and the CURIE forms, and no http IRI', ['educoredmeontology:root', 'edc:Meaning', 'edc:MeaningShape-inHub', 'edc:ontology/shapes', 'skos:Concept'].every((oneId) => stableIdRegExp.test(oneId)) && !stableIdRegExp.test(`${EDC_NAMESPACE_IRI}Meaning`), identity.STABLE_ID_PATTERN.pattern);
+	harness.ok('s3_identity STABLE_ID_PATTERN admits the root and the CURIE forms, and no http IRI', ['educoredmeontology:root', 'edc:Meaning', 'edc:MeaningShape-inHub', 'edc:ontology/shapes', 'educoredmeontology:borrowed/skos:Concept'].every((oneId) => stableIdRegExp.test(oneId)) && !stableIdRegExp.test(`${EDC_NAMESPACE_IRI}Meaning`), identity.STABLE_ID_PATTERN.pattern);
 	const uriScheme = JSON.parse(fs.readFileSync(path.join(TREE_ROOT, 'lib', 'edc-uri', 'uriScheme.json'), 'utf8'));
 	const reserved = identity.reservedFirstSegmentListOf({ uriScheme });
 	harness.ok('s3_naming the reserved first segments are read from uriScheme.json (layer, manifest and assertion among them)', Array.isArray(reserved.reservedFirstSegmentList) && ['assertion', 'layer', 'manifest'].every((oneSegment) => reserved.reservedFirstSegmentList.indexOf(oneSegment) !== -1), JSON.stringify(reserved));
@@ -194,7 +194,11 @@ taskList.push((args, next) => {
 // snapshot 01's forge output, pinned. Phase 3 left it at f0bca022…ec732a (and step one's 0.4 profile rows kept it there, b5656bc5). It
 // MOVED BY DESIGN when the ontology's descriptive texts were declared for embedding (Phase 5 embed text; the design authority accepted
 // that snapshot 01's block changes, so Phase 3's manifest 4faa18aa no longer reproduces): 147 text nodes and 148 EMBEDS_TEXT_OF edges.
-const SNAPSHOT_01_FORGE_SHA256 = 'df97e854ae09719ae233d28a1b5c1e608a37c24f6b034ebda1ef667f9e74993e';
+// RE-ANCHORED in Phase 5b (was df97e854...74993e): the 21 borrowed terms took educoredmeontology:borrowed/<curie> and termCurie. Proven
+// to be the ONLY change: mapping each scoped id back to its CURIE and dropping termCurie gives node and edge SETS equal to the old forge's
+// (432 nodes, 734 edges), but for the root, whose standardUsageTips now states the borrowed form (p5b/evidence/compareBeforeAfter.js,
+// step2-beforeAfterMapped.txt)
+const SNAPSHOT_01_FORGE_SHA256 = 'a5e607e42a11e099bc19960369b1d309bcfc54bfd84b5a04c200ae05eb3ef452';
 const INDEPENDENT_COUNTS_PATH = path.join(BUNDLE_DIR, 'test', 'independentCount', 'independentRoleCounts.json');
 const forgeOf = ({ sourcePath }, callback) => require(path.join(BUNDLE_DIR, 'forgeEducoredmeontology'))({ embedder: null }).forge({ sourcePath, owner: 'test', skipEmbedding: true }, callback);
 const countByOf = (itemList, propertyNameOf) => itemList.reduce((countBy, oneItem) => ({ ...countBy, [propertyNameOf(oneItem)]: (countBy[propertyNameOf(oneItem)] || 0) + 1 }), {});
@@ -324,7 +328,7 @@ const ROUND_TRIP_TWIN_LIST = Object.freeze([
 	{ twinName: 'a dropped SUBCLASS_OF edge is lost', mutate: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge, edgeIndex) => edgeIndex !== graph.edges.findIndex((candidateEdge) => candidateEdge.type === 'SUBCLASS_OF')) }), isRed: (verdictError, verdict) => !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 0 },
 	{ twinName: 'a dropped HAS_VALUE edge loses the skos:inScheme triple and the concept\'s owner', mutate: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge, edgeIndex) => edgeIndex !== graph.edges.findIndex((candidateEdge) => candidateEdge.type === 'HAS_VALUE')) }), isRed: (verdictError, verdict) => !verdictError && verdict.lostTotal === 2 },
 	{ twinName: 'a list item reordered is lost and invented', mutate: (graph) => { const changed = cloneJson(graph); const listNode = changed.nodes.find((oneNode) => oneNode.properties.shaclOrJson !== undefined); listNode.properties.shaclOrJson = JSON.stringify(JSON.parse(listNode.properties.shaclOrJson).reverse()); return changed; }, isRed: (verdictError, verdict) => !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 1 },
-	{ twinName: 'a borrowed term moved to the root is a structure mismatch', mutate: (graph) => { const changed = cloneJson(graph); const borrowedNode = changed.nodes.find((oneNode) => oneNode.stableId === 'skos:Concept'); borrowedNode.properties.parentId = 'educoredmeontology:root'; return changed; }, isRed: (verdictError, verdict) => !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 1 },
+	{ twinName: 'a borrowed term moved to the root is a structure mismatch', mutate: (graph) => { const changed = cloneJson(graph); const borrowedNode = changed.nodes.find((oneNode) => oneNode.stableId === 'educoredmeontology:borrowed/skos:Concept'); borrowedNode.properties.parentId = 'educoredmeontology:root'; return changed; }, isRed: (verdictError, verdict) => !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 1 },
 	{ twinName: 'a phantom class is invented', mutate: (graph) => { const changed = cloneJson(graph); const templateNode = changed.nodes.find((oneNode) => oneNode.stableId === 'edc:Meaning'); changed.nodes.push({ ...cloneJson(templateNode), stableId: 'edc:ZzPhantom', properties: { ...cloneJson(templateNode.properties), termIri: `${EDC_NAMESPACE_IRI}ZzPhantom`, name: 'ZzPhantom', path: 'edc:ZzPhantom' } }); return changed; }, isRed: (verdictError, verdict) => !verdictError && verdict.inventedTotal > 0 },
 	{ twinName: 'a duplicate node is a fault', mutate: (graph) => { const changed = cloneJson(graph); changed.nodes.push(cloneJson(changed.nodes.find((oneNode) => oneNode.stableId === 'edc:Meaning'))); return changed; }, isRed: (verdictError) => /stableId 'edc:Meaning'/.test(String(verdictError)) },
 	{ twinName: 'an unread property is a fault', mutate: (graph) => { const changed = cloneJson(graph); changed.nodes.find((oneNode) => oneNode.stableId === 'edc:Meaning').properties.zzUnread = 'x'; return changed; }, isRed: (verdictError) => /zzUnread/.test(String(verdictError)) },
@@ -534,6 +538,116 @@ taskList.push((args, next) => {
 		harness.ok('s10_planted the copy forges', !forgeError, forgeError);
 		harness.equal('s10_planted one unshared definition removed: one text node and one EMBEDS_TEXT_OF edge fewer than the rdflib count', plantedResult ? embedTextCountOf(plantedResult) : 'none', JSON.stringify({ embedTextNodeCount: expectedCounts.embedTextNodeCount - 1, embedsTextOfEdgeCount: expectedCounts.embedsTextOfEdgeCount - 1 }));
 		next('', args);
+	});
+});
+
+// step 11 — Phase 5b: a borrowed term's stableId is the ontology's own (JOCULAR_EASEL 2026-12-12, amends D5)
+// ---------------------------------------------------------------------------------------------------------------------------
+// A term in the ontology's own namespace keeps its CURIE as its stableId (edc:Meaning); a term of any other vocabulary is
+// educoredmeontology:borrowed/<its CURIE>, the bare CURIE rides as termCurie, and termIri is unchanged. The rule is by namespace,
+// never by which ids happen to collide in some graph: the test names no other standard.
+const OWN_STABLE_ID_START_TEXT = 'edc:';
+const STANDARD_TOKEN_START_TEXT = 'educoredmeontology:';
+const BORROWED_STABLE_ID_SCOPE_TEXT = 'educoredmeontology:borrowed/';
+// one triple of a borrowed term in 0.4: skos:prefLabel's edc:graphProperty "name" (the line states two triples; only the second goes)
+const PLANTED_BORROWED_TRIPLE_TEXT = ' ; edc:graphProperty "name"';
+const PLANTED_BORROWED_LINE_TEXT = `skos:prefLabel      a owl:AnnotationProperty${PLANTED_BORROWED_TRIPLE_TEXT} .`;
+// identityFormProblemListOf — every node breaking the rule, as text: an empty list is the rule holding
+const identityFormProblemListOf = ({ nodeList, iriByPrefix }) => nodeList.reduce((problemList, oneNode) => {
+	const { stableId, properties } = oneNode;
+	if (!stableId.startsWith(OWN_STABLE_ID_START_TEXT) && !stableId.startsWith(STANDARD_TOKEN_START_TEXT)) {
+		return problemList.concat([`${stableId}: starts with neither '${OWN_STABLE_ID_START_TEXT}' nor '${STANDARD_TOKEN_START_TEXT}'`]);
+	}
+	if (typeof properties.termIri !== 'string') {
+		return problemList; // the root and the text nodes: no term, and their ids are checked by s8_embedText and the root rule
+	}
+	const curieReading = Object.keys(iriByPrefix).filter((prefixName) => properties.termIri.startsWith(iriByPrefix[prefixName]) && properties.termIri.length > iriByPrefix[prefixName].length);
+	const curieText = curieReading.length === 1 ? `${curieReading[0]}:${properties.termIri.slice(iriByPrefix[curieReading[0]].length)}` : `(${curieReading.length} prefixes)`;
+	const isOwnTerm = properties.termIri.startsWith(EDC_NAMESPACE_IRI);
+	if (isOwnTerm && (stableId !== curieText || properties.termCurie !== undefined)) {
+		return problemList.concat([`${stableId}: an own term is its CURIE ${curieText} and carries no termCurie (carries ${JSON.stringify(properties.termCurie)})`]);
+	}
+	if (!isOwnTerm && (stableId !== `${BORROWED_STABLE_ID_SCOPE_TEXT}${curieText}` || properties.termCurie !== curieText)) {
+		return problemList.concat([`${stableId}: a borrowed term is ${BORROWED_STABLE_ID_SCOPE_TEXT}${curieText} with termCurie ${curieText} (carries ${JSON.stringify(properties.termCurie)})`]);
+	}
+	return problemList;
+}, []);
+taskList.push((args, next) => {
+	harness.section('step 11 — Phase 5b: a borrowed term is educoredmeontology:borrowed/<curie>, its CURIE in termCurie');
+	const identity = require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologyIdentity'));
+	const stableIdRegExp = new RegExp(identity.STABLE_ID_PATTERN.pattern);
+	harness.equal('s11_identity a borrowed CURIE takes the standard\'s borrowed scope', JSON.stringify(identity.borrowedStableIdOf ? identity.borrowedStableIdOf({ curie: 'skos:Concept', prefixName: 'skos', ownPrefixName: 'edc' }) : 'no borrowedStableIdOf'), JSON.stringify({ stableId: 'educoredmeontology:borrowed/skos:Concept' }));
+	harness.match('s11_identity REFUSED: a borrowed term under the ontology\'s own prefix', String((identity.borrowedStableIdOf ? identity.borrowedStableIdOf({ curie: 'edc:Meaning', prefixName: 'edc', ownPrefixName: 'edc' }) : {}).problemText || 'ACCEPTED'), /ontology's own prefix 'edc:'/);
+	harness.ok('s11_pattern admits educoredmeontology:borrowed/skos:Concept and dcterms:title', stableIdRegExp.test('educoredmeontology:borrowed/skos:Concept') && stableIdRegExp.test('educoredmeontology:borrowed/dcterms:title'), identity.STABLE_ID_PATTERN.pattern);
+	harness.ok('s11_pattern twin REFUSED: a bare skos:Concept (the defect: another standard may own that id)', !stableIdRegExp.test('skos:Concept'), 'admitted');
+	harness.ok('s11_pattern twin REFUSED: the borrowed scope over the own prefix (educoredmeontology:borrowed/edc:Meaning)', !stableIdRegExp.test('educoredmeontology:borrowed/edc:Meaning'), 'admitted');
+	harness.ok('s11_pattern twin REFUSED: the borrowed scope over an http prefix', !stableIdRegExp.test('educoredmeontology:borrowed/http:x'), 'admitted');
+	harness.ok('s11_pattern twin REFUSED: the withdrawn form EDUcoreDmeOntology/borrowed/skos:Concept', !stableIdRegExp.test('EDUcoreDmeOntology/borrowed/skos:Concept'), 'admitted');
+	harness.ok('s11_pattern an own CURIE is still admitted (edc:Meaning, edc:ontologies/dme/shapes)', stableIdRegExp.test('edc:Meaning') && stableIdRegExp.test('edc:ontologies/dme/shapes'), 'refused');
+	let loaded;
+	require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologyTurtleLoader')).loadSnapshotWith({ sourceProfile: require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologySourceProfile.json')) })({ sourcePath: SNAPSHOT_02_DIR }, (loadError, loadedSnapshot) => {
+		loaded = loadError ? undefined : loadedSnapshot;
+	});
+	const ownPrefixPlan = loaded === undefined ? {} : require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologyWalk')).graphPlanOf({ loaded: { ...loaded, iriByPrefix: { ...loaded.iriByPrefix, edc: 'https://example.org/zz/' } }, reservedFirstSegmentList: ['layer'], sourceProfile: require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologySourceProfile.json')), rootStableId: 'educoredmeontology:root', standardSource: STANDARD_SOURCE });
+	harness.match('s11_guard REFUSED by name: a snapshot binding the own prefix edc: away from the own namespace', String(ownPrefixPlan.problemText || 'ACCEPTED'), /binds the ontology's own prefix 'edc:' to "https:\/\/example\.org\/zz\/"/);
+	forgeOf({ sourcePath: SNAPSHOT_02_DIR }, (forgeError, forgeResult) => {
+		harness.ok('s11_forge snapshot 02 forges', !forgeError && loaded !== undefined, forgeError || 'the snapshot did not load');
+		if (forgeError || loaded === undefined) {
+			next('', args);
+			return;
+		}
+		const problemList = identityFormProblemListOf({ nodeList: forgeResult.nodes, iriByPrefix: loaded.iriByPrefix });
+		harness.equal('s11_form every stableId starts edc: or educoredmeontology:; an own term is its CURIE, a borrowed term educoredmeontology:borrowed/<curie> with termCurie', `${problemList.length} problem(s)${problemList.length === 0 ? '' : `: ${problemList.join('; ')}`}`, '0 problem(s)');
+		const borrowedNodeList = forgeResult.nodes.filter((oneNode) => typeof oneNode.properties.termIri === 'string' && !oneNode.properties.termIri.startsWith(EDC_NAMESPACE_IRI));
+		harness.equal('s11_form 21 borrowed terms, every one under educoredmeontology:borrowed/ (the rule is by namespace: dcterms:, prov:, sssom:, vann: too)', JSON.stringify([borrowedNodeList.length, borrowedNodeList.filter((oneNode) => oneNode.stableId.startsWith(BORROWED_STABLE_ID_SCOPE_TEXT)).length]), JSON.stringify([21, 21]));
+		// the planted fault for the record: one borrowed id written back as its bare CURIE
+		const plantedNodeList = cloneJson(forgeResult.nodes);
+		const plantedNode = plantedNodeList.find((oneNode) => oneNode.stableId === `${BORROWED_STABLE_ID_SCOPE_TEXT}skos:Concept`);
+		if (plantedNode !== undefined) {
+			plantedNode.stableId = 'skos:Concept';
+		}
+		const plantedProblemList = identityFormProblemListOf({ nodeList: plantedNodeList, iriByPrefix: loaded.iriByPrefix });
+		harness.ok('s11_form twin observed RED: one bare skos:Concept id is one problem', plantedNode !== undefined && plantedProblemList.length === 1 && /^skos:Concept: /.test(plantedProblemList[0]), JSON.stringify(plantedProblemList));
+		const ownWithCurieNodeList = cloneJson(forgeResult.nodes);
+		ownWithCurieNodeList.find((oneNode) => oneNode.stableId === 'edc:Meaning').properties.termCurie = 'edc:Meaning';
+		harness.ok('s11_form twin observed RED: an own term carrying termCurie is one problem', identityFormProblemListOf({ nodeList: ownWithCurieNodeList, iriByPrefix: loaded.iriByPrefix }).length === 1, 'not caught');
+		// the round trip recovers the subject from termIri and the CURIE from termCurie: each is a compared statement, so each twin is RED
+		const borrowedTwinList = [
+			{ twinName: 'a borrowed term\'s termCurie removed is lost 1, invented 0', edit: (oneNode) => { delete oneNode.properties.termCurie; }, isRed: (verdict) => verdict.lostTotal === 1 && verdict.inventedTotal === 0 },
+			{ twinName: 'a borrowed term\'s termCurie respelled is lost 1, invented 1', edit: (oneNode) => { oneNode.properties.termCurie = 'skos:Zz'; }, isRed: (verdict) => verdict.lostTotal === 1 && verdict.inventedTotal === 1 },
+		];
+		const borrowedTwinTaskList = new taskListPlus();
+		borrowedTwinList.forEach(({ twinName, edit, isRed }) => borrowedTwinTaskList.push((twinArgs, twinNext) => {
+			const changed = cloneJson({ nodes: forgeResult.nodes, edges: forgeResult.edges });
+			edit(changed.nodes.find((oneNode) => oneNode.stableId === `${BORROWED_STABLE_ID_SCOPE_TEXT}skos:Concept`));
+			verdictOverDouble({ forgeResult: { ...forgeResult, ...changed }, outputName: `borrowedTwin${borrowedTwinTaskList.getList().length}`, snapshotPath: SNAPSHOT_02_DIR }, (verdictError, verdict) => {
+				harness.ok(`s11_roundTrip twin observed RED: ${twinName}`, !verdictError && isRed(verdict), verdictError || verdictSummaryOf(verdict));
+				twinNext('', twinArgs);
+			});
+		}));
+		// the brief's planted fault (step 4): one triple of a BORROWED term removed from a copy of 0.4, judged against the original
+		borrowedTwinTaskList.push((twinArgs, twinNext) => {
+			let lineFoundCount = 0;
+			const plantedDirPath = fixtureFrom02({ containerName: 'borrowedTripleRemoved02', textEditByFileName: { [ONTOLOGY_FILE_NAME]: (text) => { lineFoundCount = text.split(PLANTED_BORROWED_LINE_TEXT).length - 1; return text.replace(PLANTED_BORROWED_LINE_TEXT, PLANTED_BORROWED_LINE_TEXT.replace(PLANTED_BORROWED_TRIPLE_TEXT, '')); } } });
+			harness.equal('s11_planted the borrowed term\'s line (skos:prefLabel edc:graphProperty "name") was found once', lineFoundCount, 1);
+			forgeOf({ sourcePath: plantedDirPath }, (plantedForgeError, plantedResult) => {
+				if (plantedForgeError) {
+					harness.ok('s11_planted the copy forges', false, plantedForgeError);
+					twinNext('', twinArgs);
+					return;
+				}
+				verdictOverDouble({ forgeResult: plantedResult, outputName: 'borrowedTripleRemoved02', snapshotPath: SNAPSHOT_02_DIR }, (verdictError, verdict) => {
+					harness.ok('s11_planted one triple of a borrowed term removed from a copy of 0.4, judged against the original: lost 1, invented 0', !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 0, verdictError || verdictSummaryOf(verdict));
+					twinNext('', twinArgs);
+				});
+			});
+		});
+		pipeRunner(borrowedTwinTaskList.getList(), {}, (twinPipeError) => {
+			if (twinPipeError) {
+				harness.ok('s11_roundTrip the borrowed twins ran to the end', false, twinPipeError);
+			}
+			next('', args);
+		});
 	});
 });
 

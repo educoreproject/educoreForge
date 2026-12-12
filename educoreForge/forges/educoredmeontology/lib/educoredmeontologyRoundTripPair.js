@@ -15,8 +15,9 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //                       keyed by termIri (the full IRI), never by the CURIE stableId.
 //
 // NODES, NOT ONLY STATEMENTS. Beside the triples, every term is a 'structure' statement (role, parentId, the owner of its one owning
-// edge), an 'identity' statement (name, path) and a 'file' statement (the file that states it). The source side derives each from the
-// Turtle with its OWN restatement of the role rules (READING_BY_TYPE_IRI below) and of the CURIE rule (the snapshot's own prefixes).
+// edge), an 'identity' statement (name, path) and a 'file' statement (the file that states it); a borrowed term is also a 'curie' statement
+// (its termCurie). The source side derives each from the Turtle with its OWN restatement of the role rules (READING_BY_TYPE_IRI below),
+// of the CURIE rule (the snapshot's own prefixes) and of the borrowed rule (BORROWED_STABLE_ID_SCOPE below).
 // Two graph nodes with one stableId, a property the round trip does not account for, wrong labels, another _source, a second root, a
 // duplicated edge, an edge property its type does not declare and an edge with no reading are emission FAULTS.
 //
@@ -141,11 +142,16 @@ const REFERENCES_LOCATOR_LIST = Object.freeze([
 	'https://w3id.org/EDUcore/graphLiftedTo', // ontology 0.4 (snapshot 02)
 ]);
 const STRUCTURAL_PROVENANCE_TIER = 'structural';
+// THE BORROWED RULE, restated (Phase 5b, JOCULAR_EASEL 2026-12-12, amending D5): a subject outside the own namespace is the node
+// educoredmeontology:borrowed/<its CURIE>, and its bare CURIE is the compared statement 'curie|<stableId>|<termCurie>'. An own term is
+// its CURIE and carries no termCurie. So the subject is recovered from termIri, the CURIE from termCurie, never from the stableId.
+const BORROWED_STABLE_ID_SCOPE = 'educoredmeontology:borrowed/';
+const TERM_CURIE_PROPERTY_NAME = 'termCurie';
 const RULED_PROPERTY_NAME_LIST = Object.freeze(['termIri', 'rdfTypeList', 'sourceFileName', 'crossRefs']);
 const VECTOR_FIELD_PROPERTY_NAME_LIST = Object.freeze(['embedding', 'embeddingModelVersion', 'embeddingRef']);
 const FRAMEWORK_FIELD_NAME_LIST = Object.freeze(universalMintPropertyNameListFor({ stableUriPropertyName: educoredmeontologyForgeDeclaration.stableUriPropertyName })
 	.concat(['stableId', 'depth'], VECTOR_FIELD_PROPERTY_NAME_LIST));
-const accountedPropertyNameSet = new Set(Object.keys(LITERAL_READING_BY_PROPERTY_NAME).concat(Object.keys(LIST_PREDICATE_IRI_BY_PROPERTY_NAME), RULED_PROPERTY_NAME_LIST, FRAMEWORK_FIELD_NAME_LIST));
+const accountedPropertyNameSet = new Set(Object.keys(LITERAL_READING_BY_PROPERTY_NAME).concat(Object.keys(LIST_PREDICATE_IRI_BY_PROPERTY_NAME), [TERM_CURIE_PROPERTY_NAME], RULED_PROPERTY_NAME_LIST, FRAMEWORK_FIELD_NAME_LIST));
 const FORGED_NODE_LABEL = 'ForgedNode';
 const REPLAY_BLOCK_LABEL_LIST = Object.freeze(['StandardBase', 'StandardLayer']);
 const BRIDGE_PAIR_LABEL_RE = new RegExp(require(path.join(__dirname, '..', '..', '..', 'lib', 'vocabulary', 'graph-contract')).BRIDGE_PAIR_LABEL_PATTERN_SOURCE);
@@ -158,6 +164,9 @@ const tripleStatementOf = ({ subjectIri, predicateIri, objectText }) => `triple|
 const structureStatementOf = ({ stableId, role, parentId, ownerStableId }) => `structure|${stableId}|${role}|parent=${parentId}|owner=${ownerStableId}`;
 const identityStatementOf = ({ stableId, name, nodePath }) => `identity|${stableId}|name=${name}|path=${nodePath}`;
 const fileStatementOf = ({ stableId, sourceFileName }) => `file|${stableId}|${sourceFileName}`;
+const curieStatementOf = ({ stableId, termCurie }) => `curie|${stableId}|${termCurie}`;
+// the instrument's stableId for a subject: an own term's CURIE, a borrowed term's scoped CURIE
+const stableIdOfSubject = ({ subjectIri, curie }) => (subjectIri.startsWith(OWN_NAMESPACE_IRI) ? curie : `${BORROWED_STABLE_ID_SCOPE}${curie}`);
 
 // the instrument's own reading of a subject's role: { reading } | { problemText }
 const readingOf = ({ subjectIri, typeIriList, statesPrefixDeclaration }) => {
@@ -282,15 +291,19 @@ const moduleFunction =
 				let parentId = educoredmeontologyForgeDeclaration.rootStableId;
 				if (subjectReading.reading === CONCEPT_READING) {
 					const schemeIdentity = subject.schemeIriList.length === 1 ? curieOf({ termIri: subject.schemeIriList[0], iriByPrefix }) : { problemText: `${subject.schemeIriList.length} schemes` };
-					parentId = schemeIdentity.curie || `unreadable scheme (${schemeIdentity.problemText})`;
+					parentId = schemeIdentity.curie === undefined ? `unreadable scheme (${schemeIdentity.problemText})` : stableIdOfSubject({ subjectIri: subject.schemeIriList[0], curie: schemeIdentity.curie });
 				}
 				if (subjectReading.isBorrowed) {
 					const headerIdentity = headerIriByFileName[sourceFileName] === undefined ? { problemText: 'no header' } : curieOf({ termIri: headerIriByFileName[sourceFileName], iriByPrefix });
-					parentId = headerIdentity.curie || `unreadable header (${headerIdentity.problemText})`;
+					parentId = headerIdentity.curie === undefined ? `unreadable header (${headerIdentity.problemText})` : stableIdOfSubject({ subjectIri: headerIriByFileName[sourceFileName], curie: headerIdentity.curie });
 				}
-				statements.set(structureStatementOf({ stableId: identity.curie, role: subjectReading.reading.role, parentId, ownerStableId: parentId }), {});
-				statements.set(identityStatementOf({ stableId: identity.curie, name: identity.localName, nodePath: identity.curie }), {});
-				statements.set(fileStatementOf({ stableId: identity.curie, sourceFileName }), {});
+				const subjectStableId = stableIdOfSubject({ subjectIri, curie: identity.curie });
+				statements.set(structureStatementOf({ stableId: subjectStableId, role: subjectReading.reading.role, parentId, ownerStableId: parentId }), {});
+				statements.set(identityStatementOf({ stableId: subjectStableId, name: identity.localName, nodePath: subjectStableId }), {});
+				statements.set(fileStatementOf({ stableId: subjectStableId, sourceFileName }), {});
+				if (subjectStableId !== identity.curie) {
+					statements.set(curieStatementOf({ stableId: subjectStableId, termCurie: identity.curie }), {});
+				}
 			}
 			callback('', { statements, stats: { tripleCount, listCellTripleCount, termCount: subjectByIri.size, statementCount: statements.size } });
 		};
@@ -425,6 +438,9 @@ const moduleFunction =
 					statements.set(structureStatementOf({ stableId, role, parentId: properties.parentId, ownerStableId: ownerStableIdList.length === 1 ? ownerStableIdList[0] : `${ownerStableIdList.length} owners` }), {});
 					statements.set(identityStatementOf({ stableId, name: properties.name, nodePath: properties.path }), {});
 					statements.set(fileStatementOf({ stableId, sourceFileName: properties.sourceFileName }), {});
+					if (properties[TERM_CURIE_PROPERTY_NAME] !== undefined) {
+						statements.set(curieStatementOf({ stableId, termCurie: properties[TERM_CURIE_PROPERTY_NAME] }), {});
+					}
 				});
 				if (faultList.length > 0) {
 					callback('', { fault: `${faultList.length} emission fault(s); first: ${faultList[0]}` });
