@@ -51,7 +51,7 @@ const { makeGraphQueries, identityAgreementOf, localIdentityGroupingOf } = requi
 const { makeMeaningExporter } = require(path.join(__dirname, 'lib', 'meaningExporter'));
 const { makeClaimExporter } = require(path.join(__dirname, 'lib', 'claimExporter'));
 const { plantFaultsIn, plantedVerdictOf } = require(path.join(__dirname, 'lib', 'plantFaults'));
-const { graphRefusalOf } = require(path.join(__dirname, 'lib', 'spikeArguments'));
+const { graphRefusalOf, configRefusalOf } = require(path.join(__dirname, 'lib', 'spikeArguments'));
 
 const spikeConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'spikeConfig.json'), 'utf8'));
 const viewRules = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphViewRules.json'), 'utf8'));
@@ -68,6 +68,10 @@ const refuse = (refusalText) => {
 	process.exit(1);
 };
 
+const configRefusal = configRefusalOf({ spikeConfig, fileExists: fs.existsSync });
+if (configRefusal) {
+	refuse(configRefusal);
+}
 const graphName = flagValueOf('graph');
 const graphRefusal = graphRefusalOf({ graphName, configuredGraphName: spikeConfig.graphName });
 if (graphRefusal) {
