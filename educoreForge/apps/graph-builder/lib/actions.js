@@ -2490,6 +2490,8 @@ return {
 	foldStore: foldStoreAction,
 	composeManifest: composeManifestAction,
 	stampPromotion: stampPromotionAction,
+	// ⟪educoreOntologyForge P6⟫ the ontology's shapes alone, on a graph that exists (bolt, query caches, or both)
+	ontologyShapeCheck: require('./ontology-shapes-gate').ontologyShapeCheckAction,
 	spendLedger: spendLedgerAction,
 	publishLayer: publishLayerAction,
 	importLayer: importLayerAction,

@@ -42,6 +42,9 @@ SYNOPSIS
      graphBuilder   -stampPromotion --containerName=<the PROMOTED name> --goldEvalCheckLogPath=<its saved output>
                                    --replayLogPath=<the -replay run log>  | --replayBuildLogPath=<a replay build log>
                                    --reforgeEvidencePath=<reforgeCompare -summarize output>
+     graphBuilder   -ontologyShapeCheck --ontologyVersion=<e.g. 0.4> --outputDirPath=<dir>
+                                   --containerName=<a running graph on this machine> | --queryCacheDirPathList=<dir>[,<dir>...]
+                                   [--writeQueryCacheDirPath=<dir>]   (with --containerName)
      graphBuilder   -spendLedger [--since=YYYY-MM-DD] [--recipe=<recipeName>] [--lifetimeLedgerFilePath=<path>]
      graphBuilder   -foldStore --sourceFilePath=<a delta or a store> --targetFilePath=<the store of record> [--apply=true]
                                    [--orderByCreatedAt=true]
@@ -705,6 +708,22 @@ OPTIONS
                   written before the ledger existed reports its saving as unknown and is counted.
                   -build also takes --spendPricingFilePath / --lifetimeLedgerFilePath to point a
                   build at other files (the hermetic suites point theirs at scratch).
+
+     -ontologyShapeCheck
+                  THE ONTOLOGY'S SHAPES ALONE, on a graph that already exists (educoreOntologyForge
+                  Phase 6). The same stage -build runs after forgeCensus: every active shape of the
+                  named ontology version (the forge bundle's snapshot stating it) runs, by pinned
+                  pySHACL, over its own slice of the graph's RDF view (lib/graph-view), and the
+                  identity rule runs as one grouped statement over every meaning, held to its shape
+                  on the fixed sample. The graph is read by bolt from --containerName (port and
+                  credential read from the container, never printed; READ sessions only), or from
+                  --queryCacheDirPathList alone (sha256-named answer files), or from the caches first
+                  and the container for the rest, whose answers go to --writeQueryCacheDirPath when
+                  given. Writes the slices, ontologyShapeCheckReport.json and ontologyShapeRows.json
+                  (one row per shape in the file) under --outputDirPath. Writes nothing to any graph.
+                  A failed shape is reported, never refused: in -build the rows are ATTEST-ONLY (D13).
+                  Needs [ontologyShapeCheck] shapeCheckVenvDirPath (the Python environment is made
+                  there on first use); a large graph needs NODE_OPTIONS=--max-old-space-size=12288.
 
      -goldEvalCheck
                   THE GOLD_EVAL CERTIFICATION GATE (doctrine RT-13.4), made runnable. Reads

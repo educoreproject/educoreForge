@@ -11,7 +11,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //
 // THE ROWS. 'ontologyShape:<shape curie>' for every shape in the file: pass or fail for an active shape, notRun for a deactivated
 // one (its reason is the shape's own edc:proof). A manifest that holds no ontology gets ONE row, 'ontologyShape:stage', notRun
-// with the reason. The row's detail is one fixed, parseable sentence (README.md, 'The detail sentence'); detailFactsOf reads it
+// with the reason. The row's detail is one fixed, parseable sentence (lib/shape-check/README.md, 'The detail sentence'); detailFactsOf reads it
 // back. It carries only facts two runs over the same graph must agree on (ruling 2026-12-12): runSeconds rides the row OBJECT,
 // which reaches gateAttestationRows.json and the log, and the finisher, copying only contract-declared fields, keeps it out of the
 // graph.
@@ -28,6 +28,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //   checkOntologyShapes({ ontologySource, queryFunction, workDirPath, xLog, getConfig }, callback(err, { rowList, report }))
 //   runOntologyShapesGate({ containerHandle, ontologyShapesSpec, reportDirPath, xLog }, callback(err, rowList))   build.js's runner
 //   detailSentenceOf(detailFacts) → text | { refusalText };  detailFactsOf(text) → detailFacts | { refusalText }
+//   ontologyShapeCheckAction(callback)   graphBuilder -ontologyShapeCheck: the stage alone on a graph that exists (bolt, caches, or both)
 //
 // Async style: callback(errString, result). No async/await, no try/catch-for-control-flow (one at the JSON.parse boundary).
 const fs = require('fs');
@@ -448,6 +449,75 @@ const runOntologyShapesGate = ({ containerHandle, ontologyShapesSpec, reportDirP
 	});
 };
 
+// =====================================================================================================================
+// -ontologyShapeCheck: THE STAGE ALONE, on a graph that exists. The graph is read either by bolt from a running container on
+// this machine (its port and credential read from the container, never printed; READ sessions only), or from query-cache
+// directories alone (files named by the sha256 of the statement, { cypherText, rowList }), or both: the caches first, the
+// container for what they lack, its answers written to --writeQueryCacheDirPath when that is given. Nothing is written to a graph.
+// =====================================================================================================================
+const ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME = 'ontologyShapeRows.json';
+const ontologyShapeCheckAction = (callback) => {
+	const { xLog, commandLineParameters, getConfig } = process.global;
+	const valueListOf = (flagName) => (commandLineParameters.values || {})[flagName] || [];
+	const firstValueOf = (flagName) => valueListOf(flagName)[0];
+	const ontologyVersion = firstValueOf('ontologyVersion');
+	const containerName = firstValueOf('containerName');
+	const cacheDirPathList = valueListOf('queryCacheDirPathList');
+	const writeCacheDirPath = firstValueOf('writeQueryCacheDirPath');
+	const outputDirPath = firstValueOf('outputDirPath');
+	if (!ontologyVersion || !outputDirPath || (!containerName && cacheDirPathList.length === 0)) {
+		callback(`graphBuilder -ontologyShapeCheck: REFUSED — --ontologyVersion=<the ontology's version, e.g. 0.4> and --outputDirPath=<a directory for the slices, the report and the rows> are required, with --containerName=<a running graph on this machine> or --queryCacheDirPathList=<dir>[,<dir>...] or both. None has a default.`);
+		return;
+	}
+	if (writeCacheDirPath && !containerName) {
+		callback('graphBuilder -ontologyShapeCheck: REFUSED — --writeQueryCacheDirPath records answers read from a graph, and no --containerName names one');
+		return;
+	}
+	const ontologySource = ontologySourceForVersion({ ontologyVersion, resolveBundle: require(path.join(__dirname, '..', 'apps', 'forger')).resolveBundle });
+	if (ontologySource.error) {
+		callback(`graphBuilder -ontologyShapeCheck: ${ontologySource.error}`);
+		return;
+	}
+	const openGraph = (openCallback) => {
+		if (!containerName) {
+			openCallback('', null);
+			return;
+		}
+		require(path.join(TREE_LIB, 'graph-connection', 'containerBolt')).resolveContainerBolt({ containerName }, (boltError, bolt) => openCallback(boltError, bolt ? { ...boltQueryFunctionOf(bolt), containerName } : null));
+	};
+	openGraph((openError, graph) => {
+		if (openError) {
+			callback(`graphBuilder -ontologyShapeCheck: ${openError}`);
+			return;
+		}
+		const cached = cacheQueryFunctionOf({ cacheDirPathList, askFunction: graph ? graph.queryFunction : null, writeCacheDirPath: writeCacheDirPath || null });
+		if (cached.error) {
+			callback(`graphBuilder -ontologyShapeCheck: ${cached.error}`);
+			return;
+		}
+		const startedAt = Date.now();
+		xLog.status(`[ontologyShapeCheck] ontology ${ontologySource.ontologyVersion} over ${containerName ? `'${containerName}' (bolt, read only)` : 'the query caches alone'}${cacheDirPathList.length ? `, caches first: ${cacheDirPathList.join(', ')}` : ''}`);
+		checkOntologyShapes({ ontologySource, queryFunction: cached.queryFunction, workDirPath: path.join(outputDirPath, 'ontologyShapeSlices'), xLog, getConfig }, (checkError, checked) => {
+			const closeGraph = (closeCallback) => (graph ? graph.close(closeCallback) : closeCallback(''));
+			closeGraph((closeError) => {
+				if (checkError || closeError) {
+					callback(`graphBuilder -ontologyShapeCheck: ${checkError || closeError}`);
+					return;
+				}
+				const totalSeconds = Math.round((Date.now() - startedAt) / 100) / 10;
+				const runFacts = { ontologyVersion: ontologySource.ontologyVersion, containerName: containerName || null, cacheDirPathList, answerCountBySource: cached.answerCountBySource, totalSeconds };
+				fs.writeFileSync(path.join(outputDirPath, REPORT_FILE_NAME), `${JSON.stringify({ ...runFacts, ...checked.report }, null, '\t')}\n`);
+				fs.writeFileSync(path.join(outputDirPath, ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME), `${JSON.stringify({ ...runFacts, rowList: checked.rowList }, null, '\t')}\n`);
+				const verdictLineList = checked.rowList.map((oneRow) => `  ${oneRow.verdict.padEnd(7)} ${oneRow.gate}${oneRow.runSeconds === undefined ? '' : ` (${oneRow.runSeconds}s)`}`);
+				callback('', {
+					exitCode: 0,
+					resultText: [`ontologyShapeCheck: ${checked.rowList.length} rows, ${checked.rowList.filter((oneRow) => oneRow.verdict === VERDICT.FAIL).length} fail, in ${totalSeconds}s (answers: ${JSON.stringify(cached.answerCountBySource)})`].concat(verdictLineList, [`report: ${path.join(outputDirPath, REPORT_FILE_NAME)}`]).join('\n'),
+				});
+			});
+		});
+	});
+};
+
 module.exports = {
 	ATTEST_ONLY_GATE_NAME_PREFIX,
 	isAttestOnlyGateName,
@@ -462,5 +532,7 @@ module.exports = {
 	cacheQueryFunctionOf,
 	checkOntologyShapes,
 	runOntologyShapesGate,
+	ontologyShapeCheckAction,
+	ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME,
 	moduleName,
 };
