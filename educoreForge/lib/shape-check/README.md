@@ -2,8 +2,12 @@
 
 educoreOntologyForge Phase 6. EDUcore's ontology (`forges/educoredmeontology`, version 0.4) states its own rules as SHACL
 shapes. This module runs ONE shape over ONE N-Triples slice of the graph's RDF view with pySHACL, an engine that shares no
-code with ours. The build stage that runs every shape and writes their attestations is
-`apps/graph-builder/lib/ontology-shapes-gate.js`; this README states the format both share.
+code with ours. `graphBuilder -ontologyShapeCheck` (its body is `apps/graph-builder/lib/ontology-shapes-gate.js`) runs every
+shape over a FINISHED graph and writes their verdicts to a run directory; this README states the format both share.
+
+It is a verb, not a build stage (JOCULAR_EASEL's ruling, 2026-12-12). The view needs the nodes finish writes
+(`StandardDefinition`, the usage patterns), so a check run inside a build before finish cannot build the element slices
+and would check no graph clue; finishing is framework, which the campaign does not change.
 
 ## Pieces
 
@@ -20,17 +24,16 @@ The Python environment lives at `[ontologyShapeCheck] shapeCheckVenvDirPath` in 
 `[independentCheck]` (lib/rdf-independent-check) so neither check disturbs the other. It is made on first use. Absent,
 the setting is refused by name; an unavailable check never reads as a passing one.
 
-## The stage's rows
+## The rows
 
 One row per TOP shape in the shapes file (a shape with an `sh:target*`): `ontologyShape:<shape curie>`, verdict pass or
-fail for an active shape, notRun for a deactivated one. A manifest that holds no ontology base block gets one row,
-`ontologyShape:stage`, notRun. Every row is ATTEST-ONLY (work order D13): `build.js` `failedGateRefusalFor` sets aside
-rows whose gate name begins with `ontology-shapes-gate.js`'s `ATTEST_ONLY_GATE_NAME_PREFIX`, the one constant that decides
-it; every other failed gate still stops the build.
+fail for an active shape, notRun for a deactivated one. Which ontology: the graph's `StandardDefinition` whose
+`sourceKey` is the ontology forge's declared `standardName` gives the version. A graph that holds none gets one row,
+`ontologyShape:stage`, notRun (work order D12). A slice the view cannot build is a fail row for THAT shape with the view's
+reason (D13: a failed shape never stops anything); the verb exits 0 and reports every row.
 
-`runSeconds` rides the row OBJECT (it reaches `gateAttestationRows.json` and the build log). The attestation finisher
-copies only contract-declared fields, so it never reaches the graph: two runs over the same graph write byte-identical
-`BuildAttestation` nodes.
+`runSeconds` rides beside the detail on the row object in `ontologyShapeRows.json`; the detail holds no time, so two
+runs over the same graph write the same rows but for `runSeconds`.
 
 ## Which slice a shape reads
 
@@ -52,6 +55,7 @@ facts two runs over the same graph must agree on.
 | `shapeRan` | `shape`, `verdict`, `focusNodeCount`, `violationCount`, `leftOut`, `method` |
 | `identityShapeRan` | the same, then `identity` |
 | `shapeNotRun` | `shape`, `verdict`, `reason` (the shape's own `edc:proof`) |
+| `shapeSliceRefused` | `shape`, `verdict` (fail), `sliceRefusal` (graph-view's refusal) |
 | `stageNotRun` | `stage`, `verdict`, `reason` |
 
 - `focusNodeCount`: the nodes the shape targets in its slice; `violationCount`: pySHACL's results.
@@ -79,13 +83,17 @@ read from the view rule) and counts groups; a group of two or more is a duplicat
 have checked every sampled meaning and reported exactly the ones the statement groups. A duplicate anywhere, or any
 disagreement, fails the identity row.
 
-## Running it alone
+## Running it
 
 ```
-graphBuilder -ontologyShapeCheck --ontologyVersion=0.4 --outputDirPath=<dir>
-             --containerName=<a running graph on this machine> | --queryCacheDirPathList=<dir>[,<dir>...]
-             [--writeQueryCacheDirPath=<dir>]
+NODE_OPTIONS=--max-old-space-size=12288 node apps/graph-builder/graphBuilder.js -ontologyShapeCheck \
+    --outputDirPath=<dir, required> \
+    --containerName=<a running FINISHED graph on this machine> | --queryCacheDirPathList=<dir>[,<dir>...] \
+    [--writeQueryCacheDirPath=<dir>]   (only with --containerName)
 ```
 
-Bolt READ sessions only; the port and credential are read from the container, never printed. A large graph needs
-`NODE_OPTIONS=--max-old-space-size=12288`; Phase 1 measured ElementShape at about 155 s and 6.2 GB on the demo graph.
+Bolt READ sessions only; the port and credential are read from the container, never printed. Writes
+`<dir>/ontologyShapeRows.json` (the verdicts), `<dir>/ontologyShapeCheckReport.json` (run facts and per-shape evidence)
+and `<dir>/ontologyShapeSlices/` (what pySHACL read); nothing to any graph. On the demo graph's size (131,835 meanings,
+134,567 elements) it took 487 s with the slices from cache; ElementShape peaks at 6.1 GB (process 6.5 GB), so leave
+about 7 GB free.

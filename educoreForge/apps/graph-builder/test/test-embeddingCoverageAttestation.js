@@ -58,7 +58,6 @@ const runMaterialize = (mutationList, embeddingCoverageGateRunner, done) => {
 			storeResolver: () => {}, storeReader: { getManifest: () => {} },
 			roundTripStageRunner: (spec, callback) => callback('', { stageRan: false, disposition: 'double: stage not run' }),
 			roundTripStageSpec: { mode: 'double' }, frameworkFingerprintList: [], embeddingCoverageGateRunner, finishReportFilePath: null, forgeCensusGateRunner: (spec, callback) => callback('', { gate: 'forgeCensus', verdict: 'notRun', detail: 'double' }), forgeCensusSpec: null,
-			ontologyShapesGateRunner: (spec, callback) => callback('', []), ontologyShapesSpec: { memberList: [] }, // educoreOntologyForge P6: no ontology shapes in a double
 		},
 		(materializeError) => done({ materializeError, gateResults: finishCallList.length ? finishCallList[0].gateResults : null }),
 	);

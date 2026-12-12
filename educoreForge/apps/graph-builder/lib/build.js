@@ -68,8 +68,6 @@ const frozenDecisionBlockRuleLib = require(path.join(__dirname, 'frozenDecisionB
 const { RECIPE_KIND_RULE } = require(path.join(__dirname, 'recipe'))();
 const embeddingCoverageGateLib = require(path.join(__dirname, 'embedding-coverage-gate'));
 const forgeCensusGateLib = require(path.join(__dirname, 'forge-census-gate'));
-// ⟪educoreOntologyForge P6⟫ the ontology's shapes: one row per shape, ATTEST-ONLY by its gate-name prefix (D13)
-const ontologyShapesGateLib = require(path.join(__dirname, 'ontology-shapes-gate'));
 // ⟪campaign P2, W-A-3⟫ the frozen decision block header carries the frameworkFingerprint the passport reports
 const decisionBlockLib = require(path.join(__dirname, '..', '..', '..', 'lib', 'bridge-framework', 'decisionBlock'));
 
@@ -662,10 +660,7 @@ const finishReportLogLinesFor = (finishReport) => {
 // gateAttestationRows.json — the rows the build handed finish, read by -goldEvalCheck (container-free) and, from Build 1b,
 // compared by -stampPromotion with the BuildAttestation rows in the graph.
 const GATE_ATTESTATION_ROWS_FILE_NAME = require('./gold-eval-gate-rows').GATE_ATTESTATION_ROWS_FILE_NAME;
-const failedGateRefusalFor = ({ gateResultList: everyGateRowList, manifestId, graphName }) => {
-	// ⟪educoreOntologyForge P6, D13⟫ a failed ontology shape writes a fail row and never stops a build: rows named by
-	// ontology-shapes-gate's ATTEST_ONLY_GATE_NAME_PREFIX are set aside here, and every other failed gate still refuses
-	const gateResultList = everyGateRowList.filter((oneRow) => !oneRow || !ontologyShapesGateLib.isAttestOnlyGateName(oneRow.gate));
+const failedGateRefusalFor = ({ gateResultList, manifestId, graphName }) => {
 	const failedRowList = gateResultList.filter((oneRow) => !!oneRow && oneRow.verdict === vocabulary.BUILD_ATTESTATION_VERDICT.FAIL);
 	if (failedRowList.length === 0) {
 		return '';
@@ -678,7 +673,7 @@ const failedGateRefusalFor = ({ gateResultList: everyGateRowList, manifestId, gr
 };
 const gateAttestationRowsDocumentFor = ({ gateResultList, manifestId, buildRecipeHash }) => ({ manifestRefId: manifestId, recipeHash: buildRecipeHash, gateRowList: gateResultList });
 
-const materializeSchemaBlocks = ({ xLog, replay, resolvedSchemaBlocks, manifestId, memberCount, standardTokens, commandLineParameters, fidelityGateRunner, storeResolver, storeReader, roundTripStageRunner, roundTripStageSpec, frameworkFingerprintList, embeddingCoverageGateRunner, finishReportFilePath, forgeCensusGateRunner, forgeCensusSpec, buildRecipeHash, ontologyShapesGateRunner, ontologyShapesSpec }, callback) => {
+const materializeSchemaBlocks = ({ xLog, replay, resolvedSchemaBlocks, manifestId, memberCount, standardTokens, commandLineParameters, fidelityGateRunner, storeResolver, storeReader, roundTripStageRunner, roundTripStageSpec, frameworkFingerprintList, embeddingCoverageGateRunner, finishReportFilePath, forgeCensusGateRunner, forgeCensusSpec, buildRecipeHash }, callback) => {
 	// ⟪campaign P2, W-C-21⟫ the forgeCensus gate (injected, real default in both callers) and its spec: the build's forge
 	// counts, or an EXPLICIT null for a -replay, which forged nothing
 	if (typeof forgeCensusGateRunner !== 'function' || forgeCensusSpec === undefined) {
@@ -856,16 +851,7 @@ const materializeSchemaBlocks = ({ xLog, replay, resolvedSchemaBlocks, manifestI
 								return;
 							}
 
-							// ⟪educoreOntologyForge P6⟫ the ontology's shapes over the materialised graph: one row per shape (attest-only)
-							ontologyShapesGateRunner({ containerHandle: goldEval, ontologyShapesSpec, reportDirPath: finishReportFilePath === null ? null : path.dirname(finishReportFilePath), xLog }, (ontologyShapesError, ontologyShapeRowList) => {
-							if (ontologyShapesError) {
-								callback(`materialize failed: ${ontologyShapesError}`);
-								return;
-							}
-
 							const gateResultList = [fidelityAttestation, roundTripRow, embeddingCoverageRow, forgeCensusRow];
-							// ⟪educoreOntologyForge P6⟫ the shape rows join the list here, after it is made (the line above is a fault-injection anchor)
-							ontologyShapeRowList.forEach((oneShapeRow) => gateResultList.push(oneShapeRow));
 							// THE FIDELITY ROW IS THE RUNNER'S OWN REPORT (lane R, 2026-10-05; FINDING 5-A of
 							// 2026-09-01 closed). From 2026-09-01 until then there was NO fidelity row, by ruling:
 							// the runner's `callback('')` was reachable from three states the call site could not
@@ -931,7 +917,6 @@ const materializeSchemaBlocks = ({ xLog, replay, resolvedSchemaBlocks, manifestI
 									});
 								},
 							);
-							});
 							});
 							});
 						},
@@ -3039,8 +3024,6 @@ const build = (recipe, deps, buildCallback) => {
 						embeddingCoverageGateRunner,
 						forgeCensusGateRunner,
 						forgeCensusSpec: { expectationList: forgeCensusExpectationList },
-						ontologyShapesGateRunner: deps.ontologyShapesGateRunner || ontologyShapesGateLib.runOntologyShapesGate,
-						ontologyShapesSpec: { memberList: manifest.members() },
 						buildRecipeHash: manifest.recipeHash(),
 						// ⟪R-P2-2⟫ the same per-build resolver the harvest used — restore stamps each
 						// ref-carrying node's vector back onto its graph node
@@ -3224,8 +3207,6 @@ const replay = ({ manifestRefId } = {}, deps = {}, callback) => {
 					forgeCensusGateRunner: deps.forgeCensusGateRunner || forgeCensusGateLib.runForgeCensusGate,
 					// a -replay forged nothing: no forge counts to compare
 					forgeCensusSpec: null,
-					ontologyShapesGateRunner: deps.ontologyShapesGateRunner || ontologyShapesGateLib.runOntologyShapesGate,
-					ontologyShapesSpec: { memberList: manifest.members() },
 					// ⟪R-P2-2⟫ a -replay of stored ref-style blocks resolves vectors from the same
 					// canonical home (deps-injectable for tests, real resolver by default)
 					storeResolver:

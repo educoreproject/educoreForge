@@ -1,22 +1,25 @@
 #!/usr/bin/env node
 'use strict';
 
-// test-ontologyShapesGate.js — the ontology's shapes in the build (educoreOntologyForge Phase 6).
+// test-ontologyShapesGate.js — the ontology's shapes over a finished graph, the -ontologyShapeCheck verb's body (educoreOntologyForge
+// Phase 6; a verb, not a build stage, by JOCULAR_EASEL's ruling of 2026-12-12).
 //   (a) the detail sentence: every row kind written and read back; text with separators and quotes survives; malformed refused
-//   (b) which ontology: the manifest's ontology base block picks the snapshot stating its version; none → notRun; wrong → refused
-//   (c) the stage end to end over the graph-view fixture graph (real pySHACL): one row per shape in the file, 13 pass, the two
-//       deactivated notRun with the file's reason; the identity row carries the grouped statement and the agreement
+//   (b) which ontology: the graph's StandardDefinition picks the snapshot stating its version; none → notRun (D12); wrong → refused
+//   (b2) the verb's body on a graph without the ontology, read from a cache directory: one stage row, notRun, in the rows file;
+//       its required inputs refused by name
+//   (c) the check end to end over the graph-view fixture graph (real pySHACL): one row per shape in the file, 13 pass, the two
+//       deactivated notRun with the file's reason; the identity row carries the grouped statement and the agreement; no
+//       active shape passes having checked nothing
 //   (d) plants: a clue without its caveat fails GraphClueShape; a duplicate anywhere, or a sample the statement and the shape
-//       read differently, fails the identity row
-//   (e) determinism: two runs over the same graph give byte-identical graph rows (runSeconds rides the row object only)
-//   (f) D13 both ways: a failed shape row never stops a build and the graph is retained; any other failed gate still stops it
-//   (g) twins: the attest-only filter removed (a shape fail stops the build); the identity agreement removed (a disagreement passes)
+//       read differently, fails the identity row; an unbuildable slice (an unfinished graph) is a fail row for its shape, never a
+//       stop (D13); twins: the identity agreement removed, every shape on its own slice, a refusal that stops the check
+//   (e) determinism: two runs over the same graph give the same rows but for runSeconds, and no detail carries a time
 // Run: node apps/graph-builder/test/test-ontologyShapesGate.js [-verbose]
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 const helpText = () => `
 NAME
-     ${moduleName} -- the ontology's shapes in the build: one attest-only row per shape (educoreOntologyForge Phase 6)
+     ${moduleName} -- the ontology's shapes over a finished graph: one verdict row per shape (educoreOntologyForge Phase 6)
 SYNOPSIS
      ${moduleName} [-verbose] [-help]
 EXIT STATUS
@@ -32,16 +35,12 @@ const crypto = require('crypto');
 const { pipeRunner, taskListPlus } = new (require('qtools-asynchronous-pipe-plus'))();
 const vocabulary = require('../../../lib/vocabulary/vocabulary');
 const moduleDouble = require('../../../lib/forge-framework/test/testSupport/moduleDouble');
-const { loadBuildJsDouble } = require('../../../lib/bridge-framework/test/testSupport/bridgeTwinFactories');
 const graphView = require('../../../lib/graph-view/graph-view');
 const identityGrouping = require('../../../lib/shape-check/lib/identityGrouping');
 const { resolveBundle } = require('../apps/forger');
 
 const GATE_PATH = path.join(__dirname, '..', 'lib', 'ontology-shapes-gate.js');
-const BUILD_JS_PATH = path.join(__dirname, '..', 'lib', 'build.js');
-const FINISHER_PATH = path.join(__dirname, '..', 'apps', 'replay-manager', 'lib', 'finishing', 'lib', 'build-attestation-finisher.js');
 const gateLib = require(GATE_PATH);
-const buildLib = require(BUILD_JS_PATH);
 const FIXTURE_GRAPH = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'graph-view', 'test', 'fixtures', 'fixtureGraph.json'), 'utf8'));
 const IDENTITY_RULE = require('../../../lib/shape-check/identityRule.json');
 const GATE_RULES = require('../lib/ontologyShapesGateRules.json');
@@ -49,7 +48,6 @@ const silentXLog = { status: () => {}, result: () => {}, error: () => {}, verbos
 const scratchDirPath = fs.mkdtempSync(path.join(os.tmpdir(), 'ontologyShapesGate-'));
 const shaOf = (cypherText) => crypto.createHash('sha256').update(cypherText, 'utf8').digest('hex');
 const { NOT_RUN, PASS, FAIL } = vocabulary.BUILD_ATTESTATION_VERDICT;
-const ONTOLOGY_MEMBER = { subject: 'educoredmeontology@0_4_base', kind: vocabulary.SCHEMA_BLOCK_KIND.STANDARD_BASE, position: 0 };
 
 const source04 = gateLib.ontologySourceForVersion({ ontologyVersion: '0.4', resolveBundle });
 const loaded = graphView.loadViewRule({ ontologyTurtleText: fs.readFileSync(source04.ontologyFilePath, 'utf8'), shapesTurtleText: fs.readFileSync(source04.shapesFilePath, 'utf8') });
@@ -123,20 +121,53 @@ taskList.push((args, next) => {
 	next('', args);
 });
 
+// a graph that answers only the statement naming its ontology
+const versionAnswerOf = (rowList) => ({ cypherText }, callback) => (cypherText === gateLib.ontologyVersionStatementOf({ standardName: resolveBundle({ standard: 'educoredmeontology' }).standardName }) ? callback('', { rowList }) : callback(`not this statement: ${cypherText.slice(0, 80)}`));
+const sourceOfGraphFor = (rowList, done) => gateLib.ontologySourceOfGraph({ queryFunction: versionAnswerOf(rowList), resolveBundle }, (sourceError, ontologySource) => done({ sourceError, ontologySource }));
+
 taskList.push((args, next) => {
-	harness.section('(b) which ontology: the manifest\'s ontology base block names the snapshot');
+	harness.section('(b) which ontology: the finished graph\'s StandardDefinition names the snapshot (D12 when there is none)');
 	harness.match('0.4 is snapshot 02', source04.shapesFilePath || source04.error, /standardSourceData\/02\/educoreOntologyShapes\.ttl$/);
-	harness.equal('the manifest\'s 0_4 member resolves to the same files', JSON.stringify(gateLib.ontologySourceOf({ memberList: [ONTOLOGY_MEMBER], resolveBundle })), JSON.stringify(source04));
-	harness.match('0_1 is snapshot 01', gateLib.ontologySourceOf({ memberList: [{ ...ONTOLOGY_MEMBER, subject: 'educoredmeontology@0_1_base' }], resolveBundle }).shapesFilePath, /standardSourceData\/01\//);
-	harness.match('a version no snapshot states is refused, naming it', gateLib.ontologySourceOf({ memberList: [{ ...ONTOLOGY_MEMBER, subject: 'educoredmeontology@9_9_base' }], resolveBundle }).error, /0 snapshots of educoredmeontology state version 9_9/);
-	harness.match('two ontology base blocks are refused', gateLib.ontologySourceOf({ memberList: [ONTOLOGY_MEMBER, { ...ONTOLOGY_MEMBER, position: 1 }], resolveBundle }).error, /2 educoredmeontology base blocks/);
-	harness.match('no ontology member is notRun, with the reason', gateLib.ontologySourceOf({ memberList: [{ subject: 'ceds@14_0_0_0_base', kind: 'standardBase', position: 0 }], resolveBundle }).notRunReasonText, /holds no educoredmeontology base block/);
-	gateLib.runOntologyShapesGate({ containerHandle: null, ontologyShapesSpec: { memberList: [] }, reportDirPath: null, xLog: silentXLog, resolveBundle }, (stageError, rowList) => {
-		const facts = rowList && rowList.length === 1 ? factsOf(rowList[0]) : {};
-		harness.ok('a manifest without the ontology gets ONE row, ontologyShape:stage, notRun with the reason', !stageError && rowList.length === 1 && rowList[0].gate === 'ontologyShape:stage' && rowList[0].verdict === NOT_RUN && facts.rowKind === 'stageNotRun' && /no educoredmeontology base block/.test(facts.reason), stageError || JSON.stringify(rowList));
-		gateLib.runOntologyShapesGate({ containerHandle: null, ontologyShapesSpec: {}, reportDirPath: null, xLog: silentXLog, resolveBundle }, (specError) => {
-			harness.match('a spec without memberList is refused', specError, /needs ontologyShapesSpec \{ memberList \}/);
-			next('', args);
+	harness.match('the statement reads the ontology forge\'s declared name from StandardDefinition', gateLib.ontologyVersionStatementOf({ standardName: 'EDUcoreDmeOntology' }), /^MATCH \(s:`StandardDefinition`\) WHERE s\.sourceKey = "EDUcoreDmeOntology" RETURN s\.version/);
+	sourceOfGraphFor([['0.4']], (held04) => {
+		harness.equal('a graph holding 0.4 resolves to the same files', JSON.stringify(held04.ontologySource), JSON.stringify(source04));
+		sourceOfGraphFor([['0.1']], (held01) => {
+			harness.match('a graph holding 0.1 is snapshot 01', held01.ontologySource && held01.ontologySource.shapesFilePath, /standardSourceData\/01\//);
+			sourceOfGraphFor([['9.9']], (held99) => {
+				harness.match('a version no snapshot states is refused, naming it', held99.sourceError, /0 snapshots of educoredmeontology state version 9\.9/);
+				sourceOfGraphFor([['0.4'], ['0.5']], (heldTwo) => {
+					harness.match('two ontology versions in one graph are refused', heldTwo.sourceError, /versions are \["0\.4","0\.5"\]; exactly one/);
+					sourceOfGraphFor([], (heldNone) => {
+						harness.match('no ontology StandardDefinition is notRun, with the reason', heldNone.ontologySource && heldNone.ontologySource.notRunReasonText, /holds no EDUcoreDmeOntology StandardDefinition/);
+						next('', args);
+					});
+				});
+			});
+		});
+	});
+});
+
+taskList.push((args, next) => {
+	harness.section('(b2) the verb\'s body on a graph without the ontology (cache directory only): one stage row, notRun, written to the run directory');
+	const cacheDirPath = fs.mkdtempSync(path.join(scratchDirPath, 'cache-'));
+	const outputDirPath = path.join(scratchDirPath, 'noOntologyRun');
+	const versionStatementText = gateLib.ontologyVersionStatementOf({ standardName: resolveBundle({ standard: 'educoredmeontology' }).standardName });
+	fs.writeFileSync(path.join(cacheDirPath, `${shaOf(versionStatementText)}.json`), JSON.stringify({ cypherText: versionStatementText, rowList: [] }));
+	gateLib.checkGraph({ cacheDirPathList: [cacheDirPath], outputDirPath, xLog: silentXLog, getConfig: process.global.getConfig, resolveBundle }, (checkError, checked) => {
+		const rowsDocument = fs.existsSync(path.join(outputDirPath, gateLib.ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME)) ? JSON.parse(fs.readFileSync(path.join(outputDirPath, gateLib.ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME), 'utf8')) : { rowList: [] };
+		const facts = rowsDocument.rowList.length === 1 ? factsOf(rowsDocument.rowList[0]) : {};
+		harness.ok('no error, and ONE row, ontologyShape:stage, notRun with the reason, in the rows file', !checkError && rowsDocument.rowList.length === 1 && rowsDocument.rowList[0].gate === 'ontologyShape:stage' && rowsDocument.rowList[0].verdict === NOT_RUN && facts.rowKind === 'stageNotRun' && /holds no EDUcoreDmeOntology StandardDefinition/.test(facts.reason), checkError || JSON.stringify(rowsDocument));
+		harness.match('  the result text says so', checked && checked.resultText, /1 rows, 0 fail[\s\S]*notRun +ontologyShape:stage/);
+		harness.equal('  and the report says the answer came from the cache', fs.existsSync(path.join(outputDirPath, gateLib.REPORT_FILE_NAME)) ? JSON.stringify(JSON.parse(fs.readFileSync(path.join(outputDirPath, gateLib.REPORT_FILE_NAME), 'utf8')).answerCountBySource) : 'no report', JSON.stringify({ cache: 1, graph: 0 }));
+		gateLib.checkGraph({ cacheDirPathList: [cacheDirPath], xLog: silentXLog, getConfig: process.global.getConfig, resolveBundle }, (noOutputError) => {
+			harness.match('no output directory is refused by name (no default)', noOutputError, /^REFUSED — outputDirPath .* is required/);
+			gateLib.checkGraph({ cacheDirPathList: [], outputDirPath, xLog: silentXLog, getConfig: process.global.getConfig, resolveBundle }, (noSourceError) => {
+				harness.match('neither a container nor a cache directory is refused by name', noSourceError, /^REFUSED — .*containerName .* or cacheDirPathList/);
+				gateLib.checkGraph({ cacheDirPathList: [cacheDirPath], writeCacheDirPath: cacheDirPath, outputDirPath, xLog: silentXLog, getConfig: process.global.getConfig, resolveBundle }, (writeError) => {
+					harness.match('a cache to write with no graph to read is refused', writeError, /writeQueryCacheDirPath records answers read from a graph/);
+					next('', args);
+				});
+			});
 		});
 	});
 });
@@ -155,7 +186,7 @@ taskList.push((args, next) => {
 			const oneRow = rowNamed(rowList, shapeCurie);
 			harness.ok(`${shapeCurie} is notRun, with the file's own reason`, oneRow && oneRow.verdict === NOT_RUN && /^deactivated in the shapes file: .*edc:playedBy/.test(factsOf(oneRow).reason), oneRow && oneRow.detail);
 		});
-		harness.ok('every row is named ontologyShape:<curie> and every detail parses back', rowList.every((oneRow) => gateLib.isAttestOnlyGateName(oneRow.gate) && !factsOf(oneRow).refusalText), JSON.stringify(rowList.map((oneRow) => oneRow.gate)));
+		harness.ok('every row is named ontologyShape:<curie> and every detail parses back', rowList.every((oneRow) => oneRow.gate.indexOf(gateLib.ROW_NAME_PREFIX) === 0 && !factsOf(oneRow).refusalText), JSON.stringify(rowList.map((oneRow) => oneRow.gate)));
 		const vacuousList = rowList.filter((oneRow) => oneRow.verdict !== NOT_RUN && factsOf(oneRow).focusNodeCount === 0).map((oneRow) => oneRow.gate);
 		harness.equal('no vacuous pass: every active shape checks at least one node of the fixture graph (which holds each target)', vacuousList.join(', '), '');
 		harness.equal('JudgmentShape reads the judgments, which enter the view through edc:reportsJudgment', factsOf(rowNamed(rowList, 'edc:JudgmentShape')).focusNodeCount, 7);
@@ -197,7 +228,21 @@ taskList.push((args, next) => {
 						const strayTwin = moduleDouble.loadWithMutations({ modulePath: GATE_PATH, mutationList: [{ modulePath: GATE_PATH, find: 'const groupedShapeCurieList = GATE_RULES.sliceGroupList.reduce(', replace: "const groupedShapeCurieList = [{ shapeCurieList: ['edc:HubShape'] }].concat(GATE_RULES.sliceGroupList).reduce(" }] });
 						runStage({ candidate: strayTwin, scenario: CLEAN_SCENARIO }, (strayError) => {
 							harness.match('a slice group naming a shape that is not active is refused by name', strayError, /sliceGroupList names edc:HubShape, which is no active shape of ontology 0\.4/);
-							next('', args);
+							// D13: a graph whose StandardDefinitions are missing (an unfinished graph): the element slices cannot be built
+							const unfinishedScenario = { ...CLEAN_SCENARIO, answerEdit: ({ statementName, rowList }) => (statementName === 'standardVersionList' ? [] : rowList) };
+							runStage({ scenario: unfinishedScenario }, (unfinishedError, unfinishedChecked) => {
+								const refusedRowList = unfinishedChecked ? unfinishedChecked.rowList.filter((oneRow) => factsOf(oneRow).rowKind === 'shapeSliceRefused') : [];
+								const elementRow = unfinishedChecked && rowNamed(unfinishedChecked.rowList, 'edc:ElementShape');
+								harness.ok('an unbuildable slice is a FAIL row for its shape, never a stop: no error, 15 rows', !unfinishedError && unfinishedChecked.rowList.length === 15, unfinishedError);
+								harness.ok('  ElementShape fails with the view\'s reason in its detail', !!elementRow && elementRow.verdict === FAIL && factsOf(elementRow).rowKind === 'shapeSliceRefused' && /^the view could not build its slice: graph-view: [0-9]+ refusals no left-out case names, e\.g\. .*which no StandardDefinition\.sourceKey carries/.test(factsOf(elementRow).sliceRefusal), elementRow && elementRow.detail);
+								harness.equal('  the shapes whose slices need no standard version still run and pass', unfinishedChecked.rowList.filter((oneRow) => factsOf(oneRow).rowKind === 'shapeRan').map((oneRow) => `${oneRow.gate} ${oneRow.verdict}`).join(', '), 'ontologyShape:edc:GraphClueShape pass, ontologyShape:edc:ProvenanceTierShape pass');
+								harness.equal('  every other active shape is a sliceRefused fail', refusedRowList.filter((oneRow) => oneRow.verdict === FAIL).length, 11);
+								const stopTwin = moduleDouble.loadWithMutations({ modulePath: GATE_PATH, mutationList: [{ modulePath: GATE_PATH, find: '					// D13: a slice the view cannot build fails THIS shape, with the view\'s reason; the other shapes still run\n', replace: '					next(`${shapeCurie}: the slice: ${exportError}`);\n					return;\n' }] });
+								runStage({ candidate: stopTwin, scenario: unfinishedScenario }, (stopError) => {
+									harness.ok('twin \'sliceRefusalStops\' is RED: the refusal stops the whole check', /the slice: graph-view/.test(stopError), stopError);
+									next('', args);
+								});
+							});
 						});
 					});
 				});
@@ -207,7 +252,7 @@ taskList.push((args, next) => {
 });
 
 taskList.push((args, next) => {
-	harness.section('(e) determinism: two runs over the same graph write byte-identical graph rows');
+	harness.section('(e) determinism: two runs over the same graph write the same rows but for runSeconds');
 	runStage({ scenario: CLEAN_SCENARIO }, (secondError, secondChecked) => {
 		if (secondError) {
 			next(secondError);
@@ -215,83 +260,8 @@ taskList.push((args, next) => {
 		}
 		const withoutSeconds = (rowList) => JSON.stringify(rowList.map(({ runSeconds, ...rest }) => rest));
 		harness.equal('the row objects agree but for runSeconds', withoutSeconds(secondChecked.rowList), withoutSeconds(args.cleanRowList));
-		const finisher = require(FINISHER_PATH)({ vocabulary });
-		finisher.emit({ gateResults: args.cleanRowList }, (firstEmitError, firstEmitted) => {
-			finisher.emit({ gateResults: secondChecked.rowList }, (secondEmitError, secondEmitted) => {
-				const firstText = JSON.stringify(firstEmitted && firstEmitted.nodes);
-				harness.ok('the graph rows the finisher writes are byte-identical', !firstEmitError && !secondEmitError && firstText === JSON.stringify(secondEmitted.nodes), firstEmitError || secondEmitError);
-				harness.ok('  and carry no runSeconds', firstText.indexOf('runSeconds') === -1);
-				harness.equal('  one graph row per shape in the file (unexpected gates kept, expected:false)', firstEmitted.nodes.filter((oneNode) => /ontologyShape:/.test(oneNode.stableId)).length, 15);
-				next('', args);
-			});
-		});
-	});
-});
-
-// =====================================================================================================================
-// (f) D13 both ways, through materialize itself (the doubles test-gateBinding uses)
-// =====================================================================================================================
-const runMaterialize = ({ candidateBuildLib, shapeRowList, forgeCensusVerdict }, done) => {
-	const retainCallList = [];
-	const runDirPath = fs.mkdtempSync(path.join(scratchDirPath, 'materialize-'));
-	const replayDouble = {
-		create: (spec, callback) => callback('', { graphName: 'DEV_shapeStageDouble', boltUrl: 'bolt://double:1' }),
-		init: (spec, callback) => callback('', { legacyStringIntegerTotal: 0, legacyStringIntegerCountBySource: {} }),
-		retain: (graphHandle, callback) => {
-			retainCallList.push(graphHandle.graphName);
-			callback('');
-		},
-		delete: (graphHandle, callback) => callback(''),
-		finish: (spec, callback) => callback('', { passportElementId: 'double:passport', writeCount: 1, xorVerified: true, applied: [] }),
-	};
-	candidateBuildLib.materializeSchemaBlocks(
-		{
-			xLog: silentXLog,
-			replay: replayDouble,
-			resolvedSchemaBlocks: [],
-			manifestId: 'manifest-double-0001',
-			memberCount: 0,
-			standardTokens: ['toy'],
-			commandLineParameters: { switches: {}, values: {} },
-			fidelityGateRunner: (runnerArguments, callback) => callback('', { gate: 'fidelity', verdict: 'notRun', detail: 'double' }),
-			storeResolver: () => {},
-			storeReader: { getManifest: () => {} },
-			roundTripStageRunner: (spec, callback) => callback('', { stageRan: false, disposition: 'double: not run' }),
-			roundTripStageSpec: { mode: 'double' },
-			frameworkFingerprintList: [],
-			embeddingCoverageGateRunner: (spec, callback) => callback('', { gate: 'embeddingCoverage', verdict: 'pass', detail: 'double', missingVectorTotal: 0 }),
-			finishReportFilePath: path.join(runDirPath, 'finishReport.json'),
-			forgeCensusGateRunner: (spec, callback) => callback('', { gate: 'forgeCensus', verdict: forgeCensusVerdict, detail: 'double' }),
-			forgeCensusSpec: { expectationList: [] },
-			buildRecipeHash: 'recipe-hash-double',
-			ontologyShapesGateRunner: (spec, callback) => callback('', shapeRowList),
-			ontologyShapesSpec: { memberList: [ONTOLOGY_MEMBER] },
-		},
-		(materializeError) => {
-			const rowsFilePath = path.join(runDirPath, 'gateAttestationRows.json');
-			done({ materializeError, retainCallList, rowsDocument: fs.existsSync(rowsFilePath) ? JSON.parse(fs.readFileSync(rowsFilePath, 'utf8')) : null });
-		},
-	);
-};
-const FAILED_SHAPE_ROW = { gate: 'ontologyShape:edc:JudgmentOneRelationShape', verdict: FAIL, detail: 'double: 138 judgments with two relations', runSeconds: 1.5 };
-
-taskList.push((args, next) => {
-	harness.section('(f) D13: a failed shape never stops a build; every other failed gate still does');
-	runMaterialize({ candidateBuildLib: buildLib, shapeRowList: [FAILED_SHAPE_ROW], forgeCensusVerdict: PASS }, (shapeOnly) => {
-		harness.ok('a failed shape row: the build materializes and the graph is RETAINED', !shapeOnly.materializeError && shapeOnly.retainCallList.length === 1, shapeOnly.materializeError);
-		harness.ok('  and the fail row is written to gateAttestationRows.json, runSeconds included', !!shapeOnly.rowsDocument && shapeOnly.rowsDocument.gateRowList.some((oneRow) => oneRow.gate === FAILED_SHAPE_ROW.gate && oneRow.verdict === FAIL && oneRow.runSeconds === 1.5));
-		runMaterialize({ candidateBuildLib: buildLib, shapeRowList: [FAILED_SHAPE_ROW], forgeCensusVerdict: FAIL }, (bothFail) => {
-			harness.ok('a failed forgeCensus beside it: the build is REFUSED and nothing retained', /materialize REFUSED: 1 build gate\(s\) recorded fail/.test(bothFail.materializeError) && bothFail.retainCallList.length === 0, bothFail.materializeError);
-			harness.ok('  the refusal names forgeCensus and not the shape', /forgeCensus: double/.test(bothFail.materializeError) && bothFail.materializeError.indexOf('ontologyShape:') === -1, bothFail.materializeError);
-			harness.equal('failedGateRefusalFor passes a shape fail by', buildLib.failedGateRefusalFor({ gateResultList: [FAILED_SHAPE_ROW], manifestId: 'm', graphName: 'g' }), '');
-			const filterTwin = loadBuildJsDouble({ buildJsPath: BUILD_JS_PATH, mutationList: [{ find: '!ontologyShapesGateLib.isAttestOnlyGateName(oneRow.gate)', replace: 'true' }] });
-			runMaterialize({ candidateBuildLib: filterTwin, shapeRowList: [FAILED_SHAPE_ROW], forgeCensusVerdict: PASS }, (twinOutcome) => {
-				harness.ok('twin \'attestOnlyFilterRemoved\' is RED: the shape fail stops the build', /materialize REFUSED/.test(twinOutcome.materializeError) && twinOutcome.retainCallList.length === 0, twinOutcome.materializeError);
-				const prefixTwin = moduleDouble.loadWithMutations({ modulePath: GATE_PATH, mutationList: [{ modulePath: GATE_PATH, find: "const ATTEST_ONLY_GATE_NAME_PREFIX = 'ontologyShape:';", replace: "const ATTEST_ONLY_GATE_NAME_PREFIX = 'forge';" }] });
-				harness.ok('twin \'prefixWidened\' is RED: the one constant decides what is attest-only (forgeCensus would pass by)', prefixTwin.isAttestOnlyGateName('forgeCensus') === true && gateLib.isAttestOnlyGateName('forgeCensus') === false);
-				next('', args);
-			});
-		});
+		harness.ok('  and no detail carries a time', args.cleanRowList.every((oneRow) => !/runSeconds|[0-9]s\b/.test(oneRow.detail)));
+		next('', args);
 	});
 });
 

@@ -1,38 +1,41 @@
 'use strict';
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-// ontology-shapes-gate.js — the ontology's shapes in the build (educoreOntologyForge Phase 6, VIVACIOUS_TASSEL for NIMBLE_MANTEL,
-// 2026-12-12). The ontology the manifest holds states its own rules as SHACL shapes; this stage runs every ACTIVE shape over the
+// ontology-shapes-gate.js — the ontology's shapes over a FINISHED graph (educoreOntologyForge Phase 6, VIVACIOUS_TASSEL for
+// NIMBLE_MANTEL, 2026-12-12). The ontology a graph holds states its own rules as SHACL shapes; this runs every ACTIVE shape over the
 // graph's RDF view (lib/graph-view writes the slice each shape reads; lib/shape-check runs pinned pySHACL on it) and returns one
-// attestation row per shape in the shapes file. The shapes are read from the file, never from a list here.
+// verdict row per shape in the shapes file. The shapes are read from the file, never from a list here.
 //
-// ATTEST-ONLY (work order D13, verbatim: "A failed shape never stops a build. It writes a fail attestation. Promotion is a later
-// work order."). Every row this stage writes is named ATTEST_ONLY_GATE_NAME_PREFIX + <name>, and build.js keeps rows so named out
-// of failedGateRefusalFor by that ONE constant. Every other gate still stops the build when it fails.
+// A VERB, NOT A BUILD STAGE (JOCULAR_EASEL's ruling, 2026-12-12). The view needs a finished graph (StandardDefinition and the usage
+// patterns are written by finish), and finishing is framework, which this campaign does not change. So the check runs as
+// graphBuilder -ontologyShapeCheck on a graph that exists, writes its verdicts to a run directory the caller names, and writes
+// NOTHING into any graph. A failed shape is a verdict, never an error: the verb still exits 0 and says so.
+//
+// WHICH ONTOLOGY: the graph says. Its StandardDefinition whose sourceKey is the ontology forge's declared standardName gives the
+// version; the snapshot whose header states that version gives the two files. A graph holding no ontology gets ONE row,
+// 'ontologyShape:stage', notRun with the reason (work order D12).
 //
 // THE ROWS. 'ontologyShape:<shape curie>' for every shape in the file: pass or fail for an active shape, notRun for a deactivated
-// one (its reason is the shape's own edc:proof). A manifest that holds no ontology gets ONE row, 'ontologyShape:stage', notRun
-// with the reason. The row's detail is one fixed, parseable sentence (lib/shape-check/README.md, 'The detail sentence'); detailFactsOf reads it
-// back. It carries only facts two runs over the same graph must agree on (ruling 2026-12-12): runSeconds rides the row OBJECT,
-// which reaches gateAttestationRows.json and the log, and the finisher, copying only contract-declared fields, keeps it out of the
-// graph.
+// one (its reason is the shape's own edc:proof). A slice the view cannot build is a fail row for that shape with the view's reason
+// (D13: a failed shape never stops anything). The row's detail is one fixed, parseable sentence (lib/shape-check/README.md, 'The
+// detail sentence'); detailFactsOf reads it back. It carries only facts two runs over the same graph must agree on (ruling
+// 2026-12-12); runSeconds rides beside it on the row object, in the rows file.
 //
 // THE IDENTITY RULE. edc:MeaningIdentityShape compares meanings pairwise, which cannot run over a whole graph here: it runs on the
 // fixed identity sample, the grouped statement (lib/shape-check/lib/identityGrouping.js) runs over EVERY meaning, and the two are
 // held to each other on the sample. A duplicate anywhere, or any disagreement on the sample, fails the row.
 //
-//   ATTEST_ONLY_GATE_NAME_PREFIX, isAttestOnlyGateName(gateName)
-//   ontologySourceOf({ memberList, resolveBundle }) → { notRunReasonText } | { ontologyFilePath, shapesFilePath, ontologyVersion } | { error }
+//   ROW_NAME_PREFIX
 //   ontologySourceForVersion({ ontologyVersion, resolveBundle }) → { ontologyFilePath, shapesFilePath, ontologyVersion } | { error }
+//   ontologySourceOfGraph({ queryFunction, resolveBundle }, callback(err, { notRunReasonText } | ontologySource))
 //   boltQueryFunctionOf({ boltUrl, user, password }) → { queryFunction, close }       READ sessions only
 //   cacheQueryFunctionOf({ cacheDirPathList, askFunction, writeCacheDirPath }) → { queryFunction }
 //   checkOntologyShapes({ ontologySource, queryFunction, workDirPath, xLog, getConfig }, callback(err, { rowList, report }))
-//   runOntologyShapesGate({ containerHandle, ontologyShapesSpec, reportDirPath, xLog }, callback(err, rowList))   build.js's runner
+//   checkGraph({ containerName, cacheDirPathList, writeCacheDirPath, outputDirPath, xLog, getConfig, resolveBundle }, callback(err, { rowList, resultText }))
 //   detailSentenceOf(detailFacts) → text | { refusalText };  detailFactsOf(text) → detailFacts | { refusalText }
-//   ontologyShapeCheckAction(callback)   graphBuilder -ontologyShapeCheck: the stage alone on a graph that exists (bolt, caches, or both)
+//   ontologyShapeCheckAction(callback)   graphBuilder -ontologyShapeCheck
 //
 // Async style: callback(errString, result). No async/await, no try/catch-for-control-flow (one at the JSON.parse boundary).
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { pipeRunner, taskListPlus } = new (require('qtools-asynchronous-pipe-plus'))();
@@ -47,10 +50,9 @@ const readJsonOf = (filePath) => JSON.parse(fs.readFileSync(filePath, 'utf8'));
 const GATE_RULES = readJsonOf(path.join(__dirname, 'ontologyShapesGateRules.json'));
 const IDENTITY_RULE = readJsonOf(path.join(TREE_LIB, 'shape-check', 'identityRule.json'));
 
-// THE ONE CONSTANT (ruling b3): a row whose gate name begins with it is ATTEST-ONLY; build.js's failedGateRefusalFor passes it by
-const ATTEST_ONLY_GATE_NAME_PREFIX = 'ontologyShape:';
-const isAttestOnlyGateName = (gateName) => typeof gateName === 'string' && gateName.indexOf(ATTEST_ONLY_GATE_NAME_PREFIX) === 0;
-const STAGE_GATE_NAME = `${ATTEST_ONLY_GATE_NAME_PREFIX}${GATE_RULES.stageRowName}`;
+// every row this check writes is named ROW_NAME_PREFIX + <shape curie>, or + 'stage' when no ontology is held
+const ROW_NAME_PREFIX = 'ontologyShape:';
+const STAGE_GATE_NAME = `${ROW_NAME_PREFIX}${GATE_RULES.stageRowName}`;
 const VERDICT = vocabulary.BUILD_ATTESTATION_VERDICT;
 const REPORT_FILE_NAME = 'ontologyShapeCheckReport.json';
 
@@ -62,6 +64,8 @@ const DETAIL_FIELD_LIST_BY_ROW_KIND = Object.freeze({
 	shapeRan: Object.freeze(['shape', 'verdict', 'focusNodeCount', 'violationCount', 'leftOut', 'method']),
 	identityShapeRan: Object.freeze(['shape', 'verdict', 'focusNodeCount', 'violationCount', 'leftOut', 'method', 'identity']),
 	shapeNotRun: Object.freeze(['shape', 'verdict', 'reason']),
+	// its own last field name, so the sentence says which kind it is (shapeNotRun has the same first three)
+	shapeSliceRefused: Object.freeze(['shape', 'verdict', 'sliceRefusal']),
 	stageNotRun: Object.freeze(['stage', 'verdict', 'reason']),
 });
 const DETAIL_PAIR_PATTERN = /^([A-Za-z]+)=("(?:[^"\\]|\\.)*"|-?[0-9]+)(?:; |$)/;
@@ -150,18 +154,36 @@ const ontologySourceForVersion = ({ ontologyVersion, resolveBundle } = {}) => {
 	}
 	return matchList[0];
 };
-const ontologySourceOf = ({ memberList, resolveBundle } = {}) => {
-	if (!Array.isArray(memberList)) {
-		return { error: `${moduleName} REFUSED: memberList (the manifest's members) is required` };
+// the graph names its ontology: the StandardDefinition (written by finish, standard-definition-finisher.js) whose sourceKey is
+// the ontology forge's declared standardName
+const ontologyVersionStatementOf = ({ standardName }) => `MATCH (s:\`${vocabulary.SELF_DOC.NODE_LABELS.STANDARD_DEFINITION}\`) WHERE s.sourceKey = ${JSON.stringify(standardName)} RETURN s.version AS version ORDER BY version`;
+const ontologySourceOfGraph = ({ queryFunction, resolveBundle } = {}, callback) => {
+	if (typeof queryFunction !== 'function' || typeof resolveBundle !== 'function') {
+		callback(`${moduleName} REFUSED: ontologySourceOfGraph needs a queryFunction and resolveBundle`);
+		return;
 	}
-	const ontologyMemberList = memberList.filter((oneMember) => oneMember && oneMember.kind === vocabulary.SCHEMA_BLOCK_KIND.STANDARD_BASE).map((oneMember) => ({ oneMember, parsedSubject: vocabulary.parseBlockSubject(oneMember.subject) })).filter(({ parsedSubject }) => parsedSubject.standardKey === GATE_RULES.ontologyStandardKey);
-	if (ontologyMemberList.length === 0) {
-		return { notRunReasonText: `the manifest holds no ${GATE_RULES.ontologyStandardKey} base block, so there are no ontology shapes to run` };
+	const bundle = resolveBundle({ standard: GATE_RULES.ontologyStandardKey });
+	if (bundle.error) {
+		callback(bundle.error);
+		return;
 	}
-	if (ontologyMemberList.length > 1) {
-		return { error: `${moduleName} REFUSED: the manifest holds ${ontologyMemberList.length} ${GATE_RULES.ontologyStandardKey} base blocks; which shapes to run cannot be told` };
-	}
-	return ontologySourceForVersion({ ontologyVersion: ontologyMemberList[0].parsedSubject.versionSlug, resolveBundle });
+	queryFunction({ cypherText: ontologyVersionStatementOf({ standardName: bundle.standardName }) }, (queryError, answer) => {
+		if (queryError) {
+			callback(`${moduleName}: reading which ontology the graph holds: ${queryError}`);
+			return;
+		}
+		const versionList = answer.rowList.map((oneRow) => oneRow[0]);
+		if (versionList.length === 0) {
+			callback('', { notRunReasonText: `the graph holds no ${bundle.standardName} StandardDefinition, so there are no ontology shapes to run` });
+			return;
+		}
+		if (versionList.length > 1 || typeof versionList[0] !== 'string' || versionList[0] === '') {
+			callback(`${moduleName} REFUSED: the graph's ${bundle.standardName} StandardDefinition versions are ${JSON.stringify(versionList)}; exactly one version, as text, is required`);
+			return;
+		}
+		const ontologySource = ontologySourceForVersion({ ontologyVersion: versionList[0], resolveBundle });
+		callback(ontologySource.error || '', ontologySource.error ? undefined : ontologySource);
+	});
 };
 
 // =====================================================================================================================
@@ -308,11 +330,12 @@ const checkOntologyShapes = ({ ontologySource, queryFunction, workDirPath, xLog,
 	const sliceFor = (sliceShapeCurieList, sliceCallback) => {
 		const sliceName = sliceShapeCurieList.join('+');
 		if (sliceBySliceName[sliceName]) {
-			sliceCallback('', sliceBySliceName[sliceName]);
+			sliceCallback(sliceBySliceName[sliceName].exportError || '', sliceBySliceName[sliceName]);
 			return;
 		}
 		graphView.exportShapeSlice({ viewRule, shapeCurieList: sliceShapeCurieList, queryFunction, pageRowLimit: GATE_RULES.pageRowLimit, identitySampleSize: GATE_RULES.identitySampleSize }, (exportError, slice) => {
 			if (exportError) {
+				sliceBySliceName[sliceName] = { exportError };
 				sliceCallback(exportError);
 				return;
 			}
@@ -373,7 +396,15 @@ const checkOntologyShapes = ({ ontologySource, queryFunction, workDirPath, xLog,
 			const shapeStart = Date.now();
 			sliceFor(sliceShapeCurieListOf(shapeCurie), (exportError, exported) => {
 				if (exportError) {
-					next(`${shapeCurie}: the slice: ${exportError}`);
+					// D13: a slice the view cannot build fails THIS shape, with the view's reason; the other shapes still run
+					const refused = rowOf({ gate: `${ROW_NAME_PREFIX}${shapeCurie}`, rowKind: 'shapeSliceRefused', runSeconds: Math.round((Date.now() - shapeStart) / 100) / 10, shape: shapeCurie, verdict: VERDICT.FAIL, sliceRefusal: `the view could not build its slice: ${exportError}` });
+					if (refused.error) {
+						next(refused.error);
+						return;
+					}
+					xLog.status(`  [ontologyShapes] ${shapeCurie}: fail, the view could not build its slice`);
+					report.shapeReportList.push({ shapeCurie, row: refused.row, sliceRefusalText: String(exportError) });
+					next('', { ...args, rowList: (args.rowList || []).concat([refused.row]) });
 					return;
 				}
 				const { slice, dataFilePath } = exported;
@@ -391,7 +422,7 @@ const checkOntologyShapes = ({ ontologySource, queryFunction, workDirPath, xLog,
 						? `the grouped statement keyed ${args.wholeGrouping.meaningCount} meanings (${args.wholeGrouping.nonTermMeaningCount} non-term, ${args.wholeGrouping.termMeaningCount} term) to ${args.wholeGrouping.identityCount} identities, ${args.wholeGrouping.duplicateGroupList.length} duplicate group(s); on the sample of ${GATE_RULES.identitySampleSize} ${agreementText === '' ? 'it and the shape agree' : `it and the shape DISAGREE: ${agreementText}`}`
 						: undefined;
 					const made = rowOf({
-						gate: `${ATTEST_ONLY_GATE_NAME_PREFIX}${shapeCurie}`,
+						gate: `${ROW_NAME_PREFIX}${shapeCurie}`,
 						rowKind: isIdentityShape ? 'identityShapeRan' : 'shapeRan',
 						runSeconds: Math.round((Date.now() - shapeStart) / 100) / 10,
 						shape: shapeCurie,
@@ -421,7 +452,7 @@ const checkOntologyShapes = ({ ontologySource, queryFunction, workDirPath, xLog,
 		}
 		const notRunRowList = [];
 		for (const oneShape of deactivated.deactivatedList) {
-			const made = rowOf({ gate: `${ATTEST_ONLY_GATE_NAME_PREFIX}${oneShape.shapeCurie}`, rowKind: 'shapeNotRun', shape: oneShape.shapeCurie, verdict: VERDICT.NOT_RUN, reason: oneShape.reasonText });
+			const made = rowOf({ gate: `${ROW_NAME_PREFIX}${oneShape.shapeCurie}`, rowKind: 'shapeNotRun', shape: oneShape.shapeCurie, verdict: VERDICT.NOT_RUN, reason: oneShape.reasonText });
 			if (made.error) {
 				callback(made.error);
 				return;
@@ -433,75 +464,22 @@ const checkOntologyShapes = ({ ontologySource, queryFunction, workDirPath, xLog,
 	});
 };
 
-// build.js's runner: the manifest's ontology, the eval golden by bolt, the report beside the build's other evidence
-const runOntologyShapesGate = ({ containerHandle, ontologyShapesSpec, reportDirPath, xLog, resolveBundle } = {}, callback) => {
-	if (!ontologyShapesSpec || !Array.isArray(ontologyShapesSpec.memberList) || (reportDirPath !== null && typeof reportDirPath !== 'string')) {
-		callback(`${moduleName} REFUSED: the ontology shapes stage needs ontologyShapesSpec { memberList } and reportDirPath (a path, or null when the run has no directory)`);
-		return;
-	}
-	const ontologySource = ontologySourceOf({ memberList: ontologyShapesSpec.memberList, resolveBundle: resolveBundle || require(path.join(__dirname, '..', 'apps', 'forger')).resolveBundle });
-	if (ontologySource.error) {
-		callback(ontologySource.error);
-		return;
-	}
-	if (ontologySource.notRunReasonText) {
-		const made = rowOf({ gate: STAGE_GATE_NAME, rowKind: 'stageNotRun', stage: 'ontologyShapes', verdict: VERDICT.NOT_RUN, reason: ontologySource.notRunReasonText });
-		xLog.status(`  [ontologyShapes] notRun: ${ontologySource.notRunReasonText}`);
-		callback(made.error || '', made.error ? undefined : [made.row]);
-		return;
-	}
-	if (!containerHandle || !containerHandle.boltUrl || !containerHandle.password) {
-		callback(`${moduleName} REFUSED: the eval golden's boltUrl and password are required to read its view`);
-		return;
-	}
-	const bolt = boltQueryFunctionOf({ boltUrl: containerHandle.boltUrl, user: 'neo4j', password: containerHandle.password });
-	const workDirPath = reportDirPath === null ? fs.mkdtempSync(path.join(os.tmpdir(), 'ontologyShapes-')) : path.join(reportDirPath, 'ontologyShapeSlices');
-	xLog.status(`  [ontologyShapes] ontology ${ontologySource.ontologyVersion}: running its active shapes over the view of '${containerHandle.graphName}'`);
-	checkOntologyShapes({ ontologySource, queryFunction: bolt.queryFunction, workDirPath, xLog, getConfig: process.global.getConfig }, (checkError, checked) => {
-		bolt.close((closeError) => {
-			if (reportDirPath === null) {
-				fs.rmSync(workDirPath, { recursive: true, force: true });
-			}
-			if (checkError || closeError) {
-				callback(checkError || closeError);
-				return;
-			}
-			if (reportDirPath !== null) {
-				fs.writeFileSync(path.join(reportDirPath, REPORT_FILE_NAME), `${JSON.stringify(checked.report, null, '\t')}\n`);
-				xLog.status(`  [ontologyShapes] the shape report -> ${path.join(reportDirPath, REPORT_FILE_NAME)}`);
-			}
-			callback('', checked.rowList);
-		});
-	});
-};
-
 // =====================================================================================================================
-// -ontologyShapeCheck: THE STAGE ALONE, on a graph that exists. The graph is read either by bolt from a running container on
+// -ontologyShapeCheck: the check on a FINISHED graph that exists. The graph is read either by bolt from a running container on
 // this machine (its port and credential read from the container, never printed; READ sessions only), or from query-cache
 // directories alone (files named by the sha256 of the statement, { cypherText, rowList }), or both: the caches first, the
 // container for what they lack, its answers written to --writeQueryCacheDirPath when that is given. Nothing is written to a graph.
+// The verdicts go to --outputDirPath (required, no default): ontologyShapeRows.json (the rows, runSeconds beside the detail),
+// ontologyShapeCheckReport.json (the run facts and per-shape evidence) and ontologyShapeSlices/ (the slices pySHACL read).
 // =====================================================================================================================
 const ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME = 'ontologyShapeRows.json';
-const ontologyShapeCheckAction = (callback) => {
-	const { xLog, commandLineParameters, getConfig } = process.global;
-	const valueListOf = (flagName) => (commandLineParameters.values || {})[flagName] || [];
-	const firstValueOf = (flagName) => valueListOf(flagName)[0];
-	const ontologyVersion = firstValueOf('ontologyVersion');
-	const containerName = firstValueOf('containerName');
-	const cacheDirPathList = valueListOf('queryCacheDirPathList');
-	const writeCacheDirPath = firstValueOf('writeQueryCacheDirPath');
-	const outputDirPath = firstValueOf('outputDirPath');
-	if (!ontologyVersion || !outputDirPath || (!containerName && cacheDirPathList.length === 0)) {
-		callback(`graphBuilder -ontologyShapeCheck: REFUSED — --ontologyVersion=<the ontology's version, e.g. 0.4> and --outputDirPath=<a directory for the slices, the report and the rows> are required, with --containerName=<a running graph on this machine> or --queryCacheDirPathList=<dir>[,<dir>...] or both. None has a default.`);
+const checkGraph = ({ containerName, cacheDirPathList, writeCacheDirPath, outputDirPath, xLog, getConfig, resolveBundle } = {}, callback) => {
+	if (typeof outputDirPath !== 'string' || outputDirPath === '' || !Array.isArray(cacheDirPathList) || (!containerName && cacheDirPathList.length === 0) || typeof resolveBundle !== 'function') {
+		callback('REFUSED — outputDirPath (a directory for the rows, the report and the slices) is required, with containerName (a running graph on this machine) or cacheDirPathList (one or more query-cache directories) or both. None has a default.');
 		return;
 	}
 	if (writeCacheDirPath && !containerName) {
-		callback('graphBuilder -ontologyShapeCheck: REFUSED — --writeQueryCacheDirPath records answers read from a graph, and no --containerName names one');
-		return;
-	}
-	const ontologySource = ontologySourceForVersion({ ontologyVersion, resolveBundle: require(path.join(__dirname, '..', 'apps', 'forger')).resolveBundle });
-	if (ontologySource.error) {
-		callback(`graphBuilder -ontologyShapeCheck: ${ontologySource.error}`);
+		callback('REFUSED — writeQueryCacheDirPath records answers read from a graph, and no containerName names one');
 		return;
 	}
 	const openGraph = (openCallback) => {
@@ -513,52 +491,90 @@ const ontologyShapeCheckAction = (callback) => {
 	};
 	openGraph((openError, graph) => {
 		if (openError) {
-			callback(`graphBuilder -ontologyShapeCheck: ${openError}`);
+			callback(openError);
 			return;
 		}
+		const closeGraph = (closeCallback) => (graph ? graph.close(closeCallback) : closeCallback(''));
 		const cached = cacheQueryFunctionOf({ cacheDirPathList, askFunction: graph ? graph.queryFunction : null, writeCacheDirPath: writeCacheDirPath || null });
 		if (cached.error) {
-			callback(`graphBuilder -ontologyShapeCheck: ${cached.error}`);
+			closeGraph(() => callback(cached.error));
 			return;
 		}
 		const startedAt = Date.now();
-		xLog.status(`[ontologyShapeCheck] ontology ${ontologySource.ontologyVersion} over ${containerName ? `'${containerName}' (bolt, read only)` : 'the query caches alone'}${cacheDirPathList.length ? `, caches first: ${cacheDirPathList.join(', ')}` : ''}`);
-		checkOntologyShapes({ ontologySource, queryFunction: cached.queryFunction, workDirPath: path.join(outputDirPath, 'ontologyShapeSlices'), xLog, getConfig }, (checkError, checked) => {
-			const closeGraph = (closeCallback) => (graph ? graph.close(closeCallback) : closeCallback(''));
-			closeGraph((closeError) => {
-				if (checkError || closeError) {
-					callback(`graphBuilder -ontologyShapeCheck: ${checkError || closeError}`);
-					return;
-				}
-				const totalSeconds = Math.round((Date.now() - startedAt) / 100) / 10;
-				const runFacts = { ontologyVersion: ontologySource.ontologyVersion, containerName: containerName || null, cacheDirPathList, answerCountBySource: cached.answerCountBySource, totalSeconds };
-				fs.writeFileSync(path.join(outputDirPath, REPORT_FILE_NAME), `${JSON.stringify({ ...runFacts, ...checked.report }, null, '\t')}\n`);
-				fs.writeFileSync(path.join(outputDirPath, ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME), `${JSON.stringify({ ...runFacts, rowList: checked.rowList }, null, '\t')}\n`);
-				const verdictLineList = checked.rowList.map((oneRow) => `  ${oneRow.verdict.padEnd(7)} ${oneRow.gate}${oneRow.runSeconds === undefined ? '' : ` (${oneRow.runSeconds}s)`}`);
-				callback('', {
-					exitCode: 0,
-					resultText: [`ontologyShapeCheck: ${checked.rowList.length} rows, ${checked.rowList.filter((oneRow) => oneRow.verdict === VERDICT.FAIL).length} fail, in ${totalSeconds}s (answers: ${JSON.stringify(cached.answerCountBySource)})`].concat(verdictLineList, [`report: ${path.join(outputDirPath, REPORT_FILE_NAME)}`]).join('\n'),
+		const readFromText = `${containerName ? `'${containerName}' (bolt, read only)` : 'the query caches alone'}${cacheDirPathList.length ? `, caches first: ${cacheDirPathList.join(', ')}` : ''}`;
+		ontologySourceOfGraph({ queryFunction: cached.queryFunction, resolveBundle }, (sourceError, ontologySource) => {
+			const finishWith = (checkError, checked) => {
+				closeGraph((closeError) => {
+					if (checkError || closeError) {
+						callback(checkError || closeError);
+						return;
+					}
+					const totalSeconds = Math.round((Date.now() - startedAt) / 100) / 10;
+					const runFacts = { ontologyVersion: ontologySource.ontologyVersion || null, containerName: containerName || null, cacheDirPathList, answerCountBySource: cached.answerCountBySource, totalSeconds };
+					fs.mkdirSync(outputDirPath, { recursive: true });
+					fs.writeFileSync(path.join(outputDirPath, REPORT_FILE_NAME), `${JSON.stringify({ ...runFacts, ...checked.report }, null, '\t')}\n`);
+					fs.writeFileSync(path.join(outputDirPath, ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME), `${JSON.stringify({ ...runFacts, rowList: checked.rowList }, null, '\t')}\n`);
+					const verdictLineList = checked.rowList.map((oneRow) => `  ${oneRow.verdict.padEnd(7)} ${oneRow.gate}${oneRow.runSeconds === undefined ? '' : ` (${oneRow.runSeconds}s)`}`);
+					callback('', {
+						rowList: checked.rowList,
+						resultText: [`ontologyShapeCheck: ${checked.rowList.length} rows, ${checked.rowList.filter((oneRow) => oneRow.verdict === VERDICT.FAIL).length} fail, in ${totalSeconds}s (answers: ${JSON.stringify(cached.answerCountBySource)})`].concat(verdictLineList, [`rows: ${path.join(outputDirPath, ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME)}`]).join('\n'),
+					});
 				});
-			});
+			};
+			if (sourceError) {
+				finishWith(sourceError);
+				return;
+			}
+			if (ontologySource.notRunReasonText) {
+				const made = rowOf({ gate: STAGE_GATE_NAME, rowKind: 'stageNotRun', stage: 'ontologyShapes', verdict: VERDICT.NOT_RUN, reason: ontologySource.notRunReasonText });
+				xLog.status(`[ontologyShapeCheck] notRun over ${readFromText}: ${ontologySource.notRunReasonText}`);
+				finishWith(made.error || '', made.error ? undefined : { rowList: [made.row], report: { notRunReasonText: ontologySource.notRunReasonText, rowList: [made.row] } });
+				return;
+			}
+			xLog.status(`[ontologyShapeCheck] ontology ${ontologySource.ontologyVersion} over ${readFromText}`);
+			checkOntologyShapes({ ontologySource, queryFunction: cached.queryFunction, workDirPath: path.join(outputDirPath, 'ontologyShapeSlices'), xLog, getConfig }, finishWith);
 		});
 	});
 };
+const ontologyShapeCheckAction = (callback) => {
+	const { xLog, commandLineParameters, getConfig } = process.global;
+	const valueListOf = (flagName) => (commandLineParameters.values || {})[flagName] || [];
+	const firstValueOf = (flagName) => valueListOf(flagName)[0];
+	checkGraph(
+		{
+			containerName: firstValueOf('containerName'),
+			cacheDirPathList: valueListOf('queryCacheDirPathList'),
+			writeCacheDirPath: firstValueOf('writeQueryCacheDirPath'),
+			outputDirPath: firstValueOf('outputDirPath'),
+			xLog,
+			getConfig,
+			resolveBundle: require(path.join(__dirname, '..', 'apps', 'forger')).resolveBundle,
+		},
+		(checkError, checked) => {
+			if (checkError) {
+				callback(`graphBuilder -ontologyShapeCheck: ${checkError}${/^REFUSED/.test(checkError) ? ' Flags: --outputDirPath=<dir> with --containerName=<name> and/or --queryCacheDirPathList=<dir>[,<dir>...]; --writeQueryCacheDirPath=<dir> only with --containerName.' : ''}`);
+				return;
+			}
+			callback('', { exitCode: 0, resultText: checked.resultText });
+		},
+	);
+};
 
 module.exports = {
-	ATTEST_ONLY_GATE_NAME_PREFIX,
-	isAttestOnlyGateName,
+	ROW_NAME_PREFIX,
 	STAGE_GATE_NAME,
 	REPORT_FILE_NAME,
+	ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME,
 	DETAIL_FIELD_LIST_BY_ROW_KIND,
 	detailSentenceOf,
 	detailFactsOf,
-	ontologySourceOf,
 	ontologySourceForVersion,
+	ontologyVersionStatementOf,
+	ontologySourceOfGraph,
 	boltQueryFunctionOf,
 	cacheQueryFunctionOf,
 	checkOntologyShapes,
-	runOntologyShapesGate,
+	checkGraph,
 	ontologyShapeCheckAction,
-	ONTOLOGY_SHAPE_CHECK_ROWS_FILE_NAME,
 	moduleName,
 };

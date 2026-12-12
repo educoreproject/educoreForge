@@ -84,7 +84,6 @@ const runMaterialize = ({ buildLib, rowByGate, stageReport, runDirPath }, done) 
 			finishReportFilePath: runDirPath === null ? null : path.join(runDirPath, 'finishReport.json'),
 			forgeCensusGateRunner: (spec, callback) => callback('', rowFor('forgeCensus')),
 			forgeCensusSpec: runDirPath === null ? null : { expectationList: [] },
-			ontologyShapesGateRunner: (spec, callback) => callback('', []), ontologyShapesSpec: { memberList: [] }, // educoreOntologyForge P6: no ontology shapes in a double
 			buildRecipeHash: runDirPath === null ? undefined : 'recipe-hash-double',
 		},
 		(materializeError, materializeResult) => {
