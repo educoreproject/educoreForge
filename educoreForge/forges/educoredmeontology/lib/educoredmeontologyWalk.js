@@ -165,6 +165,11 @@ const graphPlanOf = ({ loaded, reservedFirstSegmentList, sourceProfile, rootStab
 		}
 	}
 	const subjectIriList = Object.keys(statementListBySubjectIri);
+	const documentSegment = educoredmeontologyIdentity.documentFirstSegmentOf({ headerSubjectIri: headerSubjectIriByFileName[sourceProfile.versionIriFileName], ownNamespaceIri: sourceProfile.ownNamespaceIri });
+	if (documentSegment.problemText !== undefined) {
+		return documentSegment;
+	}
+	const headerSubjectIriList = Object.values(headerSubjectIriByFileName);
 
 	// identity first: every subject's CURIE, so any edge can name its target
 	const identityBySubjectIri = {};
@@ -178,6 +183,10 @@ const graphPlanOf = ({ loaded, reservedFirstSegmentList, sourceProfile, rootStab
 			const namingProblem = educoredmeontologyIdentity.namingProblemOf({ stableId: identity.stableId, localName: identity.localName, reservedFirstSegmentList, standardSource });
 			if (namingProblem !== undefined) {
 				return { problemText: namingProblem };
+			}
+			const documentSegmentProblem = headerSubjectIriList.indexOf(subjectIri) !== -1 ? undefined : educoredmeontologyIdentity.documentSegmentProblemOf({ stableId: identity.stableId, localName: identity.localName, documentFirstSegment: documentSegment.documentFirstSegment, documentAddressIri: headerSubjectIriByFileName[sourceProfile.versionIriFileName] });
+			if (documentSegmentProblem !== undefined) {
+				return { problemText: documentSegmentProblem };
 			}
 		}
 		identityBySubjectIri[subjectIri] = identity;

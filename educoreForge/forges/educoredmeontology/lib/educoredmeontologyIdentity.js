@@ -78,4 +78,23 @@ const namingProblemOf = ({ stableId, localName, reservedFirstSegmentList, standa
 	return undefined;
 };
 
-module.exports = { ROOT_STABLE_ID, STABLE_ID_PATTERN, curieOf, reservedFirstSegmentListOf, namingProblemOf, moduleName };
+// documentFirstSegmentOf — the first path segment of the ontology document's own address after the EDUcore base, READ from the
+// ontology file's header (<…/EDUcore/ontologies/dme> gives 'ontologies'). A term may not take it (the design authority, 2026-12-12):
+// the address scheme does not yet declare the document address as a kind, so reservedFirstSegmentListOf cannot see it.
+const documentFirstSegmentOf = ({ headerSubjectIri, ownNamespaceIri }) => {
+	if (typeof headerSubjectIri !== 'string' || !headerSubjectIri.startsWith(ownNamespaceIri)) {
+		return { problemText: `the ontology document's address <${headerSubjectIri}> is not under <${ownNamespaceIri}>: the segment a term may not take cannot be read from it, and none is assumed` };
+	}
+	const documentFirstSegment = headerSubjectIri.slice(ownNamespaceIri.length).split(SEGMENT_SEPARATOR)[0];
+	if (documentFirstSegment === '') {
+		return { problemText: `the ontology document's address <${headerSubjectIri}> has no path segment after <${ownNamespaceIri}>` };
+	}
+	return { documentFirstSegment };
+};
+
+// documentSegmentProblemOf — a term (never a document header: the caller exempts those) whose first segment is the document's own
+const documentSegmentProblemOf = ({ stableId, localName, documentFirstSegment, documentAddressIri }) => (localName.split(SEGMENT_SEPARATOR)[0] === documentFirstSegment
+	? `the term ${stableId} takes '${documentFirstSegment}', the first segment of the ontology document's own address <${documentAddressIri}>: a term may not take an address's name (the address scheme does not yet declare it; the forge holds the line)`
+	: undefined);
+
+module.exports = { ROOT_STABLE_ID, STABLE_ID_PATTERN, curieOf, reservedFirstSegmentListOf, namingProblemOf, documentFirstSegmentOf, documentSegmentProblemOf, moduleName };

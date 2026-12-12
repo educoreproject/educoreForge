@@ -471,6 +471,31 @@ taskList.push((args, next) => {
 	});
 });
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// step 9 — the document's own first segment is reserved (Phase 5; design authority via NIMBLE_MANTEL 2026-12-12): a term may not take
+// the first path segment of the ontology document's address after the EDUcore base ('ontologies' in 0.4, 'ontology' in 0.1), READ from
+// the ontology file's header, never a written word. The two document headers themselves are exempt. lib/edc-uri/uriScheme.json does
+// not yet declare that address as a kind (an open item); this guard holds the line inside the forge until it does.
+// ---------------------------------------------------------------------------------------------------------------------------
+taskList.push((args, next) => {
+	harness.section('step 9 — a term named for the document address\'s first segment is refused (read from the header)');
+	const caseList = [
+		{ caseName: 'edc:ontologies in snapshot 02 (0.4: …/ontologies/dme)', containerName: 'documentSegment02', appendText: 'edc:ontologies a owl:Class .', expectedPattern: /takes 'ontologies', the first segment of the ontology document's own address <https:\/\/w3id\.org\/EDUcore\/ontologies\/dme>/ },
+		{ caseName: 'edc:ontologies/zzThing in snapshot 02 (the first segment, as the address rule reads it)', containerName: 'documentSegmentPath02', appendText: '<https://w3id.org/EDUcore/ontologies/zzThing> a owl:Class .', expectedPattern: /takes 'ontologies', the first segment/ },
+		{ caseName: 'edc:ontologies in snapshot 02 respelled to …/zzVocabularies/dme: the word is READ (now admitted)', containerName: 'documentSegmentRespelled02', appendText: 'edc:ontologies a owl:Class .', respell: true, expectedPattern: /^ACCEPTED$/ },
+	];
+	const caseTaskList = new taskListPlus();
+	caseList.forEach(({ caseName, containerName, appendText, respell, expectedPattern }) => caseTaskList.push((caseArgs, nextCase) => {
+		const respellText = (text) => (respell ? text.split(DOCUMENT_ADDRESS_02_TEXT).join('https://w3id.org/EDUcore/zzVocabularies/dme') : text);
+		const snapshotDirPath = fixtureFrom02({ containerName, textEditByFileName: { [ONTOLOGY_FILE_NAME]: (text) => `${respellText(text)}\n${appendText}\n`, [SHAPES_FILE_NAME]: respellText } });
+		forgeOf({ sourcePath: snapshotDirPath }, (forgeError) => {
+			harness.match(`s9_naming ${caseName}`, String(forgeError || 'ACCEPTED'), expectedPattern);
+			nextCase('', caseArgs);
+		});
+	}));
+	pipeRunner(caseTaskList.getList(), {}, () => next('', args));
+});
+
 pipeRunner(taskList.getList(), {}, (pipeError) => {
 	if (pipeError) {
 		harness.ok('the suite ran to the end', false, pipeError);
