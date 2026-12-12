@@ -90,7 +90,7 @@ const stepTwoFaultFor = (candidateReader) => {
 	return subjectTextList.join(' ') === 'https://example.org/ns/Thing https://example.org/ns/Other' ? '' : `subjects read as ${subjectTextList.join(' ')}`;
 };
 harness.equal('both ontology files read with no refusal, and a prefixed-name subject is read beside an IRI subject', stepTwoFaultFor(reader), '');
-harness.match('a blank-node-label subject is still refused by name', readFixture(reader, 'refusal/blankNodeLabelSubject.ttl').refusalText, /line 3: a statement subject is neither an IRI reference nor a prefixed name/);
+harness.match('a blank-node-label subject is refused by name', readFixture(reader, 'refusal/blankNodeLabelSubject.ttl').refusalText, /line 3: \[blankNodeLabel\] outside this reader's subset/);
 runTwinList([{ twinName: 'prefixedNameSubjectRefused', find: 'const subjectIri = readIriOrPrefixedName();', replace: "const subjectIri = isAt('<') ? readIriText() : fail('a statement subject is not an IRI reference');" }], stepTwoFaultFor);
 
 // =====================================================================================================================
@@ -128,7 +128,7 @@ const stepThreeFaultFor = (candidateReader) => {
 harness.equal('the subset fixture restates as exactly the 14 expected triples', stepThreeFaultFor(reader), '');
 const stepThreeLineNumberList = readFixture(reader, 'subset/triplesAndPrefixes.ttl').tripleList.map((oneTriple) => oneTriple.lineNumber);
 harness.equal('each triple carries the line its object starts on', stepThreeLineNumberList.join(','), '4,5,5,6,8,9,10,11,12,12,12,12,12,12');
-harness.match('an undeclared prefix is refused by name', reader.readTurtleText({ turtleText: 'nope:A nope:b nope:C .', sourceFileName: 'inline' }).refusalText, /line 1: the prefix 'nope:' is not declared/);
+harness.match('an undeclared prefix is refused by name', reader.readTurtleText({ turtleText: 'nope:A nope:b nope:C .', sourceFileName: 'inline' }).refusalText, /line 1: \[malformedTurtle\] the prefix 'nope:' is not declared/);
 runTwinList(
 	[
 		{ twinName: 'prefixNotExpanded', find: 'return iriByPrefix[prefixName] + nameMatch[0].slice(colonIndex + 1);', replace: 'return nameMatch[0];' },
@@ -138,6 +138,62 @@ runTwinList(
 		{ twinName: 'longStringNewlineNotEscaped', find: "'\\n': '\\\\n', ", replace: '' },
 	],
 	stepThreeFaultFor,
+);
+
+// =====================================================================================================================
+harness.section('step 5 — the refusals: each construct outside the subset is refused by the NAME of its construct');
+// =====================================================================================================================
+// REFUSAL_CASE_LIST is the register README.md's refusal table is checked against (step 8). Each case is one fixture under
+// fixtures/refusal/ whose only statement or directive is the construct, on line 3.
+const REFUSAL_CASE_LIST = [
+	{ fixtureFileName: 'blankNodeLabelSubject.ttl', constructName: 'blankNodeLabel' },
+	{ fixtureFileName: 'blankNodeLabelObject.ttl', constructName: 'blankNodeLabel' },
+	{ fixtureFileName: 'blankNodePropertyListObject.ttl', constructName: 'blankNodePropertyList' },
+	{ fixtureFileName: 'anonymousBlankNodeSubject.ttl', constructName: 'blankNodePropertyList' },
+	{ fixtureFileName: 'blankNodeInCollection.ttl', constructName: 'blankNodePropertyList' },
+	{ fixtureFileName: 'collectionSubject.ttl', constructName: 'collectionSubject' },
+	{ fixtureFileName: 'literalSubject.ttl', constructName: 'literalSubject' },
+	{ fixtureFileName: 'numericLiteralSubject.ttl', constructName: 'literalSubject' },
+	{ fixtureFileName: 'baseDirective.ttl', constructName: 'baseDirective' },
+	{ fixtureFileName: 'sparqlBaseDirective.ttl', constructName: 'baseDirective' },
+	{ fixtureFileName: 'sparqlPrefixDirective.ttl', constructName: 'sparqlPrefixDirective' },
+	{ fixtureFileName: 'versionDirective.ttl', constructName: 'otherAtDirective' },
+	{ fixtureFileName: 'rdf12TripleTerm.ttl', constructName: 'rdf12TripleSyntax' },
+	{ fixtureFileName: 'rdf12ReifiedTripleSubject.ttl', constructName: 'rdf12TripleSyntax' },
+	{ fixtureFileName: 'rdf12Annotation.ttl', constructName: 'rdf12TripleSyntax' },
+];
+// refusalCaseFaultFor — '' when the case is refused at line 3 by its construct's name
+const refusalCaseFaultFor = (candidateReader, oneCase) => {
+	const readResult = readFixture(candidateReader, `refusal/${oneCase.fixtureFileName}`);
+	if (readResult.refusalText === undefined) {
+		return `read with no refusal (${readResult.tripleList.length} triples)`;
+	}
+	if (readResult.refusedConstructName !== oneCase.constructName || !/ line 3: /.test(readResult.refusalText)) {
+		return `refused for the wrong reason: ${readResult.refusalText}`;
+	}
+	return '';
+};
+REFUSAL_CASE_LIST.forEach((oneCase) => harness.equal(`refusal test [${oneCase.constructName}] ${oneCase.fixtureFileName}: refused by name at line 3`, refusalCaseFaultFor(reader, oneCase), ''));
+harness.ok('every refusal case names a construct the reader declares', REFUSAL_CASE_LIST.every((oneCase) => reader.OUTSIDE_SUBSET_TEXT_BY_CONSTRUCT[oneCase.constructName] !== undefined));
+harness.equal(
+	'every construct the reader declares has at least one refusal case',
+	Object.keys(reader.OUTSIDE_SUBSET_TEXT_BY_CONSTRUCT).filter((constructName) => !REFUSAL_CASE_LIST.some((oneCase) => oneCase.constructName === constructName)).join(', '),
+	'',
+);
+// refusalRegisterFaultFor — the first failing case's fault, for a twin
+const refusalRegisterFaultFor = (candidateReader) =>
+	REFUSAL_CASE_LIST.map((oneCase) => {
+		const caseFault = refusalCaseFaultFor(candidateReader, oneCase);
+		return caseFault ? `${oneCase.fixtureFileName}: ${caseFault}` : '';
+	}).find(Boolean) || '';
+runTwinList(
+	[
+		{ twinName: 'blankNodeLabelRuleDropped', find: "	{ startPattern: /^_:/, constructName: 'blankNodeLabel' },\n", replace: '' },
+		{ twinName: 'annotationNotChecked', find: "if (isAt('{|')) {", replace: 'if (false) {' },
+		{ twinName: 'baseFallsToGenericAtRule', find: "	{ startPattern: /^@base\\b/, constructName: 'baseDirective' },\n", replace: '' },
+		{ twinName: 'statementStartRulesIgnored', find: 'refusedRuleAt(REFUSED_TERM_START_RULE_LIST.concat(REFUSED_STATEMENT_START_RULE_LIST))', replace: 'refusedRuleAt(REFUSED_TERM_START_RULE_LIST)' },
+	],
+	refusalRegisterFaultFor,
 );
 
 harness.report();

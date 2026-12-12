@@ -1,0 +1,3 @@
+# refusal fixture: a number as a statement subject
+@prefix ex: <https://example.org/ns/> .
+42 ex:p ex:o .

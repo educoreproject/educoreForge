@@ -33,16 +33,50 @@ const IMPLIED_IRI_BY_NAME = Object.freeze({
 	xsdBoolean: 'http://www.w3.org/2001/XMLSchema#boolean',
 });
 
-// readTurtleText({ turtleText, sourceFileName }) → { refusalText } | { iriByPrefix, tripleList }
+// THE REFUSALS. Valid Turtle this reader declines is refused by the NAME of its construct (README.md lists each with its
+// test); text that is not Turtle at all is refused as 'malformedTurtle' with what was expected. Either way nothing is skipped.
+const OUTSIDE_SUBSET_TEXT_BY_CONSTRUCT = Object.freeze({
+	blankNodeLabel: 'a blank node label (_:name)',
+	blankNodePropertyList: 'a blank node property list or anonymous blank node ([ ... ] or [])',
+	collectionSubject: 'a collection as a statement subject',
+	literalSubject: 'a literal as a statement subject',
+	baseDirective: 'a base directive (@base or BASE): this reader resolves no relative IRI',
+	sparqlPrefixDirective: 'a SPARQL-style PREFIX directive',
+	otherAtDirective: 'an @-directive other than @prefix (for example @version)',
+	rdf12TripleSyntax: 'RDF 1.2 triple-term, reified-triple or annotation syntax (<< ... >>, {| ... |})',
+});
+// constructs refused wherever a term may start (subject, object, collection item)
+const REFUSED_TERM_START_RULE_LIST = Object.freeze([
+	{ startPattern: /^<</, constructName: 'rdf12TripleSyntax' },
+	{ startPattern: /^_:/, constructName: 'blankNodeLabel' },
+	{ startPattern: /^\[/, constructName: 'blankNodePropertyList' },
+]);
+// constructs refused where a statement or directive may start
+const REFUSED_STATEMENT_START_RULE_LIST = Object.freeze([
+	{ startPattern: /^@base\b/, constructName: 'baseDirective' },
+	{ startPattern: /^BASE\s/i, constructName: 'baseDirective' },
+	{ startPattern: /^PREFIX\s/i, constructName: 'sparqlPrefixDirective' },
+	{ startPattern: /^@(?!prefix\b)/, constructName: 'otherAtDirective' },
+	{ startPattern: /^\(/, constructName: 'collectionSubject' },
+	{ startPattern: /^("|'|[+-]?[0-9.])/, constructName: 'literalSubject' },
+]);
+
+// readTurtleText({ turtleText, sourceFileName }) → { refusalText, refusedConstructName } | { iriByPrefix, tripleList }
 const readTurtleText = ({ turtleText, sourceFileName }) => {
 	let cursor = 0;
 	let refusalText;
-	const fail = (what) => {
+	let refusedConstructName;
+	const refuse = ({ constructName, what }) => {
 		if (refusalText === undefined) {
-			refusalText = `${moduleName} REFUSED: '${sourceFileName}' line ${lineNumberAt(cursor)}: ${what} (near ${JSON.stringify(turtleText.slice(cursor, cursor + 30))})`;
+			refusedConstructName = constructName;
+			refusalText = `${moduleName} REFUSED: '${sourceFileName}' line ${lineNumberAt(cursor)}: [${constructName}] ${what} (near ${JSON.stringify(turtleText.slice(cursor, cursor + 30))})`;
 		}
 		return undefined;
 	};
+	const fail = (what) => refuse({ constructName: 'malformedTurtle', what });
+	const refuseConstruct = (constructName) => refuse({ constructName, what: `outside this reader's subset: ${OUTSIDE_SUBSET_TEXT_BY_CONSTRUCT[constructName]}` });
+	// refusedRuleAt — the first rule of a list whose start pattern matches at the cursor, or undefined
+	const refusedRuleAt = (ruleList) => ruleList.find((oneRule) => oneRule.startPattern.test(turtleText.slice(cursor, cursor + 16)));
 	const lineNumberAt = (offset) => turtleText.slice(0, offset).split('\n').length;
 	const skipSpace = () => {
 		while (cursor < turtleText.length) {
@@ -192,6 +226,10 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 
 	readObject = () => {
 		skipSpace();
+		const refusedTermRule = refusedRuleAt(REFUSED_TERM_START_RULE_LIST);
+		if (refusedTermRule !== undefined) {
+			return refuseConstruct(refusedTermRule.constructName);
+		}
 		if (isAt('<')) {
 			const iri = readIriText();
 			return iri === undefined ? undefined : iriTermFor(iri);
@@ -201,9 +239,6 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 		}
 		if (isAt('(')) {
 			return readCollection();
-		}
-		if (isAt('[')) {
-			return fail('a blank node property list [ ... ] is outside this reader\'s subset');
 		}
 		const integerMatch = turtleText.slice(cursor).match(INTEGER_RE);
 		if (integerMatch !== null && !/[A-Za-z:]/.test(turtleText[cursor + integerMatch[0].length] || '')) {
@@ -245,6 +280,9 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 				}
 				tripleList.push({ subjectTerm, predicateIri, objectTerm, lineNumber });
 				skipSpace();
+				if (isAt('{|')) {
+					return refuseConstruct('rdf12TripleSyntax');
+				}
 				if (!isAt(',')) {
 					break;
 				}
@@ -261,10 +299,6 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 	for (;;) {
 		skipSpace();
 		if (cursor >= turtleText.length || refusalText !== undefined) {
-			break;
-		}
-		if (isAt('@base')) {
-			fail('@base is outside this reader\'s subset (it resolves no relative IRI)');
 			break;
 		}
 		if (isAt('@prefix')) {
@@ -289,6 +323,11 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 			continue;
 		}
 		// a subject is an <iri> or a prefixed name (the ontology writes edc:Meaning); anything else is refused by name
+		const refusedStartRule = refusedRuleAt(REFUSED_TERM_START_RULE_LIST.concat(REFUSED_STATEMENT_START_RULE_LIST));
+		if (refusedStartRule !== undefined) {
+			refuseConstruct(refusedStartRule.constructName);
+			break;
+		}
 		if (!isAt('<') && turtleText.slice(cursor).match(PREFIXED_NAME_RE) === null) {
 			fail('a statement subject is neither an IRI reference nor a prefixed name');
 			break;
@@ -303,7 +342,7 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 		fail('the reader stopped before the end of the text without naming why (a reader fault, not a Turtle one)');
 	}
 	if (refusalText !== undefined) {
-		return { refusalText };
+		return { refusalText, refusedConstructName };
 	}
 	return { iriByPrefix, tripleList };
 };
@@ -323,4 +362,4 @@ const nTriplesTermFor = (oneTerm) => {
 };
 const nTriplesLineFor = (oneTriple) => `${nTriplesTermFor(oneTriple.subjectTerm)} <${oneTriple.predicateIri}> ${nTriplesTermFor(oneTriple.objectTerm)} .`;
 
-module.exports = { readTurtleText, nTriplesLineFor, moduleName, IMPLIED_IRI_BY_NAME };
+module.exports = { readTurtleText, nTriplesLineFor, moduleName, IMPLIED_IRI_BY_NAME, OUTSIDE_SUBSET_TEXT_BY_CONSTRUCT };
