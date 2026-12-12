@@ -105,6 +105,15 @@ const makeClaimExporter = ({ viewRules, turtleFacts, standardVersionBySourceKey,
 		if (assertion.error) {
 			return { lineList, refusalList: [assertion.error], judgmentIri: undefined };
 		}
+		// whether a claim is in the view does not depend on which shape looks: an end the address scheme cannot address
+		// refuses the whole row under EVERY slice, even one that writes neither end
+		const endAddressRefusalList = [claimRow.startNode].concat(claimRow.endNode.isMeaning ? [] : [claimRow.endNode])
+			.filter((nodeRow) => standardVersionBySourceKey[nodeRow.source] !== undefined)
+			.map((nodeRow) => viewIri.elementIriFor({ sourceKey: nodeRow.source, standardVersion: standardVersionBySourceKey[nodeRow.source], stableId: nodeRow.stableId }).error)
+			.filter(Boolean);
+		if (endAddressRefusalList.length > 0) {
+			return { lineList: [], refusalList: endAddressRefusalList, judgmentIri: undefined };
+		}
 		const propertyByName = claimRow.edgePropertyByName;
 		lineOrRefusal(assertion.iri, RDF_TYPE_IRI, `<${iriOf('edc:Assertion')}>`);
 		if (inSlice('edc:subject')) {
