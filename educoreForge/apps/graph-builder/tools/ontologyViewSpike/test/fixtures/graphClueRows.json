@@ -1,7 +1,0 @@
-{
-	"about": "Hand-made clue rows in the graphClueList answer's shape (Phase 1b): two clues, each with a question, a Cypher query and a caveat, as the demo graph's five UsagePattern nodes carry them. Text made up.",
-	"graphClueRowList": [
-		{ "stableId": "usagePattern:whereDoIStart", "question": "Where do I start?", "query": "MATCH (d:StandardDefinition) RETURN d.sourceKey", "caveat": "Lists standards, not their quality." },
-		{ "stableId": "usagePattern:howWasThisBuilt", "question": "How was this built?", "query": "MATCH (m:ManifestRecipe) RETURN m", "caveat": "The manifest, not the run log." }
-	]
-}
