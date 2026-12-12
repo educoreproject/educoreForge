@@ -1,0 +1,25 @@
+{
+	"about": "The spike's fixed inputs (ontology forge Phase 1 and 1b, NIMBLE_MANTEL briefs 2026-12-12). Every field is required and checked; nothing here is defaulted in code. The graph name is the one demoQ.sh is hard-wired to: runSpike refuses any other --graph. ontologyByVersion: each ontology the spike can run, chosen by --ontology=<version> (no default); its two files must still have the sha256 recorded here, and each version has its own view rule file, because the rule's 'read from the Turtle' marks are true of one version only.",
+	"graphName": "DEMO_currentAll_261206",
+	"demoQueryScriptPath": "../demoQ.sh",
+	"ontologyByVersion": {
+		"0.1": {
+			"ontologyFilePath": "/Users/tqwhite/Documents/webdev/educore/system/management/zNotesPlansDocs/educoreOntology-v0.1/educoreOntology.ttl",
+			"shapesFilePath": "/Users/tqwhite/Documents/webdev/educore/system/management/zNotesPlansDocs/educoreOntology-v0.1/educoreOntologyShapes.ttl",
+			"ontologySha256": "30d8f8df060a72ba7e3010b6f9d3ba86afc18884fa30baaebceab68a2c5a472a",
+			"shapesSha256": "3ec00d988e4610b52ca94c5ffe46e694552c63b9235a13022d61f2d0f9da7bc2",
+			"viewRulesFileName": "graphViewRules.json"
+		},
+		"0.2": {
+			"ontologyFilePath": "/Users/tqwhite/Documents/webdev/educore/system/management/zNotesPlansDocs/educoreOntology-v0.2/educoreOntology.ttl",
+			"shapesFilePath": "/Users/tqwhite/Documents/webdev/educore/system/management/zNotesPlansDocs/educoreOntology-v0.2/educoreOntologyShapes.ttl",
+			"ontologySha256": "388d6c75cb369703b5ce2d76c0bf95e10073b4b04a57faf208a538e39b457d43",
+			"shapesSha256": "d5813c13e3709cab1f23ed7efa46f78b01c8aa51fb890a248e7d66cf968ef75b",
+			"viewRulesFileName": "graphViewRules-v0.2.json"
+		}
+	},
+	"pythonExecutablePath": "/Users/tqwhite/Documents/webdev/educoreForge/system/dataStores/ontologyViewSpike/venv/bin/python",
+	"spikeDataDirectoryPath": "/Users/tqwhite/Documents/webdev/educoreForge/system/dataStores/ontologyViewSpike",
+	"pageRowLimit": 5000,
+	"identitySampleSize": 1000
+}

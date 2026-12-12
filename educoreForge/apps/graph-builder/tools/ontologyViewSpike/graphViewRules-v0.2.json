@@ -1,0 +1,1780 @@
+{
+	"about": "The rule that turns an EDUcore Neo4j graph into the RDF view the ontology 0.1 shapes validate (ontology forge Phase 1, the spike). One row per term the active shapes use (derived by lib/turtleFacts.py, checked by test-graphViewRules.js) plus the rows their objects need. A row lists what the Turtle supplies (turtleSuppliesList: each entry is an annotation the test reads back from the Turtle and compares) and what it does not (missingFromTurtleList: the fact, and the annotation that would carry it in 0.2). A row with an empty missingFromTurtleList is 'read from an annotation in the Turtle'; otherwise it is 'not in the Turtle yet'. View-only addresses (ruling D10) begin viewIriBase and are never published. THIS FILE is the view rule for ontology 0.2 (Phase 1b, 2026-12-12): every annotation 0.2 states is read from it; the rows still marked not-in-the-Turtle name what 0.2 does NOT carry (in02: \"not carried\" or \"carried in part\"), for a 0.3.",
+	"viewIriBase": "urn:educore:view:",
+	"carrierKindList": [
+		"nodeLabel",
+		"nodeRoleValue",
+		"nodeRoleValueOfSubclass",
+		"edge",
+		"edgeEnd",
+		"nodeProperty",
+		"edgeProperty",
+		"derived",
+		"fixedList",
+		"notationMember"
+	],
+	"annotationFieldByAnnotation": {
+		"edc:graphLabel": "graphLabelList",
+		"edc:graphRoleValue": "graphRoleValueList",
+		"edc:graphEdgeType": "graphEdgeTypeList",
+		"edc:graphProperty": "graphPropertyList",
+		"rdf:type": "typeList",
+		"skos:notation": "notation"
+	},
+	"literalRule": "Every graph string becomes a plain literal (xsd:string, no language tag), so sh:equals compares like with like. A graph list of strings becomes one literal per member. Numbers are not used by any active shape.",
+	"excludedFromView": {
+		"about": "Build-record nodes and edges are not in the view (specification section 14). Exclusion is by these exact labels, NEVER by GraphMeta: StandardDefinition and UsagePattern carry GraphMeta too and are in the view.",
+		"nodeLabelList": [
+			"SchemaView",
+			"BuildAttestation",
+			"GraphProvenance",
+			"DmeEmbedText"
+		],
+		"nodeRoleValueList": [
+			"DmeEmbedText"
+		],
+		"edgeTypeList": [
+			"EMBEDS_TEXT_OF",
+			"SPECIFIED_MAPPING",
+			"IMPLIED_MAPPING",
+			"DERIVED_MAPPING"
+		],
+		"missingFromTurtleList": [
+			{
+				"fact": "which labels and edge types are build record, outside the view",
+				"proposedAnnotation": "on the ontology header: edc:graphBuildRecordLabel \"SchemaView\", \"BuildAttestation\", \"GraphProvenance\", \"DmeEmbedText\" ; edc:graphBuildRecordEdgeType \"EMBEDS_TEXT_OF\", ... (section 14 says it in prose only; note GraphMeta is NOT such a label)"
+			}
+		]
+	},
+	"ruleList": [
+		{
+			"term": "edc:Meaning",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeLabel",
+				"nodeLabel": "HubReference",
+				"iriRule": "storedIri",
+				"iriPropertyName": "stableId",
+				"iriMustParseAsKind": "meaning"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphLabel",
+					"annotationValue": "HubReference"
+				},
+				{
+					"annotation": "edc:graphIriProperty",
+					"annotationValue": "stableId"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "meaning"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:Hub",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeLabel",
+				"nodeLabel": "HubDefinition",
+				"iriRule": "viewOnly",
+				"viewIriTemplate": "hub/{hubName}/{version}",
+				"iriPartPropertyByPart": {
+					"hubName": "hubName",
+					"version": "version"
+				}
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphLabel",
+					"annotationValue": "HubDefinition"
+				},
+				{
+					"annotation": "edc:viewAddressTemplate",
+					"annotationValue": "urn:educore:view:hub/{hubName}/{version}"
+				},
+				{
+					"annotation": "edc:graphNameProperty",
+					"annotationValue": "hubName"
+				},
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "version",
+					"onTerm": "edc:versionLabel"
+				}
+			],
+			"missingFromTurtleList": [
+				{
+					"fact": "the template's comment says each brace part is 'percent-encoded' but not by which rule: the spike encodes with JavaScript encodeURIComponent (keeps A-Z a-z 0-9 - _ . ! ~ * ' ( ) and encodes ':'), the address scheme's segment rule keeps A-Z a-z 0-9 - . _ ~ : and encodes ( ) ! * '. A part holding ':', '(', ')' spells differently under the two",
+					"proposedAnnotation": "one sentence on edc:viewAddressTemplate: \"percent-encoded by the address scheme's segmentEncoding\" (or name another rule)",
+					"in02": "carried in part"
+				}
+			]
+		},
+		{
+			"term": "edc:StandardVersion",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeLabel",
+				"nodeLabel": "StandardDefinition",
+				"alsoTheSameIndividual": {
+					"nodeLabel": "DmeStandardRoot",
+					"joinEdgeType": "DEFINES",
+					"joinFromLabel": "StandardDefinition"
+				},
+				"iriRule": "viewOnly",
+				"viewIriTemplate": "standardVersion/{sourceKey}/{version}",
+				"iriPartPropertyByPart": {
+					"sourceKey": "sourceKey",
+					"version": "version"
+				}
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphLabel",
+					"annotationValue": "StandardDefinition"
+				},
+				{
+					"annotation": "edc:graphLabel",
+					"annotationValue": "DmeStandardRoot"
+				},
+				{
+					"annotation": "edc:graphJoinEdgeType",
+					"annotationValue": "DEFINES"
+				},
+				{
+					"annotation": "edc:viewAddressTemplate",
+					"annotationValue": "urn:educore:view:standardVersion/{sourceKey}/{version}"
+				},
+				{
+					"annotation": "edc:graphNameProperty",
+					"annotationValue": "sourceKey"
+				}
+			],
+			"missingFromTurtleList": [
+				{
+					"fact": "the template's comment says each brace part is 'percent-encoded' but not by which rule: the spike encodes with JavaScript encodeURIComponent (keeps A-Z a-z 0-9 - _ . ! ~ * ' ( ) and encodes ':'), the address scheme's segment rule keeps A-Z a-z 0-9 - . _ ~ : and encodes ( ) ! * '. A part holding ':', '(', ')' spells differently under the two",
+					"proposedAnnotation": "one sentence on edc:viewAddressTemplate: \"percent-encoded by the address scheme's segmentEncoding\" (or name another rule)",
+					"in02": "carried in part"
+				}
+			]
+		},
+		{
+			"term": "edc:StandardLayer",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeLayerRoot",
+				"iriRule": "viewOnlyTemplate"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeLayerRoot"
+				},
+				{
+					"annotation": "edc:viewAddressTemplate",
+					"annotationValue": "urn:educore:view:standardLayer/{stableId}"
+				}
+			],
+			"missingFromTurtleList": [
+				{
+					"fact": "the template's comment says each brace part is 'percent-encoded' but not by which rule: the spike encodes with JavaScript encodeURIComponent (keeps A-Z a-z 0-9 - _ . ! ~ * ' ( ) and encodes ':'), the address scheme's segment rule keeps A-Z a-z 0-9 - . _ ~ : and encodes ( ) ! * '. A part holding ':', '(', ')' spells differently under the two",
+					"proposedAnnotation": "one sentence on edc:viewAddressTemplate: \"percent-encoded by the address scheme's segmentEncoding\" (or name another rule)",
+					"in02": "carried in part"
+				}
+			]
+		},
+		{
+			"term": "edc:Element",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValueOfSubclass",
+				"iriRule": "mintElement",
+				"iriParts": {
+					"standardName": "_source",
+					"standardVersion": "the version of the StandardDefinition whose sourceKey equals _source",
+					"elementStableId": "stableId"
+				},
+				"neverUse": "assertionIdentity.nodeIriFor (finding 4: it returns CEDS's own IRI unchanged)"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"onTerm": "edc:elementOf",
+					"annotationValue": "_source"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "element"
+				},
+				{
+					"annotation": "edc:addressPart",
+					"annotationValue": "standardName=_source"
+				},
+				{
+					"annotation": "edc:addressPart",
+					"annotationValue": "standardVersion=StandardDefinition.version"
+				},
+				{
+					"annotation": "edc:addressPart",
+					"annotationValue": "elementStableId=stableId"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:ClassElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeClass"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeClass"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:PropertyElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeProperty"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeProperty"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:OptionSetElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeOptionSet"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeOptionSet"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:OptionValueElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeOptionValue"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeOptionValue"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:OccurrenceElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeInstance"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeInstance"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:SupportElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeSupport"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeSupport"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:RestrictionElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeRestriction"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeRestriction"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:EditHistoryElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeEditHistoryEntry"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeEditHistoryEntry"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:VocabularyTermElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeVocabularyTerm"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeVocabularyTerm"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:UseCaseElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeUseCase"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeUseCase"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:UserStoryElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeUserStory"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeUserStory"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:ActorElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeActor"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeActor"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:ConditionElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeCondition"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeCondition"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:EventElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeEvent"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeEvent"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:ValueDriverElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeValueDriver"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeValueDriver"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:SubjectElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeSubject"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeSubject"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:DataReferenceElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeDataReference"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeDataReference"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:ExternalReferenceElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeExternalReference"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeExternalReference"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:ResourceElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeResource"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeResource"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:ConceptElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeConcept"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeConcept"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:TextRepairElement",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeRoleValue",
+				"roleValue": "DmeTextRepair"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeTextRepair"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:Assertion",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "edge",
+				"edgeTypeList": [
+					"EXACT_MATCH",
+					"CLOSE_MATCH",
+					"BROAD_MATCH",
+					"NARROW_MATCH",
+					"RELATED_MATCH",
+					"DECLARED_CORRESPONDENCE",
+					"CLASSIFICATION_CROSSWALK"
+				],
+				"iriRule": "storedIri",
+				"iriPropertyName": "assertionId",
+				"iriMustParseAsKind": "assertion"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "EXACT_MATCH"
+				},
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "CLOSE_MATCH"
+				},
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "BROAD_MATCH"
+				},
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "NARROW_MATCH"
+				},
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "RELATED_MATCH"
+				},
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "DECLARED_CORRESPONDENCE"
+				},
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "CLASSIFICATION_CROSSWALK"
+				},
+				{
+					"annotation": "edc:graphIriProperty",
+					"annotationValue": "assertionId"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "assertion"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:Judgment",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "derived",
+				"derivation": "one individual per distinct (judge, judged subject, meaning) over the bridge edges; judged subject = the element whose stableId is the edge's judgedSubjectStableId in the edge's subject standard, else the edge's start",
+				"fromEdgeTypeList": [
+					"EXACT_MATCH",
+					"CLOSE_MATCH",
+					"BROAD_MATCH",
+					"NARROW_MATCH",
+					"RELATED_MATCH"
+				],
+				"iriRule": "viewOnlyHash",
+				"viewIriTemplate": "judgment/{sha256}",
+				"hashPartList": [
+					"judge IRI (agentJudge)",
+					"judged subject element IRI (standard and version inside it)",
+					"meaning IRI"
+				],
+				"relationInAddress": false
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphDerivedFromEdgeType",
+					"annotationValue": "EXACT_MATCH"
+				},
+				{
+					"annotation": "edc:graphDerivedFromEdgeType",
+					"annotationValue": "CLOSE_MATCH"
+				},
+				{
+					"annotation": "edc:graphDerivedFromEdgeType",
+					"annotationValue": "BROAD_MATCH"
+				},
+				{
+					"annotation": "edc:graphDerivedFromEdgeType",
+					"annotationValue": "NARROW_MATCH"
+				},
+				{
+					"annotation": "edc:graphDerivedFromEdgeType",
+					"annotationValue": "RELATED_MATCH"
+				},
+				{
+					"annotation": "edc:viewAddressTemplate",
+					"annotationValue": "urn:educore:view:judgment/{sha256(judge,judgedSubject,meaning)}"
+				},
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "judgedSubjectStableId",
+					"onTerm": "edc:judgedSubject"
+				},
+				{
+					"annotation": "edc:graphStandardFrom",
+					"annotationValue": "subjectSource",
+					"onTerm": "edc:judgedSubject"
+				}
+			],
+			"missingFromTurtleList": [
+				{
+					"fact": "the judgment template {sha256(judge,judgedSubject,meaning)} does not say what is hashed: the judge's stored identity or its agentJudge IRI, the judged subject's stableId or its element IRI, the meaning's stableId, nor the separator. The spike hashes the three IRIs joined by a newline (sha256 hex, lower case); any other reading gives a different address for every judgment",
+					"proposedAnnotation": "state it on the template or in a sibling annotation, e.g. edc:viewAddressTemplate \"urn:educore:view:judgment/{sha256(judgeIri LF judgedSubjectIri LF meaningIri)}\"",
+					"in02": "carried in part"
+				}
+			]
+		},
+		{
+			"term": "edc:Relation",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "fixedList",
+				"about": "its members are the ontology's own individuals; the view takes them from the ontology graph"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "rdf:type",
+					"onTerm": "edc:exact",
+					"annotationValue": "edc:Relation"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:DecisionBlock",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "edgeProperty",
+				"propertyName": "decisionBlockHash",
+				"iriRule": "mint",
+				"addressKind": "decisionSchemaBlock",
+				"partByProperty": {
+					"decisionBlockHash": "decisionBlockHash"
+				}
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "decisionBlockHash"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "decisionSchemaBlock"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:Agent",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "edgeProperty",
+				"propertyName": "judgeIdentity",
+				"iriRule": "mint",
+				"addressKind": "agentJudge",
+				"partByProperty": {
+					"judgeIdentity": "judgeIdentity"
+				}
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"onTerm": "edc:assertedBy",
+					"annotationValue": "judgeIdentity"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "agentJudge"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:GraphClue",
+			"termKind": "class",
+			"carrier": {
+				"carrierKind": "nodeLabel",
+				"nodeLabel": "UsagePattern",
+				"iriRule": "viewOnlyTemplate"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphLabel",
+					"annotationValue": "UsagePattern"
+				},
+				{
+					"annotation": "edc:viewAddressTemplate",
+					"annotationValue": "urn:educore:view:graphClue/{stableId}"
+				}
+			],
+			"missingFromTurtleList": [
+				{
+					"fact": "the template's comment says each brace part is 'percent-encoded' but not by which rule: the spike encodes with JavaScript encodeURIComponent (keeps A-Z a-z 0-9 - _ . ! ~ * ' ( ) and encodes ':'), the address scheme's segment rule keeps A-Z a-z 0-9 - . _ ~ : and encodes ( ) ! * '. A part holding ':', '(', ')' spells differently under the two",
+					"proposedAnnotation": "one sentence on edc:viewAddressTemplate: \"percent-encoded by the address scheme's segmentEncoding\" (or name another rule)",
+					"in02": "carried in part"
+				}
+			]
+		},
+		{
+			"term": "edc:inHub",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edge",
+				"edgeType": "IN_HUB",
+				"subjectEnd": "start",
+				"objectRule": "individualOfClass",
+				"objectClass": "edc:Hub"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "IN_HUB"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:meaningKind",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "nodeProperty",
+				"propertyName": "referenceTier",
+				"onClass": "edc:Meaning",
+				"objectRule": "notationMember",
+				"memberClass": "edc:MeaningKind"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "referenceTier"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "node"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "notation"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:termSlot",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edge",
+				"edgeTypeTemplate": "HAS_{HUB}_TERM",
+				"hubExpansion": "the meaning's HubDefinition.hubName (already capitals)",
+				"subjectEnd": "start",
+				"objectRule": "elementIri"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "HAS_{HUB}_TERM"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:domainSlot",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edge",
+				"edgeTypeTemplate": "HAS_{HUB}_DOMAIN",
+				"hubExpansion": "the meaning's HubDefinition.hubName",
+				"subjectEnd": "start",
+				"objectRule": "elementIri"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "HAS_{HUB}_DOMAIN"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:propertySlot",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edge",
+				"edgeTypeTemplate": "HAS_{HUB}_PROPERTY",
+				"hubExpansion": "the meaning's HubDefinition.hubName",
+				"subjectEnd": "start",
+				"objectRule": "elementIri"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "HAS_{HUB}_PROPERTY"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:valueSlot",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edge",
+				"edgeTypeTemplate": "HAS_{HUB}_VALUE",
+				"hubExpansion": "the meaning's HubDefinition.hubName",
+				"subjectEnd": "start",
+				"objectRule": "elementIri"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "HAS_{HUB}_VALUE"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:qualifierSlot",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edge",
+				"edgeTypeTemplate": "HAS_{HUB}_QUALIFIER",
+				"hubExpansion": "the meaning's HubDefinition.hubName",
+				"subjectEnd": "start",
+				"objectRule": "elementIri"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "HAS_{HUB}_QUALIFIER"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:rangeSlot",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edge",
+				"edgeTypeTemplate": "HAS_{HUB}_RANGE",
+				"hubExpansion": "the meaning's HubDefinition.hubName",
+				"subjectEnd": "start",
+				"objectRule": "elementIri"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "HAS_{HUB}_RANGE"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:hasTermMeaning",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edge",
+				"edgeType": "HAS_TERM_REFERENCE",
+				"subjectEnd": "start",
+				"objectRule": "meaningIri"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "HAS_TERM_REFERENCE"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:propertyName",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "nodeProperty",
+				"propertyName": "propertyName",
+				"onClass": "edc:Meaning",
+				"objectRule": "plainLiteral"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "propertyName"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "node"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "literal"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "skos:prefLabel",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "nodeProperty",
+				"propertyName": "name",
+				"onClass": "edc:Element",
+				"objectRule": "plainLiteral"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "name"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "node"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "literal"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:elementOf",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "nodeProperty",
+				"propertyName": "_source",
+				"onClass": "edc:Element",
+				"objectRule": "standardVersionBySourceKey",
+				"layerContentRule": {
+					"fromRoleValue": "DmeLayerRoot",
+					"viaEdgeTypeList": [
+						"DECLARES_CONCEPT",
+						"DECLARES_REPAIR"
+					],
+					"objectClass": "edc:StandardLayer"
+				}
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "_source"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "sourceKey"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "node"
+				},
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "DECLARES_CONCEPT",
+					"onTerm": "edc:hasElement"
+				},
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "DECLARES_REPAIR",
+					"onTerm": "edc:hasElement"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start",
+					"onTerm": "edc:hasElement"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:subject",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edgeEnd",
+				"edgeEnd": "start",
+				"objectRule": "elementIri"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeEnd",
+					"annotationValue": "start"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:object",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edgeEnd",
+				"edgeEnd": "end",
+				"objectRule": "meaningIriOrElementIri"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphEdgeEnd",
+					"annotationValue": "end"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:relation",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "derived",
+				"derivation": "relationOfClaimEdge",
+				"edgeTypeIsNotationFor": [
+					"EXACT_MATCH",
+					"CLOSE_MATCH",
+					"BROAD_MATCH",
+					"NARROW_MATCH",
+					"RELATED_MATCH",
+					"CLASSIFICATION_CROSSWALK"
+				],
+				"declaredCorrespondence": {
+					"edgeType": "DECLARED_CORRESPONDENCE",
+					"sourcePredicatePropertyName": "sourcePredicate",
+					"whenSourcePredicateIsANotation": "that member",
+					"otherwise": "edc:asDeclared"
+				}
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphDerivation",
+					"annotationValue": "edgeTypeNotation"
+				},
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "sourcePredicate"
+				},
+				{
+					"annotation": "edc:graphOtherwise",
+					"annotationValue": "edc:asDeclared"
+				}
+			],
+			"missingFromTurtleList": [
+				{
+					"fact": "0.2 does not say WHICH edge type reads its relation from the graph property sourcePredicate: graphDerivation's comment speaks of 'an edge type that names a graph property', and edc:relation carries graphProperty sourcePredicate, but no annotation ties sourcePredicate to DECLARED_CORRESPONDENCE (a CLASSIFICATION_CROSSWALK edge, which takes its edge type's notation, cannot be told apart by reading the Turtle)",
+					"proposedAnnotation": "a qualifier naming the edge type for the property path, e.g. edc:relation edc:graphPropertyEdgeType \"DECLARED_CORRESPONDENCE\" (a new annotation), or graphOnEdgeType stated on the sourcePredicate reading",
+					"in02": "not carried"
+				}
+			]
+		},
+		{
+			"term": "edc:inDecisionBlock",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edgeProperty",
+				"propertyName": "decisionBlockHash",
+				"objectRule": "mint",
+				"addressKind": "decisionSchemaBlock"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "decisionBlockHash"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "address"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "decisionSchemaBlock",
+					"onTerm": "edc:DecisionBlock"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:reportsJudgment",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "derived",
+				"derivation": "judgmentOfBridgeEdge",
+				"onlyForEdgeTypeList": [
+					"EXACT_MATCH",
+					"CLOSE_MATCH",
+					"BROAD_MATCH",
+					"NARROW_MATCH",
+					"RELATED_MATCH"
+				]
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphDerivation",
+					"annotationValue": "judgment"
+				},
+				{
+					"annotation": "edc:graphOnEdgeType",
+					"annotationValue": "EXACT_MATCH"
+				},
+				{
+					"annotation": "edc:graphOnEdgeType",
+					"annotationValue": "CLOSE_MATCH"
+				},
+				{
+					"annotation": "edc:graphOnEdgeType",
+					"annotationValue": "BROAD_MATCH"
+				},
+				{
+					"annotation": "edc:graphOnEdgeType",
+					"annotationValue": "NARROW_MATCH"
+				},
+				{
+					"annotation": "edc:graphOnEdgeType",
+					"annotationValue": "RELATED_MATCH"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:declaredIn",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edgeProperty",
+				"propertyName": "declaredBy",
+				"objectRule": "standardVersionBySourceKey"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "declaredBy"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "sourceKey"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:assertedBy",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edgeProperty",
+				"propertyName": "judgeIdentity",
+				"onClass": "edc:Judgment",
+				"objectRule": "mint",
+				"addressKind": "agentJudge"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "judgeIdentity"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphLiftedTo",
+					"annotationValue": "edc:Judgment"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "address"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "agentJudge",
+					"onTerm": "edc:Agent"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:mappingKind",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edgeProperty",
+				"propertyName": "mappingKind",
+				"objectRule": "plainLiteral"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "mappingKind"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "literal"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:predicateAssertedBy",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edgeProperty",
+				"propertyName": "predicateAssertedBy",
+				"objectRule": "plainLiteral"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "predicateAssertedBy"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "literal"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:justification",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edgeProperty",
+				"propertyName": "mappingMethod",
+				"objectRule": "plainLiteral"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "mappingMethod"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "literal"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:provenanceTier",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "edgeProperty",
+				"propertyName": "provenanceTier",
+				"objectRule": "notationMember",
+				"memberClass": "edc:ProvenanceTier"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "provenanceTier"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "notation"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:judgedSubject",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "derived",
+				"derivation": "judgedSubjectOfJudgment",
+				"onClass": "edc:Judgment",
+				"objectRule": "elementIri"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "judgedSubjectStableId"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphOtherwise",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphStandardFrom",
+					"annotationValue": "subjectSource"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:question",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "nodeProperty",
+				"propertyName": "question",
+				"onClass": "edc:GraphClue",
+				"objectRule": "plainLiteral"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "question"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:query",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "nodeProperty",
+				"propertyName": "cypher",
+				"onClass": "edc:GraphClue",
+				"objectRule": "plainLiteral"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "cypher"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:caveat",
+			"termKind": "property",
+			"carrier": {
+				"carrierKind": "nodeProperty",
+				"propertyName": "caveat",
+				"onClass": "edc:GraphClue",
+				"objectRule": "plainLiteral"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "caveat"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:termMeaning",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "term"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "term"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:propertyMeaning",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "property"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "property"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:valueMeaning",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "value"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "value"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:exact",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "EXACT_MATCH"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "EXACT_MATCH"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:close",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "CLOSE_MATCH"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "CLOSE_MATCH"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:broad",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "BROAD_MATCH"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "BROAD_MATCH"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:narrow",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "NARROW_MATCH"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "NARROW_MATCH"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:related",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "RELATED_MATCH"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "RELATED_MATCH"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:bestMatch",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "edc:bestMatch"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "edc:bestMatch"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:alsoAcceptable",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "edc:alsoAcceptable"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "edc:alsoAcceptable"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:cites",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "edc:cites"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "edc:cites"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:specAuthoritative",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "spec-authoritative"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "spec-authoritative"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:embeddingInferred",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "embedding-inferred"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "embedding-inferred"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:structural",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "structural"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "structural"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:userAsserted",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "user-asserted"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "user-asserted"
+				}
+			],
+			"missingFromTurtleList": []
+		},
+		{
+			"term": "edc:invalidDebug",
+			"termKind": "individual",
+			"carrier": {
+				"carrierKind": "notationMember",
+				"notation": "invalid-debug"
+			},
+			"turtleSuppliesList": [
+				{
+					"annotation": "skos:notation",
+					"annotationValue": "invalid-debug"
+				}
+			],
+			"missingFromTurtleList": []
+		}
+	],
+	"notProducibleList": [
+		{
+			"name": "unmintableAbsoluteStableId",
+			"term": "edc:Element",
+			"reason": "element has no mintable address",
+			"refusalPattern": "the segment value \"\" is forbidden",
+			"fact": "An element whose stableId is an absolute IRI has no element address unless lib/edc-uri/uriScheme.json's elementPathPrefixDeclaration lists its standard: the '//' of 'http://' gives an empty path piece and edcUri.mint refuses it. Only CEDS is listed. On DEMO_currentAll_261206 this is every DCTERMS element (99 nodes: 22 DmeClass, 55 DmeProperty, 21 DmeSupport, 1 DmeStandardRoot), whose stableIds are the Dublin Core term IRIs (http://purl.org/dc/terms/...). The view must not fall back to assertionIdentity.nodeIriFor, which returns the term's own IRI.",
+			"reachesViewBy": "Only as the OBJECT of 26 DECLARED_CORRESPONDENCE claims (SCD -> DCTERMS, owl:sameAs, declaredBy SCD): 23 from ScdProperty, 3 from ScdOptionValue. No meaning slot reaches a DCTERMS element (hub slots point at their own hub's elements); no judgedSubjectStableId is an http IRI (0 by query); edc:elementOf is not in the exported slices (edc:ElementShape is not run by the spike), where all 99 would be refused the same way. The one CTDL node with an http stableId is the HubDefinition (https://w3id.org/EDUcore/CTDL/hub/hubDefinition/CTDL), which the view never mints: a hub takes its D10 view address from hubName and version.",
+			"whatTheExporterDoes": "The claim exporter refuses the row by name and writes none of its lines (the types it would have written are taken back); runSpike leaves the claim OUT of the view and lists it, named, with this entry's reason and the unmintable element's standard and stableId. The number left out under this entry is an EXACT expectation per graph (expectedLeftOutClaimCountByGraph): a different count, or a graph with no expectation, is reported as a difference and fails the run. A refusal that matches no entry here stops the run. Ruled by JOCULAR_EASEL via NIMBLE_MANTEL, 2026-12-12: no view-only element addresses.",
+			"cure": "Not an annotation: one data row in lib/edc-uri/uriScheme.json elementPathPrefixDeclaration (for example standardName DCTERMS, curiePrefix dcterms, stableIdExpansion http://purl.org/dc/terms/), or a forge identity rule that stores CURIE stableIds (work order finding 5). Ruling with JOCULAR_EASEL via NIMBLE_MANTEL (2026-12-12).",
+			"measuredOn": "DEMO_currentAll_261206, 2026-12-12: 26 claims left out of 22,945",
+			"expectedLeftOutClaimCountByGraph": {
+				"DEMO_currentAll_261206": 26
+			},
+			"otherHttpStableIdNodes": "The one CTDL node whose stableId begins http is the HubDefinition https://w3id.org/EDUcore/CTDL/hub/hubDefinition/CTDL (role HubDefinition, its only edges 13,996 incoming IN_HUB). It is NOT this case: it is not an element and is never minted; the view addresses it as urn:educore:view:hub/CTDL/Release%2020260927 (D10). CEDS elements also have absolute stableIds but mint, through uriScheme.json's ceds prefix row.",
+			"refusalQualifierPattern": " of DCTERMS ",
+			"expectedLeftOutElementCountByGraph": {
+				"DEMO_currentAll_261206": 98
+			},
+			"elementCountNote": "Under edc:ElementShape (0.2) the 98 DCTERMS ELEMENTS are left out (22 DmeClass, 55 DmeProperty, 21 DmeSupport). The 99th DCTERMS node with an http stableId is the DmeStandardRoot, which carries no element role and is not an edc:Element target; it is the StandardVersion, addressed view-only."
+		},
+		{
+			"name": "layerContentStableId",
+			"term": "edc:Element",
+			"reason": "layer content has no mintable element address",
+			"refusalPattern": "is outside https://w3id.org/CEDStandards/terms/, so it has no element URI",
+			"refusalQualifierPattern": "element \"https://w3id\\.org/EDUcore/CEDStandards/layer/",
+			"fact": "Layer content (role DmeConcept or DmeTextRepair: the CEDS guide layer's concepts and the text-repair layer's repairs) carries stableIds under https://w3id.org/EDUcore/CEDStandards/layer/..., which the address scheme's element kind refuses: a CEDS stableId outside the declared CEDS expansion https://w3id.org/CEDStandards/terms/ has no element URI (edcUri: 'is outside https://w3id.org/CEDStandards/terms/'); its _source is CEDS, the base standard, not the layer. On DEMO_currentAll_261206: 842 nodes, 834 DmeTextRepair and 8 DmeConcept (by query).",
+			"reachesViewBy": "Only as an edc:ElementShape target (every node with an element role is an edc:Element). No claim reaches layer content (0 of the 26 claim refusals are layer content); edc:elementOf for layer content (to its StandardLayer, by DECLARES_CONCEPT / DECLARES_REPAIR) is not exercised, by ruling.",
+			"whatTheExporterDoes": "The element exporter refuses the node by name and writes none of its lines; runSpike counts it under this entry against the exact expected element count for the graph, and a different count fails the run.",
+			"cure": "An address for layer content: an address kind (or a prefix declaration) for https://w3id.org/EDUcore/CEDStandards/layer/... in lib/edc-uri/uriScheme.json. Ruling (JOCULAR_EASEL via NIMBLE_MANTEL, 2026-12-12): the kind exists and refuses, so left out, named and counted; no view-only element address.",
+			"measuredOn": "DEMO_currentAll_261206, 2026-12-12: 842 elements by query (834 DmeTextRepair, 8 DmeConcept)",
+			"expectedLeftOutClaimCountByGraph": {
+				"DEMO_currentAll_261206": 0
+			},
+			"expectedLeftOutElementCountByGraph": {
+				"DEMO_currentAll_261206": 842
+			}
+		},
+		{
+			"name": "w3cVocabularyStableId",
+			"term": "edc:Element",
+			"reason": "a CEDS vocabulary term that is a W3C term has no mintable element address",
+			"refusalPattern": "is outside https://w3id.org/CEDStandards/terms/, so it has no element URI",
+			"refusalQualifierPattern": "element \"http://www\\.w3\\.org/",
+			"fact": "Four CEDS DmeVocabularyTerm nodes have W3C IRIs as stableIds (http://www.w3.org/1999/02/22-rdf-syntax-ns#Property, http://www.w3.org/2000/01/rdf-schema#Class, http://www.w3.org/2002/07/owl#Class, http://www.w3.org/2002/07/owl#NamedIndividual); the element kind refuses them because they are outside the CEDS prefix declaration (https://w3id.org/CEDStandards/terms/); a different refusal from DCTERMS's, the same principle. The other 22 CEDS vocabulary terms mint. Found by the spike on 2026-12-12; not named in the ruling.",
+			"reachesViewBy": "Only as edc:ElementShape targets (role DmeVocabularyTerm). No claim reaches them; each has one incoming HAS_SUPPORT edge (by query).",
+			"whatTheExporterDoes": "The element exporter refuses the node by name and writes none of its lines; runSpike counts it under this entry against the exact expected element count, and a different count fails the run.",
+			"cure": "Either a forge identity rule that does not store W3C terms as CEDS elements, or a prefix declaration for them in lib/edc-uri/uriScheme.json; a decision for the design authority (it is the DCTERMS case for four nodes).",
+			"measuredOn": "DEMO_currentAll_261206, 2026-12-12: 4 elements by query",
+			"expectedLeftOutClaimCountByGraph": {
+				"DEMO_currentAll_261206": 0
+			},
+			"expectedLeftOutElementCountByGraph": {
+				"DEMO_currentAll_261206": 4
+			}
+		}
+	],
+	"furtherShapeList": [
+		"edc:ExternalReferenceShape",
+		"edc:ProvenanceTierShape",
+		"edc:PublisherClaimShape",
+		"edc:CitationSubjectShape",
+		"edc:DenormalizedPropertyNameShape",
+		"edc:JudgmentOneRelationShape",
+		"edc:GraphClueShape",
+		"edc:ElementShape"
+	],
+	"furtherShapeListNote": "Ontology 0.2 runs eight further shapes, so with MeaningShape, the three claim shapes and MeaningIdentityShape all 13 of its active shapes run."
+}

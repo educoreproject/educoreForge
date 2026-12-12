@@ -1,0 +1,10 @@
+{
+	"about": "Hand-made element rows in the element page's shape (Phase 1b): the cited external reference of claimRows.json, one uncited reference, and the three property elements meaningRows.json's property slots point at, with the names the meanings copy.",
+	"elementRowList": [
+		{ "stableId": "usecase:ref/attendance-ceds", "source": "UseCase", "role": "DmeExternalReference", "name": null },
+		{ "stableId": "usecase:ref/whole-standard", "source": "UseCase", "role": "DmeExternalReference", "name": null },
+		{ "stableId": "https://w3id.org/CEDStandards/terms/P000033", "source": "CEDS", "role": "DmeProperty", "name": "Birthdate" },
+		{ "stableId": "https://w3id.org/CEDStandards/terms/P000255", "source": "CEDS", "role": "DmeProperty", "name": "Sex" },
+		{ "stableId": "ceterms:approvedBy", "source": "CTDL", "role": "DmeProperty", "name": "approved by" }
+	]
+}
