@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+'use strict';
+
+// test-shapeSlice.js — step 18: the view lines each Phase 1b shape runs on, and one planted fault per shape (Phase 1b).
+//
+// PROVES:
+//   (a) each of the five shapes' slices, built from the fixtures, carries only what that shape reads: the denormalized-name
+//       slice has the copied names, the property slots and the elements' labels, and no claim; the external-reference slice
+//       types the UNCITED reference too (the shape targets every reference, not only cited ones)
+//   (b) a shape with no row families named, or a family the shape reads but was not given, is refused by name
+//   (c) all five shapes CONFORM on the clean fixture slices, and each planted fault (plantFaults.plantShapeFaultIn) is
+//       reported at its planted node under the shape that should catch it
+// RED TWINS: the external-reference slice reading claims only; the denormalized-name slice reading meanings only.
+
+const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
+const helpText = () => `
+NAME
+     ${moduleName} -- gate: the Phase 1b shape slices, and a planted fault per shape
+SYNOPSIS
+     ${moduleName} [-verbose] [-help]
+EXIT STATUS
+     0 all assertions passed;  1 otherwise.
+`;
+const fs = require('fs');
+const path = require('path');
+const TREE_ROOT = path.join(__dirname, '..', '..', '..', '..', '..');
+require(path.join(TREE_ROOT, 'test', 'testLib', 'testAppStartup'))({ moduleName, helpText: helpText() });
+const harness = require(path.join(TREE_ROOT, 'test', 'testLib', 'harness'))(moduleName);
+const { spikeConfig, SPIKE_DIRECTORY_PATH, scratchDirectoryPath, runPython, runChecksWithTwins, check } = require('./testSupport');
+const { plantShapeFaultIn, SHAPE_FAULT_LIST } = require(path.join(SPIKE_DIRECTORY_PATH, 'lib', 'plantFaults'));
+
+const REAL_MODULE_PATH = path.join(SPIKE_DIRECTORY_PATH, 'lib', 'shapeSlice.js');
+const viewRules = JSON.parse(fs.readFileSync(path.join(SPIKE_DIRECTORY_PATH, 'graphViewRules.json'), 'utf8'));
+const turtleFacts = JSON.parse(runPython(path.join(SPIKE_DIRECTORY_PATH, 'lib', 'turtleFacts.py'), [spikeConfig.ontologyFilePath, spikeConfig.shapesFilePath]).stdoutText);
+const fixtureOf = (fileName) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', fileName), 'utf8'));
+const meaningFixture = fixtureOf('meaningRows.json');
+const claimFixture = fixtureOf('claimRows.json');
+const elementFixture = fixtureOf('elementRows.json');
+const standardVersionBySourceKey = Object.assign({}, meaningFixture.standardVersionBySourceKey, claimFixture.standardVersionBySourceKey);
+const rowListByFamily = { meaning: meaningFixture.meaningRowList, claim: claimFixture.claimRowList, element: elementFixture.elementRowList };
+const SHAPE_LIST = SHAPE_FAULT_LIST.map((oneFault) => oneFault.expectedShape);
+const EDC = 'https://w3id.org/EDUcore/';
+let fileCounter = 0;
+
+const shapeRunOf = (lineList, watchedFocusIriList) => {
+	fileCounter += 1;
+	const filePath = path.join(scratchDirectoryPath, `slice-${fileCounter}.nt`);
+	fs.writeFileSync(filePath, `${lineList.join('\n')}\n`);
+	const ran = runPython(path.join(SPIKE_DIRECTORY_PATH, 'lib', 'runShapes.py'), [], JSON.stringify({ ontologyFilePath: spikeConfig.ontologyFilePath, shapesFilePath: spikeConfig.shapesFilePath, dataFilePathList: [filePath], shapeCurieList: SHAPE_LIST, watchedFocusIriList }));
+	return ran.exitStatus === 0 ? JSON.parse(ran.stdoutText) : { error: ran.stderrText };
+};
+
+const checksOver = (modulePath) => {
+	delete require.cache[require.resolve(modulePath)];
+	const { sliceLinesOf } = require(modulePath);
+	const sliceByShape = {};
+	SHAPE_LIST.forEach((shapeCurie) => {
+		sliceByShape[shapeCurie] = sliceLinesOf({ shapeCurie, viewRules, turtleFacts, standardVersionBySourceKey, rowListByFamily });
+	});
+	const lineListOf = (shapeCurie) => sliceByShape[shapeCurie].lineList || [];
+	const nameText = lineListOf('edc:DenormalizedPropertyNameShape').join('\n');
+	const referenceText = lineListOf('edc:ExternalReferenceShape').join('\n');
+	const unknownShape = sliceLinesOf({ shapeCurie: 'edc:MeaningShape', viewRules, turtleFacts, standardVersionBySourceKey, rowListByFamily });
+	const absentFamily = sliceLinesOf({ shapeCurie: 'edc:ExternalReferenceShape', viewRules, turtleFacts, standardVersionBySourceKey, rowListByFamily: { claim: [] } });
+	const allRefusalList = SHAPE_LIST.reduce((soFar, shapeCurie) => soFar.concat(sliceByShape[shapeCurie].refusalList || [sliceByShape[shapeCurie].error]), []);
+
+	const cleanLineList = [...new Set(SHAPE_LIST.reduce((soFar, shapeCurie) => soFar.concat(lineListOf(shapeCurie)), []))];
+	const cleanRun = shapeRunOf(cleanLineList, []);
+	const plantedList = [];
+	const plantedLineList = [];
+	const plantErrorList = [];
+	SHAPE_LIST.forEach((shapeCurie) => {
+		const planted = plantShapeFaultIn({ shapeCurie, lineList: lineListOf(shapeCurie) });
+		if (planted.error) {
+			plantErrorList.push(planted.error);
+			return;
+		}
+		plantedList.push(planted.planted);
+		planted.lineList.forEach((lineText) => plantedLineList.push(lineText));
+	});
+	const plantedRun = shapeRunOf([...new Set(plantedLineList)], plantedList.map((one) => one.focusIri));
+	const reportedList = plantedList.filter((one) => ((plantedRun.watchedFocusReport || {})[one.focusIri] || []).indexOf(one.expectedShape) !== -1);
+
+	return [
+		check('the denormalized-name slice has copied names, property slots and element labels, and no claim', /propertyName> "Birthdate"/.test(nameText) && /propertySlot>/.test(nameText) && /prefLabel> "Birthdate"/.test(nameText) && nameText.indexOf('/assertion/') === -1, nameText),
+		check('the external-reference slice types the uncited reference too', referenceText.indexOf(`<${EDC}UseCase/1.1/usecase:ref/whole-standard> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${EDC}ExternalReferenceElement>`) !== -1, referenceText),
+		check('a shape with no row families named is refused by name', /no row families are named for "edc:MeaningShape"/.test(unknownShape.error || ''), JSON.stringify(unknownShape)),
+		check('a family the shape reads but was not given is refused by name', /reads element rows and none were given/.test(absentFamily.error || ''), JSON.stringify(absentFamily)),
+		check('the fixture slices refuse no row', allRefusalList.length === 0, JSON.stringify(allRefusalList)),
+		check('all five shapes conform on the clean fixture slices', cleanRun.conforms === true, JSON.stringify(cleanRun.exampleListByTopShape || cleanRun.error)),
+		check('a fault was planted for each of the five shapes', plantErrorList.length === 0 && plantedList.length === 5, JSON.stringify(plantErrorList)),
+		check('each planted fault is reported at its node under its own shape', reportedList.length === 5, JSON.stringify({ planted: plantedList.map((one) => [one.faultName, one.focusIri]), report: plantedRun.watchedFocusReport || plantedRun.error })),
+	];
+};
+
+runChecksWithTwins({
+	harness,
+	realModulePath: REAL_MODULE_PATH,
+	checksOver,
+	twinList: [
+		{ twinName: 'referencesFromClaimsOnly', fromText: "'edc:ExternalReferenceShape': ['claim', 'element'],", toText: "'edc:ExternalReferenceShape': ['claim'],", expectRedLabel: 'the external-reference slice types the uncited reference too' },
+		{ twinName: 'namesWithoutElements', fromText: "'edc:DenormalizedPropertyNameShape': ['meaning', 'element'],", toText: "'edc:DenormalizedPropertyNameShape': ['meaning'],", expectRedLabel: 'all five shapes conform on the clean fixture slices' },
+	],
+});
+harness.report();

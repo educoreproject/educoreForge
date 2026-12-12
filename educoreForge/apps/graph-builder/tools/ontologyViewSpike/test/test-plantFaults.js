@@ -56,7 +56,12 @@ const cleanClaim = shapeRunOf(claimLineList, CLAIM_SHAPE_LIST, []);
 
 const checksOver = (modulePath) => {
 	delete require.cache[require.resolve(modulePath)];
-	const { plantFaultsIn, plantedVerdictOf } = require(modulePath);
+	const { plantFaultsIn, plantedVerdictOf, plantShapeFaultIn } = require(modulePath);
+	const TIER_MEMBER_TEXT_LIST = ['specAuthoritative', 'embeddingInferred', 'structural', 'userAsserted', 'invalidDebug'].map((localName) => `<https://w3id.org/EDUcore/${localName}>`);
+	const tierPlanted = plantShapeFaultIn({ shapeCurie: 'edc:ProvenanceTierShape', lineList: ['<urn:a> <https://w3id.org/EDUcore/provenanceTier> <https://w3id.org/EDUcore/structural> .'] });
+	const tierObjectText = tierPlanted.lineList ? tierPlanted.lineList[0].split(' ')[2] : '';
+	const unknownShapePlant = plantShapeFaultIn({ shapeCurie: 'edc:MeaningShape', lineList: [] });
+	const nothingToPlant = plantShapeFaultIn({ shapeCurie: 'edc:CitationSubjectShape', lineList: [] });
 	const planted = plantFaultsIn({ meaningLineList, claimLineList });
 	if (planted.error) {
 		return [check('the five faults plant', false, planted.error)];
@@ -73,6 +78,8 @@ const checksOver = (modulePath) => {
 	const wrongShapeVerdict = plantedVerdictOf({ plantedList: planted.plantedList.slice(3, 4), watchedFocusReport: { [planted.plantedList[3].focusIri]: ['edc:AssertionShape'] } });
 	const noDeclarer = plantFaultsIn({ meaningLineList, claimLineList: claimLineList.filter((lineText) => lineText.indexOf('/declaredIn>') === -1) });
 	return [
+		check('the planted tier is none of the five', tierObjectText !== '' && TIER_MEMBER_TEXT_LIST.indexOf(tierObjectText) === -1 && tierPlanted.planted.focusIri === 'urn:a', JSON.stringify(tierPlanted)),
+		check('a shape with no planted fault, or no node to plant on, is refused by name', /no planted fault for shape "edc:MeaningShape"/.test(unknownShapePlant.error || '') && /no node to plant 'a citation leaving a property'/.test(nothingToPlant.error || ''), JSON.stringify([unknownShapePlant, nothingToPlant])),
 		check('the clean copies conform to MeaningShape and the three claim shapes', cleanMeaning.conforms === true && cleanClaim.conforms === true, JSON.stringify([cleanMeaning.exampleListByTopShape, cleanClaim.exampleListByTopShape])),
 		check('five faults planted on five different nodes', planted.plantedList.length === 5 && new Set(watchedFocusIriList).size === 5, JSON.stringify(planted.plantedList)),
 		check('every planted fault is reported under its shape', verdict.plantedCount === 5 && verdict.reportedCount === 5, verdict.lineList.join('\n')),
@@ -87,6 +94,7 @@ runChecksWithTwins({
 	realModulePath: REAL_MODULE_PATH,
 	checksOver,
 	twinList: [
+		{ twinName: 'plantedTierIsAMember', fromText: '<${EDC}plantedUnknownTier>', toText: '<${EDC}structural>', expectRedLabel: 'the planted tier is none of the five' },
 		{ twinName: 'wrongKindNoOp', fromText: 'meaningCopy[lineIndex] = `<${subjectIri}> <${EDC}meaningKind> <${EDC}valueMeaning> .`;', toText: 'meaningCopy[lineIndex] = `<${subjectIri}> <${EDC}meaningKind> <${EDC}termMeaning> .`;', expectRedLabel: 'every planted fault is reported under its shape' },
 		{ twinName: 'anyShapeAccepted', fromText: 'const reported = reportedShapeList.indexOf(onePlanted.expectedShape) !== -1;', toText: 'const reported = reportedShapeList.length > 0;', expectRedLabel: 'a fault reported only under another shape is MISSED' },
 		{ twinName: 'missingNodeSkipped', fromText: 'if (focusIri === undefined) {', toText: 'if (false) {', expectRedLabel: 'a fault with no node to plant on is refused by name' },
