@@ -39,7 +39,21 @@ const educoredmeontologyForgeDeclaration = Object.freeze({
 		{},
 	)),
 	nonEmbeddableRoleList: Object.freeze([]),
-	embedTextDeclaration: null,
+	// embed-text lists (educoreOntologyForge Phase 5; the design authority's list, 2026-12-12): ALL the descriptive text the ontology
+	// carries, never a label, name, address or code. skos:definition (description), rdfs:comment (comment), skos:scopeNote (scopeNote),
+	// sh:message (shapeMessage) and the header's dcterms:description (documentDescription) are IN; the shapes' edc:proof and edc:statesRule
+	// are OUT (statesRule is mostly bare rule numbers in 0.4). Each (role, property) pair is carried by at least one node (the framework
+	// refuses a phantom pair). Expected counts come from outside the forge: test/independentCount/embedTextCounts-0N.json (rdflib, 3ffea15d).
+	embedTextDeclaration: Object.freeze({
+		embedTextLabel: 'EducoredmeontologyEmbedText',
+		textPropertyListByRole: Object.freeze({
+			DmeClass: Object.freeze(['description', 'comment']),
+			DmeProperty: Object.freeze(['description', 'comment']),
+			DmeOptionSet: Object.freeze(['comment']),
+			DmeOptionValue: Object.freeze(['description', 'scopeNote']),
+			DmeSupport: Object.freeze(['comment', 'shapeMessage', 'documentDescription']),
+		}),
+	}),
 	additionalSourceInputList: Object.freeze([]),
 	// EMPTY, as the framework requires of a bundle outside MIGRATING_BUNDLE_LIST: the root carries no extra property, so the header
 	// statements ride on the header DmeSupport nodes (reading task (b), PHASE3-report.md)

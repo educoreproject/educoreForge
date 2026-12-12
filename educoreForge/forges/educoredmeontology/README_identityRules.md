@@ -78,3 +78,17 @@ in `rdfTypeList` without deciding a role. Any other type, or a term with two rol
 The framework lets a root carry extra properties only for the bundles in `MIGRATING_BUNDLE_LIST` (`lib/forge-framework/rootNode.js`).
 So the headers' statements (title, licence, version IRI, preferred prefix) ride on the two header nodes, and the root carries the
 framework's fields only.
+
+## Embed-text nodes (Phase 5)
+
+The ontology's descriptive texts are embedded through the framework's embed-text route (`embedTextDeclaration` in
+`lib/educoredmeontologyForgeDeclaration.js`; the design authority's list, 2026-12-12): `skos:definition` (`description`),
+`rdfs:comment` (`comment`), `skos:scopeNote` (`scopeNote`), `sh:message` (`shapeMessage`) and the header's `dcterms:description`
+(`documentDescription`). NOT labels, names, notations, addresses or codes; NOT the shapes' `edc:proof` or `edc:statesRule`. The
+framework mints one `DmeEmbedText` node per DISTINCT trimmed text, label `EducoredmeontologyEmbedText`, stableId
+`educoredmeontology:root/embedText/<sha256 of the text, 64 lower-case hex>`, and one `(text)-[:EMBEDS_TEXT_OF]->(term)` edge per
+(text, term) pair. Its vector, when a build makes one, is `textEmbedding` under the index `<graphName>_embedText_vector`.
+`STABLE_ID_PATTERN` admits that one form under the root token, and the CURIE alternative never takes the root token as its prefix.
+Counts: snapshot 01, 147 text nodes and 148 edges; snapshot 02, 168 and 169 (one text, "No physical form yet.", describes two terms);
+both equal an rdflib count committed before the declaration (`test/independentCount/embedTextCounts-0N.json`, 3ffea15d).
+**Declaring them changed snapshot 01's forged block**: Phase 3's manifest `4faa18aa…` no longer reproduces, by design.

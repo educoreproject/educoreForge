@@ -21,7 +21,12 @@ const ROOT_STABLE_ID = 'educoredmeontology:root';
 const PREFIX_NAME_SOURCE = '[A-Za-z][A-Za-z0-9_-]*';
 const LOCAL_NAME_SOURCE = '[A-Za-z][A-Za-z0-9_.-]*(/[A-Za-z][A-Za-z0-9_.-]*)*';
 const LOCAL_NAME_PATTERN = new RegExp(`^${LOCAL_NAME_SOURCE}$`);
-const STABLE_ID_PATTERN = Object.freeze({ pattern: `^(educoredmeontology:root|${PREFIX_NAME_SOURCE}:${LOCAL_NAME_SOURCE})$`, trimmed: true });
+// a framework-minted text node (PLAN-forgeEmbedText R-ET-1): the root, then embedText/ and the sha256 of its text, 64 lower-case hex
+const EMBED_TEXT_STABLE_ID_SOURCE = 'educoredmeontology:root/embedText/[0-9a-f]{64}';
+// the CURIE alternative never takes the root's own token as its prefix (the snapshot declares no 'educoredmeontology:' prefix): without
+// that, educoredmeontology:root/embedText/<a hash that happens to start with a letter, of any length> would pass as a CURIE
+const ROOT_TOKEN_PREFIX_SOURCE = 'educoredmeontology:';
+const STABLE_ID_PATTERN = Object.freeze({ pattern: `^(educoredmeontology:root|${EMBED_TEXT_STABLE_ID_SOURCE}|(?!${ROOT_TOKEN_PREFIX_SOURCE})${PREFIX_NAME_SOURCE}:${LOCAL_NAME_SOURCE})$`, trimmed: true });
 // a CURIE that begins 'http' would read as an IRI (D5: no stableId starts with http)
 const HTTP_LIKE_PREFIX_PATTERN = /^https?$/i;
 const SEGMENT_SEPARATOR = '/';

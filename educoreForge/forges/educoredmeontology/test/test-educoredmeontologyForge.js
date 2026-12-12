@@ -191,11 +191,21 @@ taskList.push((args, next) => {
 // forge code (independentRoleCounts.json); identity (D5); every term-to-term statement as an edge or a crossRef; one refusal per
 // profile rule, each from a one-statement fixture
 // ---------------------------------------------------------------------------------------------------------------------------
-// snapshot 01 forged under the profile as Phase 3 left it (HEAD 29be2e09), before ontology 0.4's rows were added (Phase 5 step one)
-const SNAPSHOT_01_FORGE_SHA256 = 'f0bca022f3f53b1c419653d1e1ba85c7f8f7ba8ab4ae7140ff904013b9ec732a';
+// snapshot 01's forge output, pinned. Phase 3 left it at f0bca022…ec732a (and step one's 0.4 profile rows kept it there, b5656bc5). It
+// MOVED BY DESIGN when the ontology's descriptive texts were declared for embedding (Phase 5 embed text; the design authority accepted
+// that snapshot 01's block changes, so Phase 3's manifest 4faa18aa no longer reproduces): 147 text nodes and 148 EMBEDS_TEXT_OF edges.
+const SNAPSHOT_01_FORGE_SHA256 = 'df97e854ae09719ae233d28a1b5c1e608a37c24f6b034ebda1ef667f9e74993e';
 const INDEPENDENT_COUNTS_PATH = path.join(BUNDLE_DIR, 'test', 'independentCount', 'independentRoleCounts.json');
 const forgeOf = ({ sourcePath }, callback) => require(path.join(BUNDLE_DIR, 'forgeEducoredmeontology'))({ embedder: null }).forge({ sourcePath, owner: 'test', skipEmbedding: true }, callback);
 const countByOf = (itemList, propertyNameOf) => itemList.reduce((countBy, oneItem) => ({ ...countBy, [propertyNameOf(oneItem)]: (countBy[propertyNameOf(oneItem)] || 0) + 1 }), {});
+// a TERM node is one the Turtle describes: not the root, not a framework-minted text node (DmeEmbedText, PLAN-forgeEmbedText)
+const EMBED_TEXT_ROLE = require(path.join(TREE_ROOT, 'lib', 'vocabulary', 'vocabulary')).DME_ROLES.EMBED_TEXT;
+const isSourceNode = (oneNode) => oneNode.role !== EMBED_TEXT_ROLE;
+// the text nodes and EMBEDS_TEXT_OF edges against the rdflib text count committed before the declaration (3ffea15d)
+const embedTextCountOf = (forgeResult) => JSON.stringify({ embedTextNodeCount: forgeResult.nodes.filter((oneNode) => oneNode.role === EMBED_TEXT_ROLE).length, embedsTextOfEdgeCount: forgeResult.edges.filter((oneEdge) => oneEdge.type === 'EMBEDS_TEXT_OF').length });
+const expectedEmbedTextCountOf = (countFilePath) => { const counted = JSON.parse(fs.readFileSync(countFilePath, 'utf8')); return JSON.stringify({ embedTextNodeCount: counted.embedTextNodeCount, embedsTextOfEdgeCount: counted.embedsTextOfEdgeCount }); };
+const EMBED_TEXT_COUNTS_01_PATH = path.join(BUNDLE_DIR, 'test', 'independentCount', 'embedTextCounts-01.json');
+const EMBED_TEXT_COUNTS_02_PATH = path.join(BUNDLE_DIR, 'test', 'independentCount', 'embedTextCounts-02.json');
 const sortedJson = (countBy) => JSON.stringify(Object.keys(countBy).sort().reduce((sorted, oneName) => ({ ...sorted, [oneName]: countBy[oneName] }), {}));
 taskList.push((args, next) => {
 	harness.section('step 5 — the forge over snapshot 01');
@@ -206,10 +216,11 @@ taskList.push((args, next) => {
 			return;
 		}
 		const independentCounts = JSON.parse(fs.readFileSync(INDEPENDENT_COUNTS_PATH, 'utf8'));
-		harness.equal('s5_forge role counts equal the independent rdflib count (committed before the forge)', sortedJson(countByOf(forgeResult.nodes, (oneNode) => oneNode.role)), sortedJson(independentCounts.nodeCountByRole));
+		harness.equal('s5_forge role counts of the described terms equal the independent rdflib count (committed before the forge)', sortedJson(countByOf(forgeResult.nodes.filter(isSourceNode), (oneNode) => oneNode.role)), sortedJson(independentCounts.nodeCountByRole));
+		harness.equal('s5_embedText text nodes and EMBEDS_TEXT_OF edges equal the rdflib text count (committed before the declaration)', embedTextCountOf(forgeResult), expectedEmbedTextCountOf(EMBED_TEXT_COUNTS_01_PATH));
 		harness.equal('s5_forge version 0.1, self-described by the ontology', JSON.stringify([forgeResult.metadata.version, forgeResult.metadata.versionSource]), JSON.stringify(['0.1', 'spec']));
 		harness.ok('s5_identity no stableId starts with http (D5)', forgeResult.nodes.every((oneNode) => !/^http/i.test(oneNode.stableId)), forgeResult.nodes.filter((oneNode) => /^http/i.test(oneNode.stableId)).map((oneNode) => oneNode.stableId).join(', '));
-		const termNodeList = forgeResult.nodes.filter((oneNode) => oneNode.role !== 'DmeStandardRoot');
+		const termNodeList = forgeResult.nodes.filter((oneNode) => oneNode.role !== 'DmeStandardRoot' && isSourceNode(oneNode));
 		harness.ok('s5_identity every term carries its full IRI as termIri, and its stableId is that IRI under a declared prefix', termNodeList.every((oneNode) => typeof oneNode.properties.termIri === 'string' && /^https?:\/\//.test(oneNode.properties.termIri)), 'a term without termIri');
 		harness.equal('s5_identity edc:Meaning is <https://w3id.org/EDUcore/Meaning>', (forgeResult.nodes.find((oneNode) => oneNode.stableId === 'edc:Meaning') || { properties: {} }).properties.termIri, `${EDC_NAMESPACE_IRI}Meaning`);
 		harness.ok('s5_forge every node has _source EDUcoreDmeOntology', forgeResult.nodes.every((oneNode) => oneNode.properties._source === STANDARD_SOURCE), 'a node of another source');
@@ -222,7 +233,7 @@ taskList.push((args, next) => {
 		const crossRefRawList = forgeResult.nodes.reduce((rawList, oneNode) => rawList.concat(JSON.parse(oneNode.properties.crossRefs || '[]').map((oneCrossRef) => oneCrossRef.raw)), []);
 		harness.ok('s5_forge no crossRef names a term the snapshot defines (a defined term is an edge)', crossRefRawList.length > 0 && crossRefRawList.every((rawIri) => !termNodeList.some((oneNode) => oneNode.properties.termIri === rawIri)), JSON.stringify(crossRefRawList.filter((rawIri) => termNodeList.some((oneNode) => oneNode.properties.termIri === rawIri))));
 		harness.ok('s5_forge xsd:string rides in crossRefs (a datatype IRI is not a term of the ontology)', crossRefRawList.indexOf('http://www.w3.org/2001/XMLSchema#string') !== -1, 'xsd:string absent');
-		harness.equal('s5_forge snapshot 01 output is byte-identical to its Phase 3 forge (sha256 of nodes+edges, measured under the 0.1-only profile before 0.4 rows were added)', crypto.createHash('sha256').update(JSON.stringify({ nodes: forgeResult.nodes, edges: forgeResult.edges })).digest('hex'), SNAPSHOT_01_FORGE_SHA256);
+		harness.equal('s5_forge snapshot 01 output is byte-identical to its pin (sha256 of nodes+edges; moved only by the embed-text declaration)', crypto.createHash('sha256').update(JSON.stringify({ nodes: forgeResult.nodes, edges: forgeResult.edges })).digest('hex'), SNAPSHOT_01_FORGE_SHA256);
 		forgeOf({ sourcePath: SNAPSHOT_DIR }, (secondError, secondResult) => {
 			harness.ok('s5_forge determinism: a second forge is byte-identical', !secondError && JSON.stringify({ nodes: secondResult.nodes, edges: secondResult.edges }) === JSON.stringify({ nodes: forgeResult.nodes, edges: forgeResult.edges }), secondError || 'the two forges differ');
 			next('', { ...args, forgeResult });
@@ -446,7 +457,11 @@ taskList.push((args, next) => {
 			next('', args);
 			return;
 		}
-		harness.equal('s8_forge role counts equal the rdflib count committed before the forge first ran on 0.4', sortedJson(countByOf(forgeResult.nodes, (oneNode) => oneNode.role)), sortedJson(independentCounts02.nodeCountByRole));
+		harness.equal('s8_forge role counts of the described terms equal the rdflib count committed before the forge first ran on 0.4', sortedJson(countByOf(forgeResult.nodes.filter(isSourceNode), (oneNode) => oneNode.role)), sortedJson(independentCounts02.nodeCountByRole));
+		harness.equal('s8_embedText text nodes and EMBEDS_TEXT_OF edges equal the rdflib text count (committed before the declaration)', embedTextCountOf(forgeResult), expectedEmbedTextCountOf(EMBED_TEXT_COUNTS_02_PATH));
+		const textNodeList = forgeResult.nodes.filter((oneNode) => oneNode.role === EMBED_TEXT_ROLE);
+		harness.ok('s8_embedText every text node is root/embedText/<sha256 of its text> under EducoredmeontologyEmbedText', textNodeList.length > 0 && textNodeList.every((oneNode) => oneNode.stableId === `educoredmeontology:root/embedText/${crypto.createHash('sha256').update(oneNode.properties.text, 'utf8').digest('hex')}` && (oneNode.labels || []).indexOf('EducoredmeontologyEmbedText') !== -1), JSON.stringify(textNodeList.slice(0, 1)));
+		harness.ok('s8_embedText every EMBEDS_TEXT_OF edge runs from a text node to a described term', forgeResult.edges.filter((oneEdge) => oneEdge.type === 'EMBEDS_TEXT_OF').every((oneEdge) => textNodeList.some((oneNode) => oneNode.stableId === oneEdge.fromRef.id) && !textNodeList.some((oneNode) => oneNode.stableId === oneEdge.toRef.id)), 'an edge with a wrong end');
 		harness.equal('s8_forge version 0.4, self-described by the ontology', JSON.stringify([forgeResult.metadata.version, forgeResult.metadata.versionSource]), JSON.stringify(['0.4', 'spec']));
 		const headerIriList = forgeResult.nodes.filter((oneNode) => oneNode.properties.rdfTypeList !== undefined && JSON.parse(oneNode.properties.rdfTypeList).indexOf(OWL_ONTOLOGY_TYPE_IRI) !== -1).map((oneNode) => oneNode.properties.termIri).sort();
 		harness.equal('s8_forge the two document headers carry the addresses the Turtle states (TQ: …/ontologies/dme and …/shapes)', JSON.stringify(headerIriList), JSON.stringify([DOCUMENT_ADDRESS_02_TEXT, `${DOCUMENT_ADDRESS_02_TEXT}/shapes`]));
@@ -494,6 +509,32 @@ taskList.push((args, next) => {
 		});
 	}));
 	pipeRunner(caseTaskList.getList(), {}, () => next('', args));
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// step 10 — the embed-text identity and one planted fault in the source (Phase 5 embed text)
+// ---------------------------------------------------------------------------------------------------------------------------
+// an unshared skos:definition (edc:Meaning's; embedTextCounts-02.json lists the shared texts, and this is not one of them)
+const PLANTED_DEFINITION_PREFIX_TEXT = '    skos:definition "One idea, addressed by a set of a hub\'s own elements in slots.';
+taskList.push((args, next) => {
+	harness.section('step 10 — embed text: the identity pattern, and one definition removed from a copy of the source');
+	const stableIdRegExp = new RegExp(require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologyIdentity')).STABLE_ID_PATTERN.pattern);
+	const sixtyFourHexText = crypto.createHash('sha256').update('x', 'utf8').digest('hex');
+	harness.ok('s10_pattern root/embedText/<64 hex> is admitted', stableIdRegExp.test(`educoredmeontology:root/embedText/${sixtyFourHexText}`), sixtyFourHexText);
+	harness.ok('s10_pattern twin REFUSED: root/embedText/<63 hex>', !stableIdRegExp.test(`educoredmeontology:root/embedText/${sixtyFourHexText.slice(1)}`), 'admitted');
+	harness.ok('s10_pattern twin REFUSED: root/embedText/<64 hex, upper case>', !stableIdRegExp.test(`educoredmeontology:root/embedText/${sixtyFourHexText.toUpperCase()}`), 'admitted');
+	harness.ok('s10_pattern twin REFUSED: another root under embedText/', !stableIdRegExp.test(`edc:root/embedText/${sixtyFourHexText}`), 'admitted');
+	harness.ok('s10_pattern twin REFUSED: root/embedText/<a short id that starts with a letter> (no CURIE reading of the root token)', !stableIdRegExp.test('educoredmeontology:root/embedText/abc'), 'admitted');
+	harness.ok('s10_pattern a term CURIE is still admitted (edc:Meaning, edc:ontologies/dme)', stableIdRegExp.test('edc:Meaning') && stableIdRegExp.test('edc:ontologies/dme'), 'refused');
+	const expectedCounts = JSON.parse(fs.readFileSync(EMBED_TEXT_COUNTS_02_PATH, 'utf8'));
+	let lineFoundCount = 0;
+	const plantedDirPath = fixtureFrom02({ containerName: 'definitionRemoved02', textEditByFileName: { [ONTOLOGY_FILE_NAME]: (text) => text.split('\n').filter((oneLine) => { const isPlanted = oneLine.startsWith(PLANTED_DEFINITION_PREFIX_TEXT); lineFoundCount += isPlanted ? 1 : 0; return !isPlanted; }).join('\n') } });
+	harness.equal('s10_planted the removed line (edc:Meaning skos:definition) was found once', lineFoundCount, 1);
+	forgeOf({ sourcePath: plantedDirPath }, (forgeError, plantedResult) => {
+		harness.ok('s10_planted the copy forges', !forgeError, forgeError);
+		harness.equal('s10_planted one unshared definition removed: one text node and one EMBEDS_TEXT_OF edge fewer than the rdflib count', plantedResult ? embedTextCountOf(plantedResult) : 'none', JSON.stringify({ embedTextNodeCount: expectedCounts.embedTextNodeCount - 1, embedsTextOfEdgeCount: expectedCounts.embedsTextOfEdgeCount - 1 }));
+		next('', args);
+	});
 });
 
 pipeRunner(taskList.getList(), {}, (pipeError) => {

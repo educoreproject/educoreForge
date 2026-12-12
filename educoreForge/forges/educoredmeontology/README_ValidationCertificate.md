@@ -99,4 +99,8 @@ Added in educoreOntologyForge Phase 5 (PERT_SAUCER, 2026-12-12). Snapshot 02 is 
   lost 1; one `edc:viewAddressTemplate` dropped is lost 1. Snapshot 01's forge output is byte-identical to Phase 3's (a test).
 - **The reader on 0.4:** `test/test-readerAgainstRdflib.js` compares the shared reader with rdflib triple by triple on both files of both
   snapshots: 1,063 and 491 triples identical, zero only in either.
-- **The DEV build** of snapshot 02 (materialized graph, round-trip stage) is recorded in PHASE5-report.md.
+- **Embed-text nodes** (added after the first 02 build; `README_identityRules.md`, "Embed-text nodes"): 168 `DmeEmbedText` nodes and
+  169 `EMBEDS_TEXT_OF` edges on snapshot 02, 147 and 148 on snapshot 01, equal to an rdflib count. The round trip ignores them (they
+  restate no triple) and stays invented 0, lost 0 on both snapshots. Snapshot 01's numbers ABOVE are the Phase 3 build, before these
+  nodes: Phase 3's manifest `4faa18aa…` no longer reproduces.
+- **The DEV builds** of snapshot 02 (materialized graph, round-trip stage) are recorded in PHASE5-report.md.
