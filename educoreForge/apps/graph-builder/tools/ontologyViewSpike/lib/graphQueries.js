@@ -27,6 +27,7 @@ const makeGraphQueries = (viewRules) => {
 	const claimPropertyNameList = claimPropertyNameListOf(viewRules);
 	const assertionEdgeTypeList = assertionEdgeTypeListOf(viewRules);
 	const bridgeEdgeTypeList = bridgeEdgeTypeListOf(viewRules);
+	const externalReferenceRoleValue = viewRulesLib.rowFor(viewRules, 'edc:ExternalReferenceElement').carrier.roleValue;
 
 	const statementByName = {
 		standardVersionList: () => 'MATCH (d:StandardDefinition) RETURN d.sourceKey, d.version ORDER BY d.sourceKey',
@@ -48,6 +49,17 @@ const makeGraphQueries = (viewRules) => {
 			'OPTIONAL MATCH (j:ForgedNode {stableId: e.judgedSubjectStableId})',
 			`RETURN e.assertionId AS assertionId, type(e), [s.stableId, s._source, s.role], [o.stableId, o._source, o.role, 'HubReference' IN labels(o)], [${claimPropertyNameList.map((propertyName) => `e.${propertyName}`).join(', ')}], [j.stableId, j._source, j.role]`,
 			'ORDER BY assertionId',
+		].join('\n'),
+		// Phase 1b: the elements two shapes need with their names: every external reference (edc:ExternalReferenceShape),
+		// and every element some meaning's property slot points at (edc:DenormalizedPropertyNameShape). Keyset on
+		// _source + ' ' + stableId, because a stableId alone is not unique across standards.
+		elementPage: (afterOrderText, pageRowLimit, propertySlotEdgeTypeList) => [
+			'MATCH (n:ForgedNode) WHERE NOT n:HubReference',
+			`AND n._source + ' ' + n.stableId > ${cypherStringOf(afterOrderText)}`,
+			`AND (n.role = ${cypherStringOf(externalReferenceRoleValue)} OR EXISTS { MATCH (:HubReference)-[s]->(n) WHERE type(s) IN ${cypherListOf(propertySlotEdgeTypeList)} })`,
+			`WITH n, n._source + ' ' + n.stableId AS elementOrderText ORDER BY elementOrderText LIMIT ${pageRowLimit}`,
+			'RETURN elementOrderText, n.stableId, n._source, n.role, n.name',
+			'ORDER BY elementOrderText',
 		].join('\n'),
 		judgedPairCounts: () => [
 			`MATCH (s)-[e]->(m:HubReference) WHERE type(e) IN ${cypherListOf(bridgeEdgeTypeList)}`,
@@ -102,7 +114,9 @@ const makeGraphQueries = (viewRules) => {
 		};
 	};
 
-	return { statementFor, meaningRowOf, claimRowOf, claimPropertyNameList, assertionEdgeTypeList, bridgeEdgeTypeList };
+	const elementRowOf = (pageRow) => ({ stableId: pageRow[1], source: pageRow[2], role: pageRow[3], name: pageRow[4] });
+
+	return { statementFor, meaningRowOf, claimRowOf, elementRowOf, claimPropertyNameList, assertionEdgeTypeList, bridgeEdgeTypeList };
 };
 
 // identityAgreementOf — the grouped query's verdict against the shape's on the same sample: the set of meanings each calls a

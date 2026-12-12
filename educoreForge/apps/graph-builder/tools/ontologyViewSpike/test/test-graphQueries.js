@@ -59,6 +59,9 @@ const checksOver = (modulePath) => {
 	const queries = makeGraphQueries(viewRules);
 	const statementNameList = ['standardVersionList', 'hubList', 'meaningCount', 'claimCountByEdgeType', 'meaningPage', 'claimPage', 'judgedPairCounts', 'identityGrouped', 'identitySampleMemberList'];
 	const statementList = statementNameList.map((statementName) => queries.statementFor(statementName, statementName.indexOf('Page') !== -1 ? '' : 6000, 5000));
+	statementList.push(queries.statementFor('elementPage', '', 5000, ['HAS_CEDS_PROPERTY', 'HAS_CTDL_PROPERTY']));
+	const elementPageText = statementList[statementList.length - 1].cypherText || '';
+	const elementRow = queries.elementRowOf(['UseCase usecase:ref/x', 'usecase:ref/x', 'UseCase', 'DmeExternalReference', 'X ref']);
 	const identityText = queries.statementFor('identityGrouped').cypherText || '';
 	const cleanGrouping = localIdentityGroupingOf(fixture.meaningRowList);
 	const plantedGrouping = localIdentityGroupingOf(plantedRowList);
@@ -75,6 +78,8 @@ const checksOver = (modulePath) => {
 	return [
 		check('every statement is read-only', statementList.every((one) => one.cypherText && !one.error), JSON.stringify(statementList.filter((one) => one.error))),
 		check('a statement with a write clause is refused by name', /carries SET/.test(writeStatement || ''), String(writeStatement)),
+		check('the element page asks for external references and property-slot targets, keyed on source and stableId', elementPageText.indexOf("n.role = 'DmeExternalReference'") !== -1 && elementPageText.indexOf("['HAS_CEDS_PROPERTY', 'HAS_CTDL_PROPERTY']") !== -1 && elementPageText.indexOf("n._source + ' ' + n.stableId > ''") !== -1, elementPageText),
+		check('the element page reader names stableId, source, role and name', JSON.stringify(elementRow) === '{"stableId":"usecase:ref/x","source":"UseCase","role":"DmeExternalReference","name":"X ref"}', JSON.stringify(elementRow)),
 		check('the grouped identity leaves RANGE out', identityText.indexOf('_RANGE') === -1 && identityText.indexOf("'_DOMAIN'") !== -1, identityText),
 		check('the grouped identity keys on hub and hub version', identityText.indexOf("h.hubName + '@' + h.version") !== -1, identityText),
 		check('the fixture has 3 non-term and 2 term identities, no duplicate', JSON.stringify(cleanGrouping.map((one) => [one.identityCount, one.meaningCount, one.duplicateGroupList.length])) === '[[3,3,0],[2,2,0]]', JSON.stringify(cleanGrouping)),
@@ -93,6 +98,7 @@ runChecksWithTwins({
 	realModulePath: REAL_MODULE_PATH,
 	checksOver,
 	twinList: [
+		{ twinName: 'elementPageForgetsReferences', fromText: "`AND (n.role = ${cypherStringOf(externalReferenceRoleValue)} OR EXISTS", toText: "`AND (false OR EXISTS", expectRedLabel: 'the element page asks for external references and property-slot targets, keyed on source and stableId' },
 		{ twinName: 'rangeIsIdentity', fromText: "const IDENTITY_SLOT_SUFFIX_LIST = ['_DOMAIN', '_PROPERTY', '_VALUE', '_QUALIFIER', '_TERM'];", toText: "const IDENTITY_SLOT_SUFFIX_LIST = ['_DOMAIN', '_PROPERTY', '_VALUE', '_QUALIFIER', '_TERM', '_RANGE'];", expectRedLabel: 'a planted duplicate with a different range is found by the grouping' },
 		{ twinName: 'writeGuardOff', fromText: 'const WRITE_CLAUSE_PATTERN = /\\b(CREATE|MERGE|SET|DELETE|DETACH|REMOVE|CALL|LOAD|FOREACH|DROP)\\b/i;', toText: 'const WRITE_CLAUSE_PATTERN = /^\\b$/;', expectRedLabel: 'a statement with a write clause is refused by name' },
 		{ twinName: 'agreementBlindToShapeOnly', fromText: 'return { agrees: onlyGroupedList.length === 0 && onlyShapeList.length === 0,', toText: 'return { agrees: onlyGroupedList.length === 0,', expectRedLabel: 'a duplicate only the shape found is a disagreement' },
