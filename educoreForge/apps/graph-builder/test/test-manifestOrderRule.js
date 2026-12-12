@@ -16,6 +16,9 @@
 //   f_malformedRulesThrow         a rules document lacking a field, carrying a stranger, or ruling one standard twice throws
 //   g_compositionShapes           the composition case as a member list: ontology-only base + many additions admitted;
 //                                 a base without the ontology with the ontology added after it refused
+// PROVES (the call sites):
+//   h_recipeCallSite              recipe.js validateRecipe: ontology at standards[1] is a referential error naming the rule;
+//                                 standards[0] and a recipe without the ontology are valid
 // RED TWINS (the module compiled in memory with one named mutation each): see TWIN_LIST.
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -37,6 +40,7 @@ const path = require('path');
 const { loadBuildJsDouble } = require('../../../lib/bridge-framework/test/testSupport/bridgeTwinFactories');
 
 const RULE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'manifest-order-rule.js');
+const RECIPE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'recipe.js');
 
 const ONTOLOGY_STANDARD_KEY = 'educoredmeontology';
 const ONTOLOGY_BASE_SUBJECT = 'educoredmeontology@0_1_base';
@@ -44,9 +48,11 @@ const RULE_REFUSAL_PATTERN = /rule 'ontologyFirst' \(manifestOrderRules\.json\):
 
 // ---- the module under test, real or doubled ----
 const moduleSetFor = (twinList) => {
-	const ruleTwinList = twinList.filter((oneTwin) => oneTwin.modulePath === RULE_MODULE_PATH);
+	const twinListFor = (modulePath) => twinList.filter((oneTwin) => oneTwin.modulePath === modulePath);
+	const moduleFor = (modulePath) => (twinListFor(modulePath).length === 0 ? require(modulePath) : loadBuildJsDouble({ buildJsPath: modulePath, mutationList: twinListFor(modulePath) }));
 	return {
-		orderRuleJudge: ruleTwinList.length === 0 ? require(RULE_MODULE_PATH) : loadBuildJsDouble({ buildJsPath: RULE_MODULE_PATH, mutationList: ruleTwinList }),
+		orderRuleJudge: moduleFor(RULE_MODULE_PATH),
+		recipeLib: moduleFor(RECIPE_MODULE_PATH)(),
 	};
 };
 
@@ -127,6 +133,16 @@ const conjunctJudgeByRefId = {
 			),
 		);
 	},
+	h_recipeCallSite: ({ recipeLib }, done) => {
+		// validateRecipe's referential layer, the one -validate and -build both gate on (actions.js readAndValidate)
+		const fullRecipeOf = (tokenList) => ({ schemaVersion: '1.0.0', kind: 'dev', description: 'fixture', hubs: [], bridges: [], ...recipeOf(tokenList) });
+		const verdictFor = (tokenList) => recipeLib.validateRecipe(fullRecipeOf(tokenList), { contentValidation: true, availableForges: [ONTOLOGY_STANDARD_KEY, 'ceds'] });
+		const firstVerdict = verdictFor([ONTOLOGY_STANDARD_KEY, 'ceds']);
+		const swappedVerdict = verdictFor(['ceds', ONTOLOGY_STANDARD_KEY]);
+		const withoutVerdict = verdictFor(['ceds']);
+		const swappedNamed = !swappedVerdict.valid && swappedVerdict.layers.referential.errors.some((oneError) => /^referential: manifest-order-rule: recipe 'fixture_ceds_educoredmeontology' REFUSED: /.test(oneError) && RULE_REFUSAL_PATTERN.test(oneError));
+		done(verdictOf(firstVerdict.valid && withoutVerdict.valid && swappedNamed, `first: ${JSON.stringify(firstVerdict.errors)}; swapped: ${JSON.stringify(swappedVerdict.errors)}; without: ${JSON.stringify(withoutVerdict.errors)}`));
+	},
 };
 
 // ---- the twins: one named mutation each, and the conjunct that must go red under it ----
@@ -138,6 +154,7 @@ const TWIN_LIST = [
 	{ twinName: 'unparseable base guessed past', conjunctRefId: 'e_unparseableBaseRefused', modulePath: RULE_MODULE_PATH, find: 'if (unparsedList.length) {', replace: 'if (false) {' },
 	{ twinName: 'duplicate standardKey check dropped', conjunctRefId: 'f_malformedRulesThrow', modulePath: RULE_MODULE_PATH, find: "return repeatedList.length ? `standardKey(s) ruled twice: ${repeatedList.join(', ')}` : '';", replace: "return '';" },
 	{ twinName: 'recipe judged from the last standard', conjunctRefId: 'b_ontologySecondRefused', modulePath: RULE_MODULE_PATH, find: 'position: standardIndex };', replace: 'position: recipe.standards.length - 1 - standardIndex };' },
+	{ twinName: 'recipe.js call removed', conjunctRefId: 'h_recipeCallSite', modulePath: RECIPE_MODULE_PATH, find: '[manifestOrderRule.recipeOrderRefusalOf({ recipe })].filter(Boolean)', replace: '[].filter(Boolean)' },
 ];
 
 // ---- runner ----

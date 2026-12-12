@@ -19,6 +19,7 @@ const JSON5 = require('json5');
 const Ajv = require('ajv');
 const recipeBridgeExpansionLib = require(path.join(__dirname, 'recipe-bridge-expansion'));
 const pluginRegistryLib = require(path.join(__dirname, '..', '..', '..', 'lib', 'bridge-framework', 'pluginRegistry'));
+const manifestOrderRule = require(path.join(__dirname, 'manifest-order-rule'));
 
 // =====================================================================
 // LAYER 1 — strict NEW-format structural schema
@@ -458,6 +459,8 @@ const referentialErrors = (recipe) => {
 		}
 		seenBridges.add(key);
 	});
+	// ⟪educoreOntologyForge P4⟫ manifestOrderRules.json: standards[] index is the base blocks' manifest order (D11)
+	[manifestOrderRule.recipeOrderRefusalOf({ recipe })].filter(Boolean).forEach((orderRefusal) => errors.push(`referential: ${orderRefusal}`));
 	return errors;
 };
 
