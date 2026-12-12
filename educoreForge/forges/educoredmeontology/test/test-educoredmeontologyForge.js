@@ -227,6 +227,21 @@ taskList.push((args, next) => {
 	});
 });
 
+// step 6a — the graph contract's property-name rule over this forge's output (test-listValuedProperties (d) runs it over frozen gold
+// censuses only, so a new forge would first meet it when it joins a gold): a name ending in List or Keys is list-valued or exempt
+taskList.push((args, next) => {
+	harness.section('step 6a — the graph contract name rule over the forged property names');
+	const { LIST_VALUED_PROPERTY_NAME_LIST, LIST_NAME_RULE_EXEMPTION_BY_NAME } = require(path.join(TREE_ROOT, 'lib', 'vocabulary', 'vocabulary'));
+	const propertyNameList = args.forgeResult ? Array.from(new Set(args.forgeResult.nodes.reduce((nameList, oneNode) => nameList.concat(Object.keys(oneNode.properties)), []))).sort() : [];
+	const offenderList = propertyNameList.filter((onePropertyName) => /(List|Keys)$/.test(onePropertyName) && LIST_VALUED_PROPERTY_NAME_LIST.indexOf(onePropertyName) === -1 && !LIST_NAME_RULE_EXEMPTION_BY_NAME[onePropertyName]);
+	const { INTEGER_VALUED_PROPERTY_NAME_LIST } = require(path.join(TREE_ROOT, 'lib', 'vocabulary', 'vocabulary'));
+	const integerNameList = propertyNameList.filter((onePropertyName) => INTEGER_VALUED_PROPERTY_NAME_LIST.indexOf(onePropertyName) !== -1);
+	const nonIntegerList = integerNameList.filter((onePropertyName) => args.forgeResult.nodes.some((oneNode) => oneNode.properties[onePropertyName] !== undefined && !Number.isInteger(oneNode.properties[onePropertyName])));
+	harness.ok('s6_contract every forged property the graph contract types INTEGER is an integer (minCount, maxCount, depth)', integerNameList.indexOf('minCount') !== -1 && nonIntegerList.length === 0, JSON.stringify({ integerNameList, nonIntegerList }));
+	harness.ok('s6_contract every forged property name ending in List or Keys is list-valued or exempt (rdfTypeList: exempt for DCMI)', propertyNameList.length > 0 && offenderList.length === 0, JSON.stringify(offenderList));
+	next('', args);
+});
+
 // one fixture per profile rule: a single snapshot 01 whose named file gains the given text (SHA256SUMS rewritten to match)
 const REFUSAL_FIXTURE_LIST = Object.freeze([
 	{ ruleName: 'unreadPredicate', appendText: 'edc:Meaning edc:zzUnreadPredicate "x" .', expectedPattern: /a predicate the profile does not read/ },
@@ -238,6 +253,7 @@ const REFUSAL_FIXTURE_LIST = Object.freeze([
 	{ ruleName: 'crossRefToDefinedTerm', appendText: 'edc:ZzThing a owl:Class ; rdfs:seeAlso edc:Meaning .', expectedPattern: /only toward another vocabulary's IRI/ },
 	{ ruleName: 'literalWhereIri', appendText: 'edc:ZzThing a owl:Class ; rdfs:subClassOf "x" .', expectedPattern: /has a literal object/ },
 	{ ruleName: 'iriWhereLiteral', appendText: 'edc:ZzThing a owl:Class ; rdfs:label edc:Meaning .', expectedPattern: /has an IRI object/ },
+	{ ruleName: 'integerNotPlain', fileName: SHAPES_FILE_NAME, appendText: 'edc:ZzShape a sh:PropertyShape ; sh:path edc:Meaning ; sh:minCount "01"^^xsd:integer .', expectedPattern: /which is not a plain integer/ },
 	{ ruleName: 'listOfLiterals', appendText: 'edc:ZzThing a owl:Class ; owl:disjointUnionOf ( "x" ) .', expectedPattern: /holds a literal item/ },
 	{ ruleName: 'listWhereIri', appendText: 'edc:ZzThing a owl:Class ; rdfs:subClassOf ( edc:Meaning ) .', expectedPattern: /has a blank-node \(list\) object/ },
 	{ ruleName: 'subjectInBothFiles', fileName: SHAPES_FILE_NAME, appendText: 'edc:Meaning rdfs:seeAlso <https://example.org/x> .', expectedPattern: /is stated in educoreOntology\.ttl and in educoreOntologyShapes\.ttl/ },

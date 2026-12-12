@@ -21,7 +21,9 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //   REFERENCES { locator }                   every other IRI statement to a minted term (domain, range, sh:property, sh:path ...)
 //   crossRefs [{ raw, locator }]             an IRI statement to an IRI no subject of the snapshot names (xsd:string, the licence page,
 //                                            the version IRI, skos:exactMatch): another vocabulary's IRI or an address, verbatim
-//   <list>List                               an RDF collection object, as a JSON array of its item IRIs in order
+//   <list>Json                               an RDF collection object, as a JSON array of its item IRIs in order
+//                                            (carried names end in Json, not List: the graph contract's name rule reads a
+//                                            name ending in List as list-valued; rdfTypeList alone is exempted, for DCMI)
 //   carried literals                         by the profile's carriedName; 'many' as a sorted JSON array
 // CARRIED ON EVERY TERM: termIri (the full IRI, D5), rdfTypeList (sorted JSON), sourceFileName (the file that states it).
 //
@@ -43,6 +45,8 @@ const RDF_TYPE_LIST_PROPERTY_NAME = 'rdfTypeList';
 const SOURCE_FILE_NAME_PROPERTY_NAME = 'sourceFileName';
 const CROSS_REFS_PROPERTY_NAME = 'crossRefs';
 const VALUE_COUNT = Object.freeze({ ONE: 'one', MANY: 'many' });
+const CARRIED_AS = Object.freeze({ INTEGER: 'integer' });
+const INTEGER_LEXICAL_PATTERN = /^(0|[1-9][0-9]*)$/;
 const OBJECT_READING = Object.freeze({ NATIVE_EDGE: 'nativeEdge', CROSS_REF: 'crossRef', NATIVE_EDGE_OR_CROSS_REF: 'nativeEdgeOrCrossRef' });
 
 const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
@@ -276,9 +280,20 @@ const graphPlanOf = ({ loaded, reservedFirstSegmentList, sourceProfile, rootStab
 		for (let carriedIndex = 0; carriedIndex < carriedNameList.length; carriedIndex++) {
 			const carriedName = carriedNameList[carriedIndex];
 			const valueList = valueListByCarriedName[carriedName];
-			const isMany = Object.values(sourceProfile.predicateDispositionByIri).some((oneDisposition) => oneDisposition.literal !== undefined && oneDisposition.literal.carriedName === carriedName && oneDisposition.literal.valueCount === VALUE_COUNT.MANY);
+			const literalDisposition = (Object.values(sourceProfile.predicateDispositionByIri).find((oneDisposition) => oneDisposition.literal !== undefined && oneDisposition.literal.carriedName === carriedName) || {}).literal;
+			const isMany = literalDisposition !== undefined && literalDisposition.valueCount === VALUE_COUNT.MANY;
 			if (!isMany && valueList.length > 1) {
 				return { problemText: `<${subjectIri}> states ${carriedName} ${valueList.length} times, where the profile reads it once` };
+			}
+			if (literalDisposition !== undefined && literalDisposition.carriedAs === CARRIED_AS.INTEGER) {
+				if (!INTEGER_LEXICAL_PATTERN.test(valueList[0])) {
+					return { problemText: `<${subjectIri}> states ${carriedName} ${JSON.stringify(valueList[0])}, which is not a plain integer; the graph contract carries ${carriedName} as an INTEGER` };
+				}
+				carriedProperties[carriedName] = Number(valueList[0]);
+				continue;
+			}
+			if (literalDisposition !== undefined && literalDisposition.carriedAs !== undefined) {
+				return { problemText: `the profile's disposition for ${carriedName} names carriedAs ${JSON.stringify(literalDisposition.carriedAs)}; only ${JSON.stringify(Object.values(CARRIED_AS))} is read` };
 			}
 			carriedProperties[carriedName] = isMany ? JSON.stringify(valueList.slice().sort(compareText)) : valueList[0];
 		}

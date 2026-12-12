@@ -1,5 +1,5 @@
 {
-	"$comment": "educoredmeontologySourceProfile.json — DATA for the EDUcoreDmeOntology forge (educoreOntologyForge Phase 3; the DCMI forge's profile pattern, forges/dcterms/lib/dctermsSourceProfile.json). It names everything the walk may read: the two files, the ontology's own namespace, how a subject takes its role (work order D4, D6), and a disposition for EVERY predicate either file uses. A predicate, an rdf:type, an object form or a literal form this file does not name is REFUSED by name, never skipped. An object IRI is 'minted' when it is a subject of either file (the snapshot is one graph): a nativeEdge object must be minted (a dangling target is refused), a crossRef object must not be (it is another vocabulary's IRI, or an address, carried verbatim in crossRefs), and nativeEdgeOrCrossRef admits both. A list object is an RDF collection, carried as a JSON array of its items' N-Triples terms. Every carriedName belongs to one predicate only, so the round trip can name the triple each property restates.",
+	"$comment": "educoredmeontologySourceProfile.json — DATA for the EDUcoreDmeOntology forge (educoreOntologyForge Phase 3; the DCMI forge's profile pattern, forges/dcterms/lib/dctermsSourceProfile.json). It names everything the walk may read: the two files, the ontology's own namespace, how a subject takes its role (work order D4, D6), and a disposition for EVERY predicate either file uses. A predicate, an rdf:type, an object form or a literal form this file does not name is REFUSED by name, never skipped. An object IRI is 'minted' when it is a subject of either file (the snapshot is one graph): a nativeEdge object must be minted (a dangling target is refused), a crossRef object must not be (it is another vocabulary's IRI, or an address, carried verbatim in crossRefs), and nativeEdgeOrCrossRef admits both. A list object is an RDF collection, carried as a JSON array of its item IRIs. A literal is carried as its lexical form, unless carriedAs says integer (a name the graph contract types INTEGER: minCount, maxCount), when it is carried as that number and a lexical form that is not a plain integer is refused. Every carriedName belongs to one predicate only, so the round trip can name the triple each property restates.",
 	"sourceFileNameList": ["educoreOntology.ttl", "educoreOntologyShapes.ttl"],
 	"versionIriFileName": "educoreOntology.ttl",
 	"ownNamespaceIri": "https://w3id.org/EDUcore/",
@@ -46,10 +46,10 @@
 		"http://www.w3.org/2004/02/skos/core#prefLabel": { "literal": { "carriedName": "prefLabel", "datatypeIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString", "languageTag": "en", "valueCount": "one" } },
 		"http://www.w3.org/2004/02/skos/core#scopeNote": { "literal": { "carriedName": "scopeNote", "datatypeIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString", "languageTag": "en", "valueCount": "one" } },
 		"http://www.w3.org/2004/02/skos/core#notation": { "literal": { "carriedName": "notation", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "one" } },
-		"https://w3id.org/EDUcore/graphLabel": { "literal": { "carriedName": "graphLabelList", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "many" } },
-		"https://w3id.org/EDUcore/graphEdgeType": { "literal": { "carriedName": "graphEdgeTypeList", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "many" } },
-		"https://w3id.org/EDUcore/graphProperty": { "literal": { "carriedName": "graphPropertyList", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "many" } },
-		"https://w3id.org/EDUcore/graphRoleValue": { "literal": { "carriedName": "graphRoleValueList", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "many" } },
+		"https://w3id.org/EDUcore/graphLabel": { "literal": { "carriedName": "graphLabelJson", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "many" } },
+		"https://w3id.org/EDUcore/graphEdgeType": { "literal": { "carriedName": "graphEdgeTypeJson", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "many" } },
+		"https://w3id.org/EDUcore/graphProperty": { "literal": { "carriedName": "graphPropertyJson", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "many" } },
+		"https://w3id.org/EDUcore/graphRoleValue": { "literal": { "carriedName": "graphRoleValueJson", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "many" } },
 		"https://w3id.org/EDUcore/statesRule": { "literal": { "carriedName": "statesRule", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "one" } },
 		"https://w3id.org/EDUcore/proof": { "literal": { "carriedName": "proof", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "one" } },
 		"http://www.w3.org/2002/07/owl#versionInfo": { "literal": { "carriedName": "versionInfo", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "one" } },
@@ -62,8 +62,8 @@
 		"http://www.w3.org/ns/shacl#select": { "literal": { "carriedName": "sparqlSelect", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "one" } },
 		"http://www.w3.org/ns/shacl#prefix": { "literal": { "carriedName": "prefixName", "datatypeIri": "http://www.w3.org/2001/XMLSchema#string", "valueCount": "one" } },
 		"http://www.w3.org/ns/shacl#namespace": { "literal": { "carriedName": "namespaceIri", "datatypeIri": "http://www.w3.org/2001/XMLSchema#anyURI", "valueCount": "one" } },
-		"http://www.w3.org/ns/shacl#minCount": { "literal": { "carriedName": "minCount", "datatypeIri": "http://www.w3.org/2001/XMLSchema#integer", "valueCount": "one" } },
-		"http://www.w3.org/ns/shacl#maxCount": { "literal": { "carriedName": "maxCount", "datatypeIri": "http://www.w3.org/2001/XMLSchema#integer", "valueCount": "one" } },
+		"http://www.w3.org/ns/shacl#minCount": { "literal": { "carriedName": "minCount", "datatypeIri": "http://www.w3.org/2001/XMLSchema#integer", "valueCount": "one", "carriedAs": "integer" } },
+		"http://www.w3.org/ns/shacl#maxCount": { "literal": { "carriedName": "maxCount", "datatypeIri": "http://www.w3.org/2001/XMLSchema#integer", "valueCount": "one", "carriedAs": "integer" } },
 		"http://www.w3.org/ns/shacl#deactivated": { "literal": { "carriedName": "deactivated", "datatypeIri": "http://www.w3.org/2001/XMLSchema#boolean", "valueCount": "one" } },
 		"http://www.w3.org/2000/01/rdf-schema#subClassOf": { "iri": { "objectReading": "nativeEdge", "edgeType": "SUBCLASS_OF" } },
 		"http://www.w3.org/2000/01/rdf-schema#subPropertyOf": { "iri": { "objectReading": "nativeEdge", "edgeType": "SUBPROPERTY_OF" } },
@@ -87,10 +87,10 @@
 		"http://www.w3.org/ns/shacl#prefixes": { "iri": { "objectReading": "nativeEdge", "edgeType": "REFERENCES", "edgeLocator": "http://www.w3.org/ns/shacl#prefixes" } },
 		"http://www.w3.org/ns/shacl#sparql": { "iri": { "objectReading": "nativeEdge", "edgeType": "REFERENCES", "edgeLocator": "http://www.w3.org/ns/shacl#sparql" } },
 		"http://www.w3.org/ns/shacl#equals": { "iri": { "objectReading": "nativeEdge", "edgeType": "REFERENCES", "edgeLocator": "http://www.w3.org/ns/shacl#equals" } },
-		"http://www.w3.org/ns/shacl#path": { "iri": { "objectReading": "nativeEdge", "edgeType": "REFERENCES", "edgeLocator": "http://www.w3.org/ns/shacl#path" }, "list": { "carriedName": "pathList" } },
-		"http://www.w3.org/2002/07/owl#disjointUnionOf": { "list": { "carriedName": "disjointUnionOfList" } },
-		"http://www.w3.org/ns/shacl#in": { "list": { "carriedName": "inList" } },
-		"http://www.w3.org/ns/shacl#or": { "list": { "carriedName": "orList" } },
-		"http://www.w3.org/ns/shacl#xone": { "list": { "carriedName": "xoneList" } }
+		"http://www.w3.org/ns/shacl#path": { "iri": { "objectReading": "nativeEdge", "edgeType": "REFERENCES", "edgeLocator": "http://www.w3.org/ns/shacl#path" }, "list": { "carriedName": "shaclPathJson" } },
+		"http://www.w3.org/2002/07/owl#disjointUnionOf": { "list": { "carriedName": "disjointUnionOfJson" } },
+		"http://www.w3.org/ns/shacl#in": { "list": { "carriedName": "shaclInJson" } },
+		"http://www.w3.org/ns/shacl#or": { "list": { "carriedName": "shaclOrJson" } },
+		"http://www.w3.org/ns/shacl#xone": { "list": { "carriedName": "shaclXoneJson" } }
 	}
 }
