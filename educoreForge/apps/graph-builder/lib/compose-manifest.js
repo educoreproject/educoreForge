@@ -38,6 +38,7 @@ const { pipeRunner, taskListPlus } = new (require('qtools-asynchronous-pipe-plus
 const TREE_LIB = path.join(__dirname, '..', '..', '..', 'lib');
 const contentAddress = require(path.join(TREE_LIB, 'content-address', 'content-address'))();
 const compositionRules = require('./compositionRules.json');
+const manifestOrderRule = require('./manifest-order-rule');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -280,6 +281,12 @@ const moduleFunction =
 				const requiresRefusal = requiresRefusalFor(memberPlanList);
 				if (requiresRefusal) {
 					next(requiresRefusal);
+					return;
+				}
+				// ⟪educoreOntologyForge P4⟫ manifestOrderRules.json on the planned positions (D11): refused, never reordered
+				const orderRefusal = manifestOrderRule.manifestOrderRefusalOf({ memberList: memberPlanList, judgedText: `composition '${compositionName}'` });
+				if (orderRefusal) {
+					next(orderRefusal);
 					return;
 				}
 				const manifestRefId = contentAddress.manifestKeyForMembership(

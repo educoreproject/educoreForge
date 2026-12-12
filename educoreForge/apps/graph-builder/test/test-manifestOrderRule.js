@@ -19,6 +19,10 @@
 // PROVES (the call sites):
 //   h_recipeCallSite              recipe.js validateRecipe: ontology at standards[1] is a referential error naming the rule;
 //                                 standards[0] and a recipe without the ontology are valid
+//   i_composeAdmitsOntologyOnlyBase  compose-manifest.js: base = a one-member ontology manifest, 23 blocks added from another
+//                                 manifest: planned, applied, and the stored manifest's position 0 is the ontology
+//   j_composeRefusesOntologyAddedLate  the ontology added to a base without it is refused at PLAN time, by name
+//   k_composeRefusesRemovedAndReAdded  the ontology removed from a base and added back (so it lands late) is refused
 // RED TWINS (the module compiled in memory with one named mutation each): see TWIN_LIST.
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -36,11 +40,18 @@ EXIT STATUS
 require('../../../test/testLib/testAppStartup')({ moduleName, helpText: helpText() });
 const harness = require('../../../test/testLib/harness')(moduleName);
 
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const contentAddress = require('../../../lib/content-address/content-address')();
+const standardsDatabaseModule = require('../../../lib/standards-database/standards-database')();
+const manifestEditorFactory = require('../apps/manifest-editor');
 const { loadBuildJsDouble } = require('../../../lib/bridge-framework/test/testSupport/bridgeTwinFactories');
 
 const RULE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'manifest-order-rule.js');
 const RECIPE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'recipe.js');
+const COMPOSE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'compose-manifest.js');
+const scratchDirPath = fs.mkdtempSync(path.join(os.tmpdir(), 'manifestOrderRule-'));
 
 const ONTOLOGY_STANDARD_KEY = 'educoredmeontology';
 const ONTOLOGY_BASE_SUBJECT = 'educoredmeontology@0_1_base';
@@ -53,6 +64,7 @@ const moduleSetFor = (twinList) => {
 	return {
 		orderRuleJudge: moduleFor(RULE_MODULE_PATH),
 		recipeLib: moduleFor(RECIPE_MODULE_PATH)(),
+		composeFactory: moduleFor(COMPOSE_MODULE_PATH),
 	};
 };
 
@@ -64,6 +76,81 @@ const relationshipMember = (position) => ({ subject: 'ceds@14_0_0_0_rel_educored
 const ontologyLayerMember = (position) => ({ subject: 'educoredmeontology@0_1_layer_shapes@0_1', kind: 'layer', position });
 const verdictOf = (pass, detail) => ({ pass, detail });
 const isRefusal = (refusalText) => typeof refusalText === 'string' && refusalText !== '';
+
+// ---- a throwaway store for the composition cases, seeded through the REAL manifestEditor ----
+const storeBlock = ({ subject, kind, nodeId, requires }) => {
+	const text = `${JSON.stringify({ kind: 'header', blockType: kind })}\n${JSON.stringify({ kind: 'node', id: nodeId })}\n`;
+	return { subject, kind, version: '1', text, refId: contentAddress.blockIdForText(text), ...(requires ? { requires } : {}) };
+};
+const ONTOLOGY_BLOCK = storeBlock({ subject: ONTOLOGY_BASE_SUBJECT, kind: 'standardBase', nodeId: 'ontology' });
+// the source of "many additions": twelve bases and a relationship over each adjacent pair (the demo-graph shape, small)
+const SOURCE_BASE_BLOCK_LIST = 'abcdefghijkl'.split('').map((oneLetter) => storeBlock({ subject: `std${oneLetter}@1_base`, kind: 'standardBase', nodeId: `std${oneLetter}` }));
+const SOURCE_RELATIONSHIP_BLOCK_LIST = SOURCE_BASE_BLOCK_LIST.slice(1).map((oneBase, baseIndex) => {
+	const earlierBase = SOURCE_BASE_BLOCK_LIST[baseIndex];
+	return storeBlock({ subject: `${earlierBase.subject.replace('_base', '')}_rel_${oneBase.subject.replace('_base', '')}_exact`, kind: 'relationship', nodeId: `rel${baseIndex}`, requires: [earlierBase.refId, oneBase.refId].sort() });
+});
+const SOURCE_BLOCK_LIST = SOURCE_BASE_BLOCK_LIST.concat(SOURCE_RELATIONSHIP_BLOCK_LIST);
+
+const seedManifest = ({ standardsDatabase, manifestName, blockList }, done) => {
+	const manifest = manifestEditorFactory({ standardsDatabase }).init({ name: manifestName, description: `${manifestName} fixture`, recipe: { recipeName: manifestName } });
+	const addNext = (blockIndex) => {
+		if (blockIndex >= blockList.length) {
+			manifest.save((saveErr, saveReport) => done(saveErr || '', saveReport && saveReport.manifestRefId));
+			return;
+		}
+		const oneBlock = blockList[blockIndex];
+		manifest.add({ subject: oneBlock.subject, kind: oneBlock.kind, version: oneBlock.version, requires: oneBlock.requires, description: `${oneBlock.subject} in ${manifestName}`, schemaBlock: { text: oneBlock.text, refId: oneBlock.refId } }, (addErr) => (addErr ? done(addErr) : addNext(blockIndex + 1)));
+	};
+	addNext(0);
+};
+
+// seedStore — ontologyOnly [ontology]; source [twelve bases, eleven relationships]; plainBase [a, b, a_rel_b];
+// ontologyFirst [ontology, a, b]. Answers { standardsDatabase, manifestRefIdByName }.
+let storeSequence = 0;
+const seedStore = (done) => {
+	storeSequence += 1;
+	standardsDatabaseModule.open({ databaseFilePath: path.join(scratchDirPath, `store${storeSequence}.sqlite3`) }, (openErr, standardsDatabase) => {
+		if (openErr) {
+			done(openErr);
+			return;
+		}
+		const manifestSpecList = [
+			{ manifestName: 'ontologyOnly', blockList: [ONTOLOGY_BLOCK] },
+			{ manifestName: 'source', blockList: SOURCE_BLOCK_LIST },
+			{ manifestName: 'plainBase', blockList: [SOURCE_BASE_BLOCK_LIST[0], SOURCE_BASE_BLOCK_LIST[1], SOURCE_RELATIONSHIP_BLOCK_LIST[0]] },
+			{ manifestName: 'ontologyFirst', blockList: [ONTOLOGY_BLOCK, SOURCE_BASE_BLOCK_LIST[0], SOURCE_BASE_BLOCK_LIST[1]] },
+		];
+		const manifestRefIdByName = {};
+		const seedNext = (specIndex) => {
+			if (specIndex >= manifestSpecList.length) {
+				done('', { standardsDatabase, manifestRefIdByName });
+				return;
+			}
+			seedManifest({ standardsDatabase, ...manifestSpecList[specIndex] }, (seedErr, manifestRefId) => {
+				if (seedErr) {
+					done(seedErr);
+					return;
+				}
+				manifestRefIdByName[manifestSpecList[specIndex].manifestName] = manifestRefId;
+				seedNext(specIndex + 1);
+			});
+		};
+		seedNext(0);
+	});
+};
+
+// planFor — seed a fresh store and plan one composition over it; answers (seedErr, { planErr, plan, seeded })
+const planFor = ({ composeFactory, compositionOf }, done) => {
+	seedStore((seedErr, seeded) => {
+		if (seedErr) {
+			done(seedErr);
+			return;
+		}
+		const composer = composeFactory({ standardsDatabase: seeded.standardsDatabase, manifestEditor: manifestEditorFactory({ standardsDatabase: seeded.standardsDatabase }) });
+		composer.planComposition({ compositionDocument: compositionOf(seeded.manifestRefIdByName) }, (planErr, plan) => done('', { planErr, plan, seeded, composer }));
+	});
+};
+const compositionShell = (overrides) => ({ compositionName: 'orderFixture', description: 'manifest order rule fixture', removeSubjectList: [], addList: [], ...overrides });
 
 // ---- the conjuncts: each judges with the module set it is handed and answers { pass, detail } ----
 const conjunctJudgeByRefId = {
@@ -143,6 +230,55 @@ const conjunctJudgeByRefId = {
 		const swappedNamed = !swappedVerdict.valid && swappedVerdict.layers.referential.errors.some((oneError) => /^referential: manifest-order-rule: recipe 'fixture_ceds_educoredmeontology' REFUSED: /.test(oneError) && RULE_REFUSAL_PATTERN.test(oneError));
 		done(verdictOf(firstVerdict.valid && withoutVerdict.valid && swappedNamed, `first: ${JSON.stringify(firstVerdict.errors)}; swapped: ${JSON.stringify(swappedVerdict.errors)}; without: ${JSON.stringify(withoutVerdict.errors)}`));
 	},
+	i_composeAdmitsOntologyOnlyBase: ({ composeFactory }, done) => {
+		// THE NEXT WORK'S CASE: a one-member ontology manifest as base, many blocks from another manifest added after it
+		planFor(
+			{
+				composeFactory,
+				compositionOf: (manifestRefIdByName) =>
+					compositionShell({ basedOnManifestRefId: manifestRefIdByName.ontologyOnly, addList: [{ fromManifestRefId: manifestRefIdByName.source, subjectList: SOURCE_BLOCK_LIST.map((oneBlock) => oneBlock.subject) }] }),
+			},
+			(seedErr, planned) => {
+				if (seedErr || planned.planErr) {
+					done(verdictOf(false, `seed: ${seedErr}; plan: ${planned && planned.planErr}`));
+					return;
+				}
+				planned.composer.applyComposition({ plan: planned.plan, compositionText: '{}', compositionFileName: 'orderFixture.compose.json' }, (applyErr, applyReport) => {
+					if (applyErr) {
+						done(verdictOf(false, `apply: ${applyErr}`));
+						return;
+					}
+					planned.seeded.standardsDatabase.getManifest({ refId: applyReport.manifestRefId }, (readErr, storedManifest) => {
+						const lowestMember = storedManifest && storedManifest.members[0];
+						const pass = !readErr && storedManifest.members.length === 1 + SOURCE_BLOCK_LIST.length && lowestMember.position === 0 && lowestMember.subject === ONTOLOGY_BASE_SUBJECT;
+						done(verdictOf(pass, `read: ${readErr}; members ${storedManifest && storedManifest.members.length}; lowest ${JSON.stringify(lowestMember)}`));
+					});
+				});
+			},
+		);
+	},
+	j_composeRefusesOntologyAddedLate: ({ composeFactory }, done) => {
+		planFor(
+			{ composeFactory, compositionOf: (manifestRefIdByName) => compositionShell({ basedOnManifestRefId: manifestRefIdByName.plainBase, addList: [{ fromManifestRefId: manifestRefIdByName.ontologyOnly, subjectList: [ONTOLOGY_BASE_SUBJECT] }] }) },
+			(seedErr, planned) => {
+				const refusalText = planned ? planned.planErr : '';
+				done(verdictOf(!seedErr && isRefusal(refusalText) && /composition 'orderFixture' REFUSED/.test(refusalText) && RULE_REFUSAL_PATTERN.test(refusalText) && /'educoredmeontology@0_1_base' is at position 3/.test(refusalText), `seed: ${seedErr}; plan: ${refusalText}`));
+			},
+		);
+	},
+	k_composeRefusesRemovedAndReAdded: ({ composeFactory }, done) => {
+		planFor(
+			{
+				composeFactory,
+				compositionOf: (manifestRefIdByName) =>
+					compositionShell({ basedOnManifestRefId: manifestRefIdByName.ontologyFirst, removeSubjectList: [ONTOLOGY_BASE_SUBJECT], addList: [{ fromManifestRefId: manifestRefIdByName.ontologyOnly, subjectList: [ONTOLOGY_BASE_SUBJECT] }] }),
+			},
+			(seedErr, planned) => {
+				const refusalText = planned ? planned.planErr : '';
+				done(verdictOf(!seedErr && isRefusal(refusalText) && RULE_REFUSAL_PATTERN.test(refusalText) && /'educoredmeontology@0_1_base' is at position 2/.test(refusalText), `seed: ${seedErr}; plan: ${refusalText}`));
+			},
+		);
+	},
 };
 
 // ---- the twins: one named mutation each, and the conjunct that must go red under it ----
@@ -155,6 +291,8 @@ const TWIN_LIST = [
 	{ twinName: 'duplicate standardKey check dropped', conjunctRefId: 'f_malformedRulesThrow', modulePath: RULE_MODULE_PATH, find: "return repeatedList.length ? `standardKey(s) ruled twice: ${repeatedList.join(', ')}` : '';", replace: "return '';" },
 	{ twinName: 'recipe judged from the last standard', conjunctRefId: 'b_ontologySecondRefused', modulePath: RULE_MODULE_PATH, find: 'position: standardIndex };', replace: 'position: recipe.standards.length - 1 - standardIndex };' },
 	{ twinName: 'recipe.js call removed', conjunctRefId: 'h_recipeCallSite', modulePath: RECIPE_MODULE_PATH, find: '[manifestOrderRule.recipeOrderRefusalOf({ recipe })].filter(Boolean)', replace: '[].filter(Boolean)' },
+	{ twinName: 'compose-manifest.js call disarmed', conjunctRefId: 'j_composeRefusesOntologyAddedLate', modulePath: COMPOSE_MODULE_PATH, find: 'if (orderRefusal) {', replace: 'if (false) {' },
+	{ twinName: 'compose-manifest.js call disarmed', conjunctRefId: 'k_composeRefusesRemovedAndReAdded', modulePath: COMPOSE_MODULE_PATH, find: 'if (orderRefusal) {', replace: 'if (false) {' },
 ];
 
 // ---- runner ----
@@ -190,6 +328,7 @@ runSequence(
 				})),
 			() => {
 				harness.equal('every conjunct and every twin reported (a dropped callback fails here)', reportedCount, refIdList.length + TWIN_LIST.length);
+				fs.rmSync(scratchDirPath, { recursive: true, force: true });
 				harness.report();
 			},
 		);
