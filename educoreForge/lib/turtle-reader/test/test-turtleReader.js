@@ -190,6 +190,12 @@ const refusalCaseFaultFor = (candidateReader, oneCase) => {
 	return '';
 };
 REFUSAL_CASE_LIST.forEach((oneCase) => harness.equal(`refusal test [${oneCase.constructName}] ${oneCase.fixtureFileName}: refused by name at line 3`, refusalCaseFaultFor(reader, oneCase), ''));
+// the acceptance asks the output (not only -verbose) to name a refusal test for each construct README.md lists: one line each
+Object.keys(reader.OUTSIDE_SUBSET_TEXT_BY_CONSTRUCT).forEach((constructName) => {
+	const caseList = REFUSAL_CASE_LIST.filter((oneCase) => oneCase.constructName === constructName);
+	const failedCount = caseList.filter((oneCase) => refusalCaseFaultFor(reader, oneCase) !== '').length;
+	harness.note(`refusal test [${constructName}]: ${caseList.length - failedCount} of ${caseList.length} refused by name (${caseList.map((oneCase) => oneCase.fixtureFileName).join(', ')})`);
+});
 harness.ok('every refusal case names a construct the reader declares', REFUSAL_CASE_LIST.every((oneCase) => reader.OUTSIDE_SUBSET_TEXT_BY_CONSTRUCT[oneCase.constructName] !== undefined));
 harness.equal(
 	'every construct the reader declares has at least one refusal case',
