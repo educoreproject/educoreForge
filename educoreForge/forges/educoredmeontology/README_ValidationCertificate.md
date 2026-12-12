@@ -14,7 +14,7 @@ read back, every triple of both files was rebuilt from it alone, and the result 
 | standard | EDUcoreDmeOntology, EDUcore's ontology of its own DME graph, with its SHACL shapes |
 | version | `0.1`, from the ontology's own `owl:versionIRI` (both files say `owl:versionInfo "0.1 draft"`) |
 | source | `educoreOntology.ttl` (928 triples, sha256 `30d8f8df…a472a`) and `educoreOntologyShapes.ttl` (482 triples, sha256 `3ec00d98…a7bc2`), copied unmodified from the educore project; MIT |
-| identity | the stableId is the term's CURIE as written (`edc:Meaning`); the full IRI is `termIri` (`README_identityRules.md`) |
+| identity | an own term's stableId is its CURIE as written (`edc:Meaning`); a borrowed term's is `educoredmeontology:borrowed/<curie>` with the CURIE as `termCurie` (Phase 5b); the full IRI is `termIri` (`README_identityRules.md`) |
 | graph | 285 nodes: root 1, DmeClass 45, DmeProperty 76, DmeOptionSet 7, DmeOptionValue 32, DmeSupport 124 |
 | build | recipe `educoredmeontologyOnlyRoundTrip`, `--vectorize=false`, manifest `4faa18aa3aafd49121b0d2d0a5afc9029613f78719bd37439f023d3ae732f53d` |
 

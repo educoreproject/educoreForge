@@ -19,8 +19,20 @@ The stem follows the neighbours' form: the standard key with its first letter ra
 
 ## A term's identity
 
-**The stableId is the term's CURIE as written**, under the prefixes the two files themselves declare: `edc:Meaning`,
-`edc:MeaningShape-inHub`, `skos:Concept`, `edc:ontology/shapes`. It never starts with `http`. The full IRI is carried as `termIri`,
+**An own term's stableId is its CURIE as written**, under the prefixes the two files themselves declare: `edc:Meaning`,
+`edc:MeaningShape-inHub`, `edc:ontology/shapes`. **A borrowed term's stableId is `educoredmeontology:borrowed/<its CURIE>`**
+(`educoredmeontology:borrowed/skos:Concept`), and its bare CURIE is carried as `termCurie` (Phase 5b, JOCULAR_EASEL 2026-12-12,
+amending D5). No stableId starts with `http`.
+
+Why the borrowed scope: another standard may store the same bare CURIE as a stableId of its own (one forged standard stores 19 `skos:` ids), and
+in a graph holding both, a replay merged eight of the ontology's borrowed nodes onto that standard's. The rule is by namespace (all 21
+borrowed terms: `skos:`, `dcterms:`, `prov:`, `sssom:`, `vann:`), not by which ids happened to collide. The scope shares the root's
+token (`educoredmeontology:root`, `educoredmeontology:root/embedText/<sha256>`) so that the SSSOM subject rule
+(`lib/edc-uri/subjectCurie.js`, RULING BR2: the prefix before the first `:` is a plain name) admits it; the first form proposed,
+`EDUcoreDmeOntology/borrowed/<curie>`, failed that rule (measured, `dataStores/educoreOntologyForge_121126/p5b/step1/`). The own
+prefix is data (`ownPrefixName: "edc"` in the source profile); a snapshot binding it away from `https://w3id.org/EDUcore/` is refused,
+and so is a borrowed term written under it. The round trip recovers a borrowed term's subject from `termIri` and its CURIE from
+`termCurie` (a compared `curie` statement), never from the stableId. The full IRI is carried as `termIri`,
 which is the term's own identifier in the standard (`nativeIdentifierPropertyName`). The stableId is also stamped as
 `educoredmeontologyStableId` (the framework's stable-URI slot; it cannot be `termIri`, which holds a different string).
 
