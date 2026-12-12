@@ -86,6 +86,39 @@ taskList.push((args, next) => {
 	next('', args);
 });
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// step 3 — identity: the CURIE as written (D5), refused when no prefix or two prefixes cover it; the naming rule (4.4) read from the
+// address scheme at run time
+// ---------------------------------------------------------------------------------------------------------------------------
+const EDC_NAMESPACE_IRI = 'https://w3id.org/EDUcore/';
+taskList.push((args, next) => {
+	harness.section('step 3 — identity: CURIE stableIds and the naming rule');
+	const identity = require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologyIdentity'));
+	const iriByPrefix = { edc: EDC_NAMESPACE_IRI, skos: 'http://www.w3.org/2004/02/skos/core#' };
+	harness.equal('s3_identity edc:Meaning is written as its CURIE', JSON.stringify(identity.curieOf({ termIri: `${EDC_NAMESPACE_IRI}Meaning`, iriByPrefix })), JSON.stringify({ stableId: 'edc:Meaning', prefixName: 'edc', localName: 'Meaning' }));
+	harness.equal('s3_identity a borrowed term keeps its own prefix', identity.curieOf({ termIri: 'http://www.w3.org/2004/02/skos/core#Concept', iriByPrefix }).stableId, 'skos:Concept');
+	harness.equal('s3_identity the shapes document header is edc:ontology/shapes', identity.curieOf({ termIri: `${EDC_NAMESPACE_IRI}ontology/shapes`, iriByPrefix }).stableId, 'edc:ontology/shapes');
+	harness.match('s3_identity REFUSED: an IRI no declared prefix covers', identity.curieOf({ termIri: 'https://example.org/x', iriByPrefix }).problemText || '', /no prefix the snapshot declares/);
+	harness.match('s3_identity REFUSED: an IRI two declared prefixes cover', identity.curieOf({ termIri: `${EDC_NAMESPACE_IRI}a/b`, iriByPrefix: { ...iriByPrefix, edca: `${EDC_NAMESPACE_IRI}a/` } }).problemText || '', /2 declared prefixes/);
+	harness.match('s3_identity REFUSED: a prefix named http', identity.curieOf({ termIri: 'https://e.org/n#x', iriByPrefix: { http: 'https://e.org/n#' } }).problemText || '', /never starts with http/);
+	harness.match('s3_identity REFUSED: a local name outside the pattern', identity.curieOf({ termIri: `${EDC_NAMESPACE_IRI}9lives`, iriByPrefix }).problemText || '', /outside/);
+	const stableIdRegExp = new RegExp(identity.STABLE_ID_PATTERN.pattern);
+	harness.ok('s3_identity STABLE_ID_PATTERN admits the root and the CURIE forms, and no http IRI', ['educoredmeontology:root', 'edc:Meaning', 'edc:MeaningShape-inHub', 'edc:ontology/shapes', 'skos:Concept'].every((oneId) => stableIdRegExp.test(oneId)) && !stableIdRegExp.test(`${EDC_NAMESPACE_IRI}Meaning`), identity.STABLE_ID_PATTERN.pattern);
+	const uriScheme = JSON.parse(fs.readFileSync(path.join(TREE_ROOT, 'lib', 'edc-uri', 'uriScheme.json'), 'utf8'));
+	const reserved = identity.reservedFirstSegmentListOf({ uriScheme });
+	harness.ok('s3_naming the reserved first segments are read from uriScheme.json (layer, manifest and assertion among them)', Array.isArray(reserved.reservedFirstSegmentList) && ['assertion', 'layer', 'manifest'].every((oneSegment) => reserved.reservedFirstSegmentList.indexOf(oneSegment) !== -1), JSON.stringify(reserved));
+	harness.ok('s3_naming a placeholder segment reserves nothing ({standardName} is not a name)', Array.isArray(reserved.reservedFirstSegmentList) && reserved.reservedFirstSegmentList.every((oneSegment) => oneSegment.indexOf('{') === -1), JSON.stringify(reserved.reservedFirstSegmentList));
+	const withPlantedKind = { ...uriScheme, kindList: uriScheme.kindList.concat([{ kind: 'zzPlanted', template: 'Meaning/{x}' }]) };
+	harness.ok('s3_naming a first segment the scheme gains is reserved at once (read, not copied)', identity.reservedFirstSegmentListOf({ uriScheme: withPlantedKind }).reservedFirstSegmentList.indexOf('Meaning') !== -1, 'Meaning not reserved');
+	harness.match('s3_naming REFUSED: a scheme with no kindList', identity.reservedFirstSegmentListOf({ uriScheme: {} }).problemText || '', /no kindList/);
+	const namingProblemFor = (localName) => identity.namingProblemOf({ stableId: `edc:${localName}`, localName, reservedFirstSegmentList: reserved.reservedFirstSegmentList || [], standardSource: STANDARD_SOURCE });
+	harness.match('s3_naming REFUSED: a term named layer', namingProblemFor('layer') || '', /first segment the address scheme uses/);
+	harness.match('s3_naming REFUSED: a term named manifest/x (its first segment)', namingProblemFor('manifest/x') || '', /'manifest'/);
+	harness.match('s3_naming REFUSED: a term named for the standard', namingProblemFor(STANDARD_SOURCE) || '', /standard's own name/);
+	harness.ok('s3_naming admitted: edc:Meaning and edc:ontology/shapes', namingProblemFor('Meaning') === undefined && namingProblemFor('ontology/shapes') === undefined, `${namingProblemFor('Meaning')} ${namingProblemFor('ontology/shapes')}`);
+	next('', args);
+});
+
 pipeRunner(taskList.getList(), {}, (pipeError) => {
 	if (pipeError) {
 		harness.ok('the suite ran to the end', false, pipeError);
