@@ -1,0 +1,99 @@
+'use strict';
+
+// viewRules.js — the view rule (graphViewRules.json) read, checked against the Turtle's own facts (lib/turtleFacts.py output),
+// and answered from. PURE and synchronous: every function RETURNS { error } or its result, never throws.
+//
+//   rulesRefusalFor(viewRules)                 → '' | reason       every row well-formed; carrierKind from the rules' own list
+//   coverageOf(viewRules, turtleFacts)         → { termWithNoRowList }   every term the active shapes use must have a row
+//   turtleDisagreementListOf(viewRules, turtleFacts) → [text]     each supplied annotation is read back from the Turtle
+//   summaryOf(viewRules)                       → { rowCount, readFromTurtleCount, notInTurtleCount }
+//   roleClassIriByRoleValueOf(viewRules)       → { DmeClass: 'https://w3id.org/EDUcore/ClassElement', ... }
+//   memberIriForNotation({ turtleFacts, memberClass, storedText }) → { memberIri } | { error }   the fixed-list rule
+//   rowFor(viewRules, termCurie)               → row | undefined
+
+const EDC_NAMESPACE = 'https://w3id.org/EDUcore/';
+
+const iriOfCurie = (curieText) => (curieText.indexOf('edc:') === 0 ? `${EDC_NAMESPACE}${curieText.slice(4)}` : curieText);
+
+const rulesRefusalFor = (viewRules) => {
+	if (!viewRules || !Array.isArray(viewRules.ruleList) || !Array.isArray(viewRules.carrierKindList) || typeof viewRules.annotationFieldByAnnotation !== 'object') {
+		return 'viewRules REFUSED: graphViewRules.json needs ruleList, carrierKindList and annotationFieldByAnnotation';
+	}
+	const seenTermSet = new Set();
+	for (const oneRow of viewRules.ruleList) {
+		if (typeof oneRow.term !== 'string' || ['class', 'property', 'individual'].indexOf(oneRow.termKind) === -1) {
+			return `viewRules REFUSED: a row has no term or an unknown termKind: ${JSON.stringify(oneRow).slice(0, 200)}`;
+		}
+		if (seenTermSet.has(oneRow.term)) {
+			return `viewRules REFUSED: two rows for ${oneRow.term}`;
+		}
+		seenTermSet.add(oneRow.term);
+		if (!oneRow.carrier || viewRules.carrierKindList.indexOf(oneRow.carrier.carrierKind) === -1) {
+			return `viewRules REFUSED: ${oneRow.term} has carrierKind ${JSON.stringify(oneRow.carrier && oneRow.carrier.carrierKind)}, not one of ${viewRules.carrierKindList.join(', ')}`;
+		}
+		if (!Array.isArray(oneRow.turtleSuppliesList) || !Array.isArray(oneRow.missingFromTurtleList)) {
+			return `viewRules REFUSED: ${oneRow.term} needs turtleSuppliesList and missingFromTurtleList (either may be empty, neither absent)`;
+		}
+		const vagueMissing = oneRow.missingFromTurtleList.find((oneMissing) => typeof oneMissing.fact !== 'string' || oneMissing.fact.length < 20 || typeof oneMissing.proposedAnnotation !== 'string' || oneMissing.proposedAnnotation.length < 10);
+		if (vagueMissing !== undefined) {
+			return `viewRules REFUSED: ${oneRow.term} has a missing-from-Turtle entry without a specific fact and proposed annotation: ${JSON.stringify(vagueMissing)}`;
+		}
+		if (oneRow.turtleSuppliesList.length === 0 && oneRow.missingFromTurtleList.length === 0) {
+			return `viewRules REFUSED: ${oneRow.term} says neither what the Turtle supplies nor what it lacks`;
+		}
+	}
+	return '';
+};
+
+const coverageOf = (viewRules, turtleFacts) => {
+	const rowTermSet = new Set(viewRules.ruleList.map((oneRow) => oneRow.term));
+	return { termWithNoRowList: turtleFacts.termList.map((oneTerm) => oneTerm.term).filter((termCurie) => !rowTermSet.has(termCurie)) };
+};
+
+const turtleDisagreementListOf = (viewRules, turtleFacts) => {
+	const disagreementList = [];
+	viewRules.ruleList.forEach((oneRow) => {
+		oneRow.turtleSuppliesList.forEach((oneSupplied) => {
+			const fieldName = viewRules.annotationFieldByAnnotation[oneSupplied.annotation];
+			const termCurie = oneSupplied.onTerm || oneRow.term;
+			if (fieldName === undefined) {
+				disagreementList.push(`${oneRow.term}: annotation ${oneSupplied.annotation} is not one the rule knows how to read back`);
+				return;
+			}
+			if (fieldName === 'notation') {
+				const member = turtleFacts.notationMemberList.find((oneMember) => oneMember.member === termCurie);
+				if (!member || member.notation !== oneSupplied.annotationValue) {
+					disagreementList.push(`${oneRow.term}: the Turtle's skos:notation is ${JSON.stringify(member && member.notation)}, the rule says ${JSON.stringify(oneSupplied.annotationValue)}`);
+				}
+				return;
+			}
+			const annotationRow = turtleFacts.annotationByTerm[termCurie];
+			const valueList = annotationRow ? annotationRow[fieldName] : undefined;
+			if (!Array.isArray(valueList) || valueList.indexOf(oneSupplied.annotationValue) === -1) {
+				disagreementList.push(`${oneRow.term}: the rule says ${termCurie} ${oneSupplied.annotation} ${JSON.stringify(oneSupplied.annotationValue)}; the Turtle says ${JSON.stringify(valueList)}`);
+			}
+		});
+	});
+	return disagreementList;
+};
+
+const summaryOf = (viewRules) => {
+	const readFromTurtleCount = viewRules.ruleList.filter((oneRow) => oneRow.missingFromTurtleList.length === 0).length;
+	return { rowCount: viewRules.ruleList.length, readFromTurtleCount, notInTurtleCount: viewRules.ruleList.length - readFromTurtleCount };
+};
+
+const roleClassIriByRoleValueOf = (viewRules) => viewRules.ruleList
+	.filter((oneRow) => oneRow.carrier.carrierKind === 'nodeRoleValue' && oneRow.term !== 'edc:StandardLayer')
+	.reduce((soFar, oneRow) => ({ ...soFar, [oneRow.carrier.roleValue]: iriOfCurie(oneRow.term) }), {});
+
+const memberIriForNotation = ({ turtleFacts, memberClass, storedText }) => {
+	const matchList = turtleFacts.notationMemberList.filter((oneMember) => oneMember.notation === storedText && oneMember.classList.indexOf(memberClass) !== -1);
+	if (matchList.length !== 1) {
+		return { error: `viewRules REFUSED: the stored string ${JSON.stringify(storedText)} is the skos:notation of ${matchList.length} members of ${memberClass} (must be exactly 1)` };
+	}
+	return { memberIri: matchList[0].iri };
+};
+
+const rowFor = (viewRules, termCurie) => viewRules.ruleList.find((oneRow) => oneRow.term === termCurie);
+
+module.exports = { rulesRefusalFor, coverageOf, turtleDisagreementListOf, summaryOf, roleClassIriByRoleValueOf, memberIriForNotation, rowFor, iriOfCurie, EDC_NAMESPACE };
