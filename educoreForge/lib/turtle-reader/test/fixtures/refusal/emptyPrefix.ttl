@@ -1,0 +1,3 @@
+# refusal fixture: a declaration of the empty prefix
+@prefix ex: <https://example.org/ns/> .
+@prefix : <https://example.org/empty/> .

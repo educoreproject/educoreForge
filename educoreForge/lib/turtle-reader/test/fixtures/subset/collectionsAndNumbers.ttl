@@ -1,0 +1,6 @@
+# nested collections (one holding an empty collection), signed integers, and a triple stated twice
+@prefix ex: <https://example.org/ns/> .
+ex:s ex:nested ( ex:a ( ex:b ( ) "c" ) ( ex:d ) ) ;
+    ex:signed +5 , -0 , 007 ;
+    ex:twice ex:o .
+ex:s ex:twice ex:o .

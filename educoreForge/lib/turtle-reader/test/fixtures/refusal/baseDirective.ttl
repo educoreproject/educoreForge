@@ -1,0 +1,3 @@
+# refusal fixture: the Turtle @base directive
+@prefix ex: <https://example.org/ns/> .
+@base <https://example.org/> .

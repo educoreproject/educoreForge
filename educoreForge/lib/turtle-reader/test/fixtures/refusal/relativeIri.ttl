@@ -1,0 +1,3 @@
+# refusal fixture: a relative IRI reference
+@prefix ex: <https://example.org/ns/> .
+ex:a ex:p <relative/path> .

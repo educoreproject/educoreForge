@@ -1,0 +1,3 @@
+# refusal fixture: a single-quoted string
+@prefix ex: <https://example.org/ns/> .
+ex:a ex:p 'text' .

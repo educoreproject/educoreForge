@@ -1,0 +1,3 @@
+# refusal fixture: a \u escape inside an IRI reference
+@prefix ex: <https://example.org/ns/> .
+ex:a ex:p <https://example.org/caf\u00E9> .

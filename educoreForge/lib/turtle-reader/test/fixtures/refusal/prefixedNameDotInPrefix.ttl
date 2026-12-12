@@ -1,0 +1,3 @@
+# refusal fixture: a dot inside a prefix
+@prefix ex: <https://example.org/ns/> .
+@prefix ex.two: <https://example.org/two/> .
