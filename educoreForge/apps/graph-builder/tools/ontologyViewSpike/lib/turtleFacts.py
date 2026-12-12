@@ -10,7 +10,8 @@
 #                       target; the walk follows sh:property, sh:node, sh:or, sh:xone, sh:and, sh:not, sh:sparql and RDF
 #                       lists. Terms named inside a SPARQL constraint's text are read from that text.
 #   annotationByTerm    for each edc: term of the ontology: its physical-form annotations (edc:graphLabel, graphRoleValue,
-#                       graphEdgeType, graphProperty), rdf:type, rdfs:range, rdfs:domain
+#                       graphEdgeType, graphProperty), rdf:type, rdfs:range, rdfs:domain, and annotationValueListByProperty:
+#                       every edc:graph*/address*/view* annotation (0.2's view rule as data), by property CURIE
 #   notationMemberList  every individual with a skos:notation, with its classes: the fixed-list rule's input
 import json
 import re
@@ -109,6 +110,18 @@ def walkShapes(shapesGraph, ontologyGraph):
 	return [curieOf(s) for s in activeShapeList], [curieOf(s) for s in deactivatedShapeList], termList
 
 
+VIEW_RULE_ANNOTATION_PATTERN = re.compile(r'^https://w3id\.org/EDUcore/(graph|address|view)[A-Z]')
+
+
+def viewRuleAnnotationsOf(ontologyGraph, termIri):
+	valueListByProperty = {}
+	for predicate, objectNode in ontologyGraph.predicate_objects(termIri):
+		if VIEW_RULE_ANNOTATION_PATTERN.match(str(predicate)):
+			valueText = curieOf(objectNode) if isinstance(objectNode, URIRef) else str(objectNode)
+			valueListByProperty.setdefault(curieOf(predicate), []).append(valueText)
+	return {propertyCurie: sorted(valueList) for propertyCurie, valueList in sorted(valueListByProperty.items())}
+
+
 def annotationsOf(ontologyGraph):
 	annotationByTerm = {}
 	subjectSet = {s for s in ontologyGraph.subjects() if isinstance(s, URIRef)}
@@ -122,6 +135,9 @@ def annotationsOf(ontologyGraph):
 			'rangeList': sorted(curieOf(o) for o in ontologyGraph.objects(termIri, RDFS.range)),
 			'domainList': sorted(curieOf(o) for o in ontologyGraph.objects(termIri, RDFS.domain)),
 			'subClassOfList': sorted(curieOf(o) for o in ontologyGraph.objects(termIri, RDFS.subClassOf) if isinstance(o, URIRef)),
+			# every view-rule annotation (any edc: annotation property whose name begins graph, address or view: 0.2's
+			# seventeen and 0.1's four), by its CURIE, each value as text (a term value as its CURIE)
+			'annotationValueListByProperty': viewRuleAnnotationsOf(ontologyGraph, termIri),
 		}
 	return annotationByTerm
 

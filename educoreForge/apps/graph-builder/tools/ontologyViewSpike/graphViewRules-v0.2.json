@@ -1,5 +1,5 @@
 {
-	"about": "The rule that turns an EDUcore Neo4j graph into the RDF view the ontology 0.1 shapes validate (ontology forge Phase 1, the spike). One row per term the active shapes use (derived by lib/turtleFacts.py, checked by test-graphViewRules.js) plus the rows their objects need. A row lists what the Turtle supplies (turtleSuppliesList: each entry is an annotation the test reads back from the Turtle and compares) and what it does not (missingFromTurtleList: the fact, and the annotation that would carry it in 0.2). A row with an empty missingFromTurtleList is 'read from an annotation in the Turtle'; otherwise it is 'not in the Turtle yet'. View-only addresses (ruling D10) begin viewIriBase and are never published.",
+	"about": "The rule that turns an EDUcore Neo4j graph into the RDF view the ontology 0.1 shapes validate (ontology forge Phase 1, the spike). One row per term the active shapes use (derived by lib/turtleFacts.py, checked by test-graphViewRules.js) plus the rows their objects need. A row lists what the Turtle supplies (turtleSuppliesList: each entry is an annotation the test reads back from the Turtle and compares) and what it does not (missingFromTurtleList: the fact, and the annotation that would carry it in 0.2). A row with an empty missingFromTurtleList is 'read from an annotation in the Turtle'; otherwise it is 'not in the Turtle yet'. View-only addresses (ruling D10) begin viewIriBase and are never published. THIS FILE is the view rule for ontology 0.2 (Phase 1b, 2026-12-12): every annotation 0.2 states is read from it; the rows still marked not-in-the-Turtle name what 0.2 does NOT carry (in02: \"not carried\" or \"carried in part\"), for a 0.3.",
 	"viewIriBase": "urn:educore:view:",
 	"carrierKindList": [
 		"nodeLabel",
@@ -61,14 +61,17 @@
 				{
 					"annotation": "edc:graphLabel",
 					"annotationValue": "HubReference"
+				},
+				{
+					"annotation": "edc:graphIriProperty",
+					"annotationValue": "stableId"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "meaning"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "the meaning's IRI is its stored stableId, which the address scheme parses as kind 'meaning'",
-					"proposedAnnotation": "edc:Meaning edc:graphIriProperty \"stableId\" ; edc:addressKind \"meaning\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:Hub",
@@ -87,12 +90,26 @@
 				{
 					"annotation": "edc:graphLabel",
 					"annotationValue": "HubDefinition"
+				},
+				{
+					"annotation": "edc:viewAddressTemplate",
+					"annotationValue": "urn:educore:view:hub/{hubName}/{version}"
+				},
+				{
+					"annotation": "edc:graphNameProperty",
+					"annotationValue": "hubName"
+				},
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "version",
+					"onTerm": "edc:versionLabel"
 				}
 			],
 			"missingFromTurtleList": [
 				{
-					"fact": "a hub has no address kind; the view gives it a view-only IRI from HubDefinition.hubName and HubDefinition.version (D10)",
-					"proposedAnnotation": "edc:Hub edc:viewAddressTemplate \"urn:educore:view:hub/{hubName}/{version}\" ; edc:graphNameProperty \"hubName\" (and edc:versionLabel's graphProperty \"version\" stated to hold on HubDefinition too)"
+					"fact": "the template's comment says each brace part is 'percent-encoded' but not by which rule: the spike encodes with JavaScript encodeURIComponent (keeps A-Z a-z 0-9 - _ . ! ~ * ' ( ) and encodes ':'), the address scheme's segment rule keeps A-Z a-z 0-9 - . _ ~ : and encodes ( ) ! * '. A part holding ':', '(', ')' spells differently under the two",
+					"proposedAnnotation": "one sentence on edc:viewAddressTemplate: \"percent-encoded by the address scheme's segmentEncoding\" (or name another rule)",
+					"in02": "carried in part"
 				}
 			]
 		},
@@ -122,16 +139,25 @@
 				{
 					"annotation": "edc:graphLabel",
 					"annotationValue": "DmeStandardRoot"
+				},
+				{
+					"annotation": "edc:graphJoinEdgeType",
+					"annotationValue": "DEFINES"
+				},
+				{
+					"annotation": "edc:viewAddressTemplate",
+					"annotationValue": "urn:educore:view:standardVersion/{sourceKey}/{version}"
+				},
+				{
+					"annotation": "edc:graphNameProperty",
+					"annotationValue": "sourceKey"
 				}
 			],
 			"missingFromTurtleList": [
 				{
-					"fact": "StandardDefinition and DmeStandardRoot are ONE individual, joined by DEFINES from StandardDefinition (stated in an rdfs:comment only)",
-					"proposedAnnotation": "edc:StandardVersion edc:graphJoinEdgeType \"DEFINES\""
-				},
-				{
-					"fact": "a standard version has no address kind; view-only IRI from sourceKey and version (D10). Not needed by an active shape's sh:class, but the object of edc:declaredIn and edc:elementOf",
-					"proposedAnnotation": "edc:StandardVersion edc:viewAddressTemplate \"urn:educore:view:standardVersion/{sourceKey}/{version}\" ; edc:graphNameProperty \"sourceKey\""
+					"fact": "the template's comment says each brace part is 'percent-encoded' but not by which rule: the spike encodes with JavaScript encodeURIComponent (keeps A-Z a-z 0-9 - _ . ! ~ * ' ( ) and encodes ':'), the address scheme's segment rule keeps A-Z a-z 0-9 - . _ ~ : and encodes ( ) ! * '. A part holding ':', '(', ')' spells differently under the two",
+					"proposedAnnotation": "one sentence on edc:viewAddressTemplate: \"percent-encoded by the address scheme's segmentEncoding\" (or name another rule)",
+					"in02": "carried in part"
 				}
 			]
 		},
@@ -141,22 +167,23 @@
 			"carrier": {
 				"carrierKind": "nodeRoleValue",
 				"roleValue": "DmeLayerRoot",
-				"iriRule": "notSettled"
+				"iriRule": "viewOnlyTemplate"
 			},
 			"turtleSuppliesList": [
 				{
-					"annotation": "edc:graphLabel",
-					"annotationValue": "StandardLayer"
+					"annotation": "edc:graphRoleValue",
+					"annotationValue": "DmeLayerRoot"
+				},
+				{
+					"annotation": "edc:viewAddressTemplate",
+					"annotationValue": "urn:educore:view:standardLayer/{stableId}"
 				}
 			],
 			"missingFromTurtleList": [
 				{
-					"fact": "the layer individual is the node whose role is DmeLayerRoot; the label StandardLayer is also on the 842 content nodes, so the label cannot carry the class",
-					"proposedAnnotation": "edc:StandardLayer edc:graphRoleValue \"DmeLayerRoot\" (and drop or qualify edc:graphLabel \"StandardLayer\")"
-				},
-				{
-					"fact": "a layer's IRI: its stableId (https://w3id.org/EDUcore/CEDStandards/layer/...) is under the EDUcore root but parses as no address kind; the scheme's layerVersion kind is a mapping layer, not this. Not settled; no run of this spike needs it",
-					"proposedAnnotation": "a decision first (address kind, or view-only like Hub), then edc:addressKind or edc:viewAddressTemplate"
+					"fact": "the template's comment says each brace part is 'percent-encoded' but not by which rule: the spike encodes with JavaScript encodeURIComponent (keeps A-Z a-z 0-9 - _ . ! ~ * ' ( ) and encodes ':'), the address scheme's segment rule keeps A-Z a-z 0-9 - . _ ~ : and encodes ( ) ! * '. A part holding ':', '(', ')' spells differently under the two",
+					"proposedAnnotation": "one sentence on edc:viewAddressTemplate: \"percent-encoded by the address scheme's segmentEncoding\" (or name another rule)",
+					"in02": "carried in part"
 				}
 			]
 		},
@@ -178,18 +205,25 @@
 					"annotation": "edc:graphProperty",
 					"onTerm": "edc:elementOf",
 					"annotationValue": "_source"
-				}
-			],
-			"missingFromTurtleList": [
-				{
-					"fact": "an element's IRI is minted by the address scheme's 'element' kind from (_source, the StandardDefinition version for that _source, stableId); stated only in rdfs:comment as edc:{standard}/{version}/{elementStableId}",
-					"proposedAnnotation": "edc:Element edc:addressKind \"element\" ; edc:addressPart \"standardName=_source\", \"standardVersion=StandardDefinition.version\", \"elementStableId=stableId\""
 				},
 				{
-					"fact": "layer content (DmeConcept, DmeTextRepair) has stableIds the 'element' kind refuses (outside the CEDS expansion): no element IRI can be minted for it today",
-					"proposedAnnotation": "a decision first; then the same addressKind/addressPart form for layer content"
+					"annotation": "edc:addressKind",
+					"annotationValue": "element"
+				},
+				{
+					"annotation": "edc:addressPart",
+					"annotationValue": "standardName=_source"
+				},
+				{
+					"annotation": "edc:addressPart",
+					"annotationValue": "standardVersion=StandardDefinition.version"
+				},
+				{
+					"annotation": "edc:addressPart",
+					"annotationValue": "elementStableId=stableId"
 				}
-			]
+			],
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:ClassElement",
@@ -554,16 +588,15 @@
 					"annotationValue": "CLASSIFICATION_CROSSWALK"
 				},
 				{
-					"annotation": "edc:graphProperty",
+					"annotation": "edc:graphIriProperty",
 					"annotationValue": "assertionId"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "assertion"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "edc:graphProperty \"assertionId\" on edc:Assertion is the individual's IRI, not a data property (stated in rdfs:comment only)",
-					"proposedAnnotation": "edc:Assertion edc:graphIriProperty \"assertionId\" ; edc:addressKind \"assertion\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:Judgment",
@@ -589,19 +622,45 @@
 			},
 			"turtleSuppliesList": [
 				{
+					"annotation": "edc:graphDerivedFromEdgeType",
+					"annotationValue": "EXACT_MATCH"
+				},
+				{
+					"annotation": "edc:graphDerivedFromEdgeType",
+					"annotationValue": "CLOSE_MATCH"
+				},
+				{
+					"annotation": "edc:graphDerivedFromEdgeType",
+					"annotationValue": "BROAD_MATCH"
+				},
+				{
+					"annotation": "edc:graphDerivedFromEdgeType",
+					"annotationValue": "NARROW_MATCH"
+				},
+				{
+					"annotation": "edc:graphDerivedFromEdgeType",
+					"annotationValue": "RELATED_MATCH"
+				},
+				{
+					"annotation": "edc:viewAddressTemplate",
+					"annotationValue": "urn:educore:view:judgment/{sha256(judge,judgedSubject,meaning)}"
+				},
+				{
 					"annotation": "edc:graphProperty",
-					"onTerm": "edc:reportsJudgment",
-					"annotationValue": "judgedSubjectStableId"
+					"annotationValue": "judgedSubjectStableId",
+					"onTerm": "edc:judgedSubject"
+				},
+				{
+					"annotation": "edc:graphStandardFrom",
+					"annotationValue": "subjectSource",
+					"onTerm": "edc:judgedSubject"
 				}
 			],
 			"missingFromTurtleList": [
 				{
-					"fact": "Judgment is derived from bridge edges, not a node: which edge types, and that it is identified by judge + judged subject + meaning WITHOUT the relation (D10). In an rdfs:comment only",
-					"proposedAnnotation": "edc:Judgment edc:graphDerivedFromEdgeType \"EXACT_MATCH\", ... ; edc:viewAddressTemplate \"urn:educore:view:judgment/{sha256(judge, judgedSubject, meaning)}\""
-				},
-				{
-					"fact": "the judged subject's standard is the edge's subject standard (the edge carries subjectSource/subjectVersion; judgedSubjectStableId alone is only a stableId)",
-					"proposedAnnotation": "edc:judgedSubject edc:graphProperty \"judgedSubjectStableId\" ; edc:graphStandardFrom \"subjectSource\""
+					"fact": "the judgment template {sha256(judge,judgedSubject,meaning)} does not say what is hashed: the judge's stored identity or its agentJudge IRI, the judged subject's stableId or its element IRI, the meaning's stableId, nor the separator. The spike hashes the three IRIs joined by a newline (sha256 hex, lower case); any other reading gives a different address for every judgment",
+					"proposedAnnotation": "state it on the template or in a sibling annotation, e.g. edc:viewAddressTemplate \"urn:educore:view:judgment/{sha256(judgeIri LF judgedSubjectIri LF meaningIri)}\"",
+					"in02": "carried in part"
 				}
 			]
 		},
@@ -637,14 +696,13 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "decisionBlockHash"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "decisionSchemaBlock"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "the stored hash becomes the address scheme's decisionSchemaBlock IRI",
-					"proposedAnnotation": "edc:DecisionBlock edc:addressKind \"decisionSchemaBlock\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:Agent",
@@ -663,14 +721,13 @@
 					"annotation": "edc:graphProperty",
 					"onTerm": "edc:assertedBy",
 					"annotationValue": "judgeIdentity"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "agentJudge"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "a judgeIdentity string becomes the address scheme's agentJudge IRI (the only Agent in the graph today)",
-					"proposedAnnotation": "edc:Agent edc:addressKind \"agentJudge\" (for a judge)"
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:GraphClue",
@@ -678,18 +735,23 @@
 			"carrier": {
 				"carrierKind": "nodeLabel",
 				"nodeLabel": "UsagePattern",
-				"iriRule": "notSettled"
+				"iriRule": "viewOnlyTemplate"
 			},
 			"turtleSuppliesList": [
 				{
 					"annotation": "edc:graphLabel",
 					"annotationValue": "UsagePattern"
+				},
+				{
+					"annotation": "edc:viewAddressTemplate",
+					"annotationValue": "urn:educore:view:graphClue/{stableId}"
 				}
 			],
 			"missingFromTurtleList": [
 				{
-					"fact": "a clue's IRI: its stableId is a CURIE ('usagePattern:whereDoIStart') with no address kind and no D10 ruling. Not settled; no run of this spike needs it (GraphClueShape is not run)",
-					"proposedAnnotation": "a decision first, then edc:addressKind or edc:viewAddressTemplate"
+					"fact": "the template's comment says each brace part is 'percent-encoded' but not by which rule: the spike encodes with JavaScript encodeURIComponent (keeps A-Z a-z 0-9 - _ . ! ~ * ' ( ) and encodes ':'), the address scheme's segment rule keeps A-Z a-z 0-9 - . _ ~ : and encodes ( ) ! * '. A part holding ':', '(', ')' spells differently under the two",
+					"proposedAnnotation": "one sentence on edc:viewAddressTemplate: \"percent-encoded by the address scheme's segmentEncoding\" (or name another rule)",
+					"in02": "carried in part"
 				}
 			]
 		},
@@ -707,14 +769,13 @@
 				{
 					"annotation": "edc:graphEdgeType",
 					"annotationValue": "IN_HUB"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "which end of the edge is the subject (start)",
-					"proposedAnnotation": "edc:graphSubjectEnd \"start\" on every edge-carried property"
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:meaningKind",
@@ -730,14 +791,17 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "referenceTier"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "node"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "notation"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "that the property sits on the node (not an edge) and that its stored string is the skos:notation of a member of its range (section 7's rule, prose only)",
-					"proposedAnnotation": "edc:graphPropertyOn \"node\" ; edc:graphStoredAs \"notation\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:termSlot",
@@ -753,14 +817,18 @@
 				{
 					"annotation": "edc:graphEdgeType",
 					"annotationValue": "HAS_{HUB}_TERM"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "{HUB} is the hub's hubName property (CEDS, CTDL); the subject end is the start",
-					"proposedAnnotation": "edc:graphEdgeTypePlaceholder \"{HUB}=HubDefinition.hubName\" on edc:graphEdgeType's definition ; edc:graphSubjectEnd \"start\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:domainSlot",
@@ -776,14 +844,18 @@
 				{
 					"annotation": "edc:graphEdgeType",
 					"annotationValue": "HAS_{HUB}_DOMAIN"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "{HUB} expansion and subject end, as for edc:termSlot",
-					"proposedAnnotation": "as for edc:termSlot"
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:propertySlot",
@@ -799,14 +871,18 @@
 				{
 					"annotation": "edc:graphEdgeType",
 					"annotationValue": "HAS_{HUB}_PROPERTY"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "{HUB} expansion and subject end, as for edc:termSlot",
-					"proposedAnnotation": "as for edc:termSlot"
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:valueSlot",
@@ -822,14 +898,18 @@
 				{
 					"annotation": "edc:graphEdgeType",
 					"annotationValue": "HAS_{HUB}_VALUE"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "{HUB} expansion and subject end, as for edc:termSlot",
-					"proposedAnnotation": "as for edc:termSlot"
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:qualifierSlot",
@@ -845,14 +925,18 @@
 				{
 					"annotation": "edc:graphEdgeType",
 					"annotationValue": "HAS_{HUB}_QUALIFIER"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "{HUB} expansion and subject end, as for edc:termSlot",
-					"proposedAnnotation": "as for edc:termSlot"
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:rangeSlot",
@@ -868,14 +952,18 @@
 				{
 					"annotation": "edc:graphEdgeType",
 					"annotationValue": "HAS_{HUB}_RANGE"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphEdgeTypePlaceholder",
+					"annotationValue": "{HUB}=HubDefinition.hubName",
+					"onTerm": "edc:graphEdgeType"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "{HUB} expansion and subject end, as for edc:termSlot. (rangeDatatype/rangeDatatypeList are a separate literal, edc:rangeDatatype, never a rangeSlot)",
-					"proposedAnnotation": "as for edc:termSlot"
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:hasTermMeaning",
@@ -890,14 +978,13 @@
 				{
 					"annotation": "edc:graphEdgeType",
 					"annotationValue": "HAS_TERM_REFERENCE"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "which end is the subject (start)",
-					"proposedAnnotation": "edc:graphSubjectEnd \"start\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:propertyName",
@@ -912,14 +999,17 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "propertyName"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "node"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "literal"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "node, not edge; a plain xsd:string literal (so sh:equals against skos:prefLabel compares like with like)",
-					"proposedAnnotation": "edc:graphPropertyOn \"node\" ; and one statement of the literal rule on the ontology header"
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "skos:prefLabel",
@@ -934,14 +1024,17 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "name"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "node"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "literal"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "node, not edge; plain xsd:string literal (the ontology's own labels are @en; the graph's names carry no language)",
-					"proposedAnnotation": "edc:graphPropertyOn \"node\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:elementOf",
@@ -964,18 +1057,32 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "_source"
-				}
-			],
-			"missingFromTurtleList": [
-				{
-					"fact": "the _source string names the StandardVersion whose StandardDefinition.sourceKey equals it (rdfs:comment only)",
-					"proposedAnnotation": "edc:elementOf edc:graphStoredAs \"sourceKey\""
 				},
 				{
-					"fact": "layer content belongs to its layer, found by DECLARES_CONCEPT / DECLARES_REPAIR from the DmeLayerRoot node, not by _source (which names the base standard). The edge types are in no annotation",
-					"proposedAnnotation": "edc:hasElement edc:graphEdgeType \"DECLARES_CONCEPT\", \"DECLARES_REPAIR\" (from a StandardLayer)"
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "sourceKey"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "node"
+				},
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "DECLARES_CONCEPT",
+					"onTerm": "edc:hasElement"
+				},
+				{
+					"annotation": "edc:graphEdgeType",
+					"annotationValue": "DECLARES_REPAIR",
+					"onTerm": "edc:hasElement"
+				},
+				{
+					"annotation": "edc:graphSubjectEnd",
+					"annotationValue": "start",
+					"onTerm": "edc:hasElement"
 				}
-			]
+			],
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:subject",
@@ -985,13 +1092,13 @@
 				"edgeEnd": "start",
 				"objectRule": "elementIri"
 			},
-			"turtleSuppliesList": [],
-			"missingFromTurtleList": [
+			"turtleSuppliesList": [
 				{
-					"fact": "the subject of a claim is the START node of its edge (rdfs:comment only)",
-					"proposedAnnotation": "edc:subject edc:graphEdgeEnd \"start\""
+					"annotation": "edc:graphEdgeEnd",
+					"annotationValue": "start"
 				}
-			]
+			],
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:object",
@@ -1001,13 +1108,13 @@
 				"edgeEnd": "end",
 				"objectRule": "meaningIriOrElementIri"
 			},
-			"turtleSuppliesList": [],
-			"missingFromTurtleList": [
+			"turtleSuppliesList": [
 				{
-					"fact": "the object of a claim is the END node of its edge (rdfs:comment only)",
-					"proposedAnnotation": "edc:object edc:graphEdgeEnd \"end\""
+					"annotation": "edc:graphEdgeEnd",
+					"annotationValue": "end"
 				}
-			]
+			],
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:relation",
@@ -1030,11 +1137,25 @@
 					"otherwise": "edc:asDeclared"
 				}
 			},
-			"turtleSuppliesList": [],
+			"turtleSuppliesList": [
+				{
+					"annotation": "edc:graphDerivation",
+					"annotationValue": "edgeTypeNotation"
+				},
+				{
+					"annotation": "edc:graphProperty",
+					"annotationValue": "sourcePredicate"
+				},
+				{
+					"annotation": "edc:graphOtherwise",
+					"annotationValue": "edc:asDeclared"
+				}
+			],
 			"missingFromTurtleList": [
 				{
-					"fact": "the relation of a bridge or crosswalk is the member whose notation is the edge type; for DECLARED_CORRESPONDENCE it is the member whose notation equals sourcePredicate (edc:cites, edc:revisedAs), otherwise edc:asDeclared (rdfs:comment only; edc:asDeclared has no notation)",
-					"proposedAnnotation": "edc:relation edc:graphDerivation \"edgeTypeNotation\" ; edc:DECLARED_CORRESPONDENCE rule as edc:graphProperty \"sourcePredicate\" with edc:graphOtherwise edc:asDeclared"
+					"fact": "0.2 does not say WHICH edge type reads its relation from the graph property sourcePredicate: graphDerivation's comment speaks of 'an edge type that names a graph property', and edc:relation carries graphProperty sourcePredicate, but no annotation ties sourcePredicate to DECLARED_CORRESPONDENCE (a CLASSIFICATION_CROSSWALK edge, which takes its edge type's notation, cannot be told apart by reading the Turtle)",
+					"proposedAnnotation": "a qualifier naming the edge type for the property path, e.g. edc:relation edc:graphPropertyEdgeType \"DECLARED_CORRESPONDENCE\" (a new annotation), or graphOnEdgeType stated on the sourcePredicate reading",
+					"in02": "not carried"
 				}
 			]
 		},
@@ -1051,14 +1172,22 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "decisionBlockHash"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "address"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "decisionSchemaBlock",
+					"onTerm": "edc:DecisionBlock"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "edge property; the hash string becomes a decisionSchemaBlock IRI",
-					"proposedAnnotation": "edc:graphPropertyOn \"edge\" ; and edc:DecisionBlock edc:addressKind \"decisionSchemaBlock\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:reportsJudgment",
@@ -1076,16 +1205,31 @@
 			},
 			"turtleSuppliesList": [
 				{
-					"annotation": "edc:graphProperty",
-					"annotationValue": "judgedSubjectStableId"
+					"annotation": "edc:graphDerivation",
+					"annotationValue": "judgment"
+				},
+				{
+					"annotation": "edc:graphOnEdgeType",
+					"annotationValue": "EXACT_MATCH"
+				},
+				{
+					"annotation": "edc:graphOnEdgeType",
+					"annotationValue": "CLOSE_MATCH"
+				},
+				{
+					"annotation": "edc:graphOnEdgeType",
+					"annotationValue": "BROAD_MATCH"
+				},
+				{
+					"annotation": "edc:graphOnEdgeType",
+					"annotationValue": "NARROW_MATCH"
+				},
+				{
+					"annotation": "edc:graphOnEdgeType",
+					"annotationValue": "RELATED_MATCH"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "every BRIDGE edge reports the derived Judgment (see edc:Judgment); judgedSubjectStableId only says which subject. Declared correspondences report none",
-					"proposedAnnotation": "edc:reportsJudgment edc:graphDerivation \"judgment\" ; edc:graphOnEdgeType \"EXACT_MATCH\", ..."
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:declaredIn",
@@ -1099,14 +1243,17 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "declaredBy"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "sourceKey"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "edge property; its string is a StandardDefinition.sourceKey and becomes that StandardVersion's view IRI",
-					"proposedAnnotation": "edc:graphPropertyOn \"edge\" ; edc:graphStoredAs \"sourceKey\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:assertedBy",
@@ -1122,14 +1269,26 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "judgeIdentity"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphLiftedTo",
+					"annotationValue": "edc:Judgment"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "address"
+				},
+				{
+					"annotation": "edc:addressKind",
+					"annotationValue": "agentJudge",
+					"onTerm": "edc:Agent"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "in the graph judgeIdentity is on the bridge EDGE, but in the view the judge belongs to the derived Judgment, not the Assertion (so a bridge Assertion has no edc:assertedBy of its own); the string becomes an agentJudge IRI. Nothing in the graph carries an assertedBy for a claim with neither judgment nor declarer (the 58 revisions carry declaredBy)",
-					"proposedAnnotation": "edc:assertedBy edc:graphPropertyOn \"edge\" ; edc:graphLiftedTo edc:Judgment ; edc:Agent edc:addressKind \"agentJudge\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:mappingKind",
@@ -1143,14 +1302,17 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "mappingKind"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "literal"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "the property mappingKind sits on the claim EDGE, not on a node; its string is a plain literal",
-					"proposedAnnotation": "edc:graphPropertyOn \"edge\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:predicateAssertedBy",
@@ -1164,14 +1326,17 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "predicateAssertedBy"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "literal"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "the property predicateAssertedBy sits on the claim EDGE, not on a node; its string is a plain literal",
-					"proposedAnnotation": "edc:graphPropertyOn \"edge\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:justification",
@@ -1185,14 +1350,17 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "mappingMethod"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "literal"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "the property mappingMethod sits on the claim EDGE, not on a node; its string is a plain literal",
-					"proposedAnnotation": "edc:graphPropertyOn \"edge\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:provenanceTier",
@@ -1207,14 +1375,17 @@
 				{
 					"annotation": "edc:graphProperty",
 					"annotationValue": "provenanceTier"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphStoredAs",
+					"annotationValue": "notation"
 				}
 			],
-			"missingFromTurtleList": [
-				{
-					"fact": "edge, not node; stored string is a member's notation",
-					"proposedAnnotation": "edc:graphPropertyOn \"edge\" ; edc:graphStoredAs \"notation\""
-				}
-			]
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:judgedSubject",
@@ -1225,13 +1396,25 @@
 				"onClass": "edc:Judgment",
 				"objectRule": "elementIri"
 			},
-			"turtleSuppliesList": [],
-			"missingFromTurtleList": [
+			"turtleSuppliesList": [
 				{
-					"fact": "the judged subject is the element named by the bridge edge's judgedSubjectStableId within the edge's subject standard, or the edge's start where the edge carries none (stated on edc:Judgment's rdfs:comment only)",
-					"proposedAnnotation": "edc:judgedSubject edc:graphProperty \"judgedSubjectStableId\" ; edc:graphOtherwise edc:graphEdgeEnd \"start\""
+					"annotation": "edc:graphProperty",
+					"annotationValue": "judgedSubjectStableId"
+				},
+				{
+					"annotation": "edc:graphPropertyOn",
+					"annotationValue": "edge"
+				},
+				{
+					"annotation": "edc:graphOtherwise",
+					"annotationValue": "start"
+				},
+				{
+					"annotation": "edc:graphStandardFrom",
+					"annotationValue": "subjectSource"
 				}
-			]
+			],
+			"missingFromTurtleList": []
 		},
 		{
 			"term": "edc:question",

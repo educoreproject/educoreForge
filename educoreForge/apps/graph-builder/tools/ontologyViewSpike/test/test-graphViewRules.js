@@ -27,12 +27,16 @@ const path = require('path');
 const TREE_ROOT = path.join(__dirname, '..', '..', '..', '..', '..');
 require(path.join(TREE_ROOT, 'test', 'testLib', 'testAppStartup'))({ moduleName, helpText: helpText() });
 const harness = require(path.join(TREE_ROOT, 'test', 'testLib', 'harness'))(moduleName);
-const { spikeConfig, SPIKE_DIRECTORY_PATH, runPython, runChecksWithTwins, check } = require('./testSupport');
+const { spikeConfig, ontologyFilesOf, SPIKE_DIRECTORY_PATH, runPython, runChecksWithTwins, check } = require('./testSupport');
 
 const REAL_MODULE_PATH = path.join(SPIKE_DIRECTORY_PATH, 'lib', 'viewRules.js');
 const realRules = JSON.parse(fs.readFileSync(path.join(SPIKE_DIRECTORY_PATH, 'graphViewRules.json'), 'utf8'));
 const factsRun = runPython(path.join(SPIKE_DIRECTORY_PATH, 'lib', 'turtleFacts.py'), [spikeConfig.ontologyFilePath, spikeConfig.shapesFilePath]);
 const turtleFacts = JSON.parse(factsRun.stdoutText);
+// ontology 0.2 and its own view rule file
+const ontology02 = ontologyFilesOf('0.2');
+const rules02 = JSON.parse(fs.readFileSync(path.join(SPIKE_DIRECTORY_PATH, ontology02.viewRulesFileName), 'utf8'));
+const turtleFacts02 = JSON.parse(runPython(path.join(SPIKE_DIRECTORY_PATH, 'lib', 'turtleFacts.py'), [ontology02.ontologyFilePath, ontology02.shapesFilePath]).stdoutText);
 const cloneOf = (anything) => JSON.parse(JSON.stringify(anything));
 
 const checksOver = (modulePath) => {
@@ -44,6 +48,8 @@ const checksOver = (modulePath) => {
 	wrongEdgeType.ruleList.find((oneRow) => oneRow.term === 'edc:inHub').turtleSuppliesList[0].annotationValue = 'IN_HUBB';
 	const vagueEntry = cloneOf(realRules);
 	vagueEntry.ruleList.find((oneRow) => oneRow.term === 'edc:inHub').missingFromTurtleList[0] = { fact: 'direction', proposedAnnotation: 'tbd' };
+	const wrongTemplate = cloneOf(rules02);
+	wrongTemplate.ruleList.find((oneRow) => oneRow.term === 'edc:Hub').turtleSuppliesList.find((oneSupplied) => oneSupplied.annotation === 'edc:viewAddressTemplate').annotationValue = 'urn:educore:view:hubb/{hubName}/{version}';
 	const unknownCarrier = cloneOf(realRules);
 	unknownCarrier.ruleList[0].carrier.carrierKind = 'guess';
 	const realCoverage = viewRules.coverageOf(realRules, turtleFacts);
@@ -54,6 +60,11 @@ const checksOver = (modulePath) => {
 		check('the real rule is well-formed', viewRules.rulesRefusalFor(realRules) === '', viewRules.rulesRefusalFor(realRules)),
 		check('every term of the active shapes has a row', realCoverage.termWithNoRowList.length === 0, `no row: ${realCoverage.termWithNoRowList.join(', ')}`),
 		check('every annotation the rule reads from the Turtle is there, with that value', realDisagreementList.length === 0, realDisagreementList.join('\n')),
+		check('0.2: every term of its 13 active shapes has a row', turtleFacts02.activeShapeList.length === 13 && viewRules.coverageOf(rules02, turtleFacts02).termWithNoRowList.length === 0, JSON.stringify(viewRules.coverageOf(rules02, turtleFacts02).termWithNoRowList)),
+		check('0.2 against the 0.1 rows: the agreement check names exactly the three corrections (StandardLayer, assertionId, judgedSubjectStableId)', JSON.stringify(viewRules.turtleDisagreementListOf(realRules, turtleFacts02).map((text) => text.split(': ')[0]).sort()) === JSON.stringify(['edc:Assertion', 'edc:Judgment', 'edc:StandardLayer', 'edc:reportsJudgment']) && viewRules.turtleDisagreementListOf(realRules, turtleFacts02).filter((text) => /judgedSubjectStableId/.test(text)).length === 2, viewRules.turtleDisagreementListOf(realRules, turtleFacts02).join('\n')),
+		check('0.2 rows against 0.2: every annotation they read is there, with that value', viewRules.turtleDisagreementListOf(rules02, turtleFacts02).length === 0 && viewRules.rulesRefusalFor(rules02) === '', viewRules.turtleDisagreementListOf(rules02, turtleFacts02).join('\n') + viewRules.rulesRefusalFor(rules02)),
+		check('0.2 rows: 69 of 75 read from the Turtle; the six that are not name what 0.2 does not carry', viewRules.summaryOf(rules02).readFromTurtleCount === 69 && viewRules.summaryOf(rules02).rowCount === 75 && rules02.ruleList.filter((oneRow) => oneRow.missingFromTurtleList.length > 0).every((oneRow) => oneRow.missingFromTurtleList.every((oneMissing) => /carried/.test(oneMissing.in02 || ''))), JSON.stringify(viewRules.summaryOf(rules02))),
+		check('0.2: a row claiming a wrong value of an annotation with no field of its own is caught', viewRules.turtleDisagreementListOf(wrongTemplate, turtleFacts02).some((text) => /hubb/.test(text)), 'not caught'),
 		check('a rule missing the edc:inHub row is caught, naming edc:inHub', JSON.stringify(viewRules.coverageOf(withoutInHub, turtleFacts).termWithNoRowList) === '["edc:inHub"]', JSON.stringify(viewRules.coverageOf(withoutInHub, turtleFacts))),
 		check('a row claiming a wrong edge type is caught', viewRules.turtleDisagreementListOf(wrongEdgeType, turtleFacts).some((text) => /IN_HUBB/.test(text)), 'not caught'),
 		check('a vague missing-from-Turtle entry is refused', /without a specific fact/.test(viewRules.rulesRefusalFor(vagueEntry)), viewRules.rulesRefusalFor(vagueEntry)),
@@ -72,6 +83,7 @@ runChecksWithTwins({
 	twinList: [
 		{ twinName: 'coverageNeverReports', fromText: '.filter((termCurie) => !rowTermSet.has(termCurie)) };', toText: '.filter(() => false) };', expectRedLabel: 'a rule missing the edc:inHub row is caught, naming edc:inHub' },
 		{ twinName: 'agreementNeverCompares', fromText: 'if (!Array.isArray(valueList) || valueList.indexOf(oneSupplied.annotationValue) === -1) {', toText: 'if (!Array.isArray(valueList)) {', expectRedLabel: 'a row claiming a wrong edge type is caught' },
+		{ twinName: 'generalAnnotationNeverCompared', fromText: 'if (!Array.isArray(generalValueList) || generalValueList.indexOf(oneSupplied.annotationValue) === -1) {', toText: 'if (!Array.isArray(generalValueList)) {', expectRedLabel: '0.2: a row claiming a wrong value of an annotation with no field of its own is caught' },
 		{ twinName: 'acceptsVagueEntry', fromText: "oneMissing.fact.length < 20 || typeof oneMissing.proposedAnnotation !== 'string' || oneMissing.proposedAnnotation.length < 10", toText: "typeof oneMissing.proposedAnnotation !== 'string'", expectRedLabel: 'a vague missing-from-Turtle entry is refused' },
 	],
 });

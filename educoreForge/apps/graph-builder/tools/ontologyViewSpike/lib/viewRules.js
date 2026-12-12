@@ -70,7 +70,12 @@ const turtleDisagreementListOf = (viewRules, turtleFacts) => {
 			const fieldName = viewRules.annotationFieldByAnnotation[oneSupplied.annotation];
 			const termCurie = oneSupplied.onTerm || oneRow.term;
 			if (fieldName === undefined) {
-				disagreementList.push(`${oneRow.term}: annotation ${oneSupplied.annotation} is not one the rule knows how to read back`);
+				// an annotation with no field of its own is read from the general map (0.2's view rule as data)
+				const annotationRow = turtleFacts.annotationByTerm[termCurie];
+				const generalValueList = annotationRow && annotationRow.annotationValueListByProperty ? annotationRow.annotationValueListByProperty[oneSupplied.annotation] : undefined;
+				if (!Array.isArray(generalValueList) || generalValueList.indexOf(oneSupplied.annotationValue) === -1) {
+					disagreementList.push(`${oneRow.term}: the rule says ${termCurie} ${oneSupplied.annotation} ${JSON.stringify(oneSupplied.annotationValue)}; the Turtle says ${JSON.stringify(generalValueList)}`);
+				}
 				return;
 			}
 			if (fieldName === 'notation') {
