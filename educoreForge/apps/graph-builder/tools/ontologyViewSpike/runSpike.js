@@ -29,6 +29,8 @@ DESCRIPTION
 
 OPTIONS
      --graph=<graphName>   required; must equal spikeConfig.json graphName (the graph the query script is wired to)
+     --ontology=<version>  required; a version spikeConfig.json ontologyByVersion names (0.1 or 0.2), whose two Turtle
+                           files must still carry the recorded sha256; it also picks that version's view rule file
 
 EXIT STATUS
      0 the spike ran to the end (a shape's verdict, conforms or not, is a measurement, not a failure);
@@ -36,6 +38,7 @@ EXIT STATUS
        count of left-out claims that differs from the rule's exact expectation for this graph.
 `;
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -52,10 +55,9 @@ const { makeMeaningExporter } = require(path.join(__dirname, 'lib', 'meaningExpo
 const { makeClaimExporter } = require(path.join(__dirname, 'lib', 'claimExporter'));
 const { plantFaultsIn, plantedVerdictOf, plantShapeFaultIn, SHAPE_FAULT_LIST } = require(path.join(__dirname, 'lib', 'plantFaults'));
 const { sliceLinesOf } = require(path.join(__dirname, 'lib', 'shapeSlice'));
-const { graphRefusalOf, configRefusalOf } = require(path.join(__dirname, 'lib', 'spikeArguments'));
+const { graphRefusalOf, configRefusalOf, ontologyChoiceOf } = require(path.join(__dirname, 'lib', 'spikeArguments'));
 
 const spikeConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'spikeConfig.json'), 'utf8'));
-const viewRules = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphViewRules.json'), 'utf8'));
 const CLAIM_SHAPE_LIST = ['edc:AssertionShape', 'edc:BridgeShape', 'edc:JudgmentShape'];
 const SHAPE_RUN_TIMEOUT_MILLISECONDS = 10 * 60 * 1000;
 const EXAMPLE_COUNT = 3;
@@ -69,7 +71,7 @@ const refuse = (refusalText) => {
 	process.exit(1);
 };
 
-const configRefusal = configRefusalOf({ spikeConfig, fileExists: fs.existsSync });
+const configRefusal = configRefusalOf({ spikeConfig, fileExists: fs.existsSync, spikeDirectoryPath: __dirname });
 if (configRefusal) {
 	refuse(configRefusal);
 }
@@ -78,11 +80,16 @@ const graphRefusal = graphRefusalOf({ graphName, configuredGraphName: spikeConfi
 if (graphRefusal) {
 	refuse(graphRefusal);
 }
+const ontologyChoice = ontologyChoiceOf({ ontologyVersionText: flagValueOf('ontology'), spikeConfig, sha256Of: (filePath) => crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex') });
+if (ontologyChoice.error) {
+	refuse(ontologyChoice.error);
+}
+const viewRules = JSON.parse(fs.readFileSync(path.join(__dirname, ontologyChoice.viewRulesFileName), 'utf8'));
 const runDirectoryPath = path.join(spikeConfig.spikeDataDirectoryPath, 'runs', `${graphName}-${new Date().toISOString().replace(/[:.]/g, '')}`);
 const exportDirectoryPath = path.join(runDirectoryPath, 'exports');
 fs.mkdirSync(exportDirectoryPath, { recursive: true });
 // the run report is the program's own record, kept outside the pipe's args so a stopped run still writes what it measured
-const report = { graphName, runDirectoryPath, startedAt: new Date().toISOString() };
+const report = { graphName, ontologyChoice, runDirectoryPath, startedAt: new Date().toISOString() };
 const secondsSince = (startMilliseconds) => Math.round((Date.now() - startMilliseconds) / 100) / 10;
 
 // one Python program, its JSON on stdin and out; the ten-minute stop is the timeout
@@ -96,7 +103,7 @@ const pythonJsonOf = (scriptName, argumentList, stdinText) => {
 	}
 	return { result: JSON.parse(ran.stdout) };
 };
-const shapeRunOf = ({ dataFilePathList, shapeCurieList, watchedFocusIriList }) => pythonJsonOf('runShapes.py', [], JSON.stringify({ ontologyFilePath: spikeConfig.ontologyFilePath, shapesFilePath: spikeConfig.shapesFilePath, dataFilePathList, shapeCurieList, watchedFocusIriList: watchedFocusIriList || [] }));
+const shapeRunOf = ({ dataFilePathList, shapeCurieList, watchedFocusIriList }) => pythonJsonOf('runShapes.py', [], JSON.stringify({ ontologyFilePath: ontologyChoice.ontologyFilePath, shapesFilePath: ontologyChoice.shapesFilePath, dataFilePathList, shapeCurieList, watchedFocusIriList: watchedFocusIriList || [] }));
 const termSetFor = (turtleFacts, shapeCurieList) => new Set(turtleFacts.termList.filter((oneTerm) => shapeCurieList.some((shapeCurie) => oneTerm.usedByShapeList.indexOf(shapeCurie) !== -1)).map((oneTerm) => oneTerm.term));
 
 // writes the lines a row list gives, row by row (the full files are too large to hold as one string comfortably)
@@ -125,7 +132,7 @@ const taskList = new taskListPlus();
 
 // the inputs: the Turtle's facts, the view rule checked against them, and the road to the graph
 taskList.push((args, next) => {
-	const facts = pythonJsonOf('turtleFacts.py', [spikeConfig.ontologyFilePath, spikeConfig.shapesFilePath]);
+	const facts = pythonJsonOf('turtleFacts.py', [ontologyChoice.ontologyFilePath, ontologyChoice.shapesFilePath]);
 	if (facts.error) {
 		return next(`turtleFacts: ${facts.error}`);
 	}
@@ -434,7 +441,7 @@ pipeRunner(taskList.getList(), {}, (pipeError, args) => {
 	const groupedTerm = byTerm(report.identity.groupedAll, true);
 	const identityShape = report.identity.shapeOnSample;
 	const lineList = [
-		`graph: ${graphName}; pySHACL ${meaningShape.pyshaclVersion}, rdflib ${meaningShape.rdflibVersion}, Python ${meaningShape.pythonVersion}`,
+		`graph: ${graphName}; ontology ${ontologyChoice.ontologyVersionText} (${path.basename(path.dirname(ontologyChoice.ontologyFilePath))}); pySHACL ${meaningShape.pyshaclVersion}, rdflib ${meaningShape.rdflibVersion}, Python ${meaningShape.pythonVersion}`,
 		`meanings exported: ${report.meaningExport.meaningCount}`,
 		`edc:MeaningShape: conforms ${meaningShape.conforms}, violations ${meaningShape.violationCount}, export ${report.meaningExport.exportSeconds} s (${report.meaningExport.pageCount} pages, ${report.meaningExport.cachedPageCount} from the local cache; the server's time when asked: ${report.meaningExport.unrecordedPageCount === 0 ? `${report.meaningExport.serverSecondsWhenAsked} s` : `not recorded for ${report.meaningExport.unrecordedPageCount} pages`}), validate ${meaningShape.validateSeconds} s, peak memory ${meaningShape.peakMemoryMegabytes} MB`,
 		`claims exported: ${claimExport.claimCount} (${claimExport.bridgeCount} bridges, ${claimExport.declaredCorrespondenceCount} declared correspondences${claimExport.otherCount ? `, ${claimExport.otherCount} other` : ''}); judgments in the view: ${claimExport.judgmentCount}`,

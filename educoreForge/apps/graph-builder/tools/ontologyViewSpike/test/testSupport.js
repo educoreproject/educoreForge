@@ -15,7 +15,12 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const SPIKE_DIRECTORY_PATH = path.join(__dirname, '..');
-const spikeConfig = require(path.join(SPIKE_DIRECTORY_PATH, 'spikeConfig.json'));
+const rawSpikeConfig = require(path.join(SPIKE_DIRECTORY_PATH, 'spikeConfig.json'));
+// the suites built before Phase 1b check ontology 0.1 and its view rule (graphViewRules.json); a suite that checks 0.2 asks
+// for it by name (ontologyFilesOf)
+const TEST_ONTOLOGY_VERSION = '0.1';
+const ontologyFilesOf = (versionText) => rawSpikeConfig.ontologyByVersion[versionText];
+const spikeConfig = Object.assign({}, rawSpikeConfig, ontologyFilesOf(TEST_ONTOLOGY_VERSION));
 
 const scratchDirectoryPath = fs.mkdtempSync(path.join(os.tmpdir(), 'ontologyViewSpikeTest-'));
 
@@ -61,4 +66,4 @@ const runChecksWithTwins = ({ harness, realModulePath, checksOver, twinList }) =
 
 const check = (label, passed, detail) => ({ label, passed: Boolean(passed), detail: passed ? '' : detail });
 
-module.exports = { SPIKE_DIRECTORY_PATH, spikeConfig, scratchDirectoryPath, runPython, twinOf, runChecksWithTwins, check };
+module.exports = { SPIKE_DIRECTORY_PATH, spikeConfig, rawSpikeConfig, ontologyFilesOf, scratchDirectoryPath, runPython, twinOf, runChecksWithTwins, check };
