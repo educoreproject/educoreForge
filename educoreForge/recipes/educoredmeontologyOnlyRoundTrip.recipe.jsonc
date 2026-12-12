@@ -1,0 +1,16 @@
+{
+  // educoredmeontologyOnlyRoundTrip — EDUcore's own ontology alone with the RT-13 round-trip stage: the educoreOntologyForge Phase 3 certification recipe.
+  "schemaVersion": "1.0.0",
+  "recipeName": "educoredmeontologyOnlyRoundTrip",
+  "kind": "dev",
+  "description": "Forge the EDUcoreDmeOntology standard base and round-trip-validate the materialized product (RT-13 stage).",
+  "roundTripStage": true,
+  "standards": [
+    {
+      "token": "educoredmeontology",
+      "version": "current"
+    }
+  ],
+  "hubs": [],
+  "bridges": []
+}
