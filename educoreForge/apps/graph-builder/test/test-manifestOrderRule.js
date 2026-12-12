@@ -23,6 +23,9 @@
 //                                 manifest: planned, applied, and the stored manifest's position 0 is the ontology
 //   j_composeRefusesOntologyAddedLate  the ontology added to a base without it is refused at PLAN time, by name
 //   k_composeRefusesRemovedAndReAdded  the ontology removed from a base and added back (so it lands late) is refused
+//   l_buildCallSite               build.js, through its test seam (no validateRecipe): with the ontology second the build
+//                                 is refused at compose naming the rule; with it first it passes the judge (and stops
+//                                 at the replay double's create, by design: no docker here)
 // RED TWINS (the module compiled in memory with one named mutation each): see TWIN_LIST.
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -51,6 +54,7 @@ const { loadBuildJsDouble } = require('../../../lib/bridge-framework/test/testSu
 const RULE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'manifest-order-rule.js');
 const RECIPE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'recipe.js');
 const COMPOSE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'compose-manifest.js');
+const BUILD_MODULE_PATH = path.join(__dirname, '..', 'lib', 'build.js');
 const scratchDirPath = fs.mkdtempSync(path.join(os.tmpdir(), 'manifestOrderRule-'));
 
 const ONTOLOGY_STANDARD_KEY = 'educoredmeontology';
@@ -65,6 +69,7 @@ const moduleSetFor = (twinList) => {
 		orderRuleJudge: moduleFor(RULE_MODULE_PATH),
 		recipeLib: moduleFor(RECIPE_MODULE_PATH)(),
 		composeFactory: moduleFor(COMPOSE_MODULE_PATH),
+		buildLib: moduleFor(BUILD_MODULE_PATH)(),
 	};
 };
 
@@ -151,6 +156,48 @@ const planFor = ({ composeFactory, compositionOf }, done) => {
 	});
 };
 const compositionShell = (overrides) => ({ compositionName: 'orderFixture', description: 'manifest order rule fixture', removeSubjectList: [], addList: [], ...overrides });
+
+// buildOver — build() through its test seam (no validateRecipe) over a store holding a base block for each token, with
+// --reuseForgedBlocks: phase A REUSES each stored block (no forge, no graph), there are no bridges, and the finish reaches
+// the order judge. Past it, materialize asks the replay double for a graph, which refuses by name: that is how an
+// admitted order is seen. Answers (err) — the build's own error text.
+const buildOver = ({ buildLib, tokenList }, done) => {
+	standardsDatabaseModule.open({ databaseFilePath: path.join(scratchDirPath, `build${tokenList.join('_')}.sqlite3`) }, (openErr, standardsDatabase) => {
+		if (openErr) {
+			done(`open: ${openErr}`);
+			return;
+		}
+		const saveNext = (tokenIndex) => {
+			if (tokenIndex < tokenList.length) {
+				const oneBlock = storeBlock({ subject: `${tokenList[tokenIndex]}@1_base`, kind: 'standardBase', nodeId: tokenList[tokenIndex] });
+				standardsDatabase.saveBlock({ text: oneBlock.text, kind: oneBlock.kind, subject: oneBlock.subject, version: '1', producedBy: moduleName }, (saveErr) => (saveErr ? done(`seed: ${saveErr}`) : saveNext(tokenIndex + 1)));
+				return;
+			}
+			const forger = Object.assign(() => ({}), {
+				resolveBundle: ({ standard }) => ({ standardName: String(standard).toUpperCase(), bundleDir: '/no/bundle/for/this/gate', roundTripValidatorFileName: null }),
+				getVersionStamp: () => ({ value: { versionSource: 'published', publishedVersion: '1', snapshotKey: '01' } }),
+			});
+			const replayRefusalOf = (operationName) => (unusedSpec, callback) => callback(`replay double: ${operationName} reached`);
+			const silentXLog = { status: () => {}, error: () => {}, result: () => {}, verbose: () => {} };
+			const recipe = { recipeName: `orderFixture_${tokenList.join('_')}`, description: 'manifest order rule fixture', kind: 'dev', hubs: [], bridges: [], standards: tokenList.map((oneToken) => ({ token: oneToken, version: 'current' })) };
+			buildLib.build(
+				recipe,
+				{
+					xLog: silentXLog,
+					standardsDatabase,
+					reuseForgedBlocks: true,
+					buildLogsDirPath: path.join(scratchDirPath, 'buildLogs'),
+					components: { forger, replayManager: () => ({ create: replayRefusalOf('create'), init: replayRefusalOf('init'), harvest: replayRefusalOf('harvest'), delete: (unusedGraph, callback) => callback('') }), bridgeMaker: () => ({}) },
+					fidelityGateRunner: (unusedSpec, callback) => callback('', {}),
+					embeddingCoverageGateRunner: (unusedSpec, callback) => callback('', {}),
+					roundTripStageRunner: (unusedSpec, callback) => callback('', {}),
+				},
+				(buildErr) => done(buildErr || ''),
+			);
+		};
+		saveNext(0);
+	});
+};
 
 // ---- the conjuncts: each judges with the module set it is handed and answers { pass, detail } ----
 const conjunctJudgeByRefId = {
@@ -279,6 +326,15 @@ const conjunctJudgeByRefId = {
 			},
 		);
 	},
+	l_buildCallSite: ({ buildLib }, done) => {
+		buildOver({ buildLib, tokenList: ['ceds', ONTOLOGY_STANDARD_KEY] }, (secondErr) => {
+			buildOver({ buildLib, tokenList: [ONTOLOGY_STANDARD_KEY, 'ceds'] }, (firstErr) => {
+				const secondRefused = /^compose failed: manifest-order-rule: the build of recipe 'orderFixture_ceds_educoredmeontology' REFUSED: /.test(secondErr) && RULE_REFUSAL_PATTERN.test(secondErr) && /'educoredmeontology@1_base' is at position 1/.test(secondErr);
+				const firstPassedTheJudge = /replay double: create reached/.test(firstErr) && !/manifest-order-rule/.test(firstErr);
+				done(verdictOf(secondRefused && firstPassedTheJudge, `second: ${secondErr}\nfirst: ${firstErr}`));
+			});
+		});
+	},
 };
 
 // ---- the twins: one named mutation each, and the conjunct that must go red under it ----
@@ -293,6 +349,7 @@ const TWIN_LIST = [
 	{ twinName: 'recipe.js call removed', conjunctRefId: 'h_recipeCallSite', modulePath: RECIPE_MODULE_PATH, find: '[manifestOrderRule.recipeOrderRefusalOf({ recipe })].filter(Boolean)', replace: '[].filter(Boolean)' },
 	{ twinName: 'compose-manifest.js call disarmed', conjunctRefId: 'j_composeRefusesOntologyAddedLate', modulePath: COMPOSE_MODULE_PATH, find: 'if (orderRefusal) {', replace: 'if (false) {' },
 	{ twinName: 'compose-manifest.js call disarmed', conjunctRefId: 'k_composeRefusesRemovedAndReAdded', modulePath: COMPOSE_MODULE_PATH, find: 'if (orderRefusal) {', replace: 'if (false) {' },
+	{ twinName: 'build.js call disarmed', conjunctRefId: 'l_buildCallSite', modulePath: BUILD_MODULE_PATH, find: 'callback(`compose failed: ${orderRefusal}`);\n\t\t\t\treturn;', replace: '/* disarmed: falls through to save and materialize */' },
 ];
 
 // ---- runner ----
@@ -309,6 +366,15 @@ const runSequence = (stepList, finalDone) => {
 
 const refIdList = Object.keys(conjunctJudgeByRefId);
 let reportedCount = 0;
+// a conjunct whose callback is dropped would let the event loop drain with exit 0 and no tally: refuse that by name
+let reportIssued = false;
+process.on('beforeExit', () => {
+	if (!reportIssued) {
+		reportIssued = true;
+		harness.ok('the run reached its report (a conjunct or twin dropped its callback)', false, `reported ${reportedCount} of ${refIdList.length + TWIN_LIST.length}`);
+		harness.report();
+	}
+});
 harness.section('THE CONJUNCTS — real modules');
 runSequence(
 	refIdList.map((oneRefId) => (stepDone) =>
@@ -329,6 +395,7 @@ runSequence(
 			() => {
 				harness.equal('every conjunct and every twin reported (a dropped callback fails here)', reportedCount, refIdList.length + TWIN_LIST.length);
 				fs.rmSync(scratchDirPath, { recursive: true, force: true });
+				reportIssued = true;
 				harness.report();
 			},
 		);
