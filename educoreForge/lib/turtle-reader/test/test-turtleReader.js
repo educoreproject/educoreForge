@@ -369,4 +369,37 @@ const censusBlindList = fs
 	.filter((fileName) => censusFaultFor(fixtureTextFor(`refusal/${fileName}`)) === '');
 harness.equal('the census sees an outside construct in every lexical refusal fixture (it is not blind)', censusBlindList.join(', '), '');
 
+// =====================================================================================================================
+harness.section('step 10 — README.md states the subset and the refusals the code holds');
+// =====================================================================================================================
+const README_PATH = path.join(__dirname, '..', 'README.md');
+// readmeRefusalRowList — the rows of the README's refusal table: { constructName, fixtureNameList }
+const readmeRefusalRowListFor = (readmeText) =>
+	readmeText
+		.split('\n')
+		.map((oneLine) => oneLine.match(/^\| `([A-Za-z0-9]+)` \|.*\| ([A-Za-z0-9, ]+) \|$/))
+		.filter((rowMatch) => rowMatch !== null)
+		.map((rowMatch) => ({ constructName: rowMatch[1], fixtureNameList: rowMatch[2].split(',').map((oneName) => `${oneName.trim()}.ttl`) }));
+const readmeFaultFor = (readmeText) => {
+	const rowList = readmeRefusalRowListFor(readmeText);
+	const readmeConstructText = rowList.map((oneRow) => oneRow.constructName).sort().join(', ');
+	const readerConstructText = Object.keys(reader.OUTSIDE_SUBSET_TEXT_BY_CONSTRUCT).sort().join(', ');
+	if (readmeConstructText !== readerConstructText) {
+		return `README names [${readmeConstructText}], the reader declares [${readerConstructText}]`;
+	}
+	const readmeCaseText = rowList.flatMap((oneRow) => oneRow.fixtureNameList.map((fixtureFileName) => `${oneRow.constructName}:${fixtureFileName}`)).sort().join(', ');
+	const registerCaseText = REFUSAL_CASE_LIST.map((oneCase) => `${oneCase.constructName}:${oneCase.fixtureFileName}`).sort().join(', ');
+	return readmeCaseText === registerCaseText ? '' : `README fixtures [${readmeCaseText}] differ from the refusal register [${registerCaseText}]`;
+};
+const readmeText = fs.readFileSync(README_PATH, 'utf8');
+harness.equal(`README's refusal table names the reader's ${Object.keys(reader.OUTSIDE_SUBSET_TEXT_BY_CONSTRUCT).length} constructs and exactly the register's ${REFUSAL_CASE_LIST.length} fixtures`, readmeFaultFor(readmeText), '');
+harness.ok('the README-check is not blind: a README missing one row fails it', readmeFaultFor(readmeText.replace(/^\| `prefixRedeclared` \|.*$/m, '')) !== '');
+harness.ok('the README-check is not blind: a README naming a fixture the register lacks fails it', readmeFaultFor(readmeText.replace('| relativeIri |', '| relativeIri, relativeIriTwo |')) !== '');
+// the README's claims about the shape, held to the code
+const stepTenRead = readFixture(reader, 'subset/collectionsAndNumbers.ttl');
+const stepTenLineList = (stepTenRead.tripleList || []).map(reader.nTriplesLineFor);
+harness.equal('a triple stated twice is listed twice (the reader does not deduplicate)', stepTenLineList.filter((oneLine) => oneLine === '<https://example.org/ns/s> <https://example.org/ns/twice> <https://example.org/ns/o> .').length, 2);
+harness.equal("an integer's lexical form is kept as written", stepTenLineList.filter((oneLine) => /"(\+5|-0|007)"\^\^/.test(oneLine)).length, 3);
+harness.equal('nested collections, one holding ( ), mint one node per item: 3 + 3 + 1 = 7', new Set(stepTenRead.tripleList.filter((oneTriple) => oneTriple.subjectTerm.termKind === 'blankNode').map((oneTriple) => oneTriple.subjectTerm.blankNodeLabel)).size, 7);
+
 harness.report();
