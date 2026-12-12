@@ -1,0 +1,84 @@
+{
+	"about": "The 13 active shapes of ontology 0.4 in the 11 groups the Phase 1 spike exported them in (the three claim shapes share one file), with the spike file each group is compared against.",
+	"exportGroupList": [
+		{
+			"groupName": "meaningShape",
+			"spikeFileName": "meanings-MeaningShape.nt",
+			"shapeCurieList": [
+				"edc:MeaningShape"
+			]
+		},
+		{
+			"groupName": "meaningIdentityShape",
+			"spikeFileName": "meanings-MeaningIdentityShape-sample1000.nt",
+			"shapeCurieList": [
+				"edc:MeaningIdentityShape"
+			]
+		},
+		{
+			"groupName": "claimShapes",
+			"spikeFileName": "claims-AssertionBridgeJudgment.nt",
+			"shapeCurieList": [
+				"edc:AssertionShape",
+				"edc:BridgeShape",
+				"edc:JudgmentShape"
+			]
+		},
+		{
+			"groupName": "externalReferenceShape",
+			"spikeFileName": "further-ExternalReferenceShape.nt",
+			"shapeCurieList": [
+				"edc:ExternalReferenceShape"
+			]
+		},
+		{
+			"groupName": "provenanceTierShape",
+			"spikeFileName": "further-ProvenanceTierShape.nt",
+			"shapeCurieList": [
+				"edc:ProvenanceTierShape"
+			]
+		},
+		{
+			"groupName": "publisherClaimShape",
+			"spikeFileName": "further-PublisherClaimShape.nt",
+			"shapeCurieList": [
+				"edc:PublisherClaimShape"
+			]
+		},
+		{
+			"groupName": "citationSubjectShape",
+			"spikeFileName": "further-CitationSubjectShape.nt",
+			"shapeCurieList": [
+				"edc:CitationSubjectShape"
+			]
+		},
+		{
+			"groupName": "denormalizedPropertyNameShape",
+			"spikeFileName": "further-DenormalizedPropertyNameShape.nt",
+			"shapeCurieList": [
+				"edc:DenormalizedPropertyNameShape"
+			]
+		},
+		{
+			"groupName": "judgmentOneRelationShape",
+			"spikeFileName": "further-JudgmentOneRelationShape.nt",
+			"shapeCurieList": [
+				"edc:JudgmentOneRelationShape"
+			]
+		},
+		{
+			"groupName": "graphClueShape",
+			"spikeFileName": "further-GraphClueShape.nt",
+			"shapeCurieList": [
+				"edc:GraphClueShape"
+			]
+		},
+		{
+			"groupName": "elementShape",
+			"spikeFileName": "further-ElementShape.nt",
+			"shapeCurieList": [
+				"edc:ElementShape"
+			]
+		}
+	]
+}
