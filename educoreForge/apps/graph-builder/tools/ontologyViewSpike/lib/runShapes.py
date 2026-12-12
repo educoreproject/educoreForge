@@ -108,6 +108,7 @@ def main():
 	topByShape = topShapeIndexOf(shapesGraph, topShapeList)
 	countByTop = {curieOf(t): 0 for t in topShapeList}
 	exampleListByTop = {curieOf(t): [] for t in topShapeList}
+	focusSetByTop = {curieOf(t): set() for t in topShapeList}
 	watchedSet = set(request.get('watchedFocusIriList', []))
 	watchedReport = {iri: [] for iri in watchedSet}
 	violationCount = 0
@@ -119,6 +120,7 @@ def main():
 		for topShape in sorted(topByShape.get(sourceShape, {sourceShape}), key=str):
 			topCurie = curieOf(topShape)
 			countByTop[topCurie] = countByTop.get(topCurie, 0) + 1
+			focusSetByTop.setdefault(topCurie, set()).add(str(focusNode))
 			examples = exampleListByTop.setdefault(topCurie, [])
 			if len(examples) < EXAMPLE_COUNT:
 				examples.append({'focusNode': str(focusNode), 'sourceShape': curieOf(sourceShape), 'message': str(message)[:300]})
@@ -131,6 +133,7 @@ def main():
 		'violationCount': violationCount,
 		'violationCountByTopShape': countByTop,
 		'exampleListByTopShape': exampleListByTop,
+		'violatingFocusIriListByTopShape': {topCurie: sorted(focusSet) for topCurie, focusSet in focusSetByTop.items()},
 		'watchedFocusReport': watchedReport,
 		'tripleCount': tripleCount,
 		'loadSeconds': round(loadSeconds, 1),
