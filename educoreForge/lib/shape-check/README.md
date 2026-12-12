@@ -32,6 +32,15 @@ it; every other failed gate still stops the build.
 copies only contract-declared fields, so it never reaches the graph: two runs over the same graph write byte-identical
 `BuildAttestation` nodes.
 
+## Which slice a shape reads
+
+Each active shape reads the view slice of the terms it uses (lib/graph-view `exportShapeSlice`), except the shapes
+`ontologyShapesGateRules.json` `sliceGroupList` puts in a group, which read one shared slice. The one group today is the
+three claim shapes: a judgment enters the view only through `edc:reportsJudgment`, a term `edc:JudgmentShape` does not
+use, so on a slice of its own terms it checked NOTHING and passed vacuously (measured on the demo graph, 2026-12-12).
+Phase 1 and Phase 5 ran those three on one slice. The suite holds every active shape to a nonzero focus count on the
+fixture graph, which holds every target, so a vacuous pass is a red test.
+
 ## The detail sentence
 
 A row's `detail` is one sentence of `name=value` pairs joined by `; `, in a FIXED order per row kind. Every value is JSON:

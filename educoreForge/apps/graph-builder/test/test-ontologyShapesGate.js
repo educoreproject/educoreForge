@@ -156,6 +156,9 @@ taskList.push((args, next) => {
 			harness.ok(`${shapeCurie} is notRun, with the file's own reason`, oneRow && oneRow.verdict === NOT_RUN && /^deactivated in the shapes file: .*edc:playedBy/.test(factsOf(oneRow).reason), oneRow && oneRow.detail);
 		});
 		harness.ok('every row is named ontologyShape:<curie> and every detail parses back', rowList.every((oneRow) => gateLib.isAttestOnlyGateName(oneRow.gate) && !factsOf(oneRow).refusalText), JSON.stringify(rowList.map((oneRow) => oneRow.gate)));
+		const vacuousList = rowList.filter((oneRow) => oneRow.verdict !== NOT_RUN && factsOf(oneRow).focusNodeCount === 0).map((oneRow) => oneRow.gate);
+		harness.equal('no vacuous pass: every active shape checks at least one node of the fixture graph (which holds each target)', vacuousList.join(', '), '');
+		harness.equal('JudgmentShape reads the judgments, which enter the view through edc:reportsJudgment', factsOf(rowNamed(rowList, 'edc:JudgmentShape')).focusNodeCount, 7);
 		const elementFacts = factsOf(rowNamed(rowList, 'edc:ElementShape'));
 		harness.ok('ElementShape checked 55 nodes and names its method', elementFacts.focusNodeCount === 55 && /^pySHACL 0\.40\.2 with rdflib 7\.6\.0, ontology 0\.4/.test(elementFacts.method), JSON.stringify(elementFacts));
 		const identityFacts = factsOf(rowNamed(rowList, IDENTITY_RULE.identityShapeCurie));
@@ -187,7 +190,16 @@ taskList.push((args, next) => {
 				runStage({ candidate: agreementTwin, scenario: disagreementScenario }, (twinError, twinChecked) => {
 					const twinRow = twinChecked && rowNamed(twinChecked.rowList, IDENTITY_RULE.identityShapeCurie);
 					harness.ok('twin \'agreementIgnored\' is RED: the disagreement passes', !twinError && twinRow.verdict === PASS, twinError || (twinRow && twinRow.detail));
-					next('', args);
+					const ownSliceTwin = moduleDouble.loadWithMutations({ modulePath: GATE_PATH, mutationList: [{ modulePath: GATE_PATH, find: 'const sliceShapeCurieListOf = (shapeCurie) => (GATE_RULES.sliceGroupList.find(', replace: 'const sliceShapeCurieListOf = (shapeCurie) => ([].find(' }] });
+					runStage({ candidate: ownSliceTwin, scenario: CLEAN_SCENARIO }, (ownSliceError, ownSliceChecked) => {
+						const judgmentRow = ownSliceChecked && rowNamed(ownSliceChecked.rowList, 'edc:JudgmentShape');
+						harness.ok('twin \'everyShapeOnItsOwnSlice\' is RED: JudgmentShape passes having checked nothing', !ownSliceError && judgmentRow.verdict === PASS && factsOf(judgmentRow).focusNodeCount === 0, ownSliceError || (judgmentRow && judgmentRow.detail));
+						const strayTwin = moduleDouble.loadWithMutations({ modulePath: GATE_PATH, mutationList: [{ modulePath: GATE_PATH, find: 'const groupedShapeCurieList = GATE_RULES.sliceGroupList.reduce(', replace: "const groupedShapeCurieList = [{ shapeCurieList: ['edc:HubShape'] }].concat(GATE_RULES.sliceGroupList).reduce(" }] });
+						runStage({ candidate: strayTwin, scenario: CLEAN_SCENARIO }, (strayError) => {
+							harness.match('a slice group naming a shape that is not active is refused by name', strayError, /sliceGroupList names edc:HubShape, which is no active shape of ontology 0\.4/);
+							next('', args);
+						});
+					});
 				});
 			});
 		});

@@ -295,6 +295,33 @@ const checkOntologyShapes = ({ ontologySource, queryFunction, workDirPath, xLog,
 	}
 	fs.mkdirSync(workDirPath, { recursive: true });
 	const activeShapeCurieList = viewRule.activeShapeIriList.map(viewRule.curieOf).sort();
+	// the slice each shape reads: its declared group's (ontologyShapesGateRules.json sliceGroupList), else its own terms'
+	const groupedShapeCurieList = GATE_RULES.sliceGroupList.reduce((soFar, oneGroup) => soFar.concat(oneGroup.shapeCurieList), []);
+	const strayGroupShape = groupedShapeCurieList.find((shapeCurie, shapeIndex) => activeShapeCurieList.indexOf(shapeCurie) === -1 || groupedShapeCurieList.indexOf(shapeCurie) !== shapeIndex);
+	if (strayGroupShape !== undefined) {
+		callback(`${moduleName} REFUSED: sliceGroupList names ${strayGroupShape}, which is no active shape of ontology ${ontologySource.ontologyVersion} or is listed twice`);
+		return;
+	}
+	const sliceShapeCurieListOf = (shapeCurie) => (GATE_RULES.sliceGroupList.find((oneGroup) => oneGroup.shapeCurieList.indexOf(shapeCurie) !== -1) || { shapeCurieList: [shapeCurie] }).shapeCurieList;
+	const sliceBySliceName = {};
+	// a group's slice is exported once and read by each of its shapes
+	const sliceFor = (sliceShapeCurieList, sliceCallback) => {
+		const sliceName = sliceShapeCurieList.join('+');
+		if (sliceBySliceName[sliceName]) {
+			sliceCallback('', sliceBySliceName[sliceName]);
+			return;
+		}
+		graphView.exportShapeSlice({ viewRule, shapeCurieList: sliceShapeCurieList, queryFunction, pageRowLimit: GATE_RULES.pageRowLimit, identitySampleSize: GATE_RULES.identitySampleSize }, (exportError, slice) => {
+			if (exportError) {
+				sliceCallback(exportError);
+				return;
+			}
+			const dataFilePath = path.join(workDirPath, sliceFileNameOf(sliceName));
+			fs.writeFileSync(dataFilePath, slice.lineList.length ? `${slice.lineList.join('\n')}\n` : '');
+			sliceBySliceName[sliceName] = { slice, dataFilePath };
+			sliceCallback('', sliceBySliceName[sliceName]);
+		});
+	};
 	const report = { ontologyVersion: ontologySource.ontologyVersion, shapeReportList: [] };
 	const taskList = new taskListPlus();
 
@@ -344,13 +371,12 @@ const checkOntologyShapes = ({ ontologySource, queryFunction, workDirPath, xLog,
 	activeShapeCurieList.forEach((shapeCurie) => {
 		taskList.push((args, next) => {
 			const shapeStart = Date.now();
-			graphView.exportShapeSlice({ viewRule, shapeCurieList: [shapeCurie], queryFunction, pageRowLimit: GATE_RULES.pageRowLimit, identitySampleSize: GATE_RULES.identitySampleSize }, (exportError, slice) => {
+			sliceFor(sliceShapeCurieListOf(shapeCurie), (exportError, exported) => {
 				if (exportError) {
 					next(`${shapeCurie}: the slice: ${exportError}`);
 					return;
 				}
-				const dataFilePath = path.join(workDirPath, sliceFileNameOf(shapeCurie));
-				fs.writeFileSync(dataFilePath, slice.lineList.length ? `${slice.lineList.join('\n')}\n` : '');
+				const { slice, dataFilePath } = exported;
 				const exportSeconds = (Date.now() - shapeStart) / 1000;
 				shapeCheck.runShape({ pythonPath: args.pythonPath, ontologyFilePath: ontologySource.ontologyFilePath, shapesFilePath: ontologySource.shapesFilePath, shapeIri: viewRule.iriOf(shapeCurie), dataFilePath }, (runError, shapeRun) => {
 					if (runError) {

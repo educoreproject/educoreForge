@@ -1,5 +1,5 @@
 {
-	"about": "ontology-shapes-gate.js's settings as DATA (educoreOntologyForge Phase 6, 2026-12-12). The stage runs every ACTIVE shape of the ontology version the manifest holds, over the graph's RDF view (lib/graph-view), and writes one attestation row per shape in the shapes file. ontologyStandardKey names the standard whose base block carries the ontology; a manifest without it gets one notRun row (stageRowName). The two file names are the ontology and its shapes inside the forge bundle's snapshot directory; the snapshot is the one whose ontology file states the member's version (owl:versionIRI's last segment, as the forge reads it). A shape in the file is a TOP shape, the subject of one of topShapeTargetPredicateIriList (as graph-view reads it); a node shape reached only from another is part of its parent. pageRowLimit and identitySampleSize are the export's page size and the fixed identity sample (ruling d, 2026-12-12: 5000 and 1000). Every field is required; there are no defaults.",
+	"about": "ontology-shapes-gate.js's settings as DATA (educoreOntologyForge Phase 6, 2026-12-12). The stage runs every ACTIVE shape of the ontology version the manifest holds, over the graph's RDF view (lib/graph-view), and writes one attestation row per shape in the shapes file. ontologyStandardKey names the standard whose base block carries the ontology; a manifest without it gets one notRun row (stageRowName). The two file names are the ontology and its shapes inside the forge bundle's snapshot directory; the snapshot is the one whose ontology file states the member's version (owl:versionIRI's last segment, as the forge reads it). A shape in the file is a TOP shape, the subject of one of topShapeTargetPredicateIriList (as graph-view reads it); a node shape reached only from another is part of its parent. pageRowLimit and identitySampleSize are the export's page size and the fixed identity sample (ruling d, 2026-12-12: 5000 and 1000). Every field is required; there are no defaults. sliceGroupList: shapes that must read ONE shared slice, each group with its reason; every other active shape reads the slice of its own terms. A listed shape must be active and listed once.",
 	"ontologyStandardKey": "educoredmeontology",
 	"ontologyFileName": "educoreOntology.ttl",
 	"shapesFileName": "educoreOntologyShapes.ttl",
@@ -17,5 +17,15 @@
 		"http://www.w3.org/ns/shacl#targetObjectsOf"
 	],
 	"deactivatedPredicateIri": "http://www.w3.org/ns/shacl#deactivated",
-	"notRunReasonPredicateIri": "https://w3id.org/EDUcore/proof"
+	"notRunReasonPredicateIri": "https://w3id.org/EDUcore/proof",
+	"sliceGroupList": [
+		{
+			"shapeCurieList": [
+				"edc:AssertionShape",
+				"edc:BridgeShape",
+				"edc:JudgmentShape"
+			],
+			"reasonText": "a judgment enters the view only through edc:reportsJudgment (lib/graph-view rowExporters.js claimLinesOf), a term edc:JudgmentShape does not use: on a slice of its own terms it checks no judgment and passes vacuously (measured on DEMO_currentAll_261206, 2026-12-12: 0 checked). The three claim shapes read one slice, as Phase 1 and Phase 5 ran them."
+		}
+	]
 }
