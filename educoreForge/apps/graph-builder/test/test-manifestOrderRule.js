@@ -26,6 +26,8 @@
 //   l_buildCallSite               build.js, through its test seam (no validateRecipe): with the ontology second the build
 //                                 is refused at compose naming the rule; with it first it passes the judge (and stops
 //                                 at the replay double's create, by design: no docker here)
+//   m_shippedRecipe               recipes/educoredmeontologyWithCeds.recipe.jsonc is the ontology then CEDS, no hub, no
+//                                 bridge, and valid; the same recipe swapped is refused naming the rule
 // RED TWINS (the module compiled in memory with one named mutation each): see TWIN_LIST.
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -55,6 +57,7 @@ const RULE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'manifest-order-rule.
 const RECIPE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'recipe.js');
 const COMPOSE_MODULE_PATH = path.join(__dirname, '..', 'lib', 'compose-manifest.js');
 const BUILD_MODULE_PATH = path.join(__dirname, '..', 'lib', 'build.js');
+const SHIPPED_RECIPE_PATH = path.join(__dirname, '..', '..', '..', 'recipes', 'educoredmeontologyWithCeds.recipe.jsonc');
 const scratchDirPath = fs.mkdtempSync(path.join(os.tmpdir(), 'manifestOrderRule-'));
 
 const ONTOLOGY_STANDARD_KEY = 'educoredmeontology';
@@ -335,6 +338,20 @@ const conjunctJudgeByRefId = {
 			});
 		});
 	},
+	m_shippedRecipe: ({ recipeLib }, done) => {
+		// the checked-in acceptance recipe, and the same recipe with its two standards swapped (in memory, never checked in)
+		const loaded = recipeLib.loadRecipe(SHIPPED_RECIPE_PATH, { forgesDirPath: path.join(__dirname, '..', '..', '..', 'forges') });
+		if (loaded.error) {
+			done(verdictOf(false, `load: ${loaded.error}`));
+			return;
+		}
+		const validationOptions = { contentValidation: true, availableForges: [ONTOLOGY_STANDARD_KEY, 'ceds'] };
+		const shippedVerdict = recipeLib.validateRecipe(loaded.recipe, validationOptions);
+		const swappedVerdict = recipeLib.validateRecipe({ ...loaded.recipe, standards: loaded.recipe.standards.slice().reverse() }, validationOptions);
+		const shippedShape = loaded.recipe.standards.map((oneStandard) => oneStandard.token).join(',') === `${ONTOLOGY_STANDARD_KEY},ceds` && loaded.recipe.hubs.length === 0 && loaded.recipe.bridges.length === 0;
+		const swappedNamed = !swappedVerdict.valid && swappedVerdict.errors.some((oneError) => RULE_REFUSAL_PATTERN.test(oneError) && /standards\[1\] 'educoredmeontology' is at position 1/.test(oneError));
+		done(verdictOf(shippedShape && shippedVerdict.valid && swappedNamed, `shape ${shippedShape}; shipped: ${JSON.stringify(shippedVerdict.errors)}; swapped: ${JSON.stringify(swappedVerdict.errors)}`));
+	},
 };
 
 // ---- the twins: one named mutation each, and the conjunct that must go red under it ----
@@ -350,6 +367,7 @@ const TWIN_LIST = [
 	{ twinName: 'compose-manifest.js call disarmed', conjunctRefId: 'j_composeRefusesOntologyAddedLate', modulePath: COMPOSE_MODULE_PATH, find: 'if (orderRefusal) {', replace: 'if (false) {' },
 	{ twinName: 'compose-manifest.js call disarmed', conjunctRefId: 'k_composeRefusesRemovedAndReAdded', modulePath: COMPOSE_MODULE_PATH, find: 'if (orderRefusal) {', replace: 'if (false) {' },
 	{ twinName: 'build.js call disarmed', conjunctRefId: 'l_buildCallSite', modulePath: BUILD_MODULE_PATH, find: 'callback(`compose failed: ${orderRefusal}`);\n\t\t\t\treturn;', replace: '/* disarmed: falls through to save and materialize */' },
+	{ twinName: 'recipe.js call removed', conjunctRefId: 'm_shippedRecipe', modulePath: RECIPE_MODULE_PATH, find: '[manifestOrderRule.recipeOrderRefusalOf({ recipe })].filter(Boolean)', replace: '[].filter(Boolean)' },
 ];
 
 // ---- runner ----
