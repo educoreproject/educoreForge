@@ -1,0 +1,73 @@
+# EDUcoreDmeOntology forge bundle: validation certificate (snapshot 01, version 0.1)
+
+This graph is EDUcore's own ontology of the DME graph (`https://w3id.org/EDUcore/`, version 0.1), forged from its two Turtle files:
+285 nodes. **Round trip validation passes: invented 0, lost 0, nothing omitted.** Round trip validation means the forge's graph was
+read back, every triple of both files was rebuilt from it alone, and the result was compared with the files, statement by statement.
+
+## Summary
+
+| item | value |
+|---|---|
+| standard | EDUcoreDmeOntology, EDUcore's ontology of its own DME graph, with its SHACL shapes |
+| version | `0.1`, from the ontology's own `owl:versionIRI` (both files say `owl:versionInfo "0.1 draft"`) |
+| source | `educoreOntology.ttl` (928 triples, sha256 `30d8f8df…a472a`) and `educoreOntologyShapes.ttl` (482 triples, sha256 `3ec00d98…a7bc2`), copied unmodified from the educore project; MIT |
+| identity | the stableId is the term's CURIE as written (`edc:Meaning`); the full IRI is `termIri` (`README_identityRules.md`) |
+| graph | 285 nodes: root 1, DmeClass 45, DmeProperty 76, DmeOptionSet 7, DmeOptionValue 32, DmeSupport 124 |
+| build | recipe `educoredmeontologyOnlyRoundTrip`, `--vectorize=false`, manifest `4faa18aa3aafd49121b0d2d0a5afc9029613f78719bd37439f023d3ae732f53d` |
+
+The graph holds every term the two files describe: the 45 classes, 76 properties, 7 concept schemes with their 32 concepts, the 100
+SHACL shapes and constraints, the two document headers, the `edc:` prefix declaration, and the 21 terms of other vocabularies the
+files describe (skos, dcterms, prov, vann, sssom), each under its file's header. Every label, definition, comment, notation and the
+`graph*` annotations that say which graph labels, properties, edge types and role values a term stands for are on its node. It
+relates no node to any other standard.
+
+## The counts
+
+- **Nodes by label:** Class 45; ObjectProperty 48, DatatypeProperty 21, AnnotationProperty 7; ConceptScheme 7, Concept 32;
+  NodeShape 48, PropertyShape 48, SparqlConstraint 4; DocumentHeader 2, PrefixDeclaration 1, BorrowedTerm 21.
+  The role counts equal an independent count made with rdflib before any forge code existed
+  (`test/independentCount/independentRoleCounts.json`).
+- **Edges, 586:** HAS_CLASS 45, HAS_PROPERTY 76, HAS_OPTION_SET 7, HAS_SUPPORT 124, HAS_VALUE 32, SUBCLASS_OF 33, SUBPROPERTY_OF 17,
+  INVERSE_OF 6, REFERENCES 246 (sh:property 48, sh:path 47, rdfs:domain 47, rdfs:range 31, sh:class 29, sh:targetClass 12,
+  edc:impliesClaimKind 11, sh:sparql 4, sh:prefixes 4, sh:hasValue 4, sh:not 2, sh:targetSubjectsOf 2, edc:correspondsTo 2,
+  sh:equals 1, owl:imports 1, sh:declare 1).
+- **crossRefs, 37:** statements to an IRI the files do not define, carried verbatim: rdfs:range xsd:string 20 and xsd:integer 1,
+  sh:datatype xsd:string 3, edc:correspondsTo 9 (the five skos match properties and four sssom slots), dcterms:license 2,
+  owl:versionIRI 1, rdfs:seeAlso 1.
+- **The round trip:** each side states 2,120 statements: 1,268 triple statements (covering all 1,410 triples; an RDF collection is
+  one statement that covers its head triple and its 142 cell triples), plus a structure, an identity and a file statement for each
+  of the 284 terms. All 2,120 match. Nothing is omitted.
+
+## Round Trip Validation
+
+The source side reads both files with the repo's Turtle reader (`lib/turtle-reader`, proven triple for triple against rdflib) and
+writes each triple in one canonical form. The graph side reads only the graph and rebuilds each triple from its own tables: types
+from `rdfTypeList`, literals from the carried properties with their datatype or language, collections from the `*Json` lists,
+`skos:inScheme` from HAS_VALUE, term-to-term statements from edges, everything else from `crossRefs`. Every term must also have the
+right role, parent, single owning edge, name, path and file. A duplicate node, an unread property, wrong labels, another `_source`,
+a second root, a duplicated edge or an undeclared edge property is a fault.
+
+It ran twice: over the forge's output in memory (`test/test-educoredmeontologyForge.js`) and over the materialized DEV graph in the
+build's round-trip stage (verdict: `roundTripClean true`, invented 0, lost 0, omitted 0). The suite also proves 20 refusals by
+name (one per profile rule), the version rules, determinism, eight RED twins, and that a copy of the source missing one triple,
+forged and judged against the original, reports exactly lost 1.
+
+## Known issues
+
+- **`graphBuilder -goldEvalCheck` refuses this build**, on one gate only: `embeddingCoverage reads "notRun", not pass —
+  vectorize=false`. The work forbids vectors (D14), so no build makes them; the round-trip and forge-census gates it reads pass.
+  A vectorized build would be needed before this graph joins a gold.
+- **No node has a vector.** Semantic search over these nodes needs a vectorized build.
+- **Statements about terms of other vocabularies are kept as text.** An `rdfs:range xsd:string` or an `edc:correspondsTo
+  skos:exactMatch` is in `crossRefs`, not an edge, because the files do not define those terms.
+
+## Provenance
+
+Snapshot 01 is the two files as the Phase 2 reader was proven on them, copied from the educore project on 2026-12-12
+(`assets/standardSourceData/01/README_PROVENANCE.md`; `SHA256SUMS`). They are not yet published at their `w3id.org` address, so the
+root carries no source URL.
+
+## For more information
+
+`README_identityRules.md` (names, CURIEs, the naming rule, the version rules), `README_ERRATA.md` (none),
+`system/management/zNotesPlansDocs/educoreOntologyForge-121126/PHASE3-report.md` (the build, step by step).

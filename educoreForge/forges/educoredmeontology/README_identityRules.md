@@ -1,0 +1,75 @@
+# EDUcoreDmeOntology forge: identity and version rules
+
+The forge reads EDUcore's own ontology, two Turtle files held as snapshot 01 (`assets/standardSourceData/01/`): `educoreOntology.ttl`
+(the classes, properties, concept schemes and concepts) and `educoreOntologyShapes.ttl` (the SHACL shapes). Both are read by the
+repo's one Turtle reader, `lib/turtle-reader`. Code: `lib/educoredmeontologyIdentity.js` and `lib/educoredmeontologyVersion.js`.
+
+## Names
+
+| item | value |
+|---|---|
+| standardKey (bundle token) | `educoredmeontology` |
+| standardSource (`_source` of every node) and family | `EDUcoreDmeOntology` |
+| standardKind | `ontology` (the ontology's own `skos:notation` for `edc:ontologyStandard`) |
+| per-standard label stem | `Educoredmeontology` (`EducoredmeontologyClass`, `EducoredmeontologyConcept`, ...) |
+| root | stableId `educoredmeontology:root`, label `EducoredmeontologyRoot` |
+| licence | MIT (the files' own `dcterms:license`) |
+
+The stem follows the neighbours' form: the standard key with its first letter raised (`Dcterms`, `Scd`, `Pescld`'s `PescLd`).
+
+## A term's identity
+
+**The stableId is the term's CURIE as written**, under the prefixes the two files themselves declare: `edc:Meaning`,
+`edc:MeaningShape-inHub`, `skos:Concept`, `edc:ontology/shapes`. It never starts with `http`. The full IRI is carried as `termIri`,
+which is the term's own identifier in the standard (`nativeIdentifierPropertyName`). The stableId is also stamped as
+`educoredmeontologyStableId` (the framework's stable-URI slot; it cannot be `termIri`, which holds a different string).
+
+Refused by name, never repaired:
+- an IRI no declared prefix covers (its CURIE cannot be written, and none is guessed);
+- an IRI two declared prefixes cover (ambiguous);
+- a prefix named `http` or `https` (the CURIE would read as an IRI);
+- a local name outside `[A-Za-z][A-Za-z0-9_.-]*` in `/`-separated segments;
+- one prefix bound to two IRIs across the two files.
+
+**The naming rule.** The ontology's own terms sit directly under the EDUcore root, `https://w3id.org/EDUcore/`, which also addresses
+layers, assertions, manifests and the rest. So a term in the own namespace may not take, as the first `/`-segment of its local name,
+a literal first segment of the address scheme. Those segments are **read at run time** from `lib/edc-uri/uriScheme.json`
+(`kindList[].template`, first segment, placeholders excepted), never copied: today `agent`, `agents`, `assertion`,
+`decisionSchemaBlock`, `layer`, `manifest`, `manifests`, `registry`, `schemaBlock`, `scheme`. Nor may it take the standard's own name,
+`EDUcoreDmeOntology`. The two document headers, `edc:ontology` and `edc:ontology/shapes`, pass: `ontology` is not an address segment.
+
+## The version
+
+**The version is the last `/`-segment of the ontology file's `owl:versionIRI`**: `<https://w3id.org/EDUcore/ontology/0.1>` gives `0.1`.
+The framework checks it against `publishedVersion` in the snapshot's `standardSourceLocation` (they agree: `0.1`).
+
+**The two files agree when their `owl:versionInfo` strings are equal** (today both say `"0.1 draft"`). Each file has exactly one
+`owl:Ontology` header stating exactly one `owl:versionInfo`. A snapshot whose files disagree is refused. If the shapes file also states
+an `owl:versionIRI`, it must give the same version.
+
+**One version, one text** (work order 4.2). A snapshot is refused if another snapshot directory beside it states the same version
+with a different text (any file's sha256 differs). A sibling directory that cannot be read or versioned is refused by name, never
+passed over. So a changed ontology must carry a new version label: the test proves a copy of snapshot 01 changed by one character and
+still saying 0.1 is refused by name, and the same copy saying 0.2 is admitted.
+
+## Roles
+
+| subject | role | parent, by |
+|---|---|---|
+| an `owl:Ontology` header (one per file) | DmeSupport (`EducoredmeontologyDocumentHeader`) | root, HAS_SUPPORT |
+| a subject outside `https://w3id.org/EDUcore/` (a borrowed term) | DmeSupport (`EducoredmeontologyBorrowedTerm`) | its file's header, HAS_SUPPORT |
+| `owl:Class` | DmeClass | root, HAS_CLASS |
+| `owl:ObjectProperty`, `owl:DatatypeProperty`, `owl:AnnotationProperty` | DmeProperty | root, HAS_PROPERTY |
+| `skos:ConceptScheme` | DmeOptionSet | root, HAS_OPTION_SET |
+| a concept (`edc:ClaimKind`, `MeaningKind`, `ProvenanceTier`, `RegistrationStatus`, `Relation`, `StandardKind`) | DmeOptionValue | its one `skos:inScheme` scheme, HAS_VALUE |
+| `sh:NodeShape`, `sh:PropertyShape`, `sh:SPARQLConstraint` | DmeSupport | root, HAS_SUPPORT |
+| an untyped subject stating `sh:prefix` (`edc:PrefixEdc`) | DmeSupport (`EducoredmeontologyPrefixDeclaration`) | root, HAS_SUPPORT |
+
+`owl:NamedIndividual` and the OWL property characteristics (`Functional`, `InverseFunctional`, `Symmetric`, `Transitive`) are carried
+in `rdfTypeList` without deciding a role. Any other type, or a term with two role-deciding types, is refused.
+
+## Why the root carries nothing extra
+
+The framework lets a root carry extra properties only for the bundles in `MIGRATING_BUNDLE_LIST` (`lib/forge-framework/rootNode.js`).
+So the headers' statements (title, licence, version IRI, preferred prefix) ride on the two header nodes, and the root carries the
+framework's fields only.
