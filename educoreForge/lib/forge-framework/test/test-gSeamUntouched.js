@@ -272,7 +272,11 @@ const TREE_ROOT = path.resolve(toyScenario.FRAMEWORK_DIR, '..', '..');
 // postGuardFixesGSeamUntouched-113026 -> postGuardFixes2GSeamUntouched-120126, tag cut ON this commit. Observed RED first on
 // guardFixes/integration2 07704898 (8/13). CENSUS over the 7 seam files: apps/graph-builder/lib/build.js 74/1 ONLY (Build 3, F-4). Other six
 // untouched; seam file list unchanged.
-const PRE_MIGRATION_REF = 'postGuardFixes2GSeamUntouched-120126'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (VIVACIOUS_TASSEL; educoreOntologyForge Phase 6 joint re-anchor of Phases 4 and 5, granted by JOCULAR_EASEL via NIMBLE_MANTEL 2026-12-12) ═══
+// postGuardFixes2GSeamUntouched-120126 -> postOntP5EducoredmeontologyGSeamUntouched-121226, tag cut ON this commit. Observed RED first on the campaign
+// head bb0f8391 (8/13; dataStores/educoreOntologyForge_121126/p6/reanchor/before-test-gSeamUntouched.txt). CENSUS over the 7 seam files:
+// apps/graph-builder/lib/build.js 8/0 ONLY (Phase 4 step 4, 7dd79e29: the ontology-first judge before save). Other six untouched; seam file list unchanged.
+const PRE_MIGRATION_REF = 'postOntP5EducoredmeontologyGSeamUntouched-121226'; // re-anchored by VIVACIOUS_TASSEL (educoreOntologyForge Phase 6; census in the block above); the tag is cut ON this commit
 const SEAM_FILE_LIST = Object.freeze([
 	'apps/graph-builder/apps/forger/forger.js',
 	'apps/graph-builder/lib/build.js',

@@ -604,7 +604,12 @@ const POST_D1_BASE_TAG = 'postOntP3EducoredmeontologyVocabularyIi-121226'; // re
 // guardFixes/integration3 98b1eab7 (57/64). CENSUS over lib/forge-framework/ (numstat from the postGuardFixes2 tag): ownershipRule.js 518/0 and
 // test/test-ownershipRule.js 338/0 (Build 5b, F-10: the ownership rule, the sixth structure check); test/test-gDet.js and test/test-gNograph.js (their
 // frozen file counts 16 -> 17 in this commit). No other forge-framework source.
-const PHASE0_ANCHOR_TAG = 'postGuardFixes3ForgeFrameworkIii-120326'; // re-anchored by STAID_HYACINTH (guardFixes; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (VIVACIOUS_TASSEL; educoreOntologyForge Phase 6 joint re-anchor, the follow-on of G-SEAM-UNTOUCHED's move in the same commit,
+// ruled by NIMBLE_MANTEL 2026-12-12) ═══ PHASE0_ANCHOR_TAG postGuardFixes3ForgeFrameworkIii-120326 -> postOntP5EducoredmeontologyForgeFrameworkIii-121226,
+// tag cut ON this commit. Observed RED first at 95ab927e, the first cut of this commit, amended before use (59/64; (iii) named only
+// test/test-gSeamUntouched.js). CENSUS over lib/forge-framework/ (numstat from the postGuardFixes3 tag): test/test-gSeamUntouched.js 5/1 ONLY (its
+// PRE_MIGRATION_REF re-anchor in this commit). No forge-framework source.
+const PHASE0_ANCHOR_TAG = 'postOntP5EducoredmeontologyForgeFrameworkIii-121226'; // re-anchored by VIVACIOUS_TASSEL (educoreOntologyForge Phase 6 joint re-anchor; census in the block above); the tag is cut ON this commit
 // PHASE 1 RE-ANCHOR — RULING FJ-P1-1, and it moves seamDiffEmpty ALONE.
 //
 // WHY IT HAD TO MOVE. SEAM_PATH_LIST watches forges/*/forge*.js, forges/*/lib/*Declaration.js and
@@ -1289,7 +1294,13 @@ const PHASE1_ANCHOR_TAG = 'postCedsForgeMigration-082926'; // superseded as seam
 // forges/educoredmeontology/forgeEducoredmeontology.js 26/0, lib/educoredmeontologyForgeDeclaration.js 49/0, lib/educoredmeontologyHooks.js 56/0
 // (56164986), and replay-manager/lib/finishing/test/test-schemaViewContractProjection.js 2/1 (the pre-fix twin's family list gains Educoredmeontology,
 // 4447e3f3; authorised roster row). All ADD ONLY. No forger, replay or replay-manager source, no lib/forge-framework/ change. Allowed-path list NOT widened.
-const PHASE3_ANCHOR_TAG = 'postOntP3EducoredmeontologySeamDiffEmpty-121226'; // re-anchored by COY_ETCHING (educoreOntologyForge Phase 3; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (VIVACIOUS_TASSEL; educoreOntologyForge Phase 6 joint re-anchor of Phases 4 and 5, granted by JOCULAR_EASEL via NIMBLE_MANTEL 2026-12-12) ═══
+// PHASE3_ANCHOR_TAG postOntP3EducoredmeontologySeamDiffEmpty-121226 -> postOntP5EducoredmeontologySeamDiffEmpty-121226, tag cut ON this commit. Observed
+// RED first on the campaign head bb0f8391 (59/64; dataStores/educoreOntologyForge_121126/p6/reanchor/before-test-bgNosub.txt). CENSUS (seam paths,
+// numstat from the P3 tag): apps/graph-builder/lib/build.js 8/0 (Phase 4 step 4, 7dd79e29: the ontology-first judge before save) and
+// forges/educoredmeontology/lib/educoredmeontologyForgeDeclaration.js 15/1 (Phase 5 E2, 4de1e1cb: the ontology's descriptive texts declared for
+// embedding). No forger, replay or replay-manager source, no lib/forge-framework/ change. Allowed-path list NOT widened.
+const PHASE3_ANCHOR_TAG = 'postOntP5EducoredmeontologySeamDiffEmpty-121226'; // re-anchored by VIVACIOUS_TASSEL (educoreOntologyForge Phase 6 joint re-anchor; census in the block above); the tag is cut ON this commit
 const GIT_PREFIX = String(spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: TREE_ROOT, encoding: 'utf8' }).stdout || '').trim();
 const cloneJson = scenarioLib.cloneJson;
 const CROSSWALK_PLUGIN_PATH = path.join(scenarioLib.FIXTURE_FORGES_DIR, 'toy', 'bridges', 'toyCrosswalkPlugin.js');

@@ -1237,7 +1237,12 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // P6 tag): lib/vocabulary/graph-contract.js 3/1 (producer-local stem Educoredmeontology, 3160ecfb) and lib/vocabulary/vocabulary.js 5/3
 // (STANDARD_KIND.ONTOLOGY with its STANDARD_KIND_LIST entry, STANDARD_FAMILY.EDUCOREDMEONTOLOGY, e46835b0). Both ADD MEMBERS ONLY. ZERO framework
 // source; no bridge-maker, build or interfaces change. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postOntP3EducoredmeontologyPescCompose-121226'; // re-anchored by COY_ETCHING (educoreOntologyForge Phase 3, JOCULAR_EASEL ruling 2026-12-12; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (VIVACIOUS_TASSEL; educoreOntologyForge Phase 6 joint re-anchor of Phases 4 and 5, granted by JOCULAR_EASEL via NIMBLE_MANTEL 2026-12-12) ═══
+// postOntP3EducoredmeontologyPescCompose-121226 -> postOntP5EducoredmeontologyPescCompose-121226, tag cut ON this commit. Observed RED first on the
+// campaign head bb0f8391 (25/26; dataStores/educoreOntologyForge_121126/p6/reanchor/before-test-bridgeAcceptancePesc.txt). CENSUS over this gate's
+// paths (numstat from the P3 tag): apps/graph-builder/lib/build.js 8/0 ONLY (Phase 4 step 4, 7dd79e29: build.js judges the real member list with the
+// ontology-first rule before the manifest is saved). ADD ONLY. No bridge-framework, bridge-maker, interfaces or vocabulary change. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postOntP5EducoredmeontologyPescCompose-121226'; // re-anchored by VIVACIOUS_TASSEL (educoreOntologyForge Phase 6 joint re-anchor; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 
