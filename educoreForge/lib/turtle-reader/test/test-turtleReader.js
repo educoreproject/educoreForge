@@ -58,52 +58,22 @@ fs.readFileSync(path.join(ONTOLOGY_FIXTURE_DIR_PATH, 'SHA256SUMS'), 'utf8')
 });
 
 // =====================================================================================================================
-harness.section('step 1 — the copy reads the PESC TTL as the original pescldTurtleReader does; the original refuses the ontology as finding 1 says');
+harness.section('step 1 — finding 1 reproduced: the original pescldTurtleReader (read-only) refuses both ontology files');
 // =====================================================================================================================
+// Step 1's other claim -- the byte copy read the PESC SHACL TTL exactly as the original -- was proven at commit 5af3808b and
+// retired at step 3, when the returned shape became triples (the copy no longer returns the original's shape by design).
 const PESCLD_READER_PATH = path.join(__dirname, '..', '..', '..', 'forges', 'pescld', 'lib', 'pescldTurtleReader.js');
-const PESCLD_TTL_PATH = path.join(__dirname, '..', '..', '..', 'forges', 'pescld', 'assets', 'standardSourceData', '01', 'JsonldCollegeTranscriptShacl.ttl');
-const stepOneProbe = (candidateReader) => {
-	const pescldReader = require(PESCLD_READER_PATH);
-	const pescldTurtleText = fs.readFileSync(PESCLD_TTL_PATH, 'utf8');
-	const originalResult = pescldReader.readTurtleText({ turtleText: pescldTurtleText, sourceFileName: 'JsonldCollegeTranscriptShacl.ttl' });
-	const copyResult = candidateReader.readTurtleText({ turtleText: pescldTurtleText, sourceFileName: 'JsonldCollegeTranscriptShacl.ttl' });
-	// finding 1 is reproduced on the ORIGINAL (read-only): the reason this library exists
-	const ontologyResult = pescldReader.readTurtleText({ turtleText: ontologyTextFor(ONTOLOGY_FILE_NAME), sourceFileName: ONTOLOGY_FILE_NAME });
-	const shapesResult = pescldReader.readTurtleText({ turtleText: ontologyTextFor(SHAPES_FILE_NAME), sourceFileName: SHAPES_FILE_NAME });
-	return { originalResult, copyResult, ontologyResult, shapesResult };
-};
-// stepOneFaultFor — '' when the step-1 claims hold, else what broke
-const stepOneFaultFor = ({ originalResult, copyResult, ontologyResult, shapesResult }) => {
-	if (originalResult.refusalText !== undefined || copyResult.refusalText !== undefined) {
-		return `the PESC TTL was refused: ${originalResult.refusalText || copyResult.refusalText}`;
-	}
-	if (JSON.stringify(originalResult) !== JSON.stringify(copyResult)) {
-		return 'the copy reads the PESC TTL differently from the original';
-	}
-	if (!/line 50: a statement subject is not an IRI reference/.test(ontologyResult.refusalText || '')) {
-		return `ontology not refused at line 50: ${ontologyResult.refusalText}`;
-	}
-	// MEASURED 43, not the work order's 42: the shapes text the fixture holds (sha 3ec00d98) is not the text finding 1 was read
-	// from; line 43 is the same construct (edc:PrefixEdc, a prefixed-name subject). Reported, not adjusted.
-	if (!/line 43: a statement subject is not an IRI reference/.test(shapesResult.refusalText || '')) {
-		return `shapes not refused at line 43: ${shapesResult.refusalText}`;
-	}
-	return '';
-};
-const stepOneRun = stepOneProbe(reader);
-harness.equal('the copy reads the PESC SHACL TTL exactly as the original does; the original refuses the two ontology files at lines 50 and 43 (finding 1 says 42; see the comment above)', stepOneFaultFor(stepOneRun), '');
-harness.ok(`the PESC TTL yields subjects (${(stepOneRun.copyResult.subjectList || []).length})`, (stepOneRun.copyResult.subjectList || []).length > 0);
-runTwinList(
-	[
-		{ twinName: 'languageTagKeepsItsAt', find: 'languageTag: languageMatch[0].slice(1)', replace: 'languageTag: languageMatch[0]' },
-	],
-	(mutatedReader) => stepOneFaultFor(stepOneProbe(mutatedReader)),
-);
+const pescldReader = require(PESCLD_READER_PATH);
+harness.match('the original refuses educoreOntology.ttl at line 50', pescldReader.readTurtleText({ turtleText: ontologyTextFor(ONTOLOGY_FILE_NAME), sourceFileName: ONTOLOGY_FILE_NAME }).refusalText, /line 50: a statement subject is not an IRI reference/);
+// MEASURED 43, not the work order's 42: the shapes text the fixture holds (sha 3ec00d98) is not the text finding 1 was read
+// from; line 43 is the same construct (edc:PrefixEdc, a prefixed-name subject). Reported, not adjusted.
+harness.match('the original refuses educoreOntologyShapes.ttl at line 43 (finding 1 says 42)', pescldReader.readTurtleText({ turtleText: ontologyTextFor(SHAPES_FILE_NAME), sourceFileName: SHAPES_FILE_NAME }).refusalText, /line 43: a statement subject is not an IRI reference/);
 
 // =====================================================================================================================
 harness.section('step 2 — a statement subject may be a prefixed name');
 // =====================================================================================================================
 const fixtureTextFor = (relativePath) => fs.readFileSync(path.join(FIXTURE_DIR_PATH, relativePath), 'utf8');
+const readFixture = (candidateReader, relativePath) => candidateReader.readTurtleText({ turtleText: fixtureTextFor(relativePath), sourceFileName: path.basename(relativePath) });
 // stepTwoFaultFor — '' when both ontology files read through and the small fixture yields its two subjects
 const stepTwoFaultFor = (candidateReader) => {
 	const unreadList = [ONTOLOGY_FILE_NAME, SHAPES_FILE_NAME]
@@ -112,19 +82,62 @@ const stepTwoFaultFor = (candidateReader) => {
 	if (unreadList.length) {
 		return unreadList[0];
 	}
-	const fixtureResult = candidateReader.readTurtleText({ turtleText: fixtureTextFor('subset/prefixedNameSubject.ttl'), sourceFileName: 'prefixedNameSubject.ttl' });
+	const fixtureResult = readFixture(candidateReader, 'subset/prefixedNameSubject.ttl');
 	if (fixtureResult.refusalText !== undefined) {
 		return fixtureResult.refusalText;
 	}
-	const subjectTextList = fixtureResult.subjectList.map((oneSubject) => oneSubject.subjectName || oneSubject.subjectIri);
-	return subjectTextList.join(' ') === 'ex:Thing https://example.org/ns/Other' ? '' : `subjects read as ${subjectTextList.join(' ')}`;
+	const subjectTextList = fixtureResult.tripleList.map((oneTriple) => oneTriple.subjectTerm.iri);
+	return subjectTextList.join(' ') === 'https://example.org/ns/Thing https://example.org/ns/Other' ? '' : `subjects read as ${subjectTextList.join(' ')}`;
 };
 harness.equal('both ontology files read with no refusal, and a prefixed-name subject is read beside an IRI subject', stepTwoFaultFor(reader), '');
-harness.match(
-	'a blank-node-label subject is still refused by name',
-	reader.readTurtleText({ turtleText: fixtureTextFor('refusal/blankNodeLabelSubject.ttl'), sourceFileName: 'blankNodeLabelSubject.ttl' }).refusalText,
-	/line 3: a statement subject is neither an IRI reference nor a prefixed name/,
+harness.match('a blank-node-label subject is still refused by name', readFixture(reader, 'refusal/blankNodeLabelSubject.ttl').refusalText, /line 3: a statement subject is neither an IRI reference nor a prefixed name/);
+runTwinList([{ twinName: 'prefixedNameSubjectRefused', find: 'const subjectIri = readIriOrPrefixedName();', replace: "const subjectIri = isAt('<') ? readIriText() : fail('a statement subject is not an IRI reference');" }], stepTwoFaultFor);
+
+// =====================================================================================================================
+harness.section('step 3 — triples, not text: prefixed names expanded, literals typed, collections as RDF lists');
+// =====================================================================================================================
+const EXPECTED_STEP_THREE_LINE_LIST = [
+	'<https://example.org/ns/A> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/ns/Class> .',
+	'<https://example.org/ns/A> <https://example.org/ns/label> "a"@en .',
+	'<https://example.org/ns/A> <https://example.org/ns/label> "b"^^<http://www.w3.org/2001/XMLSchema#string> .',
+	'<https://example.org/ns/A> <https://example.org/ns/note> "two\\nlines"^^<http://www.w3.org/2001/XMLSchema#string> .',
+	'<https://example.org/ns/A> <https://example.org/ns/count> "3"^^<http://www.w3.org/2001/XMLSchema#integer> .',
+	'<https://example.org/ns/A> <https://example.org/ns/flag> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> .',
+	'<https://example.org/ns/A> <https://example.org/ns/made> "2026-12-12"^^<http://www.w3.org/2001/XMLSchema#date> .',
+	'<https://example.org/ns/A> <https://example.org/ns/p> <https://example.org/ns/B> .',
+	'_:b0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/ns/X> .',
+	'_:b0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:b1 .',
+	'_:b1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> "y"^^<http://www.w3.org/2001/XMLSchema#string> .',
+	'_:b1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .',
+	'<https://example.org/ns/L> <https://example.org/ns/items> _:b0 .',
+	'<https://example.org/ns/L> <https://example.org/ns/none> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .',
+];
+// stepThreeFaultFor — '' when the fixture restates as exactly the expected N-Triples, in order
+const stepThreeFaultFor = (candidateReader) => {
+	const fixtureResult = readFixture(candidateReader, 'subset/triplesAndPrefixes.ttl');
+	if (fixtureResult.refusalText !== undefined) {
+		return fixtureResult.refusalText;
+	}
+	const actualLineList = fixtureResult.tripleList.map(candidateReader.nTriplesLineFor);
+	const firstDifferenceIndex = EXPECTED_STEP_THREE_LINE_LIST.findIndex((expectedLine, lineIndex) => actualLineList[lineIndex] !== expectedLine);
+	if (firstDifferenceIndex !== -1) {
+		return `line ${firstDifferenceIndex}: expected ${EXPECTED_STEP_THREE_LINE_LIST[firstDifferenceIndex]} got ${actualLineList[firstDifferenceIndex]}`;
+	}
+	return actualLineList.length === EXPECTED_STEP_THREE_LINE_LIST.length ? '' : `${actualLineList.length} triples, expected ${EXPECTED_STEP_THREE_LINE_LIST.length}`;
+};
+harness.equal('the subset fixture restates as exactly the 14 expected triples', stepThreeFaultFor(reader), '');
+const stepThreeLineNumberList = readFixture(reader, 'subset/triplesAndPrefixes.ttl').tripleList.map((oneTriple) => oneTriple.lineNumber);
+harness.equal('each triple carries the line its object starts on', stepThreeLineNumberList.join(','), '4,5,5,6,8,9,10,11,12,12,12,12,12,12');
+harness.match('an undeclared prefix is refused by name', reader.readTurtleText({ turtleText: 'nope:A nope:b nope:C .', sourceFileName: 'inline' }).refusalText, /line 1: the prefix 'nope:' is not declared/);
+runTwinList(
+	[
+		{ twinName: 'prefixNotExpanded', find: 'return iriByPrefix[prefixName] + nameMatch[0].slice(colonIndex + 1);', replace: 'return nameMatch[0];' },
+		{ twinName: 'plainLiteralUntyped', find: "return { termKind: 'literal', lexicalForm, datatypeIri: IMPLIED_IRI_BY_NAME.xsdString };", replace: "return { termKind: 'literal', lexicalForm, datatypeIri: IMPLIED_IRI_BY_NAME.rdfLangString };" },
+		{ twinName: 'listEndsWithoutNil', find: ': iriTermFor(IMPLIED_IRI_BY_NAME.rdfNil);\n\t\t\ttripleList', replace: ': mintBlankNode();\n\t\t\ttripleList' },
+		{ twinName: 'emptyCollectionMintsNode', find: 'if (!itemTermList.length) {', replace: 'if (false) {' },
+		{ twinName: 'longStringNewlineNotEscaped', find: "'\\n': '\\\\n', ", replace: '' },
+	],
+	stepThreeFaultFor,
 );
-runTwinList([{ twinName: 'prefixedNameSubjectRefused', find: "const subjectTerm = isAt('<') ? readIri() : readPrefixedName();", replace: "const subjectTerm = isAt('<') ? readIri() : fail('a statement subject is not an IRI reference');" }], stepTwoFaultFor);
 
 harness.report();

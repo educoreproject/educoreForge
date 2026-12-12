@@ -2,38 +2,48 @@
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
-// pescldTurtleReader.js — a strict reader for the Turtle the PESC_LD package's SHACL file is written in (zeroBacklog lane C1). It
-// serves ONLY the second oracle (lib/pescldTtlOracle.js); the forge never reads the TTL. The tree carries no RDF library, and the
-// file is serializer output in a small regular subset of Turtle 1.1, so the reader implements that subset and REFUSES by name
-// everything outside it rather than skipping it:
-//   directives   @base <iri> .   @prefix p: <iri> .   ('#' comments to end of line)
-//   statements   subject predicateObjectList '.'  with ';' between predicates and ',' between objects
-//   subject      <iri>
-//   predicate    'a' (rdf:type) | prefixed name
-//   object       <iri> | prefixed name | "string" or """long string""" with an optional @lang or ^^datatype | integer |
-//                true / false | ( collection ) | [ blank node property list ]
-// PURE: text in, subjects out. A result is { refusalText } or { baseIri, iriByPrefix, subjectList: [{ subjectIri, predicateMap }] }
-// where predicateMap maps a predicate (as written: 'a' becomes 'rdf:type') to its object terms in source order:
-//   { termKind: 'iri', iriText }  { termKind: 'prefixedName', nameText }  { termKind: 'literal', literalText, languageTag?, datatypeName? }
-//   { termKind: 'integer', integerValue }  { termKind: 'boolean', booleanValue }  { termKind: 'collection', itemList }
-//   { termKind: 'blankNode', predicateMap }
+// turtle-reader.js — the shared, strict reader for a small subset of Turtle 1.1 (educoreOntologyForge Phase 2). It began as a
+// byte copy of forges/pescld/lib/pescldTurtleReader.js (which stays where it is, unedited) and was extended in proven steps;
+// README.md lists the subset, the returned shape and every refusal. The tree carries no RDF library: the reader implements the
+// subset its callers' files use and REFUSES by name everything outside it. It never skips and never guesses.
+//
+// PURE: text in, triples out. readTurtleText({ turtleText, sourceFileName }) returns one of
+//   { refusalText }                       the first construct outside the subset, with file, line and the text near it
+//   { iriByPrefix, tripleList }           every triple the text states, in source order
+// A triple is { subjectTerm, predicateIri, objectTerm, lineNumber } and a term is one of
+//   { termKind: 'iri', iri }                                    prefixed names arrive EXPANDED; a caller never sees a CURIE
+//   { termKind: 'blankNode', blankNodeLabel }                   minted 'b0', 'b1', ... in reading order, local to one read
+//   { termKind: 'literal', lexicalForm, datatypeIri }           RDF 1.1: a plain string's datatype is xsd:string
+//   { termKind: 'literal', lexicalForm, datatypeIri, languageTag }   a tagged string's datatype is rdf:langString
 
 const PREFIXED_NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.-]*[A-Za-z0-9_-]|^[A-Za-z][A-Za-z0-9_-]*:/;
 const LANGUAGE_TAG_RE = /^@[A-Za-z]+(-[A-Za-z0-9]+)*/;
 const INTEGER_RE = /^[+-]?[0-9]+/;
 const STRING_ESCAPE_BY_CHAR = Object.freeze({ t: '\t', n: '\n', r: '\r', '"': '"', "'": "'", '\\': '\\', b: '\b', f: '\f' });
 
-// readTurtleText({ turtleText, sourceFileName }) → { refusalText } | { baseIri, iriByPrefix, subjectList }
+// the IRIs the Turtle grammar itself implies (Turtle 1.1 §2.4 'a', §2.5.2 numbers and booleans, §2.8 collections; RDF 1.1 §3.3)
+const IMPLIED_IRI_BY_NAME = Object.freeze({
+	rdfType: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type',
+	rdfFirst: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#first',
+	rdfRest: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#rest',
+	rdfNil: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#nil',
+	rdfLangString: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString',
+	xsdString: 'http://www.w3.org/2001/XMLSchema#string',
+	xsdInteger: 'http://www.w3.org/2001/XMLSchema#integer',
+	xsdBoolean: 'http://www.w3.org/2001/XMLSchema#boolean',
+});
+
+// readTurtleText({ turtleText, sourceFileName }) → { refusalText } | { iriByPrefix, tripleList }
 const readTurtleText = ({ turtleText, sourceFileName }) => {
 	let cursor = 0;
 	let refusalText;
 	const fail = (what) => {
 		if (refusalText === undefined) {
-			const lineNumber = turtleText.slice(0, cursor).split('\n').length;
-			refusalText = `${moduleName} REFUSED: '${sourceFileName}' line ${lineNumber}: ${what} (near ${JSON.stringify(turtleText.slice(cursor, cursor + 30))})`;
+			refusalText = `${moduleName} REFUSED: '${sourceFileName}' line ${lineNumberAt(cursor)}: ${what} (near ${JSON.stringify(turtleText.slice(cursor, cursor + 30))})`;
 		}
 		return undefined;
 	};
+	const lineNumberAt = (offset) => turtleText.slice(0, offset).split('\n').length;
 	const skipSpace = () => {
 		while (cursor < turtleText.length) {
 			if (/\s/.test(turtleText[cursor])) {
@@ -55,23 +65,43 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 		cursor += tokenText.length;
 		return true;
 	};
-	const readIri = () => {
+
+	const iriByPrefix = {};
+	const tripleList = [];
+	let blankNodeCount = 0;
+	const mintBlankNode = () => {
+		const blankNodeTerm = { termKind: 'blankNode', blankNodeLabel: `b${blankNodeCount}` };
+		blankNodeCount += 1;
+		return blankNodeTerm;
+	};
+	const iriTermFor = (iri) => ({ termKind: 'iri', iri });
+
+	const readIriText = () => {
 		const closeIndex = turtleText.indexOf('>', cursor);
 		if (closeIndex === -1 || /[\s<"{}|^`\\]/.test(turtleText.slice(cursor + 1, closeIndex))) {
 			return fail('an IRI reference does not close cleanly');
 		}
 		const iriText = turtleText.slice(cursor + 1, closeIndex);
 		cursor = closeIndex + 1;
-		return { termKind: 'iri', iriText };
+		return iriText;
 	};
-	const readPrefixedName = () => {
+	// readPrefixedNameIri — a prefixed name, EXPANDED against the prefixes declared so far
+	const readPrefixedNameIri = () => {
 		const nameMatch = turtleText.slice(cursor).match(PREFIXED_NAME_RE);
 		if (nameMatch === null) {
 			return fail('expected a prefixed name');
 		}
+		const colonIndex = nameMatch[0].indexOf(':');
+		const prefixName = nameMatch[0].slice(0, colonIndex);
+		if (!Object.prototype.hasOwnProperty.call(iriByPrefix, prefixName)) {
+			return fail(`the prefix '${prefixName}:' is not declared`);
+		}
 		cursor += nameMatch[0].length;
-		return { termKind: 'prefixedName', nameText: nameMatch[0] };
+		return iriByPrefix[prefixName] + nameMatch[0].slice(colonIndex + 1);
 	};
+	// readIriOrPrefixedName — the one place an IRI is read in either spelling
+	const readIriOrPrefixedName = () => (isAt('<') ? readIriText() : readPrefixedNameIri());
+
 	const readStringBody = () => {
 		const quoteText = isAt('"""') ? '"""' : '"';
 		cursor += quoteText.length;
@@ -110,91 +140,110 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 		return fail('a string literal is not closed');
 	};
 	const readLiteral = () => {
-		const literalText = readStringBody();
-		if (literalText === undefined) {
+		const lexicalForm = readStringBody();
+		if (lexicalForm === undefined) {
 			return undefined;
 		}
 		const languageMatch = turtleText.slice(cursor).match(LANGUAGE_TAG_RE);
 		if (languageMatch !== null) {
 			cursor += languageMatch[0].length;
-			return { termKind: 'literal', literalText, languageTag: languageMatch[0].slice(1) };
+			return { termKind: 'literal', lexicalForm, datatypeIri: IMPLIED_IRI_BY_NAME.rdfLangString, languageTag: languageMatch[0].slice(1) };
 		}
 		if (isAt('^^')) {
 			cursor += 2;
-			const datatype = isAt('<') ? readIri() : readPrefixedName();
-			return datatype === undefined ? undefined : { termKind: 'literal', literalText, datatypeName: datatype.iriText || datatype.nameText };
+			const datatypeIri = readIriOrPrefixedName();
+			return datatypeIri === undefined ? undefined : { termKind: 'literal', lexicalForm, datatypeIri };
 		}
-		return { termKind: 'literal', literalText };
+		return { termKind: 'literal', lexicalForm, datatypeIri: IMPLIED_IRI_BY_NAME.xsdString };
 	};
 
-	let readPredicateObjectList; // declared ahead: an object may hold a blank node property list
-	const readObject = () => {
+	// readCollection — ( item ... ) as the RDF list it abbreviates: one minted blank node per item, rdf:first to the item,
+	// rdf:rest to the next node, the last rdf:rest to rdf:nil. An empty collection IS rdf:nil and mints nothing.
+	let readObject; // declared ahead: a collection's items are objects
+	const readCollection = () => {
+		const lineNumber = lineNumberAt(cursor);
+		cursor += 1;
+		const itemTermList = [];
+		skipSpace();
+		while (!isAt(')')) {
+			if (cursor >= turtleText.length) {
+				return fail('a collection is not closed');
+			}
+			const oneItemTerm = readObject();
+			if (oneItemTerm === undefined) {
+				return undefined;
+			}
+			itemTermList.push(oneItemTerm);
+			skipSpace();
+		}
+		cursor += 1;
+		if (!itemTermList.length) {
+			return iriTermFor(IMPLIED_IRI_BY_NAME.rdfNil);
+		}
+		const listNodeTermList = itemTermList.map(() => mintBlankNode());
+		itemTermList.forEach((oneItemTerm, itemIndex) => {
+			const listNodeTerm = listNodeTermList[itemIndex];
+			const restTerm = itemIndex + 1 < listNodeTermList.length ? listNodeTermList[itemIndex + 1] : iriTermFor(IMPLIED_IRI_BY_NAME.rdfNil);
+			tripleList.push({ subjectTerm: listNodeTerm, predicateIri: IMPLIED_IRI_BY_NAME.rdfFirst, objectTerm: oneItemTerm, lineNumber });
+			tripleList.push({ subjectTerm: listNodeTerm, predicateIri: IMPLIED_IRI_BY_NAME.rdfRest, objectTerm: restTerm, lineNumber });
+		});
+		return listNodeTermList[0];
+	};
+
+	readObject = () => {
 		skipSpace();
 		if (isAt('<')) {
-			return readIri();
+			const iri = readIriText();
+			return iri === undefined ? undefined : iriTermFor(iri);
 		}
 		if (isAt('"')) {
 			return readLiteral();
 		}
 		if (isAt('(')) {
-			cursor += 1;
-			const itemList = [];
-			skipSpace();
-			while (!isAt(')')) {
-				if (cursor >= turtleText.length) {
-					return fail('a collection is not closed');
-				}
-				const oneItem = readObject();
-				if (oneItem === undefined) {
-					return undefined;
-				}
-				itemList.push(oneItem);
-				skipSpace();
-			}
-			cursor += 1;
-			return { termKind: 'collection', itemList };
+			return readCollection();
 		}
 		if (isAt('[')) {
-			cursor += 1;
-			const predicateMap = readPredicateObjectList({ closingText: ']' });
-			return predicateMap === undefined || expect(']') === undefined ? undefined : { termKind: 'blankNode', predicateMap };
+			return fail('a blank node property list [ ... ] is outside this reader\'s subset');
 		}
 		const integerMatch = turtleText.slice(cursor).match(INTEGER_RE);
 		if (integerMatch !== null && !/[A-Za-z:]/.test(turtleText[cursor + integerMatch[0].length] || '')) {
 			cursor += integerMatch[0].length;
-			return { termKind: 'integer', integerValue: parseInt(integerMatch[0], 10) };
+			return { termKind: 'literal', lexicalForm: integerMatch[0], datatypeIri: IMPLIED_IRI_BY_NAME.xsdInteger };
 		}
 		if (/^(true|false)\b/.test(turtleText.slice(cursor))) {
-			const booleanValue = isAt('true');
-			cursor += booleanValue ? 4 : 5;
-			return { termKind: 'boolean', booleanValue };
+			const lexicalForm = isAt('true') ? 'true' : 'false';
+			cursor += lexicalForm.length;
+			return { termKind: 'literal', lexicalForm, datatypeIri: IMPLIED_IRI_BY_NAME.xsdBoolean };
 		}
-		return readPrefixedName();
+		const iri = readPrefixedNameIri();
+		return iri === undefined ? undefined : iriTermFor(iri);
 	};
-	readPredicateObjectList = ({ closingText }) => {
-		const predicateMap = {};
+
+	// readPredicateObjectList — predicate objectList ( ';' predicate objectList )* for one subject, pushing each triple
+	const readPredicateObjectList = ({ subjectTerm }) => {
 		for (;;) {
 			skipSpace();
-			if (isAt(closingText)) {
-				return predicateMap;
+			if (isAt('.')) {
+				return true;
 			}
-			let predicateName;
+			let predicateIri;
 			if (/^a\s/.test(turtleText.slice(cursor))) {
 				cursor += 1;
-				predicateName = 'rdf:type';
+				predicateIri = IMPLIED_IRI_BY_NAME.rdfType;
 			} else {
-				const predicate = readPrefixedName();
-				if (predicate === undefined) {
+				predicateIri = readIriOrPrefixedName();
+				if (predicateIri === undefined) {
 					return undefined;
 				}
-				predicateName = predicate.nameText;
 			}
 			for (;;) {
-				const oneObject = readObject();
-				if (oneObject === undefined) {
+				skipSpace();
+				const lineNumber = lineNumberAt(cursor);
+				const objectTerm = readObject();
+				if (objectTerm === undefined) {
 					return undefined;
 				}
-				predicateMap[predicateName] = (predicateMap[predicateName] || []).concat([oneObject]);
+				tripleList.push({ subjectTerm, predicateIri, objectTerm, lineNumber });
 				skipSpace();
 				if (!isAt(',')) {
 					break;
@@ -203,29 +252,20 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 			}
 			skipSpace();
 			if (!isAt(';')) {
-				return predicateMap;
+				return true;
 			}
 			cursor += 1;
 		}
 	};
 
-	let baseIri;
-	const iriByPrefix = {};
-	const subjectList = [];
 	for (;;) {
 		skipSpace();
 		if (cursor >= turtleText.length || refusalText !== undefined) {
 			break;
 		}
 		if (isAt('@base')) {
-			cursor += 5;
-			skipSpace();
-			const baseTerm = readIri();
-			if (baseTerm === undefined || expect('.') === undefined) {
-				break;
-			}
-			baseIri = baseTerm.iriText;
-			continue;
+			fail('@base is outside this reader\'s subset (it resolves no relative IRI)');
+			break;
 		}
 		if (isAt('@prefix')) {
 			cursor += 7;
@@ -237,29 +277,50 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 			}
 			cursor += prefixMatch[0].length;
 			skipSpace();
-			const prefixTerm = readIri();
-			if (prefixTerm === undefined || expect('.') === undefined) {
+			if (!isAt('<')) {
+				fail('a @prefix directive names no IRI reference');
 				break;
 			}
-			iriByPrefix[prefixMatch[1] || ''] = prefixTerm.iriText;
+			const prefixIri = readIriText();
+			if (prefixIri === undefined || expect('.') === undefined) {
+				break;
+			}
+			iriByPrefix[prefixMatch[1] || ''] = prefixIri;
 			continue;
 		}
-		// step 2: a subject is an <iri> or a prefixed name (the ontology writes edc:Meaning); anything else is refused by name
+		// a subject is an <iri> or a prefixed name (the ontology writes edc:Meaning); anything else is refused by name
 		if (!isAt('<') && turtleText.slice(cursor).match(PREFIXED_NAME_RE) === null) {
 			fail('a statement subject is neither an IRI reference nor a prefixed name');
 			break;
 		}
-		const subjectTerm = isAt('<') ? readIri() : readPrefixedName();
-		const predicateMap = subjectTerm === undefined ? undefined : readPredicateObjectList({ closingText: '.' });
-		if (predicateMap === undefined || expect('.') === undefined) {
+		const subjectIri = readIriOrPrefixedName();
+		if (subjectIri === undefined || readPredicateObjectList({ subjectTerm: iriTermFor(subjectIri) }) === undefined || expect('.') === undefined) {
 			break;
 		}
-		subjectList.push(subjectTerm.termKind === 'iri' ? { subjectIri: subjectTerm.iriText, predicateMap } : { subjectName: subjectTerm.nameText, predicateMap });
+	}
+	// every early break above follows a refusal; a break with none would return a silently truncated read, so it is refused here
+	if (refusalText === undefined && cursor < turtleText.length) {
+		fail('the reader stopped before the end of the text without naming why (a reader fault, not a Turtle one)');
 	}
 	if (refusalText !== undefined) {
 		return { refusalText };
 	}
-	return { baseIri, iriByPrefix, subjectList };
+	return { iriByPrefix, tripleList };
 };
 
-module.exports = { readTurtleText, moduleName };
+// nTriplesLineFor(triple) → one N-Triples line (W3C RDF 1.1 N-Triples), the restatement a caller can diff or hand to another
+// reader. A literal always carries its datatype except a tagged one (whose datatype rdf:langString N-Triples does not write).
+const N_TRIPLES_ESCAPE_BY_CHAR = Object.freeze({ '\\': '\\\\', '"': '\\"', '\n': '\\n', '\r': '\\r' });
+const nTriplesTermFor = (oneTerm) => {
+	if (oneTerm.termKind === 'iri') {
+		return `<${oneTerm.iri}>`;
+	}
+	if (oneTerm.termKind === 'blankNode') {
+		return `_:${oneTerm.blankNodeLabel}`;
+	}
+	const quotedText = `"${oneTerm.lexicalForm.replace(/[\\"\n\r]/g, (oneChar) => N_TRIPLES_ESCAPE_BY_CHAR[oneChar])}"`;
+	return oneTerm.languageTag !== undefined ? `${quotedText}@${oneTerm.languageTag}` : `${quotedText}^^<${oneTerm.datatypeIri}>`;
+};
+const nTriplesLineFor = (oneTriple) => `${nTriplesTermFor(oneTriple.subjectTerm)} <${oneTriple.predicateIri}> ${nTriplesTermFor(oneTriple.objectTerm)} .`;
+
+module.exports = { readTurtleText, nTriplesLineFor, moduleName, IMPLIED_IRI_BY_NAME };
