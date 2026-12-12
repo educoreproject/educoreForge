@@ -165,6 +165,15 @@ const makeClaimExporter = ({ viewRules, turtleFacts, standardVersionBySourceKey,
 				lineOrRefusal(assertion.iri, iriOf(termCurie), ntriples.plainLiteralTermOf(storedText).termText);
 			}
 		});
+		const storedTierText = propertyByName[propertyNameOf('edc:provenanceTier')];
+		if (inSlice('edc:provenanceTier') && typeof storedTierText === 'string') {
+			const tier = viewRulesLib.memberIriForNotation({ turtleFacts, memberClass: rowOf('edc:provenanceTier').carrier.memberClass, storedText: storedTierText });
+			if (tier.error) {
+				refusalList.push(`claimExporter REFUSED: ${claimRow.assertionId}: provenanceTier: ${tier.error}`);
+			} else {
+				lineOrRefusal(assertion.iri, iriOf('edc:provenanceTier'), `<${tier.memberIri}>`);
+			}
+		}
 		let judgmentIri;
 		if (bridgeEdgeTypeSet.has(claimRow.edgeType) && inSlice('edc:reportsJudgment')) {
 			const judgeIdentity = propertyByName[propertyNameOf('edc:assertedBy')];

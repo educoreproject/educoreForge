@@ -63,6 +63,13 @@ const checksOver = (modulePath) => {
 	refusedFirst.endNode.source = 'NOT_A_STANDARD';
 	const refusedResult = rollbackExporter.claimLinesOf(refusedFirst);
 	const afterRefusal = rollbackExporter.claimLinesOf(fixture.claimRowList[3]);
+	const tierTermSet = new Set(turtleFacts.termList.filter((oneTerm) => oneTerm.usedByShapeList.indexOf('edc:ProvenanceTierShape') !== -1).map((oneTerm) => oneTerm.term));
+	const tierExporter = makeClaimExporter({ viewRules, turtleFacts, standardVersionBySourceKey: fixture.standardVersionBySourceKey, termCurieSet: tierTermSet });
+	const tierLines = tierExporter.claimLinesOf(fixture.claimRowList[3]);
+	const badTierRow = cloneOf(fixture.claimRowList[4]);
+	badTierRow.edgePropertyByName.provenanceTier = 'spec-authoritive';
+	const badTier = tierExporter.claimLinesOf(badTierRow);
+	const bridgeTier = tierExporter.claimLinesOf(fixture.claimRowList[0]);
 	const crossResult = makeClaimExporter({ viewRules, turtleFacts, standardVersionBySourceKey: fixture.standardVersionBySourceKey, termCurieSet: new Set(termCurieSet) }).claimLinesOf(crossStandard);
 	return [
 		check('the fixture claims export with no refusal', allRefusalList.length === 0, allRefusalList.join('\n')),
@@ -81,6 +88,9 @@ const checksOver = (modulePath) => {
 		check('the fixture conforms to the three claim shapes', shapeReport.conforms === true && shapeReport.violationCount === 0, JSON.stringify(shapeReport).slice(0, 2000)),
 		check('a refused row writes no line at all', refusedResult.refusalList.length > 0 && refusedResult.lineList.length === 0, JSON.stringify(refusedResult)),
 		check('a refused row does not use up its subject\'s type: the next row naming it types it', afterRefusal.lineList.some((line) => /sedm:Student.Birthdate> <http:\/\/www.w3.org\/1999\/02\/22-rdf-syntax-ns#type>/.test(line)), afterRefusal.lineList.join('\n')),
+		check('a stored provenanceTier becomes the member with that notation', tierLines.lineList.join('\n').indexOf(`<${EDC}provenanceTier> <${EDC}specAuthoritative> .`) !== -1, tierLines.lineList.join('\n')),
+		check('a provenanceTier no member carries is refused by name', badTier.lineList.length === 0 && badTier.refusalList.some((text) => /provenanceTier: .*spec-authoritive/.test(text)), JSON.stringify(badTier.refusalList)),
+		check('a bridge with no stored tier gets no tier line', bridgeTier.refusalList.length === 0 && bridgeTier.lineList.join('\n').indexOf('provenanceTier') === -1, JSON.stringify(bridgeTier)),
 		check('a judged subject in another standard is refused by name', crossResult.refusalList.some((text) => /its judgment cannot be built/.test(text)), JSON.stringify(crossResult.refusalList)),
 	];
 };
@@ -92,6 +102,7 @@ runChecksWithTwins({
 	twinList: [
 		{ twinName: 'everyDeclaredAsDeclared', fromText: 'return member.error ? { iri: iriOf(declaredRule.otherwise) } : { iri: member.memberIri };', toText: 'return { iri: iriOf(declaredRule.otherwise) };', expectRedLabel: 'a citation\'s relation is edc:cites' },
 		{ twinName: 'judgedSubjectIgnored', fromText: "const judgedNode = typeof propertyByName.judgedSubjectStableId === 'string' ? claimRow.judgedSubjectNode : claimRow.startNode;", toText: 'const judgedNode = claimRow.startNode;', expectRedLabel: 'three bridges report two judgments (the fanned-out pair with two relations is one)' },
+		{ twinName: 'unknownTierDropped', fromText: 'refusalList.push(`claimExporter REFUSED: ${claimRow.assertionId}: provenanceTier: ${tier.error}`);', toText: '', expectRedLabel: 'a provenanceTier no member carries is refused by name' },
 		{ twinName: 'refusedTypesKept', fromText: 'typedThisRowList.forEach((nodeIri) => typedNodeSet.delete(nodeIri));', toText: '', expectRedLabel: 'a refused row does not use up its subject\'s type: the next row naming it types it' },
 		{ twinName: 'subjectUntyped', fromText: 'lineOrRefusal(element.iri, RDF_TYPE_IRI, `<${roleClassIri}>`);', toText: '', expectRedLabel: 'the fixture conforms to the three claim shapes' },
 	],
