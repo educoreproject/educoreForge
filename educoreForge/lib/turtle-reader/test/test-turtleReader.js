@@ -288,4 +288,85 @@ runTwinList(
 	stepEightFaultFor,
 );
 
+// =====================================================================================================================
+harness.section('step 9 — the construct census: what the two ontology files use, found by program, all inside the subset');
+// =====================================================================================================================
+// An INDEPENDENT lexer: the token classes of the Turtle 1.1 grammar (section 6.5 terminals, plus the RDF 1.2 additions), sharing
+// no code with the reader. It lexes every byte of a file into named token kinds; the census is the count per kind. A kind outside
+// SUBSET_TOKEN_KIND_LIST in either ontology file fails here by name, so a new construct in a later ontology text is found by this
+// test, not by eye. Ordered: the first pattern that matches at a position wins.
+const CENSUS_TOKEN_RULE_LIST = [
+	{ tokenKind: 'comment', tokenPattern: /#[^\n]*/y },
+	{ tokenKind: 'whitespace', tokenPattern: /\s+/y },
+	{ tokenKind: 'stringLongDoubleQuote', tokenPattern: /"""(?:(?:"|"")?(?:[^"\\]|\\[\s\S]))*"""/y },
+	{ tokenKind: 'stringLongSingleQuote', tokenPattern: /'''(?:(?:'|'')?(?:[^'\\]|\\[\s\S]))*'''/y },
+	{ tokenKind: 'stringDoubleQuote', tokenPattern: /"(?:[^"\\\n\r]|\\.)*"/y },
+	{ tokenKind: 'stringSingleQuote', tokenPattern: /'(?:[^'\\\n\r]|\\.)*'/y },
+	{ tokenKind: 'tripleTermOrReifiedTriple', tokenPattern: /<<\(?|\)?>>/y },
+	{ tokenKind: 'annotationBlock', tokenPattern: /\{\||\|\}/y },
+	{ tokenKind: 'iriReferenceWithEscape', tokenPattern: /<[^<>"{}|^`\x00-\x20]*\\[uU][^<>"{}|^`\x00-\x20]*>/y },
+	{ tokenKind: 'iriReference', tokenPattern: /<[^<>"{}|^`\\\x00-\x20]*>/y },
+	{ tokenKind: 'prefixDirective', tokenPattern: /@prefix\b/y },
+	{ tokenKind: 'baseDirective', tokenPattern: /@base\b/y },
+	{ tokenKind: 'languageTag', tokenPattern: /@[a-zA-Z]+(?:-[a-zA-Z0-9]+)*/y },
+	{ tokenKind: 'sparqlPrefixDirective', tokenPattern: /PREFIX(?=\s)/iy },
+	{ tokenKind: 'sparqlBaseDirective', tokenPattern: /BASE(?=\s)/iy },
+	{ tokenKind: 'doubleNumber', tokenPattern: /[+-]?(?:[0-9]+\.[0-9]*[eE][+-]?[0-9]+|\.[0-9]+[eE][+-]?[0-9]+|[0-9]+[eE][+-]?[0-9]+)/y },
+	{ tokenKind: 'decimalNumber', tokenPattern: /[+-]?[0-9]*\.[0-9]+/y },
+	{ tokenKind: 'integerNumber', tokenPattern: /[+-]?[0-9]+/y },
+	{ tokenKind: 'blankNodeLabel', tokenPattern: /_:[\p{L}\p{N}_](?:[\p{L}\p{N}_.\-]*[\p{L}\p{N}_\-])?/uy },
+	{ tokenKind: 'prefixedName', tokenPattern: /(?:\p{L}(?:[\p{L}\p{N}_.\-]*[\p{L}\p{N}_\-])?)?:(?:(?:[\p{L}\p{N}_:]|%[0-9A-Fa-f]{2}|\\[_~.\-!$&'()*+,;=/?#@%])(?:(?:[\p{L}\p{N}_.:\-]|%[0-9A-Fa-f]{2}|\\[_~.\-!$&'()*+,;=/?#@%])*(?:[\p{L}\p{N}_:\-]|%[0-9A-Fa-f]{2}|\\[_~.\-!$&'()*+,;=/?#@%]))?)?/uy },
+	{ tokenKind: 'booleanKeyword', tokenPattern: /(?:true|false)(?![\p{L}\p{N}_:\-])/uy },
+	{ tokenKind: 'typeKeywordA', tokenPattern: /a(?![\p{L}\p{N}_:\-])/uy },
+	{ tokenKind: 'datatypeMark', tokenPattern: /\^\^/y },
+	{ tokenKind: 'anonymousBlankNode', tokenPattern: /\[\s*\]/y },
+	{ tokenKind: 'punctuation', tokenPattern: /[[\]();,.]/y },
+];
+// the subset, as census kinds (a prefixed name is split by what its characters are; punctuation by which mark it is)
+const SUBSET_TOKEN_KIND_LIST = ['comment', 'whitespace', 'stringLongDoubleQuote', 'stringDoubleQuote', 'iriReference', 'prefixDirective', 'languageTag', 'integerNumber', 'prefixedNameInSubset', 'booleanKeyword', 'typeKeywordA', 'datatypeMark', 'punctuation .', 'punctuation ;', 'punctuation ,', 'punctuation (', 'punctuation )'];
+// constructCensusFor(turtleText) → { countByTokenKind, unlexedText }
+const constructCensusFor = (turtleText) => {
+	const countByTokenKind = {};
+	let censusCursor = 0;
+	while (censusCursor < turtleText.length) {
+		const matchedRule = CENSUS_TOKEN_RULE_LIST.find((oneRule) => {
+			oneRule.tokenPattern.lastIndex = censusCursor;
+			return oneRule.tokenPattern.test(turtleText);
+		});
+		if (matchedRule === undefined) {
+			return { countByTokenKind, unlexedText: turtleText.slice(censusCursor, censusCursor + 40) };
+		}
+		const tokenText = turtleText.slice(censusCursor, matchedRule.tokenPattern.lastIndex);
+		const isSubsetPrefixedName = /^[A-Za-z][A-Za-z0-9_-]*:(?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?$/.test(tokenText);
+		const censusKindByRuleKind = { punctuation: `punctuation ${tokenText}`, prefixedName: isSubsetPrefixedName ? 'prefixedNameInSubset' : 'prefixedNameBeyondSubset' };
+		const censusKind = censusKindByRuleKind[matchedRule.tokenKind] !== undefined ? censusKindByRuleKind[matchedRule.tokenKind] : matchedRule.tokenKind;
+		countByTokenKind[censusKind] = (countByTokenKind[censusKind] || 0) + 1;
+		censusCursor = matchedRule.tokenPattern.lastIndex;
+	}
+	return { countByTokenKind, unlexedText: '' };
+};
+// censusFaultFor — '' when every byte lexes and every kind found is in the subset
+const censusFaultFor = (turtleText) => {
+	const census = constructCensusFor(turtleText);
+	if (census.unlexedText) {
+		return `the census lexer cannot lex ${JSON.stringify(census.unlexedText)}`;
+	}
+	const outsideKindList = Object.keys(census.countByTokenKind).filter((tokenKind) => !SUBSET_TOKEN_KIND_LIST.includes(tokenKind));
+	return outsideKindList.length ? `kinds outside the subset: ${outsideKindList.join(', ')}` : '';
+};
+[ONTOLOGY_FILE_NAME, SHAPES_FILE_NAME].forEach((fileName) => {
+	const census = constructCensusFor(ontologyTextFor(fileName));
+	harness.note(`${fileName} census: ${Object.keys(census.countByTokenKind).sort().map((tokenKind) => `${tokenKind} ${census.countByTokenKind[tokenKind]}`).join('; ')}`);
+	harness.equal(`${fileName}: every byte lexes and every construct used is inside the subset`, censusFaultFor(ontologyTextFor(fileName)), '');
+});
+// the census's own twins: it must SEE an outside construct, so each LEXICAL refusal fixture must show a kind outside the subset.
+// The rest are refusals of a token in the wrong place or of a declaration's meaning, which no lexer sees; the reader's refusal
+// register (steps 5 and 6) covers them.
+const NOT_LEXICAL_REFUSAL_FIXTURE_LIST = ['prefixRedeclared.ttl', 'emptyPrefix.ttl', 'literalSubject.ttl', 'numericLiteralSubject.ttl', 'collectionSubject.ttl', 'relativeIri.ttl', 'versionDirective.ttl'];
+const censusBlindList = fs
+	.readdirSync(path.join(FIXTURE_DIR_PATH, 'refusal'))
+	.filter((fileName) => fileName.endsWith('.ttl') && !NOT_LEXICAL_REFUSAL_FIXTURE_LIST.includes(fileName))
+	.filter((fileName) => censusFaultFor(fixtureTextFor(`refusal/${fileName}`)) === '');
+harness.equal('the census sees an outside construct in every lexical refusal fixture (it is not blind)', censusBlindList.join(', '), '');
+
 harness.report();
