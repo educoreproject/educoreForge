@@ -8,7 +8,7 @@ is `educoreForge/system/management/zNotesPlansDocs/educoreOntologyForge-121126/P
 ## Run it
 
 ```
-node runSpike.js --graph=DEMO_currentAll_261206
+node runSpike.js --graph=DEMO_currentAll_261206 --ontology=0.2     # or --ontology=0.1; there is no default
 ```
 
 It reads the demo graph only through `../demoQ.sh` (HTTP, `Access-Mode: READ`, the password read on the server and never

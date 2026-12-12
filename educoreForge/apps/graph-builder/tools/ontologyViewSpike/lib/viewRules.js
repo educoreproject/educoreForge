@@ -46,6 +46,9 @@ const rulesRefusalFor = (viewRules) => {
 			return `viewRules REFUSED: ${oneRow.term} says neither what the Turtle supplies nor what it lacks`;
 		}
 	}
+	if (!Array.isArray(viewRules.furtherShapeList) || viewRules.furtherShapeList.some((shapeCurie) => typeof shapeCurie !== 'string' || shapeCurie.indexOf('edc:') !== 0)) {
+		return 'viewRules REFUSED: the view rule file needs furtherShapeList, the edc: shapes Phase 1b runs under this ontology version';
+	}
 	if (!Array.isArray(viewRules.notProducibleList)) {
 		return 'viewRules REFUSED: graphViewRules.json needs notProducibleList (it may be empty, never absent)';
 	}

@@ -5,7 +5,7 @@
 // (rowFamilyListByShape); a shape with no entry is refused by name. PURE and synchronous.
 //
 //   sliceLinesOf({ shapeCurie, viewRules, turtleFacts, standardVersionBySourceKey, rowListByFamily })
-//     → { lineList, refusalList, rowCountByFamily } | { error }
+//     → { lineList, refusalList, refusalListByFamily, rowCountByFamily } | { error }
 //   rowListByFamily: { meaning: [meaningRow], claim: [claimRow], element: [elementRow], allElement: [elementRow], graphClue: [graphClueRow] };
 //   (element: the elements two shapes need by name; allElement: every element, for edc:ElementShape) a family the shape reads must be
 //   present. refusalList carries every refused row's refusal text; the caller decides which are explained (not producible).
@@ -27,6 +27,10 @@ const rowFamilyListByShape = {
 	'edc:ElementShape': ['allElement'],
 };
 
+// the families whose rows are a whole population, so a refusal count there is held to the view rule's exact expectation
+// (expectedLeftOut<Claim|Element>CountByGraph); refusals in any other family must still be named, but have no expected count
+const expectationRowFamilyByFamily = { claim: 'claim', allElement: 'element' };
+
 const exporterMakerByFamily = {
 	meaning: { make: makeMeaningExporter, linesOf: (exporter, oneRow) => exporter.meaningLinesOf(oneRow) },
 	claim: { make: makeClaimExporter, linesOf: (exporter, oneRow) => exporter.claimLinesOf(oneRow) },
@@ -47,6 +51,7 @@ const sliceLinesOf = ({ shapeCurie, viewRules, turtleFacts, standardVersionBySou
 	const termCurieSet = new Set(turtleFacts.termList.filter((oneTerm) => oneTerm.usedByShapeList.indexOf(shapeCurie) !== -1).map((oneTerm) => oneTerm.term));
 	const lineList = [];
 	const refusalList = [];
+	const refusalListByFamily = {};
 	const rowCountByFamily = {};
 	for (const familyName of familyList) {
 		const exporter = exporterMakerByFamily[familyName].make({ viewRules, turtleFacts, standardVersionBySourceKey, termCurieSet });
@@ -56,11 +61,14 @@ const sliceLinesOf = ({ shapeCurie, viewRules, turtleFacts, standardVersionBySou
 		rowListByFamily[familyName].forEach((oneRow) => {
 			const made = exporterMakerByFamily[familyName].linesOf(exporter, oneRow);
 			made.lineList.forEach((lineText) => lineList.push(lineText));
-			made.refusalList.forEach((refusalText) => refusalList.push(refusalText));
+			made.refusalList.forEach((refusalText) => {
+				refusalList.push(refusalText);
+				refusalListByFamily[familyName] = (refusalListByFamily[familyName] || []).concat([refusalText]);
+			});
 		});
 		rowCountByFamily[familyName] = rowListByFamily[familyName].length;
 	}
-	return { lineList, refusalList, rowCountByFamily };
+	return { lineList, refusalList, refusalListByFamily, rowCountByFamily };
 };
 
-module.exports = { sliceLinesOf, rowFamilyListByShape };
+module.exports = { sliceLinesOf, rowFamilyListByShape, expectationRowFamilyByFamily };

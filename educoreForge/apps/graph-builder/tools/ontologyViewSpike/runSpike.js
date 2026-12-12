@@ -54,7 +54,7 @@ const { makeGraphQueries, identityAgreementOf, localIdentityGroupingOf } = requi
 const { makeMeaningExporter } = require(path.join(__dirname, 'lib', 'meaningExporter'));
 const { makeClaimExporter } = require(path.join(__dirname, 'lib', 'claimExporter'));
 const { plantFaultsIn, plantedVerdictOf, plantShapeFaultIn, SHAPE_FAULT_LIST } = require(path.join(__dirname, 'lib', 'plantFaults'));
-const { sliceLinesOf } = require(path.join(__dirname, 'lib', 'shapeSlice'));
+const { sliceLinesOf, rowFamilyListByShape, expectationRowFamilyByFamily } = require(path.join(__dirname, 'lib', 'shapeSlice'));
 const { graphRefusalOf, configRefusalOf, ontologyChoiceOf } = require(path.join(__dirname, 'lib', 'spikeArguments'));
 
 const spikeConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'spikeConfig.json'), 'utf8'));
@@ -313,6 +313,11 @@ taskList.push((args, next) => {
 		return next(`edc:MeaningIdentityShape on the sample: ${shapeRun.error}`);
 	}
 	const groupedSampleList = groupedOf(groupedSample.rowList);
+	// ruling 2026-12-12: the sample is fixed (first by addressSignature) and must hold both term and non-term meanings
+	const sampleKindList = [false, true].map((isTerm) => ({ isTerm, meaningCount: (groupedSampleList.find((one) => one.isTerm === isTerm) || { meaningCount: 0 }).meaningCount }));
+	if (sampleKindList.some((oneKind) => !(oneKind.meaningCount > 0))) {
+		return next(`identity sample of ${sampleSize}: it must hold both non-term and term meanings, and holds ${JSON.stringify(sampleKindList)}`);
+	}
 	const agreement = identityAgreementOf({
 		groupedDuplicateGroupList: groupedSampleList.reduce((soFar, one) => soFar.concat(one.duplicateGroupList), []),
 		shapeViolatingFocusIriList: shapeRun.result.violatingFocusIriListByTopShape['edc:MeaningIdentityShape'],
@@ -325,6 +330,7 @@ taskList.push((args, next) => {
 		localAll: localAll.map((one) => ({ isTerm: one.isTerm, identityCount: one.identityCount, meaningCount: one.meaningCount, duplicateGroupCount: one.duplicateGroupList.length })),
 		localAgreesWithGrouped: JSON.stringify(localAll.map((one) => [one.isTerm, one.identityCount, one.meaningCount])) === JSON.stringify(groupedAll.map((one) => [one.isTerm, one.identityCount, one.meaningCount])),
 		sampleSize,
+		sampleKindList,
 		sampleMemberCount: sampleStableIdSet.size,
 		sampleRowsFound: sampleRowList.length,
 		sampleIsFirstByAddressSignature: sampleRowList.every((oneRow) => oneRow.addressSignature <= localSampleOrderList[localSampleOrderList.length - 1]) && sampleRowList.length === sampleSize,
@@ -368,8 +374,10 @@ taskList.push((args, next) => {
 	next('', args);
 });
 
-// 6. Phase 1b: the five further active shapes at full size, each on its own slice, each with one planted fault in a copy
+// 6. Phase 1b: the further active shapes the view rule names for this ontology (furtherShapeList), at full size, each on
+// its own slice, each with one planted fault in a copy; the element and clue rows are read only where a listed shape needs them
 taskList.push((args, next) => {
+	const neededFamilySet = new Set(viewRules.furtherShapeList.reduce((soFar, shapeCurie) => soFar.concat(rowFamilyListByShape[shapeCurie] || []), []));
 	const exportStart = Date.now();
 	const propertySlotEdgeTypeList = args.hubRowList.map((oneHub) => viewRulesLib.rowFor(viewRules, 'edc:propertySlot').carrier.edgeTypeTemplate.replace('{HUB}', oneHub.hubName));
 	const paged = args.graphReader.pagedRowListOf({ pageCypherFor: (afterOrderText, pageRowLimit) => args.graphQueries.statementFor('elementPage', afterOrderText, pageRowLimit, propertySlotEdgeTypeList).cypherText, orderColumnIndex: 0, pageRowLimit: spikeConfig.pageRowLimit });
@@ -383,10 +391,27 @@ taskList.push((args, next) => {
 	});
 	report.elementExport = { elementCount: elementRowList.length, elementCountByRole, propertySlotEdgeTypeList, pageCount: paged.pageCount, cachedPageCount: paged.cachedPageCount, serverSecondsWhenAsked: paged.askSecondsTotal, unrecordedPageCount: paged.unrecordedPageCount, exportSeconds: secondsSince(exportStart) };
 	const rowListByFamily = { meaning: args.meaningRowList, claim: args.claimRowList, element: elementRowList };
+	if (neededFamilySet.has('allElement')) {
+		const allStart = Date.now();
+		const allPaged = args.graphReader.pagedRowListOf({ pageCypherFor: (afterOrderText, pageRowLimit) => args.graphQueries.statementFor('allElementPage', afterOrderText, pageRowLimit).cypherText, orderColumnIndex: 0, pageRowLimit: spikeConfig.pageRowLimit });
+		if (allPaged.error) {
+			return next(`all-element export: ${allPaged.error}`);
+		}
+		rowListByFamily.allElement = allPaged.rowList.map(args.graphQueries.elementRowOf);
+		report.allElementExport = { elementCount: rowListByFamily.allElement.length, pageCount: allPaged.pageCount, cachedPageCount: allPaged.cachedPageCount, serverSecondsWhenAsked: allPaged.askSecondsTotal, unrecordedPageCount: allPaged.unrecordedPageCount, exportSeconds: secondsSince(allStart) };
+	}
+	if (neededFamilySet.has('graphClue')) {
+		const clueAnswer = args.graphReader.rowListOf(args.graphQueries.statementFor('graphClueList').cypherText);
+		if (clueAnswer.error) {
+			return next(`graph clues: ${clueAnswer.error}`);
+		}
+		rowListByFamily.graphClue = clueAnswer.rowList.map(args.graphQueries.graphClueRowOf);
+		report.graphClueExport = { graphClueCount: rowListByFamily.graphClue.length, serverSecondsWhenAsked: clueAnswer.askSeconds };
+	}
 	const plantedDirectoryPath = path.join(runDirectoryPath, 'planted');
 	fs.mkdirSync(plantedDirectoryPath, { recursive: true });
 	report.furtherShapeList = [];
-	for (const shapeCurie of SHAPE_FAULT_LIST.map((oneFault) => oneFault.expectedShape)) {
+	for (const shapeCurie of viewRules.furtherShapeList) {
 		const sliceStart = Date.now();
 		const slice = sliceLinesOf({ shapeCurie, viewRules, turtleFacts: args.turtleFacts, standardVersionBySourceKey: args.standardVersionBySourceKey, rowListByFamily });
 		if (slice.error) {
@@ -401,6 +426,17 @@ taskList.push((args, next) => {
 		if (refusalCountByEntryName.UNEXPLAINED) {
 			return next(`${shapeCurie} slice: ${refusalCountByEntryName.UNEXPLAINED} refusals no notProducibleList entry names: ${JSON.stringify(slice.refusalList.filter((refusalText) => !viewRulesLib.notProducibleEntryFor(viewRules, refusalText)).slice(0, EXAMPLE_COUNT))}`);
 		}
+		// a whole population's refusals are held to the rule's exact expected count for this graph
+		const expectationVerdictList = Object.keys(slice.refusalListByFamily).concat(slice.rowCountByFamily.claim !== undefined ? ['claim'] : []).concat(slice.rowCountByFamily.allElement !== undefined ? ['allElement'] : [])
+			.filter((familyName, familyIndex, familyList) => familyList.indexOf(familyName) === familyIndex && expectationRowFamilyByFamily[familyName] !== undefined)
+			.map((familyName) => {
+				const countByEntryName = {};
+				(slice.refusalListByFamily[familyName] || []).forEach((refusalText) => {
+					const entryName = viewRulesLib.notProducibleEntryFor(viewRules, refusalText).name;
+					countByEntryName[entryName] = (countByEntryName[entryName] || 0) + 1;
+				});
+				return { familyName, ...viewRulesLib.leftOutVerdictOf({ viewRules, graphName, leftOutCountByEntryName: countByEntryName, rowFamily: expectationRowFamilyByFamily[familyName] }) };
+			});
 		const localName = shapeCurie.replace('edc:', '');
 		const sliceFilePath = path.join(exportDirectoryPath, `further-${localName}.nt`);
 		fs.writeFileSync(sliceFilePath, `${slice.lineList.join('\n')}\n`);
@@ -420,7 +456,7 @@ taskList.push((args, next) => {
 			return next(`${shapeCurie} planted: ${plantedRun.error}`);
 		}
 		const plantedVerdict = plantedVerdictOf({ plantedList: [planted.planted], watchedFocusReport: plantedRun.result.watchedFocusReport });
-		report.furtherShapeList.push({ shapeCurie, rowCountByFamily: slice.rowCountByFamily, lineCount: slice.lineList.length, sliceSeconds, refusalCountByEntryName, sliceFilePath, plantedFilePath, ...cleanRun.result, planted: planted.planted, plantedVerdict, plantedRunSeconds: plantedRun.result.validateSeconds, plantedRunViolationCount: plantedRun.result.violationCount });
+		report.furtherShapeList.push({ shapeCurie, rowCountByFamily: slice.rowCountByFamily, lineCount: slice.lineList.length, sliceSeconds, refusalCountByEntryName, expectationVerdictList, sliceFilePath, plantedFilePath, ...cleanRun.result, planted: planted.planted, plantedVerdict, plantedRunSeconds: plantedRun.result.validateSeconds, plantedRunViolationCount: plantedRun.result.violationCount });
 	}
 	next('', args);
 });
@@ -451,17 +487,17 @@ pipeRunner(taskList.getList(), {}, (pipeError, args) => {
 		...report.claimShapeList.map((one) => `${one.shapeCurie}: conforms ${one.conforms}, violations ${one.violationCount}, ${one.validateSeconds} s`),
 		`judged pairs with more than one relation: ${report.judgedPairs.moreThanOneRelation}; more than one judge: ${report.judgedPairs.moreThanOneJudge}; more than one decision block: ${report.judgedPairs.moreThanOneBlock}`,
 		`identity, grouped query: ${groupedNonTerm.identityCount} keys for ${groupedNonTerm.meaningCount} non-term meanings; ${groupedTerm.identityCount} term keys for ${groupedTerm.meaningCount} term meanings; ${typeof report.identity.groupedSeconds === 'number' ? `${report.identity.groupedSeconds} s${report.identity.groupedFromCache ? ' (the server\'s time when first asked; this run read the cache)' : ''}` : 'server time not recorded (cached before timing was kept)'}`,
-		`identity, shape on ${report.identity.sampleRowsFound}: conforms ${identityShape.conforms}; agrees with the grouped query on the same ${report.identity.sampleRowsFound}: ${report.identity.agreement.agrees ? 'yes' : 'no'}`,
+		`identity, shape on ${report.identity.sampleRowsFound} (${report.identity.sampleKindList.map((oneKind) => `${oneKind.meaningCount} ${oneKind.isTerm ? 'term' : 'non-term'}`).join(' + ')}, the first by addressSignature): conforms ${identityShape.conforms}, ${identityShape.validateSeconds} s, peak memory ${identityShape.peakMemoryMegabytes} MB; agrees with the grouped query on the same ${report.identity.sampleRowsFound}: ${report.identity.agreement.agrees ? 'yes' : 'no'}`,
 		`planted faults: ${report.plantedFaults.verdict.plantedCount} planted, ${report.plantedFaults.verdict.reportedCount} reported`,
 		...report.plantedFaults.verdict.lineList,
-		`further shapes (Phase 1b): elements exported ${report.elementExport.elementCount} (${Object.entries(report.elementExport.elementCountByRole).map(([roleValue, roleCount]) => `${roleCount} ${roleValue}`).join(', ')}), ${report.elementExport.exportSeconds} s`,
-		...report.furtherShapeList.map((one) => `${one.shapeCurie}: conforms ${one.conforms}, violations ${one.violationCount}, ${one.tripleCount} triples, validate ${one.validateSeconds} s, peak memory ${one.peakMemoryMegabytes} MB; left out: ${Object.keys(one.refusalCountByEntryName).length ? Object.entries(one.refusalCountByEntryName).map(([entryName, entryCount]) => `${entryCount} ${entryName}`).join(', ') : 'none'}`),
+		`further shapes (Phase 1b): ${report.furtherShapeList.length} (${viewRules.furtherShapeListNote}); elements read by name ${report.elementExport.elementCount} (${Object.entries(report.elementExport.elementCountByRole).map(([roleValue, roleCount]) => `${roleCount} ${roleValue}`).join(', ')}), ${report.elementExport.exportSeconds} s${report.allElementExport ? `; every element ${report.allElementExport.elementCount} (${report.allElementExport.pageCount} pages, ${report.allElementExport.cachedPageCount} from the local cache; the server's time when asked: ${report.allElementExport.unrecordedPageCount === 0 ? `${report.allElementExport.serverSecondsWhenAsked} s` : `not recorded for ${report.allElementExport.unrecordedPageCount} pages`})` : ''}${report.graphClueExport ? `; clues ${report.graphClueExport.graphClueCount}` : ''}`,
+		...report.furtherShapeList.reduce((soFar, one) => soFar.concat([`${one.shapeCurie}: conforms ${one.conforms}, violations ${one.violationCount}, ${one.tripleCount} triples, validate ${one.validateSeconds} s, peak memory ${one.peakMemoryMegabytes} MB; left out: ${Object.keys(one.refusalCountByEntryName).length ? Object.entries(one.refusalCountByEntryName).map(([entryName, entryCount]) => `${entryCount} ${entryName}`).join(', ') : 'none'}`], one.expectationVerdictList.reduce((lineSoFar, oneVerdict) => lineSoFar.concat(oneVerdict.lineList.map((lineText) => `  expected (${oneVerdict.familyName}): ${lineText}`)), []), (one.exampleListByTopShape[one.shapeCurie] || []).map((oneExample) => `  example: ${oneExample.focusNode} (${oneExample.sourceShape}): ${oneExample.message}`)), []),
 		...report.furtherShapeList.map((one) => one.plantedVerdict.lineList[0]),
 		`further-shape planted faults: ${report.furtherShapeList.length} planted, ${report.furtherShapeList.filter((one) => one.plantedVerdict.reportedCount === 1).length} reported`,
 		`view rule: ${report.viewRuleSummary.rowCount} rows, ${report.viewRuleSummary.readFromTurtleCount} read from the Turtle, ${report.viewRuleSummary.notInTurtleCount} not in the Turtle yet`,
 		`run report: ${path.join(runDirectoryPath, 'runReport.json')}`,
 	];
 	xLog.result(`${lineList.join('\n')}\n`);
-	const passed = report.plantedFaults.verdict.reportedCount === report.plantedFaults.verdict.plantedCount && claimExport.leftOutOfView.expectationVerdict.agrees && report.furtherShapeList.every((one) => one.plantedVerdict.reportedCount === 1);
+	const passed = report.plantedFaults.verdict.reportedCount === report.plantedFaults.verdict.plantedCount && claimExport.leftOutOfView.expectationVerdict.agrees && report.furtherShapeList.every((one) => one.plantedVerdict.reportedCount === 1 && one.expectationVerdictList.every((oneVerdict) => oneVerdict.agrees));
 	process.exit(passed ? 0 : 1);
 });

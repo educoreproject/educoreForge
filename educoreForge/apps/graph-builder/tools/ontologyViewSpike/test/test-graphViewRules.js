@@ -50,6 +50,9 @@ const checksOver = (modulePath) => {
 	vagueEntry.ruleList.find((oneRow) => oneRow.term === 'edc:inHub').missingFromTurtleList[0] = { fact: 'direction', proposedAnnotation: 'tbd' };
 	const wrongTemplate = cloneOf(rules02);
 	wrongTemplate.ruleList.find((oneRow) => oneRow.term === 'edc:Hub').turtleSuppliesList.find((oneSupplied) => oneSupplied.annotation === 'edc:viewAddressTemplate').annotationValue = 'urn:educore:view:hubb/{hubName}/{version}';
+	const withoutFurtherList = cloneOf(rules02);
+	delete withoutFurtherList.furtherShapeList;
+	const PHASE_ONE_SHAPE_LIST = ['edc:MeaningShape', 'edc:AssertionShape', 'edc:BridgeShape', 'edc:JudgmentShape', 'edc:MeaningIdentityShape'];
 	const unknownCarrier = cloneOf(realRules);
 	unknownCarrier.ruleList[0].carrier.carrierKind = 'guess';
 	const realCoverage = viewRules.coverageOf(realRules, turtleFacts);
@@ -65,6 +68,8 @@ const checksOver = (modulePath) => {
 		check('0.2 rows against 0.2: every annotation they read is there, with that value', viewRules.turtleDisagreementListOf(rules02, turtleFacts02).length === 0 && viewRules.rulesRefusalFor(rules02) === '', viewRules.turtleDisagreementListOf(rules02, turtleFacts02).join('\n') + viewRules.rulesRefusalFor(rules02)),
 		check('0.2 rows: 69 of 75 read from the Turtle; the six that are not name what 0.2 does not carry', viewRules.summaryOf(rules02).readFromTurtleCount === 69 && viewRules.summaryOf(rules02).rowCount === 75 && rules02.ruleList.filter((oneRow) => oneRow.missingFromTurtleList.length > 0).every((oneRow) => oneRow.missingFromTurtleList.every((oneMissing) => /carried/.test(oneMissing.in02 || ''))), JSON.stringify(viewRules.summaryOf(rules02))),
 		check('0.2: a row claiming a wrong value of an annotation with no field of its own is caught', viewRules.turtleDisagreementListOf(wrongTemplate, turtleFacts02).some((text) => /hubb/.test(text)), 'not caught'),
+		check('0.2: Phase 1 shapes plus the rule\'s furtherShapeList are exactly 0.2\'s 13 active shapes', JSON.stringify(PHASE_ONE_SHAPE_LIST.concat(rules02.furtherShapeList).sort()) === JSON.stringify(turtleFacts02.activeShapeList.slice().sort()), JSON.stringify(rules02.furtherShapeList)),
+		check('a rule file with no furtherShapeList is refused by name', /needs furtherShapeList/.test(viewRules.rulesRefusalFor(withoutFurtherList)), viewRules.rulesRefusalFor(withoutFurtherList)),
 		check('a rule missing the edc:inHub row is caught, naming edc:inHub', JSON.stringify(viewRules.coverageOf(withoutInHub, turtleFacts).termWithNoRowList) === '["edc:inHub"]', JSON.stringify(viewRules.coverageOf(withoutInHub, turtleFacts))),
 		check('a row claiming a wrong edge type is caught', viewRules.turtleDisagreementListOf(wrongEdgeType, turtleFacts).some((text) => /IN_HUBB/.test(text)), 'not caught'),
 		check('a vague missing-from-Turtle entry is refused', /without a specific fact/.test(viewRules.rulesRefusalFor(vagueEntry)), viewRules.rulesRefusalFor(vagueEntry)),
@@ -84,6 +89,7 @@ runChecksWithTwins({
 		{ twinName: 'coverageNeverReports', fromText: '.filter((termCurie) => !rowTermSet.has(termCurie)) };', toText: '.filter(() => false) };', expectRedLabel: 'a rule missing the edc:inHub row is caught, naming edc:inHub' },
 		{ twinName: 'agreementNeverCompares', fromText: 'if (!Array.isArray(valueList) || valueList.indexOf(oneSupplied.annotationValue) === -1) {', toText: 'if (!Array.isArray(valueList)) {', expectRedLabel: 'a row claiming a wrong edge type is caught' },
 		{ twinName: 'generalAnnotationNeverCompared', fromText: 'if (!Array.isArray(generalValueList) || generalValueList.indexOf(oneSupplied.annotationValue) === -1) {', toText: 'if (!Array.isArray(generalValueList)) {', expectRedLabel: '0.2: a row claiming a wrong value of an annotation with no field of its own is caught' },
+		{ twinName: 'furtherListUnchecked', fromText: 'if (!Array.isArray(viewRules.furtherShapeList) ||', toText: 'if (false &&', expectRedLabel: 'a rule file with no furtherShapeList is refused by name' },
 		{ twinName: 'acceptsVagueEntry', fromText: "oneMissing.fact.length < 20 || typeof oneMissing.proposedAnnotation !== 'string' || oneMissing.proposedAnnotation.length < 10", toText: "typeof oneMissing.proposedAnnotation !== 'string'", expectRedLabel: 'a vague missing-from-Turtle entry is refused' },
 	],
 });

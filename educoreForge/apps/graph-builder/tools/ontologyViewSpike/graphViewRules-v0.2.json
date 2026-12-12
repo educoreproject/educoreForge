@@ -1765,5 +1765,16 @@
 				"DEMO_currentAll_261206": 4
 			}
 		}
-	]
+	],
+	"furtherShapeList": [
+		"edc:ExternalReferenceShape",
+		"edc:ProvenanceTierShape",
+		"edc:PublisherClaimShape",
+		"edc:CitationSubjectShape",
+		"edc:DenormalizedPropertyNameShape",
+		"edc:JudgmentOneRelationShape",
+		"edc:GraphClueShape",
+		"edc:ElementShape"
+	],
+	"furtherShapeListNote": "Ontology 0.2 runs eight further shapes, so with MeaningShape, the three claim shapes and MeaningIdentityShape all 13 of its active shapes run."
 }

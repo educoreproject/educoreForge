@@ -1541,5 +1541,13 @@
 			},
 			"otherHttpStableIdNodes": "The one CTDL node whose stableId begins http is the HubDefinition https://w3id.org/EDUcore/CTDL/hub/hubDefinition/CTDL (role HubDefinition, its only edges 13,996 incoming IN_HUB). It is NOT this case: it is not an element and is never minted; the view addresses it as urn:educore:view:hub/CTDL/Release%2020260927 (D10). CEDS elements also have absolute stableIds but mint, through uriScheme.json's ceds prefix row."
 		}
-	]
+	],
+	"furtherShapeList": [
+		"edc:ExternalReferenceShape",
+		"edc:ProvenanceTierShape",
+		"edc:PublisherClaimShape",
+		"edc:CitationSubjectShape",
+		"edc:DenormalizedPropertyNameShape"
+	],
+	"furtherShapeListNote": "Ontology 0.1 runs the five further shapes of Phase 1b; ElementShape and GraphClueShape need the 2026-12-12 rulings and the 0.2 not-producible entries, so they run only under 0.2."
 }
