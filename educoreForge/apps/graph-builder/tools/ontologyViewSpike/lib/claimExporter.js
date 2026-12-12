@@ -7,7 +7,7 @@
 // what the rule cannot turn into triples is REFUSED by name into refusalList.
 //
 //   makeClaimExporter({ viewRules, turtleFacts, standardVersionBySourceKey, termCurieSet })
-//     → { error } | { claimLinesOf(claimRow) → { lineList, refusalList, judgmentIri } }
+//     → { error } | { claimLinesOf(claimRow) → { lineList, refusalList, judgmentIri } }   (a refused row: lineList [])
 //
 //   claimRow: { assertionId, edgeType,
 //               startNode: { stableId, source, role }, endNode: { stableId, source, role, isMeaning },
@@ -40,7 +40,14 @@ const makeClaimExporter = ({ viewRules, turtleFacts, standardVersionBySourceKey,
 	const bridgeEdgeTypeSet = new Set(reportsJudgmentRow.carrier.onlyForEdgeTypeList);
 	const declaredRule = relationRow.carrier.declaredCorrespondence;
 	const literalTermList = ['edc:mappingKind', 'edc:predicateAssertedBy', 'edc:justification'];
+	// a node is typed once, by the first row that names it; a REFUSED row writes no line at all, so the types it would have
+	// written are taken back (typedThisRowList) and the next row that names the node types it
 	const typedNodeSet = new Set();
+	let typedThisRowList = [];
+	const markTyped = (nodeIri) => {
+		typedNodeSet.add(nodeIri);
+		typedThisRowList.push(nodeIri);
+	};
 
 	const relationIriOf = (claimRow) => {
 		if (claimRow.edgeType === declaredRule.edgeType) {
@@ -73,13 +80,14 @@ const makeClaimExporter = ({ viewRules, turtleFacts, standardVersionBySourceKey,
 				refusalList.push(`claimExporter REFUSED: element ${nodeRow.stableId} has role ${JSON.stringify(nodeRow.role)}, which is no element role in the view rule`);
 				return undefined;
 			}
-			typedNodeSet.add(element.iri);
+			markTyped(element.iri);
 			lineOrRefusal(element.iri, RDF_TYPE_IRI, `<${roleClassIri}>`);
 		}
 		return element.iri;
 	};
 
 	const claimLinesOf = (claimRow) => {
+		typedThisRowList = [];
 		const lineList = [];
 		const refusalList = [];
 		const lineOrRefusal = (subjectIri, predicateIri, objectTermText) => {
@@ -114,7 +122,7 @@ const makeClaimExporter = ({ viewRules, turtleFacts, standardVersionBySourceKey,
 				} else {
 					meaningIri = meaning.iri;
 					if (!typedNodeSet.has(meaning.iri)) {
-						typedNodeSet.add(meaning.iri);
+						markTyped(meaning.iri);
 						lineOrRefusal(meaning.iri, RDF_TYPE_IRI, `<${iriOf('edc:Meaning')}>`);
 					}
 					lineOrRefusal(assertion.iri, iriOf('edc:object'), `<${meaning.iri}>`);
@@ -173,13 +181,17 @@ const makeClaimExporter = ({ viewRules, turtleFacts, standardVersionBySourceKey,
 					judgmentIri = judgment.iri;
 					lineOrRefusal(assertion.iri, iriOf('edc:reportsJudgment'), `<${judgment.iri}>`);
 					if (!typedNodeSet.has(judgment.iri)) {
-						typedNodeSet.add(judgment.iri);
+						markTyped(judgment.iri);
 						lineOrRefusal(judgment.iri, RDF_TYPE_IRI, `<${iriOf('edc:Judgment')}>`);
 						lineOrRefusal(judgment.iri, iriOf('edc:assertedBy'), `<${judge.iri}>`);
 						lineOrRefusal(judgment.iri, iriOf('edc:judgedSubject'), `<${judgedSubjectIri}>`);
 					}
 				}
 			}
+		}
+		if (refusalList.length > 0) {
+			typedThisRowList.forEach((nodeIri) => typedNodeSet.delete(nodeIri));
+			return { lineList: [], refusalList, judgmentIri: undefined };
 		}
 		return { lineList, refusalList, judgmentIri };
 	};

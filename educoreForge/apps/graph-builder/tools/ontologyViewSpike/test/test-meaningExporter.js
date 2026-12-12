@@ -67,6 +67,7 @@ const checksOver = (modulePath) => {
 		check('the DenormalizedPropertyNameShape slice writes edc:propertyName as a plain literal', denormalizedExporter.meaningLinesOf(PROPERTY_ROW).lineList.join('\n').indexOf(`<${EDC}propertyName> "Birthdate" .`) !== -1, denormalizedExporter.meaningLinesOf(PROPERTY_ROW).lineList.join('\n')),
 		check('an unknown referenceTier is refused by name', exporter.meaningLinesOf(badTier).refusalList.some((text) => /"terms" is the skos:notation of 0 members/.test(text)), JSON.stringify(exporter.meaningLinesOf(badTier).refusalList)),
 		check('an edge type the rule does not carry is refused by name', exporter.meaningLinesOf(badEdge).refusalList.some((text) => /HAS_CEDS_COLOUR/.test(text)), JSON.stringify(exporter.meaningLinesOf(badEdge).refusalList)),
+		check('a refused meaning writes no line at all', exporter.meaningLinesOf(badEdge).lineList.length === 0, JSON.stringify(exporter.meaningLinesOf(badEdge).lineList)),
 		check('a _source no StandardDefinition carries is refused by name', exporter.meaningLinesOf(badSource).refusalList.some((text) => /CEDSX/.test(text)), JSON.stringify(exporter.meaningLinesOf(badSource).refusalList)),
 		check('each hub is typed edc:Hub', hubLines.lineList.length === 2 && hubLines.lineList[1] === `<urn:educore:view:hub/CTDL/Release%2020260927> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${EDC}Hub> .`, JSON.stringify(hubLines)),
 		check('a CTDL row carries its own CTDL meaning IRI', CTDL_ROW.stableId.indexOf('CTDL/hub/Release_20260927') !== -1, CTDL_ROW.stableId),
@@ -78,6 +79,7 @@ runChecksWithTwins({
 	realModulePath: REAL_MODULE_PATH,
 	checksOver,
 	twinList: [
+		{ twinName: 'refusedMeaningPartlyWritten', fromText: 'return refusalList.length > 0 ? { lineList: [], refusalList } : { lineList, refusalList };', toText: 'return { lineList, refusalList };', expectRedLabel: 'a refused meaning writes no line at all' },
 		{ twinName: 'sliceIgnored', fromText: 'const inSlice = (termCurie) => termCurieSet.has(termCurie);', toText: 'const inSlice = () => true;', expectRedLabel: 'the MeaningShape slice leaves edc:propertyName out' },
 		{ twinName: 'unknownEdgeDropped', fromText: 'refusalList.push(`meaningExporter REFUSED: ${oneMeaning.stableId} has an outgoing', toText: '(() => {})(`meaningExporter REFUSED: ${oneMeaning.stableId} has an outgoing', expectRedLabel: 'an edge type the rule does not carry is refused by name' },
 		{ twinName: 'hubAlwaysCeds', fromText: "oneSlotRow.carrier.edgeTypeTemplate.replace('{HUB}', oneHub.hubName)", toText: "oneSlotRow.carrier.edgeTypeTemplate.replace('{HUB}', 'CEDS')", expectRedLabel: 'the fixture rows export with no refusal' },

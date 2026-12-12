@@ -10,6 +10,8 @@
 //   roleClassIriByRoleValueOf(viewRules)       → { DmeClass: 'https://w3id.org/EDUcore/ClassElement', ... }
 //   memberIriForNotation({ turtleFacts, memberClass, storedText }) → { memberIri } | { error }   the fixed-list rule
 //   rowFor(viewRules, termCurie)               → row | undefined
+//   notProducibleEntryFor(viewRules, refusalText) → entry | undefined   which named not-producible case a refusal is
+//   leftOutVerdictOf({ viewRules, graphName, leftOutCountByEntryName }) → { agrees, lineList }   exact expected counts
 
 const EDC_NAMESPACE = 'https://w3id.org/EDUcore/';
 
@@ -41,6 +43,17 @@ const rulesRefusalFor = (viewRules) => {
 		if (oneRow.turtleSuppliesList.length === 0 && oneRow.missingFromTurtleList.length === 0) {
 			return `viewRules REFUSED: ${oneRow.term} says neither what the Turtle supplies nor what it lacks`;
 		}
+	}
+	if (!Array.isArray(viewRules.notProducibleList)) {
+		return 'viewRules REFUSED: graphViewRules.json needs notProducibleList (it may be empty, never absent)';
+	}
+	const seenNameSet = new Set();
+	for (const oneEntry of viewRules.notProducibleList) {
+		const vagueFieldList = ['reason', 'fact', 'reachesViewBy', 'whatTheExporterDoes', 'cure'].filter((fieldName) => typeof oneEntry[fieldName] !== 'string' || oneEntry[fieldName].length < 20);
+		if (typeof oneEntry.name !== 'string' || seenNameSet.has(oneEntry.name) || !seenTermSet.has(oneEntry.term) || typeof oneEntry.refusalPattern !== 'string' || oneEntry.refusalPattern.length === 0 || typeof oneEntry.expectedLeftOutClaimCountByGraph !== 'object' || vagueFieldList.length > 0) {
+			return `viewRules REFUSED: a not-producible entry needs a unique name, a term with a row, a refusalPattern, and a specific ${vagueFieldList.join(', ') || 'fact, reachesViewBy, whatTheExporterDoes and cure'}: ${JSON.stringify(oneEntry).slice(0, 200)}`;
+		}
+		seenNameSet.add(oneEntry.name);
 	}
 	return '';
 };
@@ -79,8 +92,36 @@ const turtleDisagreementListOf = (viewRules, turtleFacts) => {
 
 const summaryOf = (viewRules) => {
 	const readFromTurtleCount = viewRules.ruleList.filter((oneRow) => oneRow.missingFromTurtleList.length === 0).length;
-	return { rowCount: viewRules.ruleList.length, readFromTurtleCount, notInTurtleCount: viewRules.ruleList.length - readFromTurtleCount };
+	return { rowCount: viewRules.ruleList.length, readFromTurtleCount, notInTurtleCount: viewRules.ruleList.length - readFromTurtleCount, notProducibleNameList: viewRules.notProducibleList.map((oneEntry) => oneEntry.name) };
 };
+
+// notProducibleEntryFor — the named not-producible entry a refusal is an instance of, or undefined (an UNEXPLAINED refusal)
+// leftOutVerdictOf — the claims left out under each named entry against that entry's EXACT expectation for this graph. A
+// different count, an entry with no expectation for this graph, or a count under a name no entry carries, is a difference.
+const leftOutVerdictOf = ({ viewRules, graphName, leftOutCountByEntryName }) => {
+	const lineList = [];
+	let agrees = true;
+	viewRules.notProducibleList.forEach((oneEntry) => {
+		const expectedCount = oneEntry.expectedLeftOutClaimCountByGraph[graphName];
+		const measuredCount = leftOutCountByEntryName[oneEntry.name] || 0;
+		if (!Number.isInteger(expectedCount)) {
+			agrees = false;
+			lineList.push(`${oneEntry.name}: ${measuredCount} left out; DIFFERS: the rule states no expected count for graph ${graphName}`);
+			return;
+		}
+		if (measuredCount !== expectedCount) {
+			agrees = false;
+		}
+		lineList.push(`${oneEntry.name}: ${measuredCount} left out, expected ${expectedCount}: ${measuredCount === expectedCount ? 'agrees' : 'DIFFERS'}`);
+	});
+	Object.keys(leftOutCountByEntryName).filter((entryName) => !viewRules.notProducibleList.some((oneEntry) => oneEntry.name === entryName)).forEach((entryName) => {
+		agrees = false;
+		lineList.push(`${entryName}: ${leftOutCountByEntryName[entryName]} left out under a name no notProducibleList entry carries: DIFFERS`);
+	});
+	return { agrees, lineList };
+};
+
+const notProducibleEntryFor = (viewRules, refusalText) => viewRules.notProducibleList.find((oneEntry) => String(refusalText).indexOf(oneEntry.refusalPattern) !== -1);
 
 const roleClassIriByRoleValueOf = (viewRules) => viewRules.ruleList
 	.filter((oneRow) => oneRow.carrier.carrierKind === 'nodeRoleValue' && oneRow.term !== 'edc:StandardLayer')
@@ -96,4 +137,4 @@ const memberIriForNotation = ({ turtleFacts, memberClass, storedText }) => {
 
 const rowFor = (viewRules, termCurie) => viewRules.ruleList.find((oneRow) => oneRow.term === termCurie);
 
-module.exports = { rulesRefusalFor, coverageOf, turtleDisagreementListOf, summaryOf, roleClassIriByRoleValueOf, memberIriForNotation, rowFor, iriOfCurie, EDC_NAMESPACE };
+module.exports = { rulesRefusalFor, notProducibleEntryFor, leftOutVerdictOf, coverageOf, turtleDisagreementListOf, summaryOf, roleClassIriByRoleValueOf, memberIriForNotation, rowFor, iriOfCurie, EDC_NAMESPACE };

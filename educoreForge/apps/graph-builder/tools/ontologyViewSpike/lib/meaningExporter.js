@@ -139,7 +139,7 @@ const makeMeaningExporter = ({ viewRules, turtleFacts, standardVersionBySourceKe
 			}
 			lineOrRefusal(lineList, refusalList, meaning.iri, iriOf(slotTerm), `<${element.iri}>`);
 		});
-		return { lineList, refusalList };
+		return refusalList.length > 0 ? { lineList: [], refusalList } : { lineList, refusalList };
 	};
 
 	return { hubLinesOf, meaningLinesOf };
