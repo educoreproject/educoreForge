@@ -116,7 +116,17 @@ const compareWithRdflib = ({ turtlePath, nTriplesText, environmentProvider }, ca
 				callback('', { verdictText: VERDICT.unmeasured, unmeasuredReason: `the rdflib comparison did not run: ${runError.message} ${String(stderrText).slice(0, 300)}` });
 				return;
 			}
-			const comparison = JSON.parse(stdoutText);
+			let comparison;
+			let parseFaultText = '';
+			try {
+				comparison = JSON.parse(stdoutText);
+			} catch (parseError) {
+				parseFaultText = parseError.message;
+			}
+			if (parseFaultText) {
+				callback('', { verdictText: VERDICT.unmeasured, unmeasuredReason: `the rdflib comparison returned unparseable output (${parseFaultText}): ${String(stdoutText).slice(0, 300)}` });
+				return;
+			}
 			if (comparison.unmeasuredReason !== undefined) {
 				callback('', { verdictText: VERDICT.unmeasured, unmeasuredReason: comparison.unmeasuredReason });
 				return;
@@ -151,7 +161,7 @@ const realEnvironmentProvider = (callback) => rdfIndependentCheck.ensureEnvironm
 const withheldEnvironmentProvider = (callback) => callback('environment withheld BY THIS TEST (the unmeasured twin): no rdflib is offered');
 
 // readerRestatementFor — the reader's read of one fixture, as N-Triples lines (refusal text when it refuses)
-const readerRestatementFor = (fileName, fixtureDirPath = ONTOLOGY_FIXTURE_DIR_PATH) => {
+const readerRestatementFor = (fileName, fixtureDirPath) => {
 	const readResult = reader.readTurtleText({ turtleText: fs.readFileSync(path.join(fixtureDirPath, fileName), 'utf8'), sourceFileName: fileName });
 	return readResult.refusalText !== undefined ? { refusalText: readResult.refusalText } : { nTriplesLineList: readResult.tripleList.map(reader.nTriplesLineFor) };
 };
@@ -180,7 +190,7 @@ taskList.push((args, next) => {
 ONTOLOGY_FILE_NAME_LIST.forEach((fileName) =>
 	taskList.push((args, next) => {
 		harness.section(`the proof — ${fileName}: the reader's triples against rdflib's, triple for triple`);
-		const restatement = readerRestatementFor(fileName);
+		const restatement = readerRestatementFor(fileName, ONTOLOGY_FIXTURE_DIR_PATH);
 		if (restatement.refusalText !== undefined) {
 			harness.ok(`the reader reads ${fileName}`, false, restatement.refusalText);
 			next('', args);
@@ -312,6 +322,19 @@ taskList.push((args, next) => {
 		harness.equal('a withheld environment yields the verdict UNMEASURED', outcome.verdictText, VERDICT.unmeasured);
 		harness.match('and names why', outcome.unmeasuredReason, /environment withheld BY THIS TEST/);
 		harness.equal('the rule the proof applies to a verdict rejects UNMEASURED (it would fail this suite, never read pass)', verdictPasses(outcome.verdictText), false);
+		next('', args);
+	});
+});
+taskList.push((args, next) => {
+	// a "python" that answers with prose (here /bin/echo, which prints its arguments): the output is not the comparison's JSON
+	const proseEnvironmentProvider = (callback) => callback('', { pythonPath: '/bin/echo', created: false });
+	compareWithRdflib({ turtlePath: path.join(ONTOLOGY_FIXTURE_DIR_PATH, SHAPES_FILE_NAME), nTriplesText: '', environmentProvider: proseEnvironmentProvider }, (plumbingError, outcome) => {
+		if (plumbingError) {
+			next(plumbingError, args);
+			return;
+		}
+		harness.equal('an environment that answers with prose, not the comparison, also yields UNMEASURED', outcome.verdictText, VERDICT.unmeasured);
+		harness.match('and names why', outcome.unmeasuredReason, /returned unparseable output/);
 		next('', args);
 	});
 });

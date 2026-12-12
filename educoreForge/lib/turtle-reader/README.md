@@ -19,7 +19,7 @@ readResult.tripleList.forEach((oneTriple) => { /* ... */ });
 
 | result | when |
 |---|---|
-| `{ refusalText, refusedConstructName }` | the first construct outside the subset, or the first text that is not Turtle. `refusalText` gives the file, the line, the construct name in brackets and the text near it. `refusedConstructName` is a key of the table below, or `malformedTurtle`. |
+| `{ refusalText, refusedConstructName }` | the first construct outside the subset, or the first text that is not Turtle. `refusalText` gives the file, the line, the construct name in brackets and the text near it. `refusedConstructName` is a key of the table below, `malformedTurtle`, or `invalidCall` (absent `turtleText`, or an absent or empty `sourceFileName`: neither has a default). |
 | `{ iriByPrefix, tripleList }` | every triple the text states, in source order |
 
 ### The triple shape
@@ -39,7 +39,7 @@ term     { termKind: 'iri', iri }
 - **`lineNumber`** is the line on which the triple's object starts. All the triples of one collection carry the line of its `(`.
 - **A triple stated twice is listed twice.** RDF graphs are sets, but this reader does not deduplicate. The independent suite asserts that neither ontology file states a triple twice.
 
-`nTriplesLineFor(triple)` restates one triple as a line of N-Triples. A caller can use it to diff, to hash, or to hand the triples to another reader. A tagged literal is written with its tag; every other literal is written with its `^^<datatype>`.
+`nTriplesLineFor(triple)` restates one triple as a line of N-Triples, and throws by name on a term kind the reader never makes. A caller can use it to diff, to hash, or to hand the triples to another reader. A tagged literal is written with its tag; every other literal is written with its `^^<datatype>`.
 
 ## The subset it reads
 

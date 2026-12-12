@@ -402,4 +402,31 @@ harness.equal('a triple stated twice is listed twice (the reader does not dedupl
 harness.equal("an integer's lexical form is kept as written", stepTenLineList.filter((oneLine) => /"(\+5|-0|007)"\^\^/.test(oneLine)).length, 3);
 harness.equal('nested collections, one holding ( ), mint one node per item: 3 + 3 + 1 = 7', new Set(stepTenRead.tripleList.filter((oneTriple) => oneTriple.subjectTerm.termKind === 'blankNode').map((oneTriple) => oneTriple.subjectTerm.blankNodeLabel)).size, 7);
 
+// =====================================================================================================================
+harness.section('step 11 — the self-audit: an invalid call and an unknown term kind are refused by name, never defaulted');
+// =====================================================================================================================
+const invalidCallFaultFor = (candidateReader) => {
+	const callResultList = [candidateReader.readTurtleText({ sourceFileName: 'x.ttl' }), candidateReader.readTurtleText({ turtleText: '', sourceFileName: '' }), candidateReader.readTurtleText()];
+	const unrefusedIndex = callResultList.findIndex((callResult) => callResult.refusedConstructName !== 'invalidCall');
+	return unrefusedIndex === -1 ? '' : `call ${unrefusedIndex} gave ${JSON.stringify(callResultList[unrefusedIndex]).slice(0, 120)}`;
+};
+harness.equal('absent turtleText, an empty sourceFileName and no argument at all are each refused as [invalidCall]', invalidCallFaultFor(reader), '');
+const unknownTermKindFaultFor = (candidateReader) => {
+	let thrownMessage = '';
+	try {
+		candidateReader.nTriplesLineFor({ subjectTerm: { termKind: 'iri', iri: 'https://example.org/s' }, predicateIri: 'https://example.org/p', objectTerm: { termKind: 'quotedTriple' } });
+	} catch (thrownError) {
+		thrownMessage = thrownError.message;
+	}
+	return /a term of kind 'quotedTriple' is not one of: iri, blankNode, literal/.test(thrownMessage) ? '' : `not thrown by name: ${JSON.stringify(thrownMessage)}`;
+};
+harness.equal('nTriplesLineFor throws by name on a term kind the reader never makes', unknownTermKindFaultFor(reader), '');
+runTwinList(
+	[
+		{ twinName: 'invalidCallNotChecked', find: "if (typeof turtleText !== 'string' || typeof sourceFileName !== 'string' || sourceFileName === '') {", replace: "if (typeof turtleText !== 'string') {" },
+		{ twinName: 'unknownTermWrittenAsLiteral', find: '? N_TRIPLES_WRITER_BY_TERM_KIND[oneTerm.termKind] : undefined;', replace: '? N_TRIPLES_WRITER_BY_TERM_KIND[oneTerm.termKind] || N_TRIPLES_WRITER_BY_TERM_KIND.iri : undefined;' },
+	],
+	(mutatedReader) => invalidCallFaultFor(mutatedReader) || unknownTermKindFaultFor(mutatedReader),
+);
+
 harness.report();

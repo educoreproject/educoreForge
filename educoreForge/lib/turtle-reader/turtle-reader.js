@@ -81,7 +81,13 @@ const REFUSED_STATEMENT_START_RULE_LIST = Object.freeze([
 ]);
 
 // readTurtleText({ turtleText, sourceFileName }) → { refusalText, refusedConstructName } | { iriByPrefix, tripleList }
-const readTurtleText = ({ turtleText, sourceFileName }) => {
+const readTurtleText = ({ turtleText, sourceFileName } = {}) => {
+	if (typeof turtleText !== 'string' || typeof sourceFileName !== 'string' || sourceFileName === '') {
+		return {
+			refusalText: `${moduleName} REFUSED: [invalidCall] readTurtleText needs turtleText (a string; got ${typeof turtleText}) and sourceFileName (a non-empty string; got ${JSON.stringify(sourceFileName)}). Neither has a default.`,
+			refusedConstructName: 'invalidCall',
+		};
+	}
 	let cursor = 0;
 	let refusalText;
 	let refusedConstructName;
@@ -401,15 +407,21 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 // nTriplesLineFor(triple) → one N-Triples line (W3C RDF 1.1 N-Triples), the restatement a caller can diff or hand to another
 // reader. A literal always carries its datatype except a tagged one (whose datatype rdf:langString N-Triples does not write).
 const N_TRIPLES_ESCAPE_BY_CHAR = Object.freeze({ '\\': '\\\\', '"': '\\"', '\n': '\\n', '\r': '\\r' });
+const N_TRIPLES_WRITER_BY_TERM_KIND = Object.freeze({
+	iri: (oneTerm) => `<${oneTerm.iri}>`,
+	blankNode: (oneTerm) => `_:${oneTerm.blankNodeLabel}`,
+	literal: (oneTerm) => {
+		const quotedText = `"${oneTerm.lexicalForm.replace(/[\\"\n\r]/g, (oneChar) => N_TRIPLES_ESCAPE_BY_CHAR[oneChar])}"`;
+		return oneTerm.languageTag !== undefined ? `${quotedText}@${oneTerm.languageTag}` : `${quotedText}^^<${oneTerm.datatypeIri}>`;
+	},
+});
+// a term of a kind this module never makes is a caller's fault, and is thrown by name rather than written as something else
 const nTriplesTermFor = (oneTerm) => {
-	if (oneTerm.termKind === 'iri') {
-		return `<${oneTerm.iri}>`;
+	const termWriter = oneTerm !== null && typeof oneTerm === 'object' ? N_TRIPLES_WRITER_BY_TERM_KIND[oneTerm.termKind] : undefined;
+	if (termWriter === undefined) {
+		throw new Error(`${moduleName}.nTriplesLineFor: a term of kind '${oneTerm && oneTerm.termKind}' is not one of: ${Object.keys(N_TRIPLES_WRITER_BY_TERM_KIND).join(', ')}`);
 	}
-	if (oneTerm.termKind === 'blankNode') {
-		return `_:${oneTerm.blankNodeLabel}`;
-	}
-	const quotedText = `"${oneTerm.lexicalForm.replace(/[\\"\n\r]/g, (oneChar) => N_TRIPLES_ESCAPE_BY_CHAR[oneChar])}"`;
-	return oneTerm.languageTag !== undefined ? `${quotedText}@${oneTerm.languageTag}` : `${quotedText}^^<${oneTerm.datatypeIri}>`;
+	return termWriter(oneTerm);
 };
 const nTriplesLineFor = (oneTriple) => `${nTriplesTermFor(oneTriple.subjectTerm)} <${oneTriple.predicateIri}> ${nTriplesTermFor(oneTriple.objectTerm)} .`;
 
