@@ -188,10 +188,15 @@ const makeClaimExporter = ({ viewRules, turtleFacts, standardVersionBySourceKey,
 			const judgeIdentity = propertyByName[propertyNameOf('edc:assertedBy')];
 			const judge = viewIri.judgeIriFor(judgeIdentity);
 			const judgedNode = typeof propertyByName.judgedSubjectStableId === 'string' ? claimRow.judgedSubjectNode : claimRow.startNode;
+			// the judgment's address needs the meaning whether or not this slice writes edc:object
+			if (meaningIri === undefined && claimRow.endNode.isMeaning && !viewIri.meaningIriFor(claimRow.endNode.stableId).error) {
+				meaningIri = viewIri.meaningIriFor(claimRow.endNode.stableId).iri;
+			}
 			if (judge.error || !judgedNode || judgedNode.source !== claimRow.startNode.source || meaningIri === undefined) {
 				refusalList.push(`claimExporter REFUSED: ${claimRow.assertionId}: its judgment cannot be built (judge ${JSON.stringify(judgeIdentity)}${judge.error ? `: ${judge.error}` : ''}; judged subject ${JSON.stringify(propertyByName.judgedSubjectStableId)} ${judgedNode ? `in ${judgedNode.source}, edge subject in ${claimRow.startNode.source}` : 'names no node'}; meaning ${meaningIri ? 'present' : 'absent'})`);
 			} else {
-				const judgedSubjectIri = elementOf(judgedNode, lineList, refusalList, lineOrRefusal);
+				// the judged subject is written (and typed) only where the slice uses edc:judgedSubject; its address is needed always
+				const judgedSubjectIri = inSlice('edc:judgedSubject') ? elementOf(judgedNode, lineList, refusalList, lineOrRefusal) : (viewIri.elementIriFor({ sourceKey: judgedNode.source, standardVersion: standardVersionBySourceKey[judgedNode.source], stableId: judgedNode.stableId }).iri);
 				const judgment = judgedSubjectIri ? viewIri.judgmentViewIriFor({ judgeIri: judge.iri, judgedSubjectIri, meaningIri }) : { error: 'no judged subject IRI' };
 				if (judgment.error) {
 					refusalList.push(`claimExporter REFUSED: ${claimRow.assertionId}: ${judgment.error}`);
@@ -201,8 +206,12 @@ const makeClaimExporter = ({ viewRules, turtleFacts, standardVersionBySourceKey,
 					if (!typedNodeSet.has(judgment.iri)) {
 						markTyped(judgment.iri);
 						lineOrRefusal(judgment.iri, RDF_TYPE_IRI, `<${iriOf('edc:Judgment')}>`);
-						lineOrRefusal(judgment.iri, iriOf('edc:assertedBy'), `<${judge.iri}>`);
-						lineOrRefusal(judgment.iri, iriOf('edc:judgedSubject'), `<${judgedSubjectIri}>`);
+						if (inSlice('edc:assertedBy')) {
+							lineOrRefusal(judgment.iri, iriOf('edc:assertedBy'), `<${judge.iri}>`);
+						}
+						if (inSlice('edc:judgedSubject')) {
+							lineOrRefusal(judgment.iri, iriOf('edc:judgedSubject'), `<${judgedSubjectIri}>`);
+						}
 					}
 				}
 			}

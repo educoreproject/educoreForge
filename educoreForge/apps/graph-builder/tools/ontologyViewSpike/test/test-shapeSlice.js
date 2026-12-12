@@ -26,11 +26,13 @@ const path = require('path');
 const TREE_ROOT = path.join(__dirname, '..', '..', '..', '..', '..');
 require(path.join(TREE_ROOT, 'test', 'testLib', 'testAppStartup'))({ moduleName, helpText: helpText() });
 const harness = require(path.join(TREE_ROOT, 'test', 'testLib', 'harness'))(moduleName);
-const { spikeConfig, SPIKE_DIRECTORY_PATH, scratchDirectoryPath, runPython, runChecksWithTwins, check } = require('./testSupport');
+const { ontologyFilesOf, SPIKE_DIRECTORY_PATH, scratchDirectoryPath, runPython, runChecksWithTwins, check } = require('./testSupport');
+// the Phase 1b shapes are checked against ontology 0.2 (a superset of 0.1's; JudgmentOneRelationShape is new in it)
+const spikeConfig = ontologyFilesOf('0.2');
 const { plantShapeFaultIn, SHAPE_FAULT_LIST } = require(path.join(SPIKE_DIRECTORY_PATH, 'lib', 'plantFaults'));
 
 const REAL_MODULE_PATH = path.join(SPIKE_DIRECTORY_PATH, 'lib', 'shapeSlice.js');
-const viewRules = JSON.parse(fs.readFileSync(path.join(SPIKE_DIRECTORY_PATH, 'graphViewRules.json'), 'utf8'));
+const viewRules = JSON.parse(fs.readFileSync(path.join(SPIKE_DIRECTORY_PATH, spikeConfig.viewRulesFileName), 'utf8'));
 const turtleFacts = JSON.parse(runPython(path.join(SPIKE_DIRECTORY_PATH, 'lib', 'turtleFacts.py'), [spikeConfig.ontologyFilePath, spikeConfig.shapesFilePath]).stdoutText);
 const fixtureOf = (fileName) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', fileName), 'utf8'));
 const meaningFixture = fixtureOf('meaningRows.json');
@@ -66,6 +68,9 @@ const checksOver = (modulePath) => {
 
 	const cleanLineList = [...new Set(SHAPE_LIST.reduce((soFar, shapeCurie) => soFar.concat(lineListOf(shapeCurie)), []))];
 	const cleanRun = shapeRunOf(cleanLineList, []);
+	const { makeClaimExporter } = require(path.join(SPIKE_DIRECTORY_PATH, 'lib', 'claimExporter'));
+	const judgmentExporter = makeClaimExporter({ viewRules, turtleFacts, standardVersionBySourceKey, termCurieSet: new Set(['edc:reportsJudgment', 'edc:Judgment']) });
+	const fannedJudgmentIri = judgmentExporter.claimLinesOf(claimFixture.claimRowList[1]).judgmentIri;
 	const plantedList = [];
 	const plantedLineList = [];
 	const plantErrorList = [];
@@ -87,9 +92,10 @@ const checksOver = (modulePath) => {
 		check('a shape with no row families named is refused by name', /no row families are named for "edc:MeaningShape"/.test(unknownShape.error || ''), JSON.stringify(unknownShape)),
 		check('a family the shape reads but was not given is refused by name', /reads element rows and none were given/.test(absentFamily.error || ''), JSON.stringify(absentFamily)),
 		check('the fixture slices refuse no row', allRefusalList.length === 0, JSON.stringify(allRefusalList)),
-		check('all five shapes conform on the clean fixture slices', cleanRun.conforms === true, JSON.stringify(cleanRun.exampleListByTopShape || cleanRun.error)),
-		check('a fault was planted for each of the five shapes', plantErrorList.length === 0 && plantedList.length === 5, JSON.stringify(plantErrorList)),
-		check('each planted fault is reported at its node under its own shape', reportedList.length === 5, JSON.stringify({ planted: plantedList.map((one) => [one.faultName, one.focusIri]), report: plantedRun.watchedFocusReport || plantedRun.error })),
+		check('every Phase 1b shape conforms on the clean fixture slices, but for the fixture\'s one fanned-out judgment', Object.entries(cleanRun.violationCountByTopShape || { none: 1 }).every(([shapeCurie, violationCount]) => violationCount === (shapeCurie === 'edc:JudgmentOneRelationShape' ? 1 : 0)), JSON.stringify(cleanRun.exampleListByTopShape || cleanRun.error)),
+		check('JudgmentOneRelationShape reports the fixture\'s fanned-out judgment (rows 2 and 3: one judged pair, CLOSE and EXACT)', JSON.stringify((cleanRun.violatingFocusIriListByTopShape || {})['edc:JudgmentOneRelationShape']) === JSON.stringify([fannedJudgmentIri]), JSON.stringify([fannedJudgmentIri, cleanRun.violatingFocusIriListByTopShape])),
+		check('a fault was planted for each Phase 1b shape', plantErrorList.length === 0 && plantedList.length === SHAPE_LIST.length, JSON.stringify(plantErrorList)),
+		check('each planted fault is reported at its node under its own shape', reportedList.length === SHAPE_LIST.length, JSON.stringify({ planted: plantedList.map((one) => [one.faultName, one.focusIri]), report: plantedRun.watchedFocusReport || plantedRun.error })),
 	];
 };
 
@@ -99,7 +105,7 @@ runChecksWithTwins({
 	checksOver,
 	twinList: [
 		{ twinName: 'referencesFromClaimsOnly', fromText: "'edc:ExternalReferenceShape': ['claim', 'element'],", toText: "'edc:ExternalReferenceShape': ['claim'],", expectRedLabel: 'the external-reference slice types the uncited reference too' },
-		{ twinName: 'namesWithoutElements', fromText: "'edc:DenormalizedPropertyNameShape': ['meaning', 'element'],", toText: "'edc:DenormalizedPropertyNameShape': ['meaning'],", expectRedLabel: 'all five shapes conform on the clean fixture slices' },
+		{ twinName: 'namesWithoutElements', fromText: "'edc:DenormalizedPropertyNameShape': ['meaning', 'element'],", toText: "'edc:DenormalizedPropertyNameShape': ['meaning'],", expectRedLabel: 'every Phase 1b shape conforms on the clean fixture slices, but for the fixture\'s one fanned-out judgment' },
 	],
 });
 harness.report();

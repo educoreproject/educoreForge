@@ -20,6 +20,7 @@ const rowFamilyListByShape = {
 	'edc:PublisherClaimShape': ['claim'],
 	'edc:CitationSubjectShape': ['claim'],
 	'edc:DenormalizedPropertyNameShape': ['meaning', 'element'],
+	'edc:JudgmentOneRelationShape': ['claim'],
 };
 
 const exporterMakerByFamily = {

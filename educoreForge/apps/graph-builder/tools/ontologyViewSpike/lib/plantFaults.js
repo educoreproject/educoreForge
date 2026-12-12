@@ -123,6 +123,7 @@ const SHAPE_FAULT_LIST = [
 	{ faultName: 'a declared claim ending at no element', expectedShape: 'edc:PublisherClaimShape', how: 'a non-bridge claim\'s object changed to an untyped IRI' },
 	{ faultName: 'a citation leaving a property', expectedShape: 'edc:CitationSubjectShape', how: 'a citation\'s subject changed to the subject of a claim that is not a citation' },
 	{ faultName: 'a copied name changed', expectedShape: 'edc:DenormalizedPropertyNameShape', how: 'a meaning\'s propertyName literal changed so it no longer equals its property element\'s name' },
+	{ faultName: 'a judgment given a second relation', expectedShape: 'edc:JudgmentOneRelationShape', how: 'a second assertion reporting a judgment that had one relation, with another relation' },
 ];
 
 const plantShapeFaultIn = ({ shapeCurie, lineList } = {}) => {
@@ -185,6 +186,24 @@ const plantShapeFaultIn = ({ shapeCurie, lineList } = {}) => {
 			const assertionIri = parsedList[lineIndex].subjectIri;
 			lineCopy[objectOf(assertionIri, `${EDC}subject`).lineIndex] = `<${assertionIri}> <${EDC}subject> ${otherSubjectText} .`;
 			return assertionIri;
+		},
+		'a judgment given a second relation': () => {
+			const relationTextSetByJudgmentIri = new Map();
+			parsedList.forEach((parsed) => {
+				if (parsed !== undefined && parsed.predicateIri === `${EDC}reportsJudgment`) {
+					const relation = objectOf(parsed.subjectIri, `${EDC}relation`);
+					const judgmentIri = parsed.objectText.slice(1, -1);
+					relationTextSetByJudgmentIri.set(judgmentIri, (relationTextSetByJudgmentIri.get(judgmentIri) || new Set()).add(relation ? relation.objectText : 'none'));
+				}
+			});
+			const oneRelationEntry = [...relationTextSetByJudgmentIri.entries()].find(([, relationTextSet]) => relationTextSet.size === 1 && !relationTextSet.has('none'));
+			if (oneRelationEntry === undefined) {
+				return undefined;
+			}
+			const [judgmentIri, relationTextSet] = oneRelationEntry;
+			const otherRelationText = [...relationTextSet][0] === `<${EDC}exact>` ? `<${EDC}close>` : `<${EDC}exact>`;
+			lineCopy.push(`<urn:educore:planted:secondRelation> <${EDC}reportsJudgment> <${judgmentIri}> .`, `<urn:educore:planted:secondRelation> <${EDC}relation> ${otherRelationText} .`);
+			return judgmentIri;
 		},
 		'a copied name changed': () => {
 			const lineIndex = indexWhere((parsed) => parsed.predicateIri === `${EDC}propertyName`);
