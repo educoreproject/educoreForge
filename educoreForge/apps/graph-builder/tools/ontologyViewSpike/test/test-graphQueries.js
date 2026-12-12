@@ -62,6 +62,7 @@ const checksOver = (modulePath) => {
 	statementList.push(queries.statementFor('elementPage', '', 5000, ['HAS_CEDS_PROPERTY', 'HAS_CTDL_PROPERTY']));
 	const elementPageText = statementList[statementList.length - 1].cypherText || '';
 	const clueText = queries.statementFor('graphClueList').cypherText || '';
+	const allElementText = queries.statementFor('allElementPage', '', 5000).cypherText || '';
 	const elementRow = queries.elementRowOf(['UseCase usecase:ref/x', 'usecase:ref/x', 'UseCase', 'DmeExternalReference', 'X ref']);
 	const identityText = queries.statementFor('identityGrouped').cypherText || '';
 	const cleanGrouping = localIdentityGroupingOf(fixture.meaningRowList);
@@ -80,6 +81,7 @@ const checksOver = (modulePath) => {
 		check('every statement is read-only', statementList.every((one) => one.cypherText && !one.error), JSON.stringify(statementList.filter((one) => one.error))),
 		check('a statement with a write clause is refused by name', /carries SET/.test(writeStatement || ''), String(writeStatement)),
 		check('the element page asks for external references and property-slot targets, keyed on source and stableId', elementPageText.indexOf("n.role = 'DmeExternalReference'") !== -1 && elementPageText.indexOf("['HAS_CEDS_PROPERTY', 'HAS_CTDL_PROPERTY']") !== -1 && elementPageText.indexOf("n._source + ' ' + n.stableId > ''") !== -1, elementPageText),
+		check('the all-element page asks for every element role and no other', /n.role IN \['DmeActor', 'DmeClass', .*'DmeVocabularyTerm'\]/.test(allElementText) && allElementText.indexOf('DmeLayerRoot') === -1 && (allElementText.match(/'Dme/g) || []).length === 21, allElementText),
 		check('the clue statement reads UsagePattern question, cypher and caveat', clueText === 'MATCH (u:UsagePattern) RETURN u.stableId, u.question, u.cypher, u.caveat ORDER BY u.stableId LIMIT 5000', clueText),
 		check('the element page reader names stableId, source, role and name', JSON.stringify(elementRow) === '{"stableId":"usecase:ref/x","source":"UseCase","role":"DmeExternalReference","name":"X ref"}', JSON.stringify(elementRow)),
 		check('the grouped identity leaves RANGE out', identityText.indexOf('_RANGE') === -1 && identityText.indexOf("'_DOMAIN'") !== -1, identityText),

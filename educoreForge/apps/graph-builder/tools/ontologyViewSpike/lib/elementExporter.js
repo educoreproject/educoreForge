@@ -3,7 +3,9 @@
 // elementExporter.js — one element (a ForgedNode with an element role) becomes its view lines for one shape's slice
 // (ontology forge Phase 1b): its rdf:type from its role, when the slice uses that role's class (edc:ExternalReferenceShape
 // targets every external reference, cited or not), and its skos:prefLabel from the node's name, when the slice uses it
-// (edc:DenormalizedPropertyNameShape compares it with the meaning's copied name). The address comes from edcUri.mint only;
+// (edc:DenormalizedPropertyNameShape compares it with the meaning's copied name), and its edc:elementOf, the view-only
+// address of the standard version its _source names, when the slice uses it (edc:ElementShape). The address comes from
+// edcUri.mint only;
 // an element it cannot address is refused by name and writes no line. PURE and synchronous.
 //
 //   makeElementExporter({ viewRules, standardVersionBySourceKey, termCurieSet })
@@ -51,6 +53,14 @@ const makeElementExporter = ({ viewRules, standardVersionBySourceKey, termCurieS
 		};
 		if (termCurieSet.has(roleClassCurieByRoleValue[oneElement.role])) {
 			add(RDF_TYPE_IRI, `<${roleClassIriByRoleValue[oneElement.role]}>`);
+		}
+		if (termCurieSet.has('edc:elementOf')) {
+			const standardVersionIri = viewIri.standardVersionViewIriFor({ sourceKey: oneElement.source, version: standardVersion });
+			if (standardVersionIri.error) {
+				refusalList.push(standardVersionIri.error);
+			} else {
+				add(`${viewRulesLib.EDC_NAMESPACE}elementOf`, `<${standardVersionIri.iri}>`);
+			}
 		}
 		if (termCurieSet.has('skos:prefLabel') && typeof oneElement.name === 'string') {
 			add(SKOS_PREF_LABEL_IRI, ntriples.plainLiteralTermOf(oneElement.name).termText);

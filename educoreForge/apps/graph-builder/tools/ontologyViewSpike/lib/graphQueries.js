@@ -62,6 +62,14 @@ const makeGraphQueries = (viewRules) => {
 			'RETURN elementOrderText, n.stableId, n._source, n.role, n.name',
 			'ORDER BY elementOrderText',
 		].join('\n'),
+		// Phase 1b, edc:ElementShape: EVERY node with an element role (the view rule's role values), keyset as elementPage
+		allElementPage: (afterOrderText, pageRowLimit) => [
+			`MATCH (n:ForgedNode) WHERE n.role IN ${cypherListOf(Object.keys(viewRulesLib.roleClassIriByRoleValueOf(viewRules)).sort())}`,
+			`AND n._source + ' ' + n.stableId > ${cypherStringOf(afterOrderText)}`,
+			`WITH n, n._source + ' ' + n.stableId AS elementOrderText ORDER BY elementOrderText LIMIT ${pageRowLimit}`,
+			'RETURN elementOrderText, n.stableId, n._source, n.role, n.name',
+			'ORDER BY elementOrderText',
+		].join('\n'),
 		// the graph's clues (edc:GraphClue), with the three properties edc:GraphClueShape reads, as the view rule names them
 		graphClueList: () => `MATCH (u:${clueRow.carrier.nodeLabel}) RETURN u.stableId, ${['edc:question', 'edc:query', 'edc:caveat'].map((termCurie) => `u.${viewRulesLib.rowFor(viewRules, termCurie).carrier.propertyName}`).join(', ')} ORDER BY u.stableId LIMIT 5000`,
 		judgedPairCounts: () => [

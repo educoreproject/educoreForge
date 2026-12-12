@@ -60,7 +60,7 @@ const checksOver = (modulePath) => {
 	const noRowTerm = cloneOf(realRules);
 	noRowTerm.notProducibleList[0].term = 'edc:NoSuchTerm';
 	const matchedEntry = viewRules.notProducibleEntryFor(realRules, dctermsMint.error);
-	const verdictOf = (graphName, leftOutCountByEntryName) => viewRules.leftOutVerdictOf({ viewRules: realRules, graphName, leftOutCountByEntryName });
+	const verdictOf = (graphName, leftOutCountByEntryName) => viewRules.leftOutVerdictOf({ viewRules: realRules, graphName, leftOutCountByEntryName, rowFamily: 'claim' });
 	const exactVerdict = verdictOf('DEMO_currentAll_261206', { unmintableAbsoluteStableId: 26 });
 	const shortVerdict = verdictOf('DEMO_currentAll_261206', { unmintableAbsoluteStableId: 25 });
 	const otherGraphVerdict = verdictOf('DEV_someOtherGraph', { unmintableAbsoluteStableId: 26 });
@@ -76,8 +76,8 @@ const checksOver = (modulePath) => {
 		check('an entry with no cure makes the rule refuse', /not-producible entry needs/.test(viewRules.rulesRefusalFor(noCure)), viewRules.rulesRefusalFor(noCure)),
 		check('an entry for a term with no row makes the rule refuse', /not-producible entry needs/.test(viewRules.rulesRefusalFor(noRowTerm)), viewRules.rulesRefusalFor(noRowTerm)),
 		check('26 left out on the demo graph agrees with the exact expectation', exactVerdict.agrees === true, exactVerdict.lineList.join('; ')),
-		check('25 left out is reported as a difference and does not pass', shortVerdict.agrees === false && /25 left out, expected 26: DIFFERS/.test(shortVerdict.lineList.join('; ')), shortVerdict.lineList.join('; ')),
-		check('a graph with no stated expectation is a difference', otherGraphVerdict.agrees === false && /no expected count for graph DEV_someOtherGraph/.test(otherGraphVerdict.lineList.join('; ')), otherGraphVerdict.lineList.join('; ')),
+		check('25 left out is reported as a difference and does not pass', shortVerdict.agrees === false && /25 claims left out, expected 26: DIFFERS/.test(shortVerdict.lineList.join('; ')), shortVerdict.lineList.join('; ')),
+		check('a graph with no stated expectation is a difference', otherGraphVerdict.agrees === false && /no expected claim count for graph DEV_someOtherGraph/.test(otherGraphVerdict.lineList.join('; ')), otherGraphVerdict.lineList.join('; ')),
 		check('a count under an unnamed reason is a difference', strayNameVerdict.agrees === false, strayNameVerdict.lineList.join('; ')),
 		check('an entry with no expectation map makes the rule refuse', /not-producible entry needs/.test(viewRules.rulesRefusalFor(noExpectation)), viewRules.rulesRefusalFor(noExpectation)),
 		check('the SCD -> DCTERMS sameAs claim is refused, no line written, matched by name', sameAsResult.lineList.length === 0 && sameAsResult.refusalList.some((text) => viewRules.notProducibleEntryFor(realRules, text) !== undefined), JSON.stringify(sameAsResult)),
@@ -89,7 +89,7 @@ runChecksWithTwins({
 	realModulePath: REAL_MODULE_PATH,
 	checksOver,
 	twinList: [
-		{ twinName: 'matcherBlind', fromText: 'viewRules.notProducibleList.find((oneEntry) => String(refusalText).indexOf(oneEntry.refusalPattern) !== -1);', toText: 'undefined;', expectRedLabel: 'the real DCTERMS mint refusal is matched to that entry' },
+		{ twinName: 'matcherBlind', fromText: 'viewRules.notProducibleList.find((oneEntry) => String(refusalText).indexOf(oneEntry.refusalPattern) !== -1 && ', toText: 'undefined && viewRules.notProducibleList.find((oneEntry) => ', expectRedLabel: 'the real DCTERMS mint refusal is matched to that entry' },
 		{ twinName: 'countDifferenceIgnored', fromText: '		if (measuredCount !== expectedCount) {\n			agrees = false;\n		}', toText: '', expectRedLabel: '25 left out is reported as a difference and does not pass' },
 		{ twinName: 'vagueEntryAccepted', fromText: '|| vagueFieldList.length > 0) {', toText: ') {', expectRedLabel: 'an entry with no cure makes the rule refuse' },
 	],

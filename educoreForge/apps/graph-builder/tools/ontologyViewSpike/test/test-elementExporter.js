@@ -46,9 +46,12 @@ const checksOver = (modulePath) => {
 	const dcterms = labelExporter.elementLinesOf({ stableId: 'http://purl.org/dc/terms/title', source: 'DCTERMS', role: 'DmeProperty', name: 'Title' });
 	const badRole = labelExporter.elementLinesOf(Object.assign({}, PROPERTY, { role: 'HubReference' }));
 	const badSource = labelExporter.elementLinesOf(Object.assign({}, PROPERTY, { source: 'CEDSX' }));
+	const elementShapeExporter = makeElementExporter({ viewRules, standardVersionBySourceKey, termCurieSet: termSetFor('edc:ElementShape') });
+	const propertyUnderElementShape = elementShapeExporter.elementLinesOf(PROPERTY);
 	return [
 		check('an external reference is typed at its minted address', JSON.stringify(referenceLines.lineList) === JSON.stringify([`<${EDC}UseCase/1.1/usecase:ref/attendance-ceds> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${EDC}ExternalReferenceElement> .`]), JSON.stringify(referenceLines)),
 		check('a property element gets its name as a plain prefLabel, and no type line', JSON.stringify(propertyLines.lineList) === JSON.stringify([`<${EDC}CEDS/14.0.0.0/ceds:P000033> <http://www.w3.org/2004/02/skos/core#prefLabel> "Birthdate" .`]), JSON.stringify(propertyLines)),
+		check('under edc:ElementShape an element gets its role type and its standard version, no label', JSON.stringify(propertyUnderElementShape.lineList) === JSON.stringify([`<${EDC}CEDS/14.0.0.0/ceds:P000033> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${EDC}PropertyElement> .`, `<${EDC}CEDS/14.0.0.0/ceds:P000033> <${EDC}elementOf> <urn:educore:view:standardVersion/CEDS/14.0.0.0> .`]), JSON.stringify(propertyUnderElementShape)),
 		check('an unmintable DCTERMS element is refused by name, no line', dcterms.lineList.length === 0 && dcterms.refusalList.some((text) => /segment value "" is forbidden/.test(text)), JSON.stringify(dcterms)),
 		check('a role that is no element role is refused by name', badRole.lineList.length === 0 && /role "HubReference"/.test(badRole.refusalList[0] || ''), JSON.stringify(badRole)),
 		check('an unknown _source is refused by name', badSource.lineList.length === 0 && /CEDSX/.test(badSource.refusalList[0] || ''), JSON.stringify(badSource)),
@@ -61,6 +64,7 @@ runChecksWithTwins({
 	checksOver,
 	twinList: [
 		{ twinName: 'sliceIgnoredForType', fromText: 'if (termCurieSet.has(roleClassCurieByRoleValue[oneElement.role])) {', toText: 'if (true) {', expectRedLabel: 'a property element gets its name as a plain prefLabel, and no type line' },
+		{ twinName: 'elementOfIgnored', fromText: "if (termCurieSet.has('edc:elementOf')) {", toText: 'if (false) {', expectRedLabel: 'under edc:ElementShape an element gets its role type and its standard version, no label' },
 		{ twinName: 'labelWithLanguage', fromText: 'ntriples.plainLiteralTermOf(oneElement.name).termText', toText: '`${ntriples.plainLiteralTermOf(oneElement.name).termText}@en`', expectRedLabel: 'a property element gets its name as a plain prefLabel, and no type line' },
 	],
 });

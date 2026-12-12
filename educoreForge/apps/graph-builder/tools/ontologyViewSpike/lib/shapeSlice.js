@@ -6,7 +6,8 @@
 //
 //   sliceLinesOf({ shapeCurie, viewRules, turtleFacts, standardVersionBySourceKey, rowListByFamily })
 //     → { lineList, refusalList, rowCountByFamily } | { error }
-//   rowListByFamily: { meaning: [meaningRow], claim: [claimRow], element: [elementRow], graphClue: [graphClueRow] }; a family the shape reads must be
+//   rowListByFamily: { meaning: [meaningRow], claim: [claimRow], element: [elementRow], allElement: [elementRow], graphClue: [graphClueRow] };
+//   (element: the elements two shapes need by name; allElement: every element, for edc:ElementShape) a family the shape reads must be
 //   present. refusalList carries every refused row's refusal text; the caller decides which are explained (not producible).
 
 const path = require('path');
@@ -23,12 +24,14 @@ const rowFamilyListByShape = {
 	'edc:DenormalizedPropertyNameShape': ['meaning', 'element'],
 	'edc:JudgmentOneRelationShape': ['claim'],
 	'edc:GraphClueShape': ['graphClue'],
+	'edc:ElementShape': ['allElement'],
 };
 
 const exporterMakerByFamily = {
 	meaning: { make: makeMeaningExporter, linesOf: (exporter, oneRow) => exporter.meaningLinesOf(oneRow) },
 	claim: { make: makeClaimExporter, linesOf: (exporter, oneRow) => exporter.claimLinesOf(oneRow) },
 	element: { make: makeElementExporter, linesOf: (exporter, oneRow) => exporter.elementLinesOf(oneRow) },
+	allElement: { make: makeElementExporter, linesOf: (exporter, oneRow) => exporter.elementLinesOf(oneRow) },
 	graphClue: { make: makeGraphClueExporter, linesOf: (exporter, oneRow) => exporter.graphClueLinesOf(oneRow) },
 };
 

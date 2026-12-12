@@ -10,8 +10,10 @@
 //   roleClassIriByRoleValueOf(viewRules)       → { DmeClass: 'https://w3id.org/EDUcore/ClassElement', ... }
 //   memberIriForNotation({ turtleFacts, memberClass, storedText }) → { memberIri } | { error }   the fixed-list rule
 //   rowFor(viewRules, termCurie)               → row | undefined
-//   notProducibleEntryFor(viewRules, refusalText) → entry | undefined   which named not-producible case a refusal is
-//   leftOutVerdictOf({ viewRules, graphName, leftOutCountByEntryName }) → { agrees, lineList }   exact expected counts
+//   notProducibleEntryFor(viewRules, refusalText) → entry | undefined   which named not-producible case a refusal is: its
+//       refusalPattern is in the text and, where the entry has one, its refusalQualifierPattern (a regular expression) matches
+//   leftOutVerdictOf({ viewRules, graphName, leftOutCountByEntryName, rowFamily }) → { agrees, lineList }   exact expected
+//       counts; rowFamily 'claim' or 'element' names which expectation (expectedLeftOut<Claim|Element>CountByGraph) applies
 
 const EDC_NAMESPACE = 'https://w3id.org/EDUcore/';
 
@@ -48,6 +50,11 @@ const rulesRefusalFor = (viewRules) => {
 		return 'viewRules REFUSED: graphViewRules.json needs notProducibleList (it may be empty, never absent)';
 	}
 	const seenNameSet = new Set();
+	const sharedPatternList = viewRules.notProducibleList.map((oneEntry) => oneEntry.refusalPattern).filter((patternText, patternIndex, patternList) => patternList.indexOf(patternText) !== patternIndex);
+	const ambiguousEntry = viewRules.notProducibleList.find((oneEntry) => sharedPatternList.indexOf(oneEntry.refusalPattern) !== -1 && typeof oneEntry.refusalQualifierPattern !== 'string');
+	if (ambiguousEntry !== undefined) {
+		return `viewRules REFUSED: not-producible entry ${JSON.stringify(ambiguousEntry.name)} shares its refusalPattern with another entry and has no refusalQualifierPattern to tell them apart`;
+	}
 	for (const oneEntry of viewRules.notProducibleList) {
 		const vagueFieldList = ['reason', 'fact', 'reachesViewBy', 'whatTheExporterDoes', 'cure'].filter((fieldName) => typeof oneEntry[fieldName] !== 'string' || oneEntry[fieldName].length < 20);
 		if (typeof oneEntry.name !== 'string' || seenNameSet.has(oneEntry.name) || !seenTermSet.has(oneEntry.term) || typeof oneEntry.refusalPattern !== 'string' || oneEntry.refusalPattern.length === 0 || typeof oneEntry.expectedLeftOutClaimCountByGraph !== 'object' || vagueFieldList.length > 0) {
@@ -103,21 +110,26 @@ const summaryOf = (viewRules) => {
 // notProducibleEntryFor — the named not-producible entry a refusal is an instance of, or undefined (an UNEXPLAINED refusal)
 // leftOutVerdictOf — the claims left out under each named entry against that entry's EXACT expectation for this graph. A
 // different count, an entry with no expectation for this graph, or a count under a name no entry carries, is a difference.
-const leftOutVerdictOf = ({ viewRules, graphName, leftOutCountByEntryName }) => {
+const EXPECTATION_FIELD_BY_ROW_FAMILY = { claim: 'expectedLeftOutClaimCountByGraph', element: 'expectedLeftOutElementCountByGraph' };
+const leftOutVerdictOf = ({ viewRules, graphName, leftOutCountByEntryName, rowFamily }) => {
+	const expectationFieldName = EXPECTATION_FIELD_BY_ROW_FAMILY[rowFamily];
+	if (expectationFieldName === undefined) {
+		return { agrees: false, lineList: [`leftOutVerdictOf REFUSED: rowFamily ${JSON.stringify(rowFamily)} is none of ${Object.keys(EXPECTATION_FIELD_BY_ROW_FAMILY).join(', ')}`] };
+	}
 	const lineList = [];
 	let agrees = true;
 	viewRules.notProducibleList.forEach((oneEntry) => {
-		const expectedCount = oneEntry.expectedLeftOutClaimCountByGraph[graphName];
+		const expectedCount = (oneEntry[expectationFieldName] || {})[graphName];
 		const measuredCount = leftOutCountByEntryName[oneEntry.name] || 0;
 		if (!Number.isInteger(expectedCount)) {
 			agrees = false;
-			lineList.push(`${oneEntry.name}: ${measuredCount} left out; DIFFERS: the rule states no expected count for graph ${graphName}`);
+			lineList.push(`${oneEntry.name}: ${measuredCount} ${rowFamily}s left out; DIFFERS: the rule states no expected ${rowFamily} count for graph ${graphName}`);
 			return;
 		}
 		if (measuredCount !== expectedCount) {
 			agrees = false;
 		}
-		lineList.push(`${oneEntry.name}: ${measuredCount} left out, expected ${expectedCount}: ${measuredCount === expectedCount ? 'agrees' : 'DIFFERS'}`);
+		lineList.push(`${oneEntry.name}: ${measuredCount} ${rowFamily}s left out, expected ${expectedCount}: ${measuredCount === expectedCount ? 'agrees' : 'DIFFERS'}`);
 	});
 	Object.keys(leftOutCountByEntryName).filter((entryName) => !viewRules.notProducibleList.some((oneEntry) => oneEntry.name === entryName)).forEach((entryName) => {
 		agrees = false;
@@ -126,7 +138,7 @@ const leftOutVerdictOf = ({ viewRules, graphName, leftOutCountByEntryName }) => 
 	return { agrees, lineList };
 };
 
-const notProducibleEntryFor = (viewRules, refusalText) => viewRules.notProducibleList.find((oneEntry) => String(refusalText).indexOf(oneEntry.refusalPattern) !== -1);
+const notProducibleEntryFor = (viewRules, refusalText) => viewRules.notProducibleList.find((oneEntry) => String(refusalText).indexOf(oneEntry.refusalPattern) !== -1 && (typeof oneEntry.refusalQualifierPattern !== 'string' || new RegExp(oneEntry.refusalQualifierPattern).test(String(refusalText))));
 
 const roleClassIriByRoleValueOf = (viewRules) => viewRules.ruleList
 	.filter((oneRow) => oneRow.carrier.carrierKind === 'nodeRoleValue' && oneRow.term !== 'edc:StandardLayer')

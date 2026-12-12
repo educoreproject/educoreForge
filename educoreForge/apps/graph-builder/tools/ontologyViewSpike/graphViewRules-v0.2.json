@@ -1722,7 +1722,48 @@
 			"expectedLeftOutClaimCountByGraph": {
 				"DEMO_currentAll_261206": 26
 			},
-			"otherHttpStableIdNodes": "The one CTDL node whose stableId begins http is the HubDefinition https://w3id.org/EDUcore/CTDL/hub/hubDefinition/CTDL (role HubDefinition, its only edges 13,996 incoming IN_HUB). It is NOT this case: it is not an element and is never minted; the view addresses it as urn:educore:view:hub/CTDL/Release%2020260927 (D10). CEDS elements also have absolute stableIds but mint, through uriScheme.json's ceds prefix row."
+			"otherHttpStableIdNodes": "The one CTDL node whose stableId begins http is the HubDefinition https://w3id.org/EDUcore/CTDL/hub/hubDefinition/CTDL (role HubDefinition, its only edges 13,996 incoming IN_HUB). It is NOT this case: it is not an element and is never minted; the view addresses it as urn:educore:view:hub/CTDL/Release%2020260927 (D10). CEDS elements also have absolute stableIds but mint, through uriScheme.json's ceds prefix row.",
+			"refusalQualifierPattern": " of DCTERMS ",
+			"expectedLeftOutElementCountByGraph": {
+				"DEMO_currentAll_261206": 98
+			},
+			"elementCountNote": "Under edc:ElementShape (0.2) the 98 DCTERMS ELEMENTS are left out (22 DmeClass, 55 DmeProperty, 21 DmeSupport). The 99th DCTERMS node with an http stableId is the DmeStandardRoot, which carries no element role and is not an edc:Element target; it is the StandardVersion, addressed view-only."
+		},
+		{
+			"name": "layerContentStableId",
+			"term": "edc:Element",
+			"reason": "layer content has no mintable element address",
+			"refusalPattern": "is outside https://w3id.org/CEDStandards/terms/, so it has no element URI",
+			"refusalQualifierPattern": "element \"https://w3id\\.org/EDUcore/CEDStandards/layer/",
+			"fact": "Layer content (role DmeConcept or DmeTextRepair: the CEDS guide layer's concepts and the text-repair layer's repairs) carries stableIds under https://w3id.org/EDUcore/CEDStandards/layer/..., which the address scheme's element kind refuses: a CEDS stableId outside the declared CEDS expansion https://w3id.org/CEDStandards/terms/ has no element URI (edcUri: 'is outside https://w3id.org/CEDStandards/terms/'); its _source is CEDS, the base standard, not the layer. On DEMO_currentAll_261206: 842 nodes, 834 DmeTextRepair and 8 DmeConcept (by query).",
+			"reachesViewBy": "Only as an edc:ElementShape target (every node with an element role is an edc:Element). No claim reaches layer content (0 of the 26 claim refusals are layer content); edc:elementOf for layer content (to its StandardLayer, by DECLARES_CONCEPT / DECLARES_REPAIR) is not exercised, by ruling.",
+			"whatTheExporterDoes": "The element exporter refuses the node by name and writes none of its lines; runSpike counts it under this entry against the exact expected element count for the graph, and a different count fails the run.",
+			"cure": "An address for layer content: an address kind (or a prefix declaration) for https://w3id.org/EDUcore/CEDStandards/layer/... in lib/edc-uri/uriScheme.json. Ruling (JOCULAR_EASEL via NIMBLE_MANTEL, 2026-12-12): the kind exists and refuses, so left out, named and counted; no view-only element address.",
+			"measuredOn": "DEMO_currentAll_261206, 2026-12-12: 842 elements by query (834 DmeTextRepair, 8 DmeConcept)",
+			"expectedLeftOutClaimCountByGraph": {
+				"DEMO_currentAll_261206": 0
+			},
+			"expectedLeftOutElementCountByGraph": {
+				"DEMO_currentAll_261206": 842
+			}
+		},
+		{
+			"name": "w3cVocabularyStableId",
+			"term": "edc:Element",
+			"reason": "a CEDS vocabulary term that is a W3C term has no mintable element address",
+			"refusalPattern": "is outside https://w3id.org/CEDStandards/terms/, so it has no element URI",
+			"refusalQualifierPattern": "element \"http://www\\.w3\\.org/",
+			"fact": "Four CEDS DmeVocabularyTerm nodes have W3C IRIs as stableIds (http://www.w3.org/1999/02/22-rdf-syntax-ns#Property, http://www.w3.org/2000/01/rdf-schema#Class, http://www.w3.org/2002/07/owl#Class, http://www.w3.org/2002/07/owl#NamedIndividual); the element kind refuses them because they are outside the CEDS prefix declaration (https://w3id.org/CEDStandards/terms/); a different refusal from DCTERMS's, the same principle. The other 22 CEDS vocabulary terms mint. Found by the spike on 2026-12-12; not named in the ruling.",
+			"reachesViewBy": "Only as edc:ElementShape targets (role DmeVocabularyTerm). No claim reaches them; each has one incoming HAS_SUPPORT edge (by query).",
+			"whatTheExporterDoes": "The element exporter refuses the node by name and writes none of its lines; runSpike counts it under this entry against the exact expected element count, and a different count fails the run.",
+			"cure": "Either a forge identity rule that does not store W3C terms as CEDS elements, or a prefix declaration for them in lib/edc-uri/uriScheme.json; a decision for the design authority (it is the DCTERMS case for four nodes).",
+			"measuredOn": "DEMO_currentAll_261206, 2026-12-12: 4 elements by query",
+			"expectedLeftOutClaimCountByGraph": {
+				"DEMO_currentAll_261206": 0
+			},
+			"expectedLeftOutElementCountByGraph": {
+				"DEMO_currentAll_261206": 4
+			}
 		}
 	]
 }

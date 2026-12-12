@@ -257,7 +257,7 @@ taskList.push((args, next) => {
 		leftOutCountByEntryName[entryName] = (leftOutCountByEntryName[entryName] || 0) + 1;
 	}));
 	report.claimExport.leftOutOfView.leftOutCountByEntryName = leftOutCountByEntryName;
-	report.claimExport.leftOutOfView.expectationVerdict = viewRulesLib.leftOutVerdictOf({ viewRules, graphName, leftOutCountByEntryName });
+	report.claimExport.leftOutOfView.expectationVerdict = viewRulesLib.leftOutVerdictOf({ viewRules, graphName, leftOutCountByEntryName, rowFamily: 'claim' });
 	const unexplainedList = leftOutList.filter((oneLeftOut) => oneLeftOut.notProducibleNameList.indexOf('UNEXPLAINED') !== -1);
 	if (unexplainedList.length > 0) {
 		return next(`${unexplainedList.length} claims were refused for a reason no notProducibleList entry names: ${JSON.stringify(unexplainedList.slice(0, EXAMPLE_COUNT))}`);
