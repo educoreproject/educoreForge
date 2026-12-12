@@ -244,16 +244,17 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 			iriByPrefix[prefixMatch[1] || ''] = prefixTerm.iriText;
 			continue;
 		}
-		if (!isAt('<')) {
-			fail('a statement subject is not an IRI reference (this reader reads only <iri> subjects)');
+		// step 2: a subject is an <iri> or a prefixed name (the ontology writes edc:Meaning); anything else is refused by name
+		if (!isAt('<') && turtleText.slice(cursor).match(PREFIXED_NAME_RE) === null) {
+			fail('a statement subject is neither an IRI reference nor a prefixed name');
 			break;
 		}
-		const subjectTerm = readIri();
+		const subjectTerm = isAt('<') ? readIri() : readPrefixedName();
 		const predicateMap = subjectTerm === undefined ? undefined : readPredicateObjectList({ closingText: '.' });
 		if (predicateMap === undefined || expect('.') === undefined) {
 			break;
 		}
-		subjectList.push({ subjectIri: subjectTerm.iriText, predicateMap });
+		subjectList.push(subjectTerm.termKind === 'iri' ? { subjectIri: subjectTerm.iriText, predicateMap } : { subjectName: subjectTerm.nameText, predicateMap });
 	}
 	if (refusalText !== undefined) {
 		return { refusalText };

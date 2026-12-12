@@ -1,0 +1,3 @@
+# a subject written as a blank node label: outside the subset
+@prefix ex: <https://example.org/ns/> .
+_:b0 ex:label "nameless" .

@@ -58,7 +58,7 @@ fs.readFileSync(path.join(ONTOLOGY_FIXTURE_DIR_PATH, 'SHA256SUMS'), 'utf8')
 });
 
 // =====================================================================================================================
-harness.section('step 1 — the copy of pescldTurtleReader reads what the original reads, and refuses the ontology as finding 1 says');
+harness.section('step 1 — the copy reads the PESC TTL as the original pescldTurtleReader does; the original refuses the ontology as finding 1 says');
 // =====================================================================================================================
 const PESCLD_READER_PATH = path.join(__dirname, '..', '..', '..', 'forges', 'pescld', 'lib', 'pescldTurtleReader.js');
 const PESCLD_TTL_PATH = path.join(__dirname, '..', '..', '..', 'forges', 'pescld', 'assets', 'standardSourceData', '01', 'JsonldCollegeTranscriptShacl.ttl');
@@ -67,8 +67,9 @@ const stepOneProbe = (candidateReader) => {
 	const pescldTurtleText = fs.readFileSync(PESCLD_TTL_PATH, 'utf8');
 	const originalResult = pescldReader.readTurtleText({ turtleText: pescldTurtleText, sourceFileName: 'JsonldCollegeTranscriptShacl.ttl' });
 	const copyResult = candidateReader.readTurtleText({ turtleText: pescldTurtleText, sourceFileName: 'JsonldCollegeTranscriptShacl.ttl' });
-	const ontologyResult = candidateReader.readTurtleText({ turtleText: ontologyTextFor(ONTOLOGY_FILE_NAME), sourceFileName: ONTOLOGY_FILE_NAME });
-	const shapesResult = candidateReader.readTurtleText({ turtleText: ontologyTextFor(SHAPES_FILE_NAME), sourceFileName: SHAPES_FILE_NAME });
+	// finding 1 is reproduced on the ORIGINAL (read-only): the reason this library exists
+	const ontologyResult = pescldReader.readTurtleText({ turtleText: ontologyTextFor(ONTOLOGY_FILE_NAME), sourceFileName: ONTOLOGY_FILE_NAME });
+	const shapesResult = pescldReader.readTurtleText({ turtleText: ontologyTextFor(SHAPES_FILE_NAME), sourceFileName: SHAPES_FILE_NAME });
 	return { originalResult, copyResult, ontologyResult, shapesResult };
 };
 // stepOneFaultFor — '' when the step-1 claims hold, else what broke
@@ -90,14 +91,40 @@ const stepOneFaultFor = ({ originalResult, copyResult, ontologyResult, shapesRes
 	return '';
 };
 const stepOneRun = stepOneProbe(reader);
-harness.equal('the copy reads the PESC SHACL TTL exactly as the original does, and refuses the two ontology files at lines 50 and 43 (finding 1 says 42; see the comment above)', stepOneFaultFor(stepOneRun), '');
+harness.equal('the copy reads the PESC SHACL TTL exactly as the original does; the original refuses the two ontology files at lines 50 and 43 (finding 1 says 42; see the comment above)', stepOneFaultFor(stepOneRun), '');
 harness.ok(`the PESC TTL yields subjects (${(stepOneRun.copyResult.subjectList || []).length})`, (stepOneRun.copyResult.subjectList || []).length > 0);
 runTwinList(
 	[
 		{ twinName: 'languageTagKeepsItsAt', find: 'languageTag: languageMatch[0].slice(1)', replace: 'languageTag: languageMatch[0]' },
-		{ twinName: 'subjectGuardMovedOffIri', find: "if (!isAt('<')) {\n\t\t\tfail('a statement subject", replace: "if (!isAt('<') && !isAt('edc:')) {\n\t\t\tfail('a statement subject" },
 	],
 	(mutatedReader) => stepOneFaultFor(stepOneProbe(mutatedReader)),
 );
+
+// =====================================================================================================================
+harness.section('step 2 — a statement subject may be a prefixed name');
+// =====================================================================================================================
+const fixtureTextFor = (relativePath) => fs.readFileSync(path.join(FIXTURE_DIR_PATH, relativePath), 'utf8');
+// stepTwoFaultFor — '' when both ontology files read through and the small fixture yields its two subjects
+const stepTwoFaultFor = (candidateReader) => {
+	const unreadList = [ONTOLOGY_FILE_NAME, SHAPES_FILE_NAME]
+		.map((fileName) => candidateReader.readTurtleText({ turtleText: ontologyTextFor(fileName), sourceFileName: fileName }).refusalText)
+		.filter((refusalText) => refusalText !== undefined);
+	if (unreadList.length) {
+		return unreadList[0];
+	}
+	const fixtureResult = candidateReader.readTurtleText({ turtleText: fixtureTextFor('subset/prefixedNameSubject.ttl'), sourceFileName: 'prefixedNameSubject.ttl' });
+	if (fixtureResult.refusalText !== undefined) {
+		return fixtureResult.refusalText;
+	}
+	const subjectTextList = fixtureResult.subjectList.map((oneSubject) => oneSubject.subjectName || oneSubject.subjectIri);
+	return subjectTextList.join(' ') === 'ex:Thing https://example.org/ns/Other' ? '' : `subjects read as ${subjectTextList.join(' ')}`;
+};
+harness.equal('both ontology files read with no refusal, and a prefixed-name subject is read beside an IRI subject', stepTwoFaultFor(reader), '');
+harness.match(
+	'a blank-node-label subject is still refused by name',
+	reader.readTurtleText({ turtleText: fixtureTextFor('refusal/blankNodeLabelSubject.ttl'), sourceFileName: 'blankNodeLabelSubject.ttl' }).refusalText,
+	/line 3: a statement subject is neither an IRI reference nor a prefixed name/,
+);
+runTwinList([{ twinName: 'prefixedNameSubjectRefused', find: "const subjectTerm = isAt('<') ? readIri() : readPrefixedName();", replace: "const subjectTerm = isAt('<') ? readIri() : fail('a statement subject is not an IRI reference');" }], stepTwoFaultFor);
 
 harness.report();

@@ -1,0 +1,4 @@
+# a prefixed-name subject beside an IRI subject
+@prefix ex: <https://example.org/ns/> .
+ex:Thing ex:label "thing" .
+<https://example.org/ns/Other> ex:label "other" .
