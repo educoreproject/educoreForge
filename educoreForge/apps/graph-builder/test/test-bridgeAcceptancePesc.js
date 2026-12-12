@@ -1231,7 +1231,13 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // 51852044 (332/334; repoCleanup-120826/fullSuite/fullSuite.log). CENSUS over this gate's paths: lib/bridge-framework/test/test-bgNosub.js 7/1, the
 // RE-ANCHOR block and PHASE3_ANCHOR_TAG value recording BG-SEAM-UNTOUCHED's move (same shape as the 12-04 Q55 follow-on). ZERO framework source; no
 // bridge-maker, build, interfaces or vocabulary change. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postOditeP6PescCompose-120826'; // re-anchored by QUIXOTIC_ARMCHAIR (follow-on of the P6 seam re-anchor, TQ Q5; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (COY_ETCHING; educoreOntologyForge Phase 3, the EDUcoreDmeOntology forge, granted by JOCULAR_EASEL via NIMBLE_MANTEL 2026-12-12) ═══
+// postOditeP6PescCompose-120826 -> postOntP3EducoredmeontologyPescCompose-121226, tag cut ON this commit. Observed RED first by the full suite on
+// educoreOntologyForge-p3forge 65937180 (npmTest-1.log under dataStores/educoreOntologyForge_121126/p3). CENSUS over this gate's paths (numstat from the
+// P6 tag): lib/vocabulary/graph-contract.js 3/1 (producer-local stem Educoredmeontology, 3160ecfb) and lib/vocabulary/vocabulary.js 5/3
+// (STANDARD_KIND.ONTOLOGY with its STANDARD_KIND_LIST entry, STANDARD_FAMILY.EDUCOREDMEONTOLOGY, e46835b0). Both ADD MEMBERS ONLY. ZERO framework
+// source; no bridge-maker, build or interfaces change. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postOntP3EducoredmeontologyPescCompose-121226'; // re-anchored by COY_ETCHING (educoreOntologyForge Phase 3, JOCULAR_EASEL ruling 2026-12-12; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 

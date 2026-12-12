@@ -278,7 +278,12 @@ const BASE_TAG = 'preBridgeFramework-081626';
 // 59d38d2c (329/331). CENSUS (lib/vocabulary/, numstat from the P1b tag): graph-contract.js 1/1 (producer-local stem Scd2022, this phase), and
 // vocabulary.js 1/1 (cedsHub phase 0 d76c293d, already on main: MAPPING_SOURCE_FAMILY_BY_AUTHORED_MATCH_BASIS; not this phase's change, carried by
 // the new anchor). graph-contract.js is outside (ii)'s allowed vocabulary.js+tests, as P1b's and earlier rows were. Allowed-path list NOT widened.
-const POST_D1_BASE_TAG = 'postOditeP1cVocabularyIi-120526'; // re-anchored by INGENIOUS_SNUFFBOX (odite P1c; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (COY_ETCHING; educoreOntologyForge Phase 3, the EDUcoreDmeOntology forge, granted by JOCULAR_EASEL via NIMBLE_MANTEL 2026-12-12) ═══
+// postOditeP1cVocabularyIi-120526 -> postOntP3EducoredmeontologyVocabularyIi-121226, tag cut ON this commit. Observed RED first by the full suite on
+// educoreOntologyForge-p3forge 65937180. CENSUS (lib/vocabulary/, numstat from the P1c tag): graph-contract.js 3/1 (producer-local stem
+// Educoredmeontology, 3160ecfb), vocabulary.js 5/3 (STANDARD_KIND.ONTOLOGY and its list entry, STANDARD_FAMILY.EDUCOREDMEONTOLOGY, e46835b0). Both ADD
+// MEMBERS ONLY. graph-contract.js is outside (ii)'s allowed vocabulary.js+tests, as P1b's and P1c's rows were. Allowed-path list NOT widened.
+const POST_D1_BASE_TAG = 'postOntP3EducoredmeontologyVocabularyIi-121226'; // re-anchored by COY_ETCHING (educoreOntologyForge Phase 3; census in the block above); the tag is cut ON this commit
 // ⟪A THIRD BASELINE — RULING P1-R11, BRIEF-SEAM-reanchorBgSeamUntouched.md, applied 2026-08-29 by
 // STERLING_PEAK during hub kit role migration Phase 0.E4⟫
 //
@@ -1278,7 +1283,13 @@ const PHASE1_ANCHOR_TAG = 'postCedsForgeMigration-082926'; // superseded as seam
 // 37/4 (optional buildGateRowsBinding 'notApplicableReplayTier' for a DEMO_ replay of a composed manifest: skips only the build-rows comparison,
 // refuses goldEvalCheck and reforgeDeterminism rows; absent = the old, stricter contract) and finishing/test/test-promotionStamp.js 29/0. No build.js,
 // forger, lib/replay or forge seam file, no lib/forge-framework/ change. Allowed-path list NOT widened.
-const PHASE3_ANCHOR_TAG = 'postOditeP6SeamDiffEmpty-120826'; // re-anchored by QUIXOTIC_ARMCHAIR (odite P6, TQ 2026-12-08; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (COY_ETCHING; educoreOntologyForge Phase 3, the EDUcoreDmeOntology forge, granted by JOCULAR_EASEL via NIMBLE_MANTEL 2026-12-12) ═══
+// PHASE3_ANCHOR_TAG postOditeP6SeamDiffEmpty-120826 -> postOntP3EducoredmeontologySeamDiffEmpty-121226, tag cut ON this commit. Observed RED first by
+// the full suite on educoreOntologyForge-p3forge 65937180. CENSUS (seam paths, numstat from the P6 tag): a NEW forge's three seam files,
+// forges/educoredmeontology/forgeEducoredmeontology.js 26/0, lib/educoredmeontologyForgeDeclaration.js 49/0, lib/educoredmeontologyHooks.js 56/0
+// (56164986), and replay-manager/lib/finishing/test/test-schemaViewContractProjection.js 2/1 (the pre-fix twin's family list gains Educoredmeontology,
+// 4447e3f3; authorised roster row). All ADD ONLY. No forger, replay or replay-manager source, no lib/forge-framework/ change. Allowed-path list NOT widened.
+const PHASE3_ANCHOR_TAG = 'postOntP3EducoredmeontologySeamDiffEmpty-121226'; // re-anchored by COY_ETCHING (educoreOntologyForge Phase 3; census in the block above); the tag is cut ON this commit
 const GIT_PREFIX = String(spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: TREE_ROOT, encoding: 'utf8' }).stdout || '').trim();
 const cloneJson = scenarioLib.cloneJson;
 const CROSSWALK_PLUGIN_PATH = path.join(scenarioLib.FIXTURE_FORGES_DIR, 'toy', 'bridges', 'toyCrosswalkPlugin.js');
