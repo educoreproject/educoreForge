@@ -184,7 +184,11 @@ const readTurtleText = ({ turtleText, sourceFileName }) => {
 					if (!/^[0-9A-Fa-f]+$/.test(hexText) || hexText.length !== hexLength) {
 						return fail('a \\u escape is malformed');
 					}
-					literalText += String.fromCodePoint(parseInt(hexText, 16));
+					const codePoint = parseInt(hexText, 16);
+					if ((codePoint >= 0xd800 && codePoint <= 0xdfff) || codePoint > 0x10ffff) {
+						return fail('a \\u escape names no character (a surrogate or a code point beyond U+10FFFF)');
+					}
+					literalText += String.fromCodePoint(codePoint);
 					cursor += 2 + hexLength;
 					continue;
 				}

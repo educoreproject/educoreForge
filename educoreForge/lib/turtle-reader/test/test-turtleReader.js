@@ -246,4 +246,46 @@ runTwinList(
 	stepSevenFaultFor,
 );
 
+// =====================================================================================================================
+harness.section('step 8 — string forms: every escape, non-ASCII text, quotes inside a long string, tags and datatypes');
+// =====================================================================================================================
+// the lexical forms, written here as JavaScript strings (an independent spelling of what the Turtle escapes mean); rdflib's
+// agreement is measured live in test-turtleReaderIndependent
+const EXPECTED_STEP_EIGHT_OBJECT_LIST = [
+	{ termKind: 'literal', lexicalForm: 'tab\there\nnewline\rreturn\bback\fform"quote\'apos\\backslash', datatypeIri: 'http://www.w3.org/2001/XMLSchema#string' },
+	{ termKind: 'literal', lexicalForm: 'café \u{1F600}', datatypeIri: 'http://www.w3.org/2001/XMLSchema#string' },
+	{ termKind: 'literal', lexicalForm: 'café — naïve', datatypeIri: 'http://www.w3.org/2001/XMLSchema#string' },
+	{ termKind: 'literal', lexicalForm: 'a "quoted" word\nand ""two"" quotes', datatypeIri: 'http://www.w3.org/2001/XMLSchema#string' },
+	{ termKind: 'literal', lexicalForm: '', datatypeIri: 'http://www.w3.org/2001/XMLSchema#string' },
+	{ termKind: 'literal', lexicalForm: 'colour', datatypeIri: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString', languageTag: 'en-GB' },
+	{ termKind: 'literal', lexicalForm: '7', datatypeIri: 'http://www.w3.org/2001/XMLSchema#nonNegativeInteger' },
+];
+const stepEightFaultFor = (candidateReader) => {
+	const fixtureResult = readFixture(candidateReader, 'subset/stringsAndEscapes.ttl');
+	if (fixtureResult.refusalText !== undefined) {
+		return fixtureResult.refusalText;
+	}
+	const differingIndex = EXPECTED_STEP_EIGHT_OBJECT_LIST.findIndex((expectedObject, objectIndex) => JSON.stringify(fixtureResult.tripleList[objectIndex] && fixtureResult.tripleList[objectIndex].objectTerm) !== JSON.stringify(expectedObject));
+	if (differingIndex !== -1) {
+		return `object ${differingIndex}: ${JSON.stringify(fixtureResult.tripleList[differingIndex] && fixtureResult.tripleList[differingIndex].objectTerm)}`;
+	}
+	return fixtureResult.tripleList.length === EXPECTED_STEP_EIGHT_OBJECT_LIST.length ? '' : `${fixtureResult.tripleList.length} triples`;
+};
+harness.equal('the strings fixture reads as the seven expected literals', stepEightFaultFor(reader), '');
+const surrogateFaultFor = (candidateReader) => {
+	const refusalText = candidateReader.readTurtleText({ turtleText: '@prefix ex: <https://example.org/ns/> .\nex:s ex:p "\\uD800" .', sourceFileName: 'inline' }).refusalText;
+	return /line 2: \[malformedTurtle\] a \\u escape names no character/.test(refusalText || '') ? '' : `not refused as a surrogate: ${refusalText}`;
+};
+harness.equal('a \\u escape naming a surrogate is refused as malformed', surrogateFaultFor(reader), '');
+runTwinList([{ twinName: 'surrogateEscapeAccepted', find: 'if ((codePoint >= 0xd800 && codePoint <= 0xdfff) || codePoint > 0x10ffff) {', replace: 'if (codePoint > 0x10ffff) {' }], surrogateFaultFor);
+runTwinList(
+	[
+		{ twinName: 'backspaceEscapeDropped', find: " b: '\\b',", replace: " b: 'b'," },
+		{ twinName: 'longUnicodeEscapeReadAsShort', find: "const hexLength = escapedChar === 'u' ? 4 : 8;", replace: 'const hexLength = 4;' },
+		{ twinName: 'languageSubtagCut', find: 'const LANGUAGE_TAG_RE = /^@[A-Za-z]+(-[A-Za-z0-9]+)*/;', replace: 'const LANGUAGE_TAG_RE = /^@[A-Za-z]+/;' },
+		{ twinName: 'longStringEndsAtFirstQuote', find: `const quoteText = isAt('""\"') ? '""\"' : '"';`, replace: `const quoteText = '"';` },
+	],
+	stepEightFaultFor,
+);
+
 harness.report();
