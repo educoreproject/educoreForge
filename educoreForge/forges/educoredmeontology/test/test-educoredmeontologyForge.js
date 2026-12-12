@@ -294,6 +294,80 @@ taskList.push((args, next) => {
 	pipeRunner(refusalTaskList.getList(), {}, () => next('', args));
 });
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// step 7 — the round trip over the graph double (no Docker): clean is invented 0, lost 0, omitted 0; each RED twin seen red
+// ---------------------------------------------------------------------------------------------------------------------------
+const cloneJson = (anything) => JSON.parse(JSON.stringify(anything));
+const verdictOverDouble = ({ forgeResult, outputName, snapshotPath = SNAPSHOT_DIR }, callback) => {
+	const roundTripHarness = require(path.join(TREE_ROOT, 'lib', 'forge-framework', 'roundTripHarness', 'roundTripHarness'))();
+	const outputPath = path.join(temporaryDirPath, 'roundTrip', outputName);
+	fs.mkdirSync(outputPath, { recursive: true });
+	require(path.join(BUNDLE_DIR, 'roundTripValidator')).validateWithReader({ reader: roundTripHarness.graphDoubleFrom({ forgeResult }), snapshotPath, outputPath, graphIdentity: { containerName: 'graphDouble' } }, callback);
+};
+const verdictSummaryOf = (verdict) => JSON.stringify(verdict ? { roundTripClean: verdict.roundTripClean, inventedTotal: verdict.inventedTotal, lostTotal: verdict.lostTotal, explicitlyOmittedTotal: verdict.explicitlyOmittedTotal } : null);
+// each twin: a change to the forged graph, and what the verdict must then say
+const ROUND_TRIP_TWIN_LIST = Object.freeze([
+	{ twinName: 'a dropped SUBCLASS_OF edge is lost', mutate: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge, edgeIndex) => edgeIndex !== graph.edges.findIndex((candidateEdge) => candidateEdge.type === 'SUBCLASS_OF')) }), isRed: (verdictError, verdict) => !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 0 },
+	{ twinName: 'a dropped HAS_VALUE edge loses the skos:inScheme triple and the concept\'s owner', mutate: (graph) => ({ ...graph, edges: graph.edges.filter((oneEdge, edgeIndex) => edgeIndex !== graph.edges.findIndex((candidateEdge) => candidateEdge.type === 'HAS_VALUE')) }), isRed: (verdictError, verdict) => !verdictError && verdict.lostTotal === 2 },
+	{ twinName: 'a list item reordered is lost and invented', mutate: (graph) => { const changed = cloneJson(graph); const listNode = changed.nodes.find((oneNode) => oneNode.properties.shaclOrJson !== undefined); listNode.properties.shaclOrJson = JSON.stringify(JSON.parse(listNode.properties.shaclOrJson).reverse()); return changed; }, isRed: (verdictError, verdict) => !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 1 },
+	{ twinName: 'a borrowed term moved to the root is a structure mismatch', mutate: (graph) => { const changed = cloneJson(graph); const borrowedNode = changed.nodes.find((oneNode) => oneNode.stableId === 'skos:Concept'); borrowedNode.properties.parentId = 'educoredmeontology:root'; return changed; }, isRed: (verdictError, verdict) => !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 1 },
+	{ twinName: 'a phantom class is invented', mutate: (graph) => { const changed = cloneJson(graph); const templateNode = changed.nodes.find((oneNode) => oneNode.stableId === 'edc:Meaning'); changed.nodes.push({ ...cloneJson(templateNode), stableId: 'edc:ZzPhantom', properties: { ...cloneJson(templateNode.properties), termIri: `${EDC_NAMESPACE_IRI}ZzPhantom`, name: 'ZzPhantom', path: 'edc:ZzPhantom' } }); return changed; }, isRed: (verdictError, verdict) => !verdictError && verdict.inventedTotal > 0 },
+	{ twinName: 'a duplicate node is a fault', mutate: (graph) => { const changed = cloneJson(graph); changed.nodes.push(cloneJson(changed.nodes.find((oneNode) => oneNode.stableId === 'edc:Meaning'))); return changed; }, isRed: (verdictError) => /stableId 'edc:Meaning'/.test(String(verdictError)) },
+	{ twinName: 'an unread property is a fault', mutate: (graph) => { const changed = cloneJson(graph); changed.nodes.find((oneNode) => oneNode.stableId === 'edc:Meaning').properties.zzUnread = 'x'; return changed; }, isRed: (verdictError) => /zzUnread/.test(String(verdictError)) },
+	{ twinName: 'a literal datatype changed is lost and invented', mutate: (graph) => { const changed = cloneJson(graph); const countNode = changed.nodes.find((oneNode) => typeof oneNode.properties.minCount === 'number'); countNode.properties.minCount = countNode.properties.minCount + 1; return changed; }, isRed: (verdictError, verdict) => !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 1 },
+]);
+taskList.push((args, next) => {
+	harness.section('step 7 — the round trip over the graph double, and its RED twins');
+	if (!args.forgeResult) {
+		harness.ok('s7_roundTrip the forge result exists', false, 'step 5 produced none');
+		next('', args);
+		return;
+	}
+	verdictOverDouble({ forgeResult: args.forgeResult, outputName: 'clean' }, (verdictError, verdict) => {
+		harness.ok('s7_roundTrip clean: invented 0, lost 0, omitted 0 over every triple of both files', !verdictError && verdict.roundTripClean === true && verdict.inventedTotal === 0 && verdict.lostTotal === 0 && verdict.explicitlyOmittedTotal === 0, verdictError || verdictSummaryOf(verdict));
+		const twinTaskList = new taskListPlus();
+		ROUND_TRIP_TWIN_LIST.forEach(({ twinName, mutate, isRed }, twinIndex) => {
+			twinTaskList.push((twinArgs, nextTwin) => {
+				verdictOverDouble({ forgeResult: mutate({ nodes: args.forgeResult.nodes, edges: args.forgeResult.edges }), outputName: `twin${twinIndex}` }, (twinError, twinVerdict) => {
+					harness.ok(`s7_roundTrip twin observed RED: ${twinName}`, isRed(twinError, twinVerdict), twinError || verdictSummaryOf(twinVerdict));
+					nextTwin('', twinArgs);
+				});
+			});
+		});
+		pipeRunner(twinTaskList.getList(), {}, () => next('', args));
+	});
+});
+
+// the brief's planted fault: one triple removed from a copy of the source. The copy is forged (so the graph lacks the triple, as a forge
+// that dropped it would), and the round trip is judged against the ORIGINAL source: it must report exactly lost 1, invented 0.
+const PLANTED_TRIPLE_TEXT = '    rdfs:subClassOf edc:ElementSource ;\n';
+const PLANTED_CONTEXT_TEXT = 'edc:StandardVersion a owl:Class ;\n';
+taskList.push((args, next) => {
+	harness.section('step 7 — planted: one triple removed from a copy of the source');
+	const plantedDirPath = path.join(temporaryDirPath, 'removedTriple', 'standardSourceData', '01');
+	fs.mkdirSync(path.dirname(plantedDirPath), { recursive: true });
+	fs.cpSync(SNAPSHOT_DIR, plantedDirPath, { recursive: true });
+	const plantedFilePath = path.join(plantedDirPath, ONTOLOGY_FILE_NAME);
+	const originalHash = sha256Of(plantedFilePath);
+	const originalText = fs.readFileSync(plantedFilePath, 'utf8');
+	const plantedText = originalText.replace(PLANTED_CONTEXT_TEXT + PLANTED_TRIPLE_TEXT, PLANTED_CONTEXT_TEXT);
+	harness.ok('s7_planted the removed line (edc:StandardVersion rdfs:subClassOf edc:ElementSource) was found once', originalText.split(PLANTED_CONTEXT_TEXT + PLANTED_TRIPLE_TEXT).length === 2, 'context absent or repeated');
+	fs.writeFileSync(plantedFilePath, plantedText);
+	const sumsPath = path.join(plantedDirPath, 'SHA256SUMS');
+	fs.writeFileSync(sumsPath, fs.readFileSync(sumsPath, 'utf8').replace(originalHash, sha256Of(plantedFilePath)));
+	forgeOf({ sourcePath: plantedDirPath }, (forgeError, plantedForgeResult) => {
+		if (forgeError) {
+			harness.ok('s7_planted the copy forges', false, forgeError);
+			next('', args);
+			return;
+		}
+		verdictOverDouble({ forgeResult: plantedForgeResult, outputName: 'removedTriple' }, (verdictError, verdict) => {
+			harness.ok('s7_planted one triple removed from a copy of the source, judged against the original: lost 1, invented 0', !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 0, verdictError || verdictSummaryOf(verdict));
+			next('', args);
+		});
+	});
+});
+
 pipeRunner(taskList.getList(), {}, (pipeError) => {
 	if (pipeError) {
 		harness.ok('the suite ran to the end', false, pipeError);
