@@ -1,5 +1,8 @@
 # EDUcoreDmeOntology forge bundle: validation certificate (snapshot 01, version 0.1)
 
+**Which snapshot.** Every number below is for **snapshot 01 (ontology 0.1)**, the Phase 3 build. Snapshot 02 (ontology 0.4) is now the
+default; its numbers are in the section "Snapshot 02 (ontology 0.4)" at the end.
+
 This graph is EDUcore's own ontology of the DME graph (`https://w3id.org/EDUcore/`, version 0.1), forged from its two Turtle files:
 285 nodes. **Round trip validation passes: invented 0, lost 0, nothing omitted.** Round trip validation means the forge's graph was
 read back, every triple of both files was rebuilt from it alone, and the result was compared with the files, statement by statement.
@@ -71,3 +74,29 @@ root carries no source URL.
 
 `README_identityRules.md` (names, CURIEs, the naming rule, the version rules), `README_ERRATA.md` (none),
 `system/management/zNotesPlansDocs/educoreOntologyForge-121126/PHASE3-report.md` (the build, step by step).
+
+## Snapshot 02 (ontology 0.4)
+
+Added in educoreOntologyForge Phase 5 (PERT_SAUCER, 2026-12-12). Snapshot 02 is the default (`parserDescriptor.ini`).
+
+| item | value |
+|---|---|
+| version | `0.4`, from `owl:versionIRI <https://w3id.org/EDUcore/ontologies/dme/0.4>`; both files say `owl:versionInfo "0.4 draft"` |
+| document address | `https://w3id.org/EDUcore/ontologies/dme` (shapes `…/dme/shapes`), read from the Turtle (TQ's ruling, 2026-12-12) |
+| source | `educoreOntology.ttl` (1,063 triples, sha256 `5c1a9181…26354`) and `educoreOntologyShapes.ttl` (491 triples, sha256 `d4ea9760…5846a`), copied unmodified from the educore project's `educoreOntology-v0.4/`; MIT |
+| graph | 307 nodes: root 1, DmeClass 45, DmeProperty 96, DmeOptionSet 7, DmeOptionValue 32, DmeSupport 126 |
+
+- **What 0.4 adds to the graph:** 20 annotation properties (the view-rule vocabulary: `edc:graphStoredAs`, `edc:viewAddressTemplate` and
+  the rest), one node shape and one SPARQL constraint, the view-rule annotations on the terms they describe (19 new carried properties;
+  `edc:addressPart`, `edc:graphOnEdgeType` and `edc:graphDerivedFromEdgeType` are many-valued, carried as `*Json`), one REFERENCES edge
+  for `edc:graphLiftedTo` (`edc:assertedBy` to `edc:Judgment`), and `owl:priorVersion` (to `…/dme/0.3`) in `crossRefs`.
+- **Nodes by label:** Class 45; ObjectProperty 48, DatatypeProperty 21, AnnotationProperty 27; ConceptScheme 7, Concept 32; NodeShape 49,
+  PropertyShape 48, SparqlConstraint 5; DocumentHeader 2, PrefixDeclaration 1, BorrowedTerm 21. The role counts equal an rdflib count
+  committed before the forge first ran on 0.4 (`test/independentCount/independentRoleCounts-02.json`, commit 29be2e09).
+- **Edges, 612:** HAS_CLASS 45, HAS_PROPERTY 96, HAS_OPTION_SET 7, HAS_SUPPORT 126, HAS_VALUE 32, SUBCLASS_OF 33, SUBPROPERTY_OF 17,
+  INVERSE_OF 6, REFERENCES 250. **crossRefs, 38.**
+- **The round trip, in memory over the graph double:** invented 0, lost 0, omitted 0. Planted: the `edc:graphLiftedTo` edge dropped is
+  lost 1; one `edc:viewAddressTemplate` dropped is lost 1. Snapshot 01's forge output is byte-identical to Phase 3's (a test).
+- **The reader on 0.4:** `test/test-readerAgainstRdflib.js` compares the shared reader with rdflib triple by triple on both files of both
+  snapshots: 1,063 and 491 triples identical, zero only in either.
+- **The DEV build** of snapshot 02 (materialized graph, round-trip stage) is recorded in PHASE5-report.md.

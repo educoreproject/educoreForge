@@ -5,7 +5,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 // educoredmeontologyVersion.js — the version rules of the EDUcoreDmeOntology forge (educoreOntologyForge Phase 3; README_identityRules.md).
 //
 //   snapshotVersionOf          PURE. The version is the last '/'-segment of the owl:versionIRI the ontology file's header states
-//                              (0.1 from <https://w3id.org/EDUcore/ontology/0.1>). Each file has exactly one owl:Ontology header and
+//                              (0.1 from <…/EDUcore/ontology/0.1>, 0.4 from <…/EDUcore/ontologies/dme/0.4>). The header is found by its
+//                              rdf:type owl:Ontology, never by its address: no address is held here. Each file has exactly one header and
 //                              states exactly one owl:versionInfo on it; the files AGREE when those strings are equal, and a snapshot
 //                              whose files disagree is refused. A file that also states owl:versionIRI must give the same version.
 //   snapshotCollisionProblemOf I/O. Work order 4.2: a snapshot whose checksums differ from another snapshot that states the SAME version

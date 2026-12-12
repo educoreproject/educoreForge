@@ -82,6 +82,26 @@ const LITERAL_READING_BY_PROPERTY_NAME = Object.freeze({
 	graphEdgeTypeJson: { predicateIri: 'https://w3id.org/EDUcore/graphEdgeType', datatypeIri: IRI.XSD_STRING, isMany: true },
 	graphPropertyJson: { predicateIri: 'https://w3id.org/EDUcore/graphProperty', datatypeIri: IRI.XSD_STRING, isMany: true },
 	graphRoleValueJson: { predicateIri: 'https://w3id.org/EDUcore/graphRoleValue', datatypeIri: IRI.XSD_STRING, isMany: true },
+	// ontology 0.4's view-rule annotations (snapshot 02; Phase 5): every one a plain literal, three of them stated more than once on a term
+	graphStoredAs: { predicateIri: 'https://w3id.org/EDUcore/graphStoredAs', datatypeIri: IRI.XSD_STRING },
+	graphPropertyOn: { predicateIri: 'https://w3id.org/EDUcore/graphPropertyOn', datatypeIri: IRI.XSD_STRING },
+	graphPropertyOnEdgeType: { predicateIri: 'https://w3id.org/EDUcore/graphPropertyOnEdgeType', datatypeIri: IRI.XSD_STRING },
+	graphSubjectEnd: { predicateIri: 'https://w3id.org/EDUcore/graphSubjectEnd', datatypeIri: IRI.XSD_STRING },
+	graphEdgeEnd: { predicateIri: 'https://w3id.org/EDUcore/graphEdgeEnd', datatypeIri: IRI.XSD_STRING },
+	graphOtherwise: { predicateIri: 'https://w3id.org/EDUcore/graphOtherwise', datatypeIri: IRI.XSD_STRING },
+	graphDerivation: { predicateIri: 'https://w3id.org/EDUcore/graphDerivation', datatypeIri: IRI.XSD_STRING },
+	graphNameProperty: { predicateIri: 'https://w3id.org/EDUcore/graphNameProperty', datatypeIri: IRI.XSD_STRING },
+	graphIriProperty: { predicateIri: 'https://w3id.org/EDUcore/graphIriProperty', datatypeIri: IRI.XSD_STRING },
+	graphJoinEdgeType: { predicateIri: 'https://w3id.org/EDUcore/graphJoinEdgeType', datatypeIri: IRI.XSD_STRING },
+	graphEdgeTypePlaceholder: { predicateIri: 'https://w3id.org/EDUcore/graphEdgeTypePlaceholder', datatypeIri: IRI.XSD_STRING },
+	graphStandardFrom: { predicateIri: 'https://w3id.org/EDUcore/graphStandardFrom', datatypeIri: IRI.XSD_STRING },
+	graphOnEdgeTypeJson: { predicateIri: 'https://w3id.org/EDUcore/graphOnEdgeType', datatypeIri: IRI.XSD_STRING, isMany: true },
+	graphDerivedFromEdgeTypeJson: { predicateIri: 'https://w3id.org/EDUcore/graphDerivedFromEdgeType', datatypeIri: IRI.XSD_STRING, isMany: true },
+	addressKind: { predicateIri: 'https://w3id.org/EDUcore/addressKind', datatypeIri: IRI.XSD_STRING },
+	addressPartJson: { predicateIri: 'https://w3id.org/EDUcore/addressPart', datatypeIri: IRI.XSD_STRING, isMany: true },
+	viewAddressTemplate: { predicateIri: 'https://w3id.org/EDUcore/viewAddressTemplate', datatypeIri: IRI.XSD_STRING },
+	viewAddressEncoding: { predicateIri: 'https://w3id.org/EDUcore/viewAddressEncoding', datatypeIri: IRI.XSD_STRING },
+	viewAddressHashInput: { predicateIri: 'https://w3id.org/EDUcore/viewAddressHashInput', datatypeIri: IRI.XSD_STRING },
 	statesRule: { predicateIri: 'https://w3id.org/EDUcore/statesRule', datatypeIri: IRI.XSD_STRING },
 	proof: { predicateIri: 'https://w3id.org/EDUcore/proof', datatypeIri: IRI.XSD_STRING },
 	versionInfo: { predicateIri: 'http://www.w3.org/2002/07/owl#versionInfo', datatypeIri: IRI.XSD_STRING },
@@ -118,6 +138,7 @@ const REFERENCES_LOCATOR_LIST = Object.freeze([
 	'http://www.w3.org/ns/shacl#targetClass', 'http://www.w3.org/ns/shacl#targetSubjectsOf', 'http://www.w3.org/ns/shacl#property',
 	'http://www.w3.org/ns/shacl#hasValue', 'http://www.w3.org/ns/shacl#not', 'http://www.w3.org/ns/shacl#declare',
 	'http://www.w3.org/ns/shacl#prefixes', 'http://www.w3.org/ns/shacl#sparql', 'http://www.w3.org/ns/shacl#equals', 'http://www.w3.org/ns/shacl#path',
+	'https://w3id.org/EDUcore/graphLiftedTo', // ontology 0.4 (snapshot 02)
 ]);
 const STRUCTURAL_PROVENANCE_TIER = 'structural';
 const RULED_PROPERTY_NAME_LIST = Object.freeze(['termIri', 'rdfTypeList', 'sourceFileName', 'crossRefs']);

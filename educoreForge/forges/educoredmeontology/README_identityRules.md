@@ -36,12 +36,17 @@ layers, assertions, manifests and the rest. So a term in the own namespace may n
 a literal first segment of the address scheme. Those segments are **read at run time** from `lib/edc-uri/uriScheme.json`
 (`kindList[].template`, first segment, placeholders excepted), never copied: today `agent`, `agents`, `assertion`,
 `decisionSchemaBlock`, `layer`, `manifest`, `manifests`, `registry`, `schemaBlock`, `scheme`. Nor may it take the standard's own name,
-`EDUcoreDmeOntology`. The two document headers, `edc:ontology` and `edc:ontology/shapes`, pass: `ontology` is not an address segment.
+`EDUcoreDmeOntology`. The two document headers pass: `edc:ontology` and `edc:ontology/shapes` in snapshot 01 (0.1), and
+`edc:ontologies/dme` and `edc:ontologies/dme/shapes` in snapshot 02 (0.4, the address TQ ruled on 2026-12-12). Neither `ontology` nor
+`ontologies` is a first segment of any address-scheme template, so neither is reserved today (an open item: the scheme does not yet
+declare the ontology document address as a kind).
 
 ## The version
 
-**The version is the last `/`-segment of the ontology file's `owl:versionIRI`**: `<https://w3id.org/EDUcore/ontology/0.1>` gives `0.1`.
-The framework checks it against `publishedVersion` in the snapshot's `standardSourceLocation` (they agree: `0.1`).
+**The version is the last `/`-segment of the ontology file's `owl:versionIRI`**: `<https://w3id.org/EDUcore/ontology/0.1>` gives `0.1`
+(snapshot 01); `<https://w3id.org/EDUcore/ontologies/dme/0.4>` gives `0.4` (snapshot 02). The header is found by its `rdf:type
+owl:Ontology`, never by its address, and no address is held in code. The framework checks the version against `publishedVersion` in
+the snapshot's `standardSourceLocation`. `parserDescriptor.ini` pins snapshot 02 as the default; snapshot 01 still forges and round-trips.
 
 **The two files agree when their `owl:versionInfo` strings are equal** (today both say `"0.1 draft"`). Each file has exactly one
 `owl:Ontology` header stating exactly one `owl:versionInfo`. A snapshot whose files disagree is refused. If the shapes file also states

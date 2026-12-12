@@ -191,6 +191,8 @@ taskList.push((args, next) => {
 // forge code (independentRoleCounts.json); identity (D5); every term-to-term statement as an edge or a crossRef; one refusal per
 // profile rule, each from a one-statement fixture
 // ---------------------------------------------------------------------------------------------------------------------------
+// snapshot 01 forged under the profile as Phase 3 left it (HEAD 29be2e09), before ontology 0.4's rows were added (Phase 5 step one)
+const SNAPSHOT_01_FORGE_SHA256 = 'f0bca022f3f53b1c419653d1e1ba85c7f8f7ba8ab4ae7140ff904013b9ec732a';
 const INDEPENDENT_COUNTS_PATH = path.join(BUNDLE_DIR, 'test', 'independentCount', 'independentRoleCounts.json');
 const forgeOf = ({ sourcePath }, callback) => require(path.join(BUNDLE_DIR, 'forgeEducoredmeontology'))({ embedder: null }).forge({ sourcePath, owner: 'test', skipEmbedding: true }, callback);
 const countByOf = (itemList, propertyNameOf) => itemList.reduce((countBy, oneItem) => ({ ...countBy, [propertyNameOf(oneItem)]: (countBy[propertyNameOf(oneItem)] || 0) + 1 }), {});
@@ -220,6 +222,7 @@ taskList.push((args, next) => {
 		const crossRefRawList = forgeResult.nodes.reduce((rawList, oneNode) => rawList.concat(JSON.parse(oneNode.properties.crossRefs || '[]').map((oneCrossRef) => oneCrossRef.raw)), []);
 		harness.ok('s5_forge no crossRef names a term the snapshot defines (a defined term is an edge)', crossRefRawList.length > 0 && crossRefRawList.every((rawIri) => !termNodeList.some((oneNode) => oneNode.properties.termIri === rawIri)), JSON.stringify(crossRefRawList.filter((rawIri) => termNodeList.some((oneNode) => oneNode.properties.termIri === rawIri))));
 		harness.ok('s5_forge xsd:string rides in crossRefs (a datatype IRI is not a term of the ontology)', crossRefRawList.indexOf('http://www.w3.org/2001/XMLSchema#string') !== -1, 'xsd:string absent');
+		harness.equal('s5_forge snapshot 01 output is byte-identical to its Phase 3 forge (sha256 of nodes+edges, measured under the 0.1-only profile before 0.4 rows were added)', crypto.createHash('sha256').update(JSON.stringify({ nodes: forgeResult.nodes, edges: forgeResult.edges })).digest('hex'), SNAPSHOT_01_FORGE_SHA256);
 		forgeOf({ sourcePath: SNAPSHOT_DIR }, (secondError, secondResult) => {
 			harness.ok('s5_forge determinism: a second forge is byte-identical', !secondError && JSON.stringify({ nodes: secondResult.nodes, edges: secondResult.edges }) === JSON.stringify({ nodes: forgeResult.nodes, edges: forgeResult.edges }), secondError || 'the two forges differ');
 			next('', { ...args, forgeResult });
@@ -365,6 +368,105 @@ taskList.push((args, next) => {
 		verdictOverDouble({ forgeResult: plantedForgeResult, outputName: 'removedTriple' }, (verdictError, verdict) => {
 			harness.ok('s7_planted one triple removed from a copy of the source, judged against the original: lost 1, invented 0', !verdictError && verdict.lostTotal === 1 && verdict.inventedTotal === 0, verdictError || verdictSummaryOf(verdict));
 			next('', args);
+		});
+	});
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// step 8 — snapshot 02: ontology 0.4 (educoreOntologyForge Phase 5, step one). The pinned text; the version and the document address
+// read from the Turtle and never from a constant; role counts against the rdflib count committed BEFORE the forge first ran on 0.4
+// (independentRoleCounts-02.json, commit 29be2e09); the round trip; parserDescriptor.ini pins 02 as the default snapshot
+// ---------------------------------------------------------------------------------------------------------------------------
+const SNAPSHOT_02_DIR = path.join(BUNDLE_DIR, 'assets', 'standardSourceData', '02');
+// checked on the authority copy by NIMBLE_MANTEL, 2026-12-12 (Phase 5 brief, step one)
+const PINNED_02_SHA256_BY_FILE_NAME = Object.freeze({
+	[ONTOLOGY_FILE_NAME]: '5c1a9181edcd89abca02ddf596bdf39db617e5d7eb496e133a7939d96d826354',
+	[SHAPES_FILE_NAME]: 'd4ea9760b515db9166048d6c900ea96602c03262ee64ef05d23d55977a25846a',
+});
+const INDEPENDENT_COUNTS_02_PATH = path.join(BUNDLE_DIR, 'test', 'independentCount', 'independentRoleCounts-02.json');
+const OWL_ONTOLOGY_TYPE_IRI = 'http://www.w3.org/2002/07/owl#Ontology';
+// the 0.4 document address as written in the Turtle; used ONLY to respell a fixture, never to read the version
+const DOCUMENT_ADDRESS_02_TEXT = 'https://w3id.org/EDUcore/ontologies/dme';
+const RESPELLED_DOCUMENT_ADDRESS_TEXT = 'https://w3id.org/EDUcore/ontologies/zzRespelled';
+// fixtureFrom02 — a fresh standardSourceData/ holding ONLY a copy of snapshot 02 under the given name, each named file edited and its
+// SHA256SUMS line rewritten
+const fixtureFrom02 = ({ containerName, textEditByFileName }) => {
+	const snapshotDirPath = path.join(temporaryDirPath, containerName, 'standardSourceData', '02');
+	fs.mkdirSync(path.dirname(snapshotDirPath), { recursive: true });
+	fs.cpSync(SNAPSHOT_02_DIR, snapshotDirPath, { recursive: true });
+	const sumsPath = path.join(snapshotDirPath, 'SHA256SUMS');
+	Object.keys(textEditByFileName).forEach((fileName) => {
+		const filePath = path.join(snapshotDirPath, fileName);
+		const originalHash = sha256Of(filePath);
+		fs.writeFileSync(filePath, textEditByFileName[fileName](fs.readFileSync(filePath, 'utf8')));
+		fs.writeFileSync(sumsPath, fs.readFileSync(sumsPath, 'utf8').replace(originalHash, sha256Of(filePath)));
+	});
+	return snapshotDirPath;
+};
+taskList.push((args, next) => {
+	harness.section('step 8 — snapshot 02 (ontology 0.4): the pinned text, its version, its address, read from the Turtle');
+	Object.keys(PINNED_02_SHA256_BY_FILE_NAME).forEach((fileName) => {
+		harness.equal(`s8_snapshot02 ${fileName} is the pinned 0.4 text`, sha256Of(path.join(SNAPSHOT_02_DIR, fileName)), PINNED_02_SHA256_BY_FILE_NAME[fileName]);
+	});
+	const sumsPath = path.join(SNAPSHOT_02_DIR, 'SHA256SUMS');
+	const sumsLineList = fs.existsSync(sumsPath) ? fs.readFileSync(sumsPath, 'utf8').split('\n').filter((oneLine) => oneLine !== '') : [];
+	harness.equal('s8_snapshot02 SHA256SUMS lists the two Turtle files and the provenance record', JSON.stringify(sumsLineList.map((oneLine) => oneLine.slice(66)).sort()), JSON.stringify([ONTOLOGY_FILE_NAME, SHAPES_FILE_NAME, 'standardSourceLocation'].sort()));
+	harness.ok('s8_snapshot02 every SHA256SUMS line matches its file', sumsLineList.length > 0 && sumsLineList.every((oneLine) => oneLine.slice(0, 64) === sha256Of(path.join(SNAPSHOT_02_DIR, oneLine.slice(66)))), 'a stale line');
+
+	const independentCounts02 = JSON.parse(fs.readFileSync(INDEPENDENT_COUNTS_02_PATH, 'utf8'));
+	harness.equal('s8_snapshot02 the independent count was made over this very text', JSON.stringify(independentCounts02.sourceSha256ByFile), JSON.stringify(PINNED_02_SHA256_BY_FILE_NAME));
+	const sourceProfile = require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologySourceProfile.json'));
+	const loadSnapshot = require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologyTurtleLoader')).loadSnapshotWith({ sourceProfile });
+	const loadOutcomeOf = (snapshotDirPath) => {
+		let outcome;
+		loadSnapshot({ sourcePath: snapshotDirPath }, (loadError, loaded) => {
+			outcome = { loadError, loaded };
+		});
+		return outcome;
+	};
+	const clean = loadOutcomeOf(SNAPSHOT_02_DIR);
+	harness.ok('s8_loader snapshot 02 loads beside 01', !clean.loadError, clean.loadError);
+	harness.equal('s8_loader version 0.4 from owl:versionIRI, versionInfo "0.4 draft" in both files', JSON.stringify(clean.loaded ? [clean.loaded.version, clean.loaded.versionInfo] : null), JSON.stringify(['0.4', '0.4 draft']));
+	harness.equal('s8_loader the two files through the shared reader: the triple counts rdflib made', JSON.stringify(clean.loaded ? clean.loaded.fileReadingList.map((oneReading) => [oneReading.sourceFileName, oneReading.tripleList.length]) : null), JSON.stringify([ONTOLOGY_FILE_NAME, SHAPES_FILE_NAME].map((fileName) => [fileName, independentCounts02.tripleCountByFile[fileName]])));
+	const respelledDirPath = fixtureFrom02({ containerName: 'respelledAddress', textEditByFileName: { [ONTOLOGY_FILE_NAME]: (text) => text.split(DOCUMENT_ADDRESS_02_TEXT).join(RESPELLED_DOCUMENT_ADDRESS_TEXT), [SHAPES_FILE_NAME]: (text) => text.split(DOCUMENT_ADDRESS_02_TEXT).join(RESPELLED_DOCUMENT_ADDRESS_TEXT) } });
+	const respelled = loadOutcomeOf(respelledDirPath);
+	harness.ok('s8_version the document address is read, not held: the text respelled to another address still gives 0.4', !respelled.loadError && respelled.loaded.version === '0.4', respelled.loadError || JSON.stringify(respelled.loaded && respelled.loaded.version));
+	const disagreeDirPath = fixtureFrom02({ containerName: 'versionDisagree02', textEditByFileName: { [SHAPES_FILE_NAME]: (text) => text.replace('owl:versionInfo "0.4 draft"', 'owl:versionInfo "0.5 draft"') } });
+	harness.match('s8_version REFUSED: a 0.4 snapshot whose two files disagree on owl:versionInfo', String(loadOutcomeOf(disagreeDirPath).loadError || 'ACCEPTED'), /disagree on owl:versionInfo/);
+	const versionIriDisagreeDirPath = fixtureFrom02({ containerName: 'versionIriDisagree02', textEditByFileName: { [SHAPES_FILE_NAME]: (text) => text.replace('owl:versionInfo "0.4 draft" ;', `owl:versionInfo "0.4 draft" ;\n    owl:versionIRI <${DOCUMENT_ADDRESS_02_TEXT}/shapes/0.3> ;`) } });
+	harness.match('s8_version REFUSED: the shapes file\'s owl:versionIRI names another version', String(loadOutcomeOf(versionIriDisagreeDirPath).loadError || 'ACCEPTED'), /gives version '0\.3'/);
+
+	const descriptorText = fs.readFileSync(path.join(BUNDLE_DIR, 'parserDescriptor.ini'), 'utf8');
+	const defaultSnapshotList = descriptorText.split('\n').filter((oneLine) => /^defaultSnapshot=/.test(oneLine)).map((oneLine) => oneLine.replace('defaultSnapshot=', '').trim());
+	harness.equal('s8_descriptor parserDescriptor.ini pins exactly one defaultSnapshot, 02', JSON.stringify(defaultSnapshotList), JSON.stringify(['02']));
+
+	forgeOf({ sourcePath: SNAPSHOT_02_DIR }, (forgeError, forgeResult) => {
+		harness.ok('s8_forge snapshot 02 forges', !forgeError, forgeError);
+		if (forgeError) {
+			next('', args);
+			return;
+		}
+		harness.equal('s8_forge role counts equal the rdflib count committed before the forge first ran on 0.4', sortedJson(countByOf(forgeResult.nodes, (oneNode) => oneNode.role)), sortedJson(independentCounts02.nodeCountByRole));
+		harness.equal('s8_forge version 0.4, self-described by the ontology', JSON.stringify([forgeResult.metadata.version, forgeResult.metadata.versionSource]), JSON.stringify(['0.4', 'spec']));
+		const headerIriList = forgeResult.nodes.filter((oneNode) => oneNode.properties.rdfTypeList !== undefined && JSON.parse(oneNode.properties.rdfTypeList).indexOf(OWL_ONTOLOGY_TYPE_IRI) !== -1).map((oneNode) => oneNode.properties.termIri).sort();
+		harness.equal('s8_forge the two document headers carry the addresses the Turtle states (TQ: …/ontologies/dme and …/shapes)', JSON.stringify(headerIriList), JSON.stringify([DOCUMENT_ADDRESS_02_TEXT, `${DOCUMENT_ADDRESS_02_TEXT}/shapes`]));
+		harness.ok('s8_identity no stableId starts with http (D5)', forgeResult.nodes.every((oneNode) => !/^http/i.test(oneNode.stableId)), forgeResult.nodes.filter((oneNode) => /^http/i.test(oneNode.stableId)).map((oneNode) => oneNode.stableId).join(', '));
+		verdictOverDouble({ forgeResult, outputName: 'clean02', snapshotPath: SNAPSHOT_02_DIR }, (verdictError, verdict) => {
+			harness.ok('s8_roundTrip snapshot 02 clean: invented 0, lost 0, omitted 0 over every triple of both files', !verdictError && verdict.roundTripClean === true && verdict.inventedTotal === 0 && verdict.lostTotal === 0 && verdict.explicitlyOmittedTotal === 0, verdictError || verdictSummaryOf(verdict));
+			const liftedGraph = cloneJson({ nodes: forgeResult.nodes, edges: forgeResult.edges });
+			const liftedEdgeIndex = liftedGraph.edges.findIndex((oneEdge) => (oneEdge.properties || {}).locator === 'https://w3id.org/EDUcore/graphLiftedTo');
+			harness.ok('s8_roundTrip the forge carries edc:graphLiftedTo as one REFERENCES edge', liftedEdgeIndex !== -1 && liftedGraph.edges.filter((oneEdge) => (oneEdge.properties || {}).locator === 'https://w3id.org/EDUcore/graphLiftedTo').length === 1, String(liftedEdgeIndex));
+			liftedGraph.edges.splice(liftedEdgeIndex, 1);
+			verdictOverDouble({ forgeResult: liftedGraph, outputName: 'twinLifted02', snapshotPath: SNAPSHOT_02_DIR }, (liftedError, liftedVerdict) => {
+				harness.ok('s8_roundTrip twin observed RED: the edc:graphLiftedTo edge dropped is lost 1, invented 0', !liftedError && liftedVerdict.lostTotal === 1 && liftedVerdict.inventedTotal === 0, liftedError || verdictSummaryOf(liftedVerdict));
+			const droppedPropertyGraph = cloneJson({ nodes: forgeResult.nodes, edges: forgeResult.edges });
+			const templateNode = droppedPropertyGraph.nodes.find((oneNode) => oneNode.properties.viewAddressTemplate !== undefined);
+			delete templateNode.properties.viewAddressTemplate;
+			verdictOverDouble({ forgeResult: droppedPropertyGraph, outputName: 'twin02', snapshotPath: SNAPSHOT_02_DIR }, (twinError, twinVerdict) => {
+				harness.ok('s8_roundTrip twin observed RED: a 0.4 annotation (edc:viewAddressTemplate) dropped is lost', !twinError && twinVerdict.lostTotal === 1 && twinVerdict.inventedTotal === 0, twinError || verdictSummaryOf(twinVerdict));
+				next('', args);
+			});
+			});
 		});
 	});
 });
