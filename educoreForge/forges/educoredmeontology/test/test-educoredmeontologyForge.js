@@ -186,6 +186,98 @@ taskList.push((args, next) => {
 	next('', args);
 });
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// step 5 — the forge: the walk, declaration and hooks over snapshot 01. Role counts against the rdflib count committed before any
+// forge code (independentRoleCounts.json); identity (D5); every term-to-term statement as an edge or a crossRef; one refusal per
+// profile rule, each from a one-statement fixture
+// ---------------------------------------------------------------------------------------------------------------------------
+const INDEPENDENT_COUNTS_PATH = path.join(BUNDLE_DIR, 'test', 'independentCount', 'independentRoleCounts.json');
+const forgeOf = ({ sourcePath }, callback) => require(path.join(BUNDLE_DIR, 'forgeEducoredmeontology'))({ embedder: null }).forge({ sourcePath, owner: 'test', skipEmbedding: true }, callback);
+const countByOf = (itemList, propertyNameOf) => itemList.reduce((countBy, oneItem) => ({ ...countBy, [propertyNameOf(oneItem)]: (countBy[propertyNameOf(oneItem)] || 0) + 1 }), {});
+const sortedJson = (countBy) => JSON.stringify(Object.keys(countBy).sort().reduce((sorted, oneName) => ({ ...sorted, [oneName]: countBy[oneName] }), {}));
+taskList.push((args, next) => {
+	harness.section('step 5 — the forge over snapshot 01');
+	forgeOf({ sourcePath: SNAPSHOT_DIR }, (forgeError, forgeResult) => {
+		harness.ok('s5_forge snapshot 01 forges', !forgeError, forgeError);
+		if (forgeError) {
+			next('', args);
+			return;
+		}
+		const independentCounts = JSON.parse(fs.readFileSync(INDEPENDENT_COUNTS_PATH, 'utf8'));
+		harness.equal('s5_forge role counts equal the independent rdflib count (committed before the forge)', sortedJson(countByOf(forgeResult.nodes, (oneNode) => oneNode.role)), sortedJson(independentCounts.nodeCountByRole));
+		harness.equal('s5_forge version 0.1, self-described by the ontology', JSON.stringify([forgeResult.metadata.version, forgeResult.metadata.versionSource]), JSON.stringify(['0.1', 'spec']));
+		harness.ok('s5_identity no stableId starts with http (D5)', forgeResult.nodes.every((oneNode) => !/^http/i.test(oneNode.stableId)), forgeResult.nodes.filter((oneNode) => /^http/i.test(oneNode.stableId)).map((oneNode) => oneNode.stableId).join(', '));
+		const termNodeList = forgeResult.nodes.filter((oneNode) => oneNode.role !== 'DmeStandardRoot');
+		harness.ok('s5_identity every term carries its full IRI as termIri, and its stableId is that IRI under a declared prefix', termNodeList.every((oneNode) => typeof oneNode.properties.termIri === 'string' && /^https?:\/\//.test(oneNode.properties.termIri)), 'a term without termIri');
+		harness.equal('s5_identity edc:Meaning is <https://w3id.org/EDUcore/Meaning>', (forgeResult.nodes.find((oneNode) => oneNode.stableId === 'edc:Meaning') || { properties: {} }).properties.termIri, `${EDC_NAMESPACE_IRI}Meaning`);
+		harness.ok('s5_forge every node has _source EDUcoreDmeOntology', forgeResult.nodes.every((oneNode) => oneNode.properties._source === STANDARD_SOURCE), 'a node of another source');
+		const nodeByStableId = forgeResult.nodes.reduce((byStableId, oneNode) => ({ ...byStableId, [oneNode.stableId]: oneNode }), {});
+		const borrowedNodeList = termNodeList.filter((oneNode) => !oneNode.properties.termIri.startsWith(EDC_NAMESPACE_IRI));
+		harness.equal('s5_forge the borrowed terms (21, the rdflib census: the work order said twenty) each hang from its file\'s header (D6)', JSON.stringify([borrowedNodeList.length, borrowedNodeList.every((oneNode) => nodeByStableId[oneNode.properties.parentId] && JSON.parse(nodeByStableId[oneNode.properties.parentId].properties.rdfTypeList).indexOf('http://www.w3.org/2002/07/owl#Ontology') !== -1 && nodeByStableId[oneNode.properties.parentId].properties.sourceFileName === oneNode.properties.sourceFileName)]), JSON.stringify([independentCounts.nodeCountByReason.borrowedTerm, true]));
+		const conceptNodeList = forgeResult.nodes.filter((oneNode) => oneNode.role === 'DmeOptionValue');
+		harness.ok('s5_forge every concept hangs from a concept scheme by HAS_VALUE', conceptNodeList.length > 0 && conceptNodeList.every((oneNode) => forgeResult.edges.some((oneEdge) => oneEdge.type === 'HAS_VALUE' && oneEdge.toRef.id === oneNode.stableId && nodeByStableId[oneEdge.fromRef.id].role === 'DmeOptionSet')), 'a concept without its scheme');
+		harness.ok('s5_forge no node carries a property named key (polyArch2)', forgeResult.nodes.every((oneNode) => oneNode.properties.key === undefined), 'a key property');
+		const crossRefRawList = forgeResult.nodes.reduce((rawList, oneNode) => rawList.concat(JSON.parse(oneNode.properties.crossRefs || '[]').map((oneCrossRef) => oneCrossRef.raw)), []);
+		harness.ok('s5_forge no crossRef names a term the snapshot defines (a defined term is an edge)', crossRefRawList.length > 0 && crossRefRawList.every((rawIri) => !termNodeList.some((oneNode) => oneNode.properties.termIri === rawIri)), JSON.stringify(crossRefRawList.filter((rawIri) => termNodeList.some((oneNode) => oneNode.properties.termIri === rawIri))));
+		harness.ok('s5_forge xsd:string rides in crossRefs (a datatype IRI is not a term of the ontology)', crossRefRawList.indexOf('http://www.w3.org/2001/XMLSchema#string') !== -1, 'xsd:string absent');
+		forgeOf({ sourcePath: SNAPSHOT_DIR }, (secondError, secondResult) => {
+			harness.ok('s5_forge determinism: a second forge is byte-identical', !secondError && JSON.stringify({ nodes: secondResult.nodes, edges: secondResult.edges }) === JSON.stringify({ nodes: forgeResult.nodes, edges: forgeResult.edges }), secondError || 'the two forges differ');
+			next('', { ...args, forgeResult });
+		});
+	});
+});
+
+// one fixture per profile rule: a single snapshot 01 whose named file gains the given text (SHA256SUMS rewritten to match)
+const REFUSAL_FIXTURE_LIST = Object.freeze([
+	{ ruleName: 'unreadPredicate', appendText: 'edc:Meaning edc:zzUnreadPredicate "x" .', expectedPattern: /a predicate the profile does not read/ },
+	{ ruleName: 'unreadType', appendText: 'edc:ZzThing a skos:Collection .', expectedPattern: /neither maps to a role nor carries/ },
+	{ ruleName: 'twoRoleTypes', appendText: 'edc:ZzThing a owl:Class , skos:ConceptScheme .', expectedPattern: /2 role-deciding rdf:type/ },
+	{ ruleName: 'literalDatatype', appendText: 'edc:ZzThing a owl:Class ; rdfs:label "x" .', expectedPattern: /has a literal of datatype/ },
+	{ ruleName: 'oneValueTwice', appendText: 'edc:ZzThing a owl:Class ; rdfs:label "x"@en , "y"@en .', expectedPattern: /states label 2 times/ },
+	{ ruleName: 'danglingTarget', appendText: 'edc:ZzThing a owl:Class ; rdfs:subClassOf edc:ZzNowhere .', expectedPattern: /a dangling target is refused/ },
+	{ ruleName: 'crossRefToDefinedTerm', appendText: 'edc:ZzThing a owl:Class ; rdfs:seeAlso edc:Meaning .', expectedPattern: /only toward another vocabulary's IRI/ },
+	{ ruleName: 'literalWhereIri', appendText: 'edc:ZzThing a owl:Class ; rdfs:subClassOf "x" .', expectedPattern: /has a literal object/ },
+	{ ruleName: 'iriWhereLiteral', appendText: 'edc:ZzThing a owl:Class ; rdfs:label edc:Meaning .', expectedPattern: /has an IRI object/ },
+	{ ruleName: 'listOfLiterals', appendText: 'edc:ZzThing a owl:Class ; owl:disjointUnionOf ( "x" ) .', expectedPattern: /holds a literal item/ },
+	{ ruleName: 'listWhereIri', appendText: 'edc:ZzThing a owl:Class ; rdfs:subClassOf ( edc:Meaning ) .', expectedPattern: /has a blank-node \(list\) object/ },
+	{ ruleName: 'subjectInBothFiles', fileName: SHAPES_FILE_NAME, appendText: 'edc:Meaning rdfs:seeAlso <https://example.org/x> .', expectedPattern: /is stated in educoreOntology\.ttl and in educoreOntologyShapes\.ttl/ },
+	{ ruleName: 'conceptInNoScheme', appendText: 'edc:ZzThing a edc:ClaimKind .', expectedPattern: /exactly one concept scheme/ },
+	{ ruleName: 'inSchemeOnNonConcept', appendText: 'edc:ZzThing a owl:Class ; skos:inScheme edc:Meaning .', expectedPattern: /which only a concept may/ },
+	{ ruleName: 'untypedUnread', appendText: 'edc:ZzThing rdfs:label "x"@en .', expectedPattern: /has no rdf:type/ },
+	{ ruleName: 'headerWithAnotherType', appendText: 'edc:ontology a owl:Class .', expectedPattern: /a header is a header only/ },
+	{ ruleName: 'subjectUnderNoPrefix', appendText: '<https://example.org/zz> a owl:Class .', expectedPattern: /no prefix the snapshot declares/ },
+	{ ruleName: 'termNamedForAddress', appendText: 'edc:layer a owl:Class .', expectedPattern: /a first segment the address scheme uses/ },
+	{ ruleName: 'termNamedForStandard', appendText: 'edc:EDUcoreDmeOntology a owl:Class .', expectedPattern: /the standard's own name/ },
+]);
+const refusalSnapshotFrom = ({ ruleName, fileName, appendText }) => {
+	const snapshotDirPath = path.join(temporaryDirPath, 'refusal', ruleName, 'standardSourceData', '01');
+	fs.mkdirSync(path.dirname(snapshotDirPath), { recursive: true });
+	fs.cpSync(SNAPSHOT_DIR, snapshotDirPath, { recursive: true });
+	const filePath = path.join(snapshotDirPath, fileName);
+	const originalHash = sha256Of(filePath);
+	fs.appendFileSync(filePath, `\n${appendText}\n`);
+	const sumsPath = path.join(snapshotDirPath, 'SHA256SUMS');
+	fs.writeFileSync(sumsPath, fs.readFileSync(sumsPath, 'utf8').replace(originalHash, sha256Of(filePath)));
+	return snapshotDirPath;
+};
+taskList.push((args, next) => {
+	harness.section('step 5 — one refusal per profile rule');
+	const refusalTaskList = new taskListPlus();
+	REFUSAL_FIXTURE_LIST.forEach(({ ruleName, fileName = ONTOLOGY_FILE_NAME, appendText, expectedPattern }) => {
+		refusalTaskList.push((refusalArgs, nextRefusal) => {
+			forgeOf({ sourcePath: refusalSnapshotFrom({ ruleName, fileName, appendText }) }, (forgeError) => {
+				harness.match(`s5_refusal REFUSED by name: ${ruleName}`, String(forgeError || 'ACCEPTED'), expectedPattern);
+				nextRefusal('', refusalArgs);
+			});
+		});
+	});
+	const walk = require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologyWalk'));
+	const planArgs = { loaded: { fileReadingList: [], iriByPrefix: {} }, reservedFirstSegmentList: ['layer'], sourceProfile: require(path.join(BUNDLE_DIR, 'lib', 'educoredmeontologySourceProfile.json')), rootStableId: 'educoredmeontology:root', standardSource: STANDARD_SOURCE };
+	harness.match('s5_refusal REFUSED by name: the walk given no standard name (the naming rule would pass every term)', String(walk.graphPlanOf({ ...planArgs, standardSource: undefined }).problemText || 'ACCEPTED'), /the standard's name is undefined/);
+	harness.match('s5_refusal REFUSED by name: the walk given no reserved first segments', String(walk.graphPlanOf({ ...planArgs, reservedFirstSegmentList: [] }).problemText || 'ACCEPTED'), /reserved first segments are \[\]/);
+	pipeRunner(refusalTaskList.getList(), {}, () => next('', args));
+});
+
 pipeRunner(taskList.getList(), {}, (pipeError) => {
 	if (pipeError) {
 		harness.ok('the suite ran to the end', false, pipeError);

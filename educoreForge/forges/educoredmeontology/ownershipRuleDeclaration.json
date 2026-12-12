@@ -1,0 +1,15 @@
+{
+	"_note": "educoreOntologyForge Phase 3 (2026-12-12): what the EDUcoreDmeOntology forge (forges/educoredmeontology/lib/educoredmeontologyWalk.js) forges, checked by lib/forge-framework/ownershipRule.js at every build. Every own term hangs from the root by the owning edge of its role, except a concept, which its one concept scheme owns by HAS_VALUE, and a borrowed term, which its file's document header owns by HAS_SUPPORT (D6). The ontology's own hierarchy (SUBCLASS_OF, SUBPROPERTY_OF, INVERSE_OF) and every other term-to-term statement (REFERENCES) are relations, not containment, so this rule does not read them.",
+	"kitName": "educoredmeontologyForge",
+	"familyStandardNameList": [],
+	"containmentShapeList": [
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_CLASS", "childRole": "DmeClass", "why": "every owl:Class under the root (educoredmeontologyWalk.js, rootOwnershipEdgeTypeFor)" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_PROPERTY", "childRole": "DmeProperty", "why": "every OWL property under the root: a property's rdfs:domain is a REFERENCES statement, not ownership" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_OPTION_SET", "childRole": "DmeOptionSet", "why": "every skos:ConceptScheme under the root" },
+		{ "parentRole": "DmeStandardRoot", "edgeType": "HAS_SUPPORT", "childRole": "DmeSupport", "why": "the two document headers, the SHACL shapes and constraints, and the prefix declaration under the root" },
+		{ "parentRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "childRole": "DmeOptionValue", "why": "every concept under its one skos:inScheme scheme (kit.emitOptionValue)" },
+		{ "parentRole": "DmeSupport", "edgeType": "HAS_SUPPORT", "childRole": "DmeSupport", "why": "every borrowed term under the document header of the file that states it (work order D6)" }
+	],
+	"rootFiledWithoutEdgeRoleList": [],
+	"shareableShapeList": []
+}
