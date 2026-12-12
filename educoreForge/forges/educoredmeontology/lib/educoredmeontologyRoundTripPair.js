@@ -368,7 +368,14 @@ const moduleFunction =
 						faultList.push(`node '${stableId}' carries no termIri; every term's triples are keyed by its full IRI`);
 						return;
 					}
-					const rdfTypeIriList = JSON.parse(properties.rdfTypeList || '[]');
+					// rdfTypeList and crossRefs are written on every term (the walk, and the framework's finalizer): an absent one is a fault,
+					// never read as an empty list
+					const absentRuledPropertyName = ['rdfTypeList', 'crossRefs'].find((propertyName) => typeof properties[propertyName] !== 'string');
+					if (absentRuledPropertyName !== undefined) {
+						faultList.push(`node '${stableId}' carries no ${absentRuledPropertyName}; every term carries one (an empty list is written as [])`);
+						return;
+					}
+					const rdfTypeIriList = JSON.parse(properties.rdfTypeList);
 					const subjectReading = readingOf({ subjectIri, typeIriList: rdfTypeIriList, statesPrefixDeclaration: properties.prefixName !== undefined });
 					if (subjectReading.problemText !== undefined || subjectReading.reading.role !== role) {
 						faultList.push(`node '${stableId}' (${role}) carries rdfTypeList ${properties.rdfTypeList}, which does not decide that role (${subjectReading.problemText || subjectReading.reading.role})`);
@@ -392,7 +399,7 @@ const moduleFunction =
 					});
 					Object.keys(LIST_PREDICATE_IRI_BY_PROPERTY_NAME).filter((propertyName) => properties[propertyName] !== undefined)
 						.forEach((propertyName) => statements.set(tripleStatementOf({ subjectIri, predicateIri: LIST_PREDICATE_IRI_BY_PROPERTY_NAME[propertyName], objectText: listTextOf(JSON.parse(properties[propertyName])) }), {}));
-					JSON.parse(properties.crossRefs || '[]').forEach((oneCrossRef) => statements.set(tripleStatementOf({ subjectIri, predicateIri: oneCrossRef.locator, objectText: `<${oneCrossRef.raw}>` }), {}));
+					JSON.parse(properties.crossRefs).forEach((oneCrossRef) => statements.set(tripleStatementOf({ subjectIri, predicateIri: oneCrossRef.locator, objectText: `<${oneCrossRef.raw}>` }), {}));
 					const ownerStableIdList = ownerStableIdListByChild.get(stableId) || [];
 					statements.set(structureStatementOf({ stableId, role, parentId: properties.parentId, ownerStableId: ownerStableIdList.length === 1 ? ownerStableIdList[0] : `${ownerStableIdList.length} owners` }), {});
 					statements.set(identityStatementOf({ stableId, name: properties.name, nodePath: properties.path }), {});
