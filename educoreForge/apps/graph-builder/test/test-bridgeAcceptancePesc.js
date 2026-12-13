@@ -1242,7 +1242,13 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // campaign head bb0f8391 (25/26; dataStores/educoreOntologyForge_121126/p6/reanchor/before-test-bridgeAcceptancePesc.txt). CENSUS over this gate's
 // paths (numstat from the P3 tag): apps/graph-builder/lib/build.js 8/0 ONLY (Phase 4 step 4, 7dd79e29: build.js judges the real member list with the
 // ontology-first rule before the manifest is saved). ADD ONLY. No bridge-framework, bridge-maker, interfaces or vocabulary change. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postOntP5EducoredmeontologyPescCompose-121226'; // re-anchored by VIVACIOUS_TASSEL (educoreOntologyForge Phase 6 joint re-anchor; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (VIVACIOUS_TASSEL; the sibling of the Phase 5b seamDiffEmpty re-anchor in the same commit, granted under JOCULAR_EASEL's
+// standing rule via NIMBLE_MANTEL at the Phase 6 gate) ═══ postOntP5EducoredmeontologyPescCompose-121226 -> postOntP5bEducoredmeontologyPescCompose-121226,
+// tag cut ON this commit. Observed RED first at 12ff1fa2, the first cut of this commit, amended before use (25/26;
+// dataStores/educoreOntologyForge_121126/p6/reanchor5b/before-test-bridgeAcceptancePesc.txt). CENSUS over this gate's paths (numstat from the P5 tag):
+// lib/bridge-framework/test/test-bgNosub.js 7/1 ONLY (its PHASE3_ANCHOR_TAG re-anchor in this commit). No bridge-framework source, no bridge-maker, build,
+// interfaces or vocabulary change. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postOntP5bEducoredmeontologyPescCompose-121226'; // re-anchored by VIVACIOUS_TASSEL (educoreOntologyForge Phase 5b re-anchor at the Phase 6 gate; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 

@@ -1300,7 +1300,13 @@ const PHASE1_ANCHOR_TAG = 'postCedsForgeMigration-082926'; // superseded as seam
 // numstat from the P3 tag): apps/graph-builder/lib/build.js 8/0 (Phase 4 step 4, 7dd79e29: the ontology-first judge before save) and
 // forges/educoredmeontology/lib/educoredmeontologyForgeDeclaration.js 15/1 (Phase 5 E2, 4de1e1cb: the ontology's descriptive texts declared for
 // embedding). No forger, replay or replay-manager source, no lib/forge-framework/ change. Allowed-path list NOT widened.
-const PHASE3_ANCHOR_TAG = 'postOntP5EducoredmeontologySeamDiffEmpty-121226'; // re-anchored by VIVACIOUS_TASSEL (educoreOntologyForge Phase 6 joint re-anchor; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (VIVACIOUS_TASSEL; educoreOntologyForge Phase 5b, granted under JOCULAR_EASEL's standing rule via NIMBLE_MANTEL at the
+// Phase 6 gate) ═══ PHASE3_ANCHOR_TAG postOntP5EducoredmeontologySeamDiffEmpty-121226 -> postOntP5bEducoredmeontologySeamDiffEmpty-121226, tag cut ON
+// this commit. Observed RED first at fb980547 (59/64; dataStores/educoreOntologyForge_121126/p6/reanchor5b/before-test-bgNosub.txt). CENSUS (seam
+// paths, numstat from the postOntP5 tag): forges/educoredmeontology/lib/educoredmeontologyForgeDeclaration.js 3/2 ONLY (Phase 5b, 2c03b918: a borrowed
+// term's stableId is educoredmeontology:borrowed/<curie>). No build.js, forger, replay or replay-manager source, no lib/forge-framework/ change.
+// Allowed-path list NOT widened.
+const PHASE3_ANCHOR_TAG = 'postOntP5bEducoredmeontologySeamDiffEmpty-121226'; // re-anchored by VIVACIOUS_TASSEL (educoreOntologyForge Phase 5b re-anchor at the Phase 6 gate; census in the block above); the tag is cut ON this commit
 const GIT_PREFIX = String(spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: TREE_ROOT, encoding: 'utf8' }).stdout || '').trim();
 const cloneJson = scenarioLib.cloneJson;
 const CROSSWALK_PLUGIN_PATH = path.join(scenarioLib.FIXTURE_FORGES_DIR, 'toy', 'bridges', 'toyCrosswalkPlugin.js');
