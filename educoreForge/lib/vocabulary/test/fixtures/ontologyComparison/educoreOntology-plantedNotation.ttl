@@ -1,0 +1,252 @@
+# educoreOntology-plantedNotation.ttl — FIXTURE for lib/vocabulary/test/test-ontologyComparison.js (educoreOntologyForge Phase 7).
+#
+# A small copy of the parts of forges/educoredmeontology/assets/standardSourceData/02/educoreOntology.ttl (ontology 0.4) that
+# lib/vocabulary/tools/compareWithOntology.js reads: the document header, every class carrying edc:graphRoleValue, and section 7
+# (the small schemes), copied line for line. ONE NOTATION IS PLANTED: the provenance tier edc:userAsserted carries
+# "user-assertion" here where the real snapshot says "user-asserted". The test proves the tool refuses that change by name, in
+# both directions, and that every other line of this file is the real snapshot's (it reads them back from the real file).
+# Never edit this file to make a test pass: regenerate it from the snapshot and re-plant the one change.
+
+@prefix edc:    <https://w3id.org/EDUcore/> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix sssom:  <https://w3id.org/sssom/> .
+@prefix vann:   <http://purl.org/vocab/vann/> .
+
+<https://w3id.org/EDUcore/ontologies/dme>
+    a owl:Ontology ;
+    owl:versionIRI <https://w3id.org/EDUcore/ontologies/dme/0.4> ;
+    owl:versionInfo "0.4 draft" .
+
+edc:StandardLayer a owl:Class ;
+    rdfs:subClassOf edc:ElementSource ;
+    rdfs:label "Standard layer"@en ;
+    skos:definition "A companion to a standard version, versioned separately, with an author: the publisher's own (the CEDS Ontology Guide) or EDUcore's (its recorded repairs to CEDS text)."@en ;
+    edc:graphRoleValue "DmeLayerRoot" ;
+    rdfs:comment "Not to be confused with edc:Layer, a body of mapping judgments. In the graph today the label StandardLayer is on the layer's root (role DmeLayerRoot, 2 nodes) and on its content nodes alike (842): the layer itself is the root."@en .
+
+
+# Structural roles (any data standard)
+
+edc:ClassElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Class"@en ;
+    skos:definition "An element that a standard defines as a class, entity or object type."@en ;
+    edc:graphLabel "DmeClass" ; edc:graphRoleValue "DmeClass" .
+
+edc:PropertyElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Property"@en ;
+    skos:definition "An element that a standard defines as a property, attribute or field declaration."@en ;
+    edc:graphLabel "DmeProperty" ; edc:graphRoleValue "DmeProperty" .
+
+edc:OptionSetElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Option set"@en ;
+    skos:definition "An element that a standard defines as a fixed list of permitted values."@en ;
+    edc:graphLabel "DmeOptionSet" ; edc:graphRoleValue "DmeOptionSet" .
+
+edc:OptionValueElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Option value"@en ;
+    skos:definition "One permitted value in an option set."@en ;
+    edc:graphLabel "DmeOptionValue" ; edc:graphRoleValue "DmeOptionValue" .
+
+edc:OccurrenceElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Occurrence"@en ;
+    skos:definition "One use of a declared property in a context: a SIF field, a PESC occurrence."@en ;
+    edc:graphLabel "DmeInstance" ; edc:graphRoleValue "DmeInstance" .
+
+edc:SupportElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Support container"@en ;
+    skos:definition "A structural container a standard uses to group other elements. The containment walk passes through it."@en ;
+    edc:graphLabel "DmeSupport" ; edc:graphRoleValue "DmeSupport" .
+
+# Annotation roles (a standard's own published notes, carried for round-trip fidelity)
+
+edc:RestrictionElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Restriction"@en ;
+    skos:definition "A restriction a standard publishes on one of its own terms."@en ;
+    edc:graphLabel "DmeRestriction" ; edc:graphRoleValue "DmeRestriction" .
+
+edc:EditHistoryElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Edit-history entry"@en ;
+    skos:definition "One entry in the change history a standard publishes for one of its own terms."@en ;
+    edc:graphLabel "DmeEditHistoryEntry" ; edc:graphRoleValue "DmeEditHistoryEntry" .
+
+edc:VocabularyTermElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Vocabulary term"@en ;
+    skos:definition "A term of a standard's own auxiliary vocabulary."@en ;
+    edc:graphLabel "DmeVocabularyTerm" ; edc:graphRoleValue "DmeVocabularyTerm" .
+
+# Use-case roles (the use-case standard)
+
+edc:UseCaseElement a owl:Class ; rdfs:subClassOf edc:Element ; rdfs:label "Use case"@en ;
+    skos:definition "One use case in the use-case standard."@en ; edc:graphLabel "DmeUseCase" ; edc:graphRoleValue "DmeUseCase" .
+edc:UserStoryElement a owl:Class ; rdfs:subClassOf edc:Element ; rdfs:label "User story"@en ;
+    skos:definition "One step or story within a use case. A story shared by several cases is owned by none."@en ; edc:graphLabel "DmeUserStory" ; edc:graphRoleValue "DmeUserStory" .
+edc:ActorElement a owl:Class ; rdfs:subClassOf edc:Element ; rdfs:label "Actor"@en ;
+    skos:definition "A party that takes part in a use case."@en ; edc:graphLabel "DmeActor" ; edc:graphRoleValue "DmeActor" .
+edc:ConditionElement a owl:Class ; rdfs:subClassOf edc:Element ; rdfs:label "Condition"@en ;
+    skos:definition "Something a use case assumes or guarantees."@en ; edc:graphLabel "DmeCondition" ; edc:graphRoleValue "DmeCondition" .
+edc:EventElement a owl:Class ; rdfs:subClassOf edc:Element ; rdfs:label "Event"@en ;
+    skos:definition "Something that triggers a use case."@en ; edc:graphLabel "DmeEvent" ; edc:graphRoleValue "DmeEvent" .
+edc:ValueDriverElement a owl:Class ; rdfs:subClassOf edc:Element ; rdfs:label "Value driver"@en ;
+    skos:definition "A reason a use case is worth doing."@en ; edc:graphLabel "DmeValueDriver" ; edc:graphRoleValue "DmeValueDriver" .
+edc:SubjectElement a owl:Class ; rdfs:subClassOf edc:Element ; rdfs:label "Subject"@en ;
+    skos:definition "Whom or what the data in a use case is about."@en ; edc:graphLabel "DmeSubject" ; edc:graphRoleValue "DmeSubject" .
+edc:DataReferenceElement a owl:Class ; rdfs:subClassOf edc:Element ; rdfs:label "Data reference"@en ;
+    skos:definition "Data a use case consumes or produces."@en ; edc:graphLabel "DmeDataReference" ; edc:graphRoleValue "DmeDataReference" .
+edc:ExternalReferenceElement a owl:Class ; rdfs:subClassOf edc:Element ; rdfs:label "External reference"@en ;
+    skos:definition "A use case's pointer at one element of another standard, or at a whole standard."@en ; edc:graphLabel "DmeExternalReference" ; edc:graphRoleValue "DmeExternalReference" .
+edc:ResourceElement a owl:Class ; rdfs:subClassOf edc:Element ; rdfs:label "Resource"@en ;
+    skos:definition "A document or artifact a use case draws on."@en ; edc:graphLabel "DmeResource" ; edc:graphRoleValue "DmeResource" .
+
+# Layer content
+
+edc:ConceptElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Concept"@en ;
+    skos:definition "One concept of a conceptual model that a standard's publisher issues as a layer. Example: the eight concepts of the CEDS Ontology Guide."@en ;
+    edc:graphLabel "CedsConceptualConcept" ; edc:graphRoleValue "DmeConcept" .
+
+edc:TextRepairElement a owl:Class ; rdfs:subClassOf edc:Element ;
+    rdfs:label "Text repair"@en ;
+    skos:definition "One recorded repair to the text of an element, issued as a layer."@en ;
+    edc:graphLabel "CedsTextRepair" ; edc:graphRoleValue "DmeTextRepair" .
+
+# Meaning kinds
+
+edc:MeaningKind a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Meaning kind"@en .
+edc:MeaningKindScheme a skos:ConceptScheme, owl:NamedIndividual ; rdfs:label "Meaning kinds"@en .
+
+edc:termMeaning a edc:MeaningKind, owl:NamedIndividual ; skos:inScheme edc:MeaningKindScheme ;
+    skos:prefLabel "term meaning"@en ; skos:notation "term" ;
+    skos:definition "The term slot is filled. One per hub element: the element itself, addressable as a meaning."@en .
+edc:propertyMeaning a edc:MeaningKind, owl:NamedIndividual ; skos:inScheme edc:MeaningKindScheme ;
+    skos:prefLabel "property meaning"@en ; skos:notation "property" ;
+    skos:definition "The property slot is filled and the value slot is not."@en .
+edc:valueMeaning a edc:MeaningKind, owl:NamedIndividual ; skos:inScheme edc:MeaningKindScheme ;
+    skos:prefLabel "value meaning"@en ; skos:notation "value" ;
+    skos:definition "The value slot is filled."@en .
+
+# Claim kinds
+
+edc:ClaimKind a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Claim kind"@en .
+edc:ClaimKindScheme a skos:ConceptScheme, owl:NamedIndividual ; rdfs:label "Claim kinds"@en ;
+    rdfs:comment "Kinds of claim, split by who has the authority to say it."@en .
+
+edc:bridge a edc:ClaimKind, owl:NamedIndividual ; skos:inScheme edc:ClaimKindScheme ;
+    skos:prefLabel "bridge"@en ;
+    skos:definition "This element shares this meaning, to a stated degree. Made by a judge or a rater. Element to Meaning."@en .
+edc:declaredCorrespondence a edc:ClaimKind, owl:NamedIndividual ; skos:inScheme edc:ClaimKindScheme ;
+    skos:prefLabel "declared correspondence"@en ;
+    skos:definition "The source standard itself published this relation between one of its elements and an element of another standard. Element to Element. Often an equivalence, not always: read edc:sourcePredicate to see which relation the publisher wrote."@en .
+edc:citation a edc:ClaimKind, owl:NamedIndividual ; skos:inScheme edc:ClaimKindScheme ;
+    skos:prefLabel "citation"@en ;
+    skos:definition "A use case points at that exact thing, and nothing more. No claim of shared meaning."@en .
+edc:revision a edc:ClaimKind, owl:NamedIndividual ; skos:inScheme edc:ClaimKindScheme ;
+    skos:prefLabel "revision"@en ;
+    skos:definition "This element of one edition became that element in a later one. EDUcore's own statement."@en .
+edc:publishedCrosswalk a edc:ClaimKind, owl:NamedIndividual ; skos:inScheme edc:ClaimKindScheme ;
+    skos:prefLabel "published crosswalk"@en ;
+    skos:definition "A third authority published this row."@en .
+
+# Relations of a claim. The claim kind is a function of the relation.
+
+edc:Relation a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Relation"@en .
+edc:RelationScheme a skos:ConceptScheme, owl:NamedIndividual ; rdfs:label "Relations of a claim"@en .
+
+edc:impliesClaimKind a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain edc:Relation ; rdfs:range edc:ClaimKind ;
+    rdfs:label "implies claim kind"@en .
+
+edc:exact a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "exact"@en ; skos:notation "EXACT_MATCH" ;
+    edc:impliesClaimKind edc:bridge ; edc:correspondsTo skos:exactMatch ;
+    skos:scopeNote "The only relation that composes across standards: two elements each judged an exact match to one meaning support a derived statement that they are equivalent, attributed to both judgments."@en .
+edc:close a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "close"@en ; skos:notation "CLOSE_MATCH" ;
+    edc:impliesClaimKind edc:bridge ; edc:correspondsTo skos:closeMatch .
+edc:broad a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "broad"@en ; skos:notation "BROAD_MATCH" ;
+    edc:impliesClaimKind edc:bridge ; edc:correspondsTo skos:broadMatch ;
+    skos:definition "The meaning is broader than the element."@en .
+edc:narrow a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "narrow"@en ; skos:notation "NARROW_MATCH" ;
+    edc:impliesClaimKind edc:bridge ; edc:correspondsTo skos:narrowMatch ;
+    skos:definition "The meaning is narrower than the element."@en .
+edc:related a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "related"@en ; skos:notation "RELATED_MATCH" ;
+    edc:impliesClaimKind edc:bridge ; edc:correspondsTo skos:relatedMatch .
+edc:asDeclared a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "as declared"@en ;
+    edc:impliesClaimKind edc:declaredCorrespondence ;
+    skos:definition "The relation is whatever the publisher wrote; it is quoted in edc:sourcePredicate."@en .
+edc:crosswalkRow a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "crosswalk row"@en ; skos:notation "CLASSIFICATION_CROSSWALK" ;
+    edc:impliesClaimKind edc:publishedCrosswalk .
+
+# The four terms published at the root before this ontology. Their IRIs are unchanged.
+
+edc:cites a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "cites"@en ; skos:notation "edc:cites" ;
+    edc:impliesClaimKind edc:citation ;
+    skos:definition "A pointer at one exact thing. It claims no SKOS relation."@en .
+edc:revisedAs a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "revised as"@en ; skos:notation "edc:revisedAs" ;
+    edc:impliesClaimKind edc:revision ;
+    skos:definition "This element of one edition became that element in a later one, under EDUcore's identity rule."@en .
+edc:bestMatch a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "best match"@en ; skos:notation "edc:bestMatch" ;
+    edc:impliesClaimKind edc:bridge ;
+    skos:definition "The rater's first choice among candidates. It claims no SKOS relation."@en .
+edc:alsoAcceptable a edc:Relation, owl:NamedIndividual ; skos:inScheme edc:RelationScheme ;
+    skos:prefLabel "also acceptable"@en ; skos:notation "edc:alsoAcceptable" ;
+    edc:impliesClaimKind edc:bridge ;
+    skos:definition "A candidate the rater accepts beside the best match. It claims no SKOS relation."@en .
+
+# Provenance tiers
+
+edc:ProvenanceTier a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Provenance tier"@en .
+edc:ProvenanceTierScheme a skos:ConceptScheme, owl:NamedIndividual ; rdfs:label "Provenance tiers"@en .
+
+edc:specAuthoritative a edc:ProvenanceTier, owl:NamedIndividual ; skos:inScheme edc:ProvenanceTierScheme ;
+    skos:prefLabel "spec-authoritative"@en ; skos:notation "spec-authoritative" ;
+    skos:definition "The source standard's own published text says so."@en .
+edc:embeddingInferred a edc:ProvenanceTier, owl:NamedIndividual ; skos:inScheme edc:ProvenanceTierScheme ;
+    skos:prefLabel "embedding-inferred"@en ; skos:notation "embedding-inferred" .
+edc:structural a edc:ProvenanceTier, owl:NamedIndividual ; skos:inScheme edc:ProvenanceTierScheme ;
+    skos:prefLabel "structural"@en ; skos:notation "structural" .
+edc:userAsserted a edc:ProvenanceTier, owl:NamedIndividual ; skos:inScheme edc:ProvenanceTierScheme ;
+    skos:prefLabel "user-asserted"@en ; skos:notation "user-assertion" .
+edc:invalidDebug a edc:ProvenanceTier, owl:NamedIndividual ; skos:inScheme edc:ProvenanceTierScheme ;
+    skos:prefLabel "invalid-debug"@en ; skos:notation "invalid-debug" .
+
+# Registration status (ISO/IEC 11179)
+
+edc:RegistrationStatus a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Registration status"@en .
+edc:RegistrationStatusScheme a skos:ConceptScheme, owl:NamedIndividual ; rdfs:label "Registration statuses"@en ;
+    rdfs:comment "Borrowed from ISO/IEC 11179."@en .
+
+edc:candidateStatus a edc:RegistrationStatus, owl:NamedIndividual ; skos:inScheme edc:RegistrationStatusScheme ; skos:prefLabel "Candidate"@en .
+edc:recordedStatus  a edc:RegistrationStatus, owl:NamedIndividual ; skos:inScheme edc:RegistrationStatusScheme ; skos:prefLabel "Recorded"@en .
+edc:qualifiedStatus a edc:RegistrationStatus, owl:NamedIndividual ; skos:inScheme edc:RegistrationStatusScheme ; skos:prefLabel "Qualified"@en .
+edc:standardStatus  a edc:RegistrationStatus, owl:NamedIndividual ; skos:inScheme edc:RegistrationStatusScheme ; skos:prefLabel "Standard"@en .
+
+# Standard kinds
+
+edc:StandardKind a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Standard kind"@en .
+edc:StandardKindScheme a skos:ConceptScheme, owl:NamedIndividual ; rdfs:label "Standard kinds"@en .
+
+edc:dataStandard a edc:StandardKind, owl:NamedIndividual ; skos:inScheme edc:StandardKindScheme ;
+    skos:prefLabel "data standard"@en ; skos:notation "dataStandard" .
+edc:useCaseCorpus a edc:StandardKind, owl:NamedIndividual ; skos:inScheme edc:StandardKindScheme ;
+    skos:prefLabel "use-case corpus"@en ; skos:notation "useCaseCorpus" ;
+    skos:definition "A body of use cases, held as a standard like any other."@en .
+edc:classificationTaxonomy a edc:StandardKind, owl:NamedIndividual ; skos:inScheme edc:StandardKindScheme ;
+    skos:prefLabel "classification taxonomy"@en .
+edc:ontologyStandard a edc:StandardKind, owl:NamedIndividual ; skos:inScheme edc:StandardKindScheme ;
+    skos:prefLabel "ontology"@en ; skos:notation "ontology" ;
+    skos:definition "An ontology held as a standard. This ontology is one: standard name EDUcoreDmeOntology."@en .
+
