@@ -283,7 +283,12 @@ const BASE_TAG = 'preBridgeFramework-081626';
 // educoreOntologyForge-p3forge 65937180. CENSUS (lib/vocabulary/, numstat from the P1c tag): graph-contract.js 3/1 (producer-local stem
 // Educoredmeontology, 3160ecfb), vocabulary.js 5/3 (STANDARD_KIND.ONTOLOGY and its list entry, STANDARD_FAMILY.EDUCOREDMEONTOLOGY, e46835b0). Both ADD
 // MEMBERS ONLY. graph-contract.js is outside (ii)'s allowed vocabulary.js+tests, as P1b's and P1c's rows were. Allowed-path list NOT widened.
-const POST_D1_BASE_TAG = 'postOntP3EducoredmeontologyVocabularyIi-121226'; // re-anchored by COY_ETCHING (educoreOntologyForge Phase 3; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (DOTING_LORGNETTE; educoreOntologyForge Phase 7, the registry compared with the Turtle, granted by JOCULAR_EASEL via NIMBLE_MANTEL 2026-12-12) ═══
+// postOntP3EducoredmeontologyVocabularyIi-121226 -> postOntP7EducoredmeontologyVocabularyIi-121226, tag cut ON this commit. Observed RED first on
+// educoreOntologyForge-p7compare 49d81a67 (59/64; dataStores/educoreOntologyForge_121126/p7/reanchor/before-test-bgNosub.txt). CENSUS (lib/vocabulary/,
+// numstat from the P3 tag): tools/compareWithOntology.js 535/0 and ontologyComparisonAllowances.json 45/0 (outside (ii)'s list), test/test-ontologyComparison.js
+// 241/0 and test/fixtures/ontologyComparison/educoreOntology-plantedNotation.ttl 252/0 (inside it). ADD ONLY; no list in vocabulary.js changed. Allowed-path list NOT widened.
+const POST_D1_BASE_TAG = 'postOntP7EducoredmeontologyVocabularyIi-121226'; // re-anchored by DOTING_LORGNETTE (educoreOntologyForge Phase 7; census in the block above); the tag is cut ON this commit
 // ⟪A THIRD BASELINE — RULING P1-R11, BRIEF-SEAM-reanchorBgSeamUntouched.md, applied 2026-08-29 by
 // STERLING_PEAK during hub kit role migration Phase 0.E4⟫
 //

@@ -1248,7 +1248,14 @@ const composeVerdictOf = ({ status, text, stderr }, untracked) => {
 // dataStores/educoreOntologyForge_121126/p6/reanchor5b/before-test-bridgeAcceptancePesc.txt). CENSUS over this gate's paths (numstat from the P5 tag):
 // lib/bridge-framework/test/test-bgNosub.js 7/1 ONLY (its PHASE3_ANCHOR_TAG re-anchor in this commit). No bridge-framework source, no bridge-maker, build,
 // interfaces or vocabulary change. Allowed-path list NOT widened.
-const P1_BASELINE_COMMIT = 'postOntP5bEducoredmeontologyPescCompose-121226'; // re-anchored by VIVACIOUS_TASSEL (educoreOntologyForge Phase 5b re-anchor at the Phase 6 gate; census in the block above); the tag is cut ON this commit
+// ═══ RE-ANCHOR, 2026-12-12 (DOTING_LORGNETTE; educoreOntologyForge Phase 7, the registry compared with the Turtle, granted by JOCULAR_EASEL via NIMBLE_MANTEL 2026-12-12) ═══
+// postOntP5bEducoredmeontologyPescCompose-121226 -> postOntP7EducoredmeontologyPescCompose-121226, tag cut ON this commit. Observed RED first on
+// educoreOntologyForge-p7compare 49d81a67 (25/26; dataStores/educoreOntologyForge_121126/p7/reanchor/before-test-bridgeAcceptancePesc.txt). CENSUS over this
+// gate's paths (numstat from the P5b tag): lib/vocabulary/tools/compareWithOntology.js 535/0, lib/vocabulary/ontologyComparisonAllowances.json 45/0,
+// lib/vocabulary/test/test-ontologyComparison.js 241/0, lib/vocabulary/test/fixtures/ontologyComparison/educoreOntology-plantedNotation.ttl 252/0, and
+// lib/bridge-framework/test/test-bgNosub.js 6/1 (its POST_D1_BASE_TAG re-anchor in this commit). ADD ONLY; no bridge-framework source, bridge-maker, build,
+// interfaces or vocabulary list change. Allowed-path list NOT widened.
+const P1_BASELINE_COMMIT = 'postOntP7EducoredmeontologyPescCompose-121226'; // re-anchored by DOTING_LORGNETTE (educoreOntologyForge Phase 7; census in the block above); the tag is cut ON this commit
 // the twin range: where the DERIVED order really did move lib/bridge-framework. The same range B4 used.
 const MOVED_RANGE = `${expectedCompose.edfiPluginAcceptedCommitRecorded}..${expectedCompose.b4BaselineCommit}`;
 
