@@ -1,0 +1,3 @@
+# refusal fixture: a literal as a statement subject
+@prefix ex: <https://example.org/ns/> .
+"text" ex:p ex:o .

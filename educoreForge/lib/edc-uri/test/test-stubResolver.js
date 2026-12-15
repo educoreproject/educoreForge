@@ -26,6 +26,7 @@ const crypto = require('crypto');
 const harness = require('../../../test/testLib/harness')(moduleName);
 const { resolveEdcUri, edcIriFor } = require('../stubResolver');
 const edcUri = require('../edcUri');
+const { ontologyReaderDouble } = require('./ontologyReaderDouble');
 const derivedIndexesLib = require('../../uri-contract/derivedIndexes');
 const assertionIdentity = require('../assertionIdentity');
 const { registryFor } = require('../../layer-registry/layerRegistry');
@@ -250,6 +251,18 @@ const caseList = [
 	{ label: 'a question about an element another manifest holds is 404 and names that manifest', uriOrPath: '/EDUcore/manifest/toyLabel/q/Toy/1.2.3/toy:property/OnlyInOther', withReader: true, judge: (resolved) => resolved.httpStatus === 404 && /toyLabel does not hold/.test(resolved.body.error) && /otherLabel does/.test(resolved.body.error) },
 	{ label: 'a hub question about a hub the manifest does not hold is 404 by name', uriOrPath: '/EDUcore/manifest/toyLabel/q/hub/NoSuch/Toy/1.2.3/toy:property/Alpha', withReader: true, judge: (resolved) => resolved.httpStatus === 404 && /holds no hub NoSuch/.test(resolved.body.error) },
 	{ label: 'an element listing the manifest does not hold is 404 by name', uriOrPath: '/EDUcore/manifest/toyLabel/standards/NoSuch/1/elements', withReader: true, judge: (resolved) => resolved.httpStatus === 404 && /lists NoSuch 1/.test(resolved.body.error) },
+	// ⟪ontologyAddresses-121526⟫ the ontology kinds, through the injected reader
+	{ label: 'ontology: the unversioned address answers the current version, its versions and both files with addresses', uriOrPath: '/EDUcore/ontologies/dme', withOntology: true, judge: (resolved) => resolved.httpStatus === 200 && resolved.body.kind === 'ontology' && resolved.body.ontology === 'https://w3id.org/EDUcore/ontologies/dme' && resolved.body.ontologyVersion === '0.4' && resolved.body.versionList.length === 2 && resolved.body.fileList.map((oneFile) => oneFile.address).join() === 'https://w3id.org/EDUcore/ontologies/dme/0.4,https://w3id.org/EDUcore/ontologies/dme/0.4/shapes' },
+	{ label: 'ontology: an older version answers ITSELF, and says which is current', uriOrPath: '/EDUcore/ontologies/dme/0.3', withOntology: true, judge: (resolved) => resolved.httpStatus === 200 && resolved.body.ontologyVersion === '0.3' && resolved.body.currentVersion === '0.4' && resolved.body.fileList[0].fileName === 'toy-0.3.ttl' },
+	{ label: 'ontology: an unknown version is 404 naming the versions there are, never the current one in its place', uriOrPath: '/EDUcore/ontologies/dme/0.9', withOntology: true, judge: (resolved) => resolved.httpStatus === 404 && /has no published version '0\.9'; it has 0\.3, 0\.4/.test(resolved.body.error) && resolved.body.fileList === undefined },
+	{ label: 'ontology: a version of an unknown ontology is 404 naming the ontology', uriOrPath: '/EDUcore/ontologies/nope/0.4', withOntology: true, judge: (resolved) => resolved.httpStatus === 404 && /no published ontology is named 'nope'/.test(resolved.body.error) },
+	{ label: 'ontology: the shapes answer the shapes file alone', uriOrPath: '/EDUcore/ontologies/dme/shapes', withOntology: true, judge: (resolved) => resolved.httpStatus === 200 && resolved.body.fileList.length === 1 && resolved.body.fileList[0].fileName === 'toyShapes-0.4.ttl' },
+	{ label: 'ontology: the shapes of an older version are that version\'s', uriOrPath: '/EDUcore/ontologies/dme/0.3/shapes', withOntology: true, judge: (resolved) => resolved.httpStatus === 200 && resolved.body.fileList[0].fileName === 'toyShapes-0.3.ttl' },
+	{ label: 'ontology: a term answers its label, definition, defining file and long element address', uriOrPath: '/EDUcore/Meaning', withOntology: true, judge: (resolved) => resolved.httpStatus === 200 && resolved.body.term === 'https://w3id.org/EDUcore/Meaning' && resolved.body.label === 'Meaning' && resolved.body.definedIn.address === 'https://w3id.org/EDUcore/ontologies/dme' && resolved.body.element === 'https://w3id.org/EDUcore/EDUcoreDmeOntology/0.4/edc:Meaning' },
+	{ label: 'ontology: a shape says it is defined in the shapes, and says null where the Turtle says nothing', uriOrPath: '/EDUcore/MeaningShape', withOntology: true, judge: (resolved) => resolved.httpStatus === 200 && resolved.body.definedIn.address === 'https://w3id.org/EDUcore/ontologies/dme/shapes' && resolved.body.label === null && resolved.body.comment === null },
+	{ label: 'ontology: an INVENTED term parses but is 404 by name (parsing is no proof)', uriOrPath: '/EDUcore/worstMatch', withOntology: true, judge: (resolved) => resolved.httpStatus === 404 && /no published ontology defines a term 'worstMatch'/.test(resolved.body.error) },
+	{ label: 'ontology: a declared predicate keeps its own answer even with an ontology reader', uriOrPath: '/EDUcore/bestMatch', withOntology: true, judge: (resolved) => resolved.httpStatus === 200 && resolved.body.kind === 'vocabularyTerm' },
+	{ label: 'ontology: without a reader each kind is 501 by name, never a 200', uriOrPath: '/EDUcore/Meaning', judge: (resolved) => resolved.httpStatus === 501 && /without an ontology reader/.test(resolved.body.error) },
 ];
 
 harness.section('the stub answers by SPEC §5.3, for the kinds ML1 resolves');
@@ -330,7 +343,7 @@ const runCase = (caseIndex) => {
 	}
 	const oneCase = caseList[caseIndex];
 	indexStateHolder.indexState = oneCase.predatingIndex ? { indexPresent: false, refusalText: PREDATING_INDEX_REFUSAL_TEXT } : { indexPresent: true };
-	resolveEdcUri({ uriOrPath: oneCase.uriOrPath, registry, blockTextForHash, uriContractReader: oneCase.withReader ? uriContractReader : undefined }, (resolveError, resolved) => {
+	resolveEdcUri({ uriOrPath: oneCase.uriOrPath, registry, blockTextForHash, uriContractReader: oneCase.withReader ? uriContractReader : undefined, ontologyReader: oneCase.withOntology ? ontologyReaderDouble : undefined }, (resolveError, resolved) => {
 		harness.ok(oneCase.label, !resolveError && oneCase.judge(resolved), resolveError || JSON.stringify(resolved).slice(0, 400));
 		runCase(caseIndex + 1);
 	});

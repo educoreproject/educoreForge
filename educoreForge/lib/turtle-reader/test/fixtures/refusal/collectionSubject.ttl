@@ -1,0 +1,3 @@
+# refusal fixture: a collection as a statement subject
+@prefix ex: <https://example.org/ns/> .
+( ex:x ex:y ) ex:p ex:o .

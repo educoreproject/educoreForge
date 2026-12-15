@@ -76,6 +76,13 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 //           by name) instead of the list, until -rebuildUriContractIndexes has run; any other read error is still a 500
 //       Every hash the reader hands over it has verified on read; null means "not published", never an error.
 //
+// @interface ontologyReader (ontologyAddresses-121526) — INJECTED by a server that holds the published ontology files; this module reads none. Optional: without
+// it the five ontology kinds answer 501 by name. null means "nothing of that name is published", never an error.
+//       ontologyEditionFor({ ontologyName, ontologyVersion }, cb(err, { ontologyName, ontologyVersion, currentVersion, versionList: [version], title, description,
+//           standardName, ontologyFile, shapesFile } | null))   ontologyVersion undefined asks for the current one; a file is { fileName, sha256, byteCount, termCount }
+//       ontologyTermFor({ ontologyTermName }, cb(err, { ontologyName, ontologyVersion, standardName, fileRole: 'ontology' | 'shapes', fileName, label, definition,
+//           comment } | null))   from the current versions only; label, definition and comment are null where the Turtle states none
+//
 // ANSWERS: layer → its current STANDARD version (never merely the newest); layerVersion / layerVersionByContent → the version's
 // administration record, status and member blocks; assertion → the one record of its block whose recomputed assertion id is this
 // URI, ⟪F-8 R11-H4, TQ D8b⟫ an abstention's id included: it answers the abstention itself (abstentionAnswer.json says what each kind of
@@ -368,6 +375,9 @@ const questionAnswerFor = ({ kind, partByName, iri, uriContractReader }, done) =
 };
 const withReader = (kind, resolution) => (context, done) => (context.uriContractReader === undefined ? done(answer(501, { kind, error: NO_READER_ERROR(kind) })) : resolution(context, done));
 
+// ⟪ontologyAddresses-121526⟫ the five ontology kinds answer from the injected ontologyReader (the @interface above), or say by name that there is none
+const withOntologyReader = (kind, resolution) => (context, done) => (context.ontologyReader === undefined ? done(answer(501, { kind, error: `kind '${kind}' answers from published ontology files, and this resolver was started without an ontology reader` })) : resolution(context, done));
+
 // ⟪ML3.1, Q4⟫ relation answers. mintUriOf: a URI the stub writes into an answer, minted through edcUri (lane B hard-codes no spelling)
 const mintUriOf = (partByName) => edcUri.mint(partByName).uri;
 const manifestAddressOf = (partByName) => (partByName.manifestRefId !== undefined ? { manifestRefId: partByName.manifestRefId } : { publicLabel: partByName.publicLabel });
@@ -377,6 +387,85 @@ const readerAnswer = ({ kind, readError, found, notFoundText }, answerBodyFor) =
 const currentStandardTagOf = (history) => {
 	const standardList = history.versionList.filter((oneVersion) => oneVersion.statusHistory.length > 0 && oneVersion.statusHistory[oneVersion.statusHistory.length - 1].registrationStatus === 'Standard').sort((leftVersion, rightVersion) => (leftVersion.publishedAt < rightVersion.publishedAt ? 1 : leftVersion.publishedAt > rightVersion.publishedAt ? -1 : 0));
 	return standardList.length === 0 ? null : standardList[0].versionTag;
+};
+// an edition by name and version, or the refusal saying which of the two nothing is published under; never another version in its place
+const ontologyEditionOrRefusal = ({ kind, partByName, ontologyReader }, whenRead) => {
+	const { ontologyName, ontologyVersion } = partByName;
+	ontologyReader.ontologyEditionFor({ ontologyName, ontologyVersion }, (readError, edition) => {
+		if (readError || edition !== null) {
+			whenRead(readError ? answer(500, { kind, error: readError }) : null, edition);
+			return;
+		}
+		if (ontologyVersion === undefined) {
+			whenRead(answer(404, { kind, error: `no published ontology is named '${ontologyName}'` }));
+			return;
+		}
+		ontologyReader.ontologyEditionFor({ ontologyName }, (currentReadError, currentEdition) => {
+			if (currentReadError) {
+				whenRead(answer(500, { kind, error: currentReadError }));
+				return;
+			}
+			whenRead(answer(404, { kind, error: currentEdition === null ? `no published ontology is named '${ontologyName}'` : `ontology '${ontologyName}' has no published version '${ontologyVersion}'; it has ${currentEdition.versionList.join(', ')}` }));
+		});
+	});
+};
+const ontologyFileListOf = ({ ontologyName, ontologyVersion, ontologyFile, shapesFile }) => [
+	{ fileRole: 'ontology', ...ontologyFile, address: mintUriOf({ kind: 'ontologyVersion', ontologyName, ontologyVersion }) },
+	{ fileRole: 'shapes', ...shapesFile, address: mintUriOf({ kind: 'ontologyVersionShapes', ontologyName, ontologyVersion }) },
+];
+const ontologyAnswerFor = (kind) => ({ partByName, iri, ontologyReader }, done) =>
+	ontologyEditionOrRefusal({ kind, partByName, ontologyReader }, (refusal, edition) => {
+		if (refusal) {
+			done(refusal);
+			return;
+		}
+		const { ontologyName, ontologyVersion, currentVersion, versionList, title, description } = edition;
+		done(answer(200, {
+			kind,
+			ontology: iri,
+			ontologyName,
+			title,
+			description,
+			ontologyVersion,
+			currentVersion,
+			versionList: versionList.map((oneVersion) => ({ ontologyVersion: oneVersion, address: mintUriOf({ kind: 'ontologyVersion', ontologyName, ontologyVersion: oneVersion }) })),
+			fileList: ontologyFileListOf(edition),
+		}));
+	});
+const ontologyShapesAnswerFor = (kind) => ({ partByName, iri, ontologyReader }, done) =>
+	ontologyEditionOrRefusal({ kind, partByName, ontologyReader }, (refusal, edition) => {
+		if (refusal) {
+			done(refusal);
+			return;
+		}
+		const { ontologyName, ontologyVersion, currentVersion } = edition;
+		done(answer(200, {
+			kind,
+			shapes: iri,
+			ontologyName,
+			ontologyVersion,
+			currentVersion,
+			ontology: mintUriOf({ kind: 'ontologyVersion', ontologyName, ontologyVersion }),
+			fileList: ontologyFileListOf(edition).filter((oneFile) => oneFile.fileRole === 'shapes'),
+		}));
+	});
+// parsing proves only the spelling (uriScheme.json, ontologyTerm): a word no published ontology defines is refused here
+const ONTOLOGY_KIND_BY_FILE_ROLE = Object.freeze({ ontology: 'ontology', shapes: 'ontologyShapes' });
+const ontologyTermAnswerFor = ({ partByName, iri, ontologyReader }, done) => {
+	const { ontologyTermName } = partByName;
+	ontologyReader.ontologyTermFor({ ontologyTermName }, (readError, found) =>
+		done(
+			readerAnswer({ kind: 'ontologyTerm', readError, found, notFoundText: `no published ontology defines a term '${ontologyTermName}'` }, ({ ontologyName, ontologyVersion, standardName, fileRole, fileName, label, definition, comment }) => ({
+				term: iri,
+				termName: ontologyTermName,
+				label,
+				definition,
+				comment,
+				definedIn: { ontologyName, ontologyVersion, fileRole, fileName, address: mintUriOf({ kind: ONTOLOGY_KIND_BY_FILE_ROLE[fileRole], ontologyName }) },
+				element: mintUriOf({ kind: 'element', standardName, standardVersion: ontologyVersion, elementStableId: `${URI_SCHEME.curiePrefix}:${ontologyTermName}` }),
+			})),
+		),
+	);
 };
 const elementAnswerFor = ({ partByName, iri, uriContractReader }, done) => {
 	const { standardName, standardVersion, elementStableId } = partByName;
@@ -775,6 +864,12 @@ const RESOLUTION_BY_KIND = Object.freeze({
 	},
 	// ⟪ML3-a⟫ a declared mapping predicate answers its definition (uriScheme.json vocabularyTermDefinitionByName)
 	vocabularyTerm: ({ partByName, iri }, done) => done(answer(200, { kind: 'vocabularyTerm', term: iri, termName: partByName.termName, definition: URI_SCHEME.vocabularyTermDefinitionByName[partByName.termName] })),
+	// ⟪ontologyAddresses-121526⟫
+	ontology: withOntologyReader('ontology', ontologyAnswerFor('ontology')),
+	ontologyVersion: withOntologyReader('ontologyVersion', ontologyAnswerFor('ontologyVersion')),
+	ontologyShapes: withOntologyReader('ontologyShapes', ontologyShapesAnswerFor('ontologyShapes')),
+	ontologyVersionShapes: withOntologyReader('ontologyVersionShapes', ontologyShapesAnswerFor('ontologyVersionShapes')),
+	ontologyTerm: withOntologyReader('ontologyTerm', ontologyTermAnswerFor),
 	// ⟪ML3.1, Q4⟫ with a uriContract reader an element and a meaning answer their relations; without one, the parse as in ML1
 	element: (context, done) => (context.uriContractReader === undefined ? done(answer(200, { kind: 'element', partByName: context.partByName, note: 'parsed only: the stub was started without a uriContract reader' })) : elementAnswerFor(context, done)),
 	meaning: ({ partByName, iri, pageNumber, uriContractReader }, done) => {
@@ -852,7 +947,7 @@ const agentAnswerFor = ({ iri, registry }) => {
 	return agent === undefined ? answer(404, { error: `agent ${iri} is not in the agent registry` }) : answer(200, { kind: 'agent', agent });
 };
 
-const resolveEdcUri = ({ uriOrPath, registry, blockTextForHash, uriContractReader } = {}, callback) => {
+const resolveEdcUri = ({ uriOrPath, registry, blockTextForHash, uriContractReader, ontologyReader } = {}, callback) => {
 	if (!registry || (uriContractReader === undefined && typeof blockTextForHash !== 'function')) {
 		callback(refuse.byName({ moduleName, what: 'registry and a uriContractReader are required (or, in a test, blockTextForHash)', where: 'resolveEdcUri({ uriOrPath, registry, uriContractReader })' }).message);
 		return;
@@ -875,7 +970,7 @@ const resolveEdcUri = ({ uriOrPath, registry, blockTextForHash, uriContractReade
 		callback('', answer(501, { kind: parsed.kind, partByName: parsed.partByName, error: `the stub does not resolve kind '${parsed.kind}'` }));
 		return;
 	}
-	resolution({ partByName: parsed.partByName, iri: edcUri.mint({ kind: parsed.kind, ...parsed.partByName }).uri, registry, blockTextForHash, uriContractReader, pageNumber: paging.pageNumber }, (resolved) => callback('', resolved));
+	resolution({ partByName: parsed.partByName, iri: edcUri.mint({ kind: parsed.kind, ...parsed.partByName }).uri, registry, blockTextForHash, uriContractReader, ontologyReader, pageNumber: paging.pageNumber }, (resolved) => callback('', resolved));
 };
 
 module.exports = { resolveEdcUri, edcIriFor, RESOLUTION_BY_KIND, LICENCE_HOLD_BY_STANDARD_KEY, withheldAnswerFor, schemaBlockStandardKeyListFor, subjectPrefixOf, AGENT_PROFILE_FIELD_LIST, W3ID_PATH_PREFIX, moduleName };

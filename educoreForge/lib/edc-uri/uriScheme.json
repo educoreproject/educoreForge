@@ -21,7 +21,8 @@
 		"about": "a part listed here must match its pattern at mint and at parse (Q43, Q51: a content hash is 64 lowercase hex, so a label can never pass for one)",
 		"manifestRefId": "^[0-9a-f]{64}$",
 		"schemaBlockRefId": "^[0-9a-f]{64}$",
-		"decisionBlockHash": "^[0-9a-f]{64}$"
+		"decisionBlockHash": "^[0-9a-f]{64}$",
+		"ontologyTermName": "^(?!(?:bestMatch|alsoAcceptable|cites|revisedAs)$)[A-Za-z][A-Za-z0-9_-]*$"
 	},
 	"listingPaging": {
 		"about": "(ML3.1 Q5) a listing kind answers one page at a time: <listing URI>?<queryParameterName>=N, N an integer from firstPageNumber; absent = the first page; 0, negative, non-integer or past the end is refused by name (no clamping). pageSize is FIXED (no client page size), and a kind in pageSizeByKind answers that size instead, because a card's answer carries its facts and counts beside the elements that map to it and must stay small enough for a model to read, so a cited page means the same slice for everyone.",
@@ -76,7 +77,12 @@
 		{ "kind": "agentOrganisation", "template": "agent/org/{organisationSlug}", "verbatimPartList": [], "about": "an organisation" },
 		{ "kind": "agentList", "template": "agents", "verbatimPartList": [], "about": "(ML3.1 Q5) every agent, profile fields only (persons pseudonymous); a paged listing" },
 		{ "kind": "siteLayerRegistry", "template": "registry/layers", "verbatimPartList": [], "about": "(ML3-b) the whole site's SSSOM mapping registry: it imports every layer's registry (each layer's registry id is its floating layer URI, layer/{layerKey})" },
-		{ "kind": "vocabularyTerm", "template": "{termName}", "verbatimPartList": [], "closedValueListByPartName": { "termName": ["bestMatch", "alsoAcceptable", "cites", "revisedAs"] }, "about": "(ML3-a) a mapping predicate EDUcore declares, spelled as the r1 rater sets already expand it (edc:bestMatch = https://w3id.org/EDUcore/bestMatch; registered, so never respelled). CLOSED: only a term listed here and defined in vocabularyTermDefinitionByName is minted or parsed. D-RATERPRED." }
+		{ "kind": "vocabularyTerm", "template": "{termName}", "verbatimPartList": [], "closedValueListByPartName": { "termName": ["bestMatch", "alsoAcceptable", "cites", "revisedAs"] }, "about": "(ML3-a) a mapping predicate EDUcore declares, spelled as the r1 rater sets already expand it (edc:bestMatch = https://w3id.org/EDUcore/bestMatch; registered, so never respelled). CLOSED: only a term listed here and defined in vocabularyTermDefinitionByName is minted or parsed. D-RATERPRED." },
+		{ "kind": "ontology", "template": "ontologies/{ontologyName}", "verbatimPartList": [], "about": "(ontologyAddresses-121526, TQ Q48) an ontology EDUcore publishes, floating: its current version" },
+		{ "kind": "ontologyVersion", "template": "ontologies/{ontologyName}/{ontologyVersion}", "verbatimPartList": [], "about": "(ontologyAddresses-121526) one published version of an ontology (its owl:versionIRI)" },
+		{ "kind": "ontologyShapes", "template": "ontologies/{ontologyName}/shapes", "verbatimPartList": [], "about": "(ontologyAddresses-121526) the SHACL rules of an ontology's current version; the reserved literal 'shapes' can never be a version" },
+		{ "kind": "ontologyVersionShapes", "template": "ontologies/{ontologyName}/{ontologyVersion}/shapes", "verbatimPartList": [], "about": "(ontologyAddresses-121526) the SHACL rules of one published version" },
+		{ "kind": "ontologyTerm", "template": "{ontologyTermName}", "verbatimPartList": [], "about": "(ontologyAddresses-121526) a term an EDUcore ontology defines. OPEN: its pattern says only how a term name is spelled, so AN ADDRESS THAT PARSES AS THIS KIND MAY NAME NOTHING; only the ontology reader knows which terms exist, and it reads them from the published Turtle. The four vocabularyTerm names are excluded by the pattern, so one word is never two kinds" }
 	],
 	"vocabularyTermDefinitionByName": {
 		"about": "(ML3-a) what each vocabularyTerm means; the stub resolver returns this text. Raters were never asked a SKOS relation, so neither term claims one; agreement is measured on the object (D-RATERPRED).",

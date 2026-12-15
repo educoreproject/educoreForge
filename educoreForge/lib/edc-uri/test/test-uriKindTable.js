@@ -29,6 +29,7 @@ const Database = require('better-sqlite3');
 const { resolveEdcUri } = require('../stubResolver');
 const edcUri = require('../edcUri');
 const { URI_KIND_ROW_LIST } = require('./uriKindTable');
+const { ontologyReaderDouble } = require('./ontologyReaderDouble');
 
 const RELATIONSHIP_BLOCK_KIND = 'relationship';
 const MODEL_READABLE_BYTE_BOUND = 20000; // what a model can read in one answer, as the standards query's own size gate holds
@@ -75,7 +76,7 @@ const uriContractReader = {
 		opened.uriContractReader.schemaBlockFor(schemaBlockRefId, done);
 	},
 };
-const resolve = (requestPath, done) => resolveEdcUri({ uriOrPath: `/EDUcore/${requestPath}`, registry: loaded.registry, uriContractReader }, (resolveError, resolved) => done(resolveError ? { httpStatus: 500, body: { error: resolveError } } : resolved));
+const resolve = (requestPath, done) => resolveEdcUri({ uriOrPath: `/EDUcore/${requestPath}`, registry: loaded.registry, uriContractReader, ontologyReader: ontologyReaderDouble }, (resolveError, resolved) => done(resolveError ? { httpStatus: 500, body: { error: resolveError } } : resolved));
 
 // every page of every card anything maps to stays small enough for a model to read
 const mappedMeaningIriList = new Database(uriContractFilePath, { readonly: true, fileMustExist: true }).prepare('SELECT DISTINCT meaningIri FROM derivedAnswerEdges ORDER BY meaningIri').all().map((oneRow) => oneRow.meaningIri);
