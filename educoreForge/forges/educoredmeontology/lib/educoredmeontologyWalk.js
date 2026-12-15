@@ -135,6 +135,9 @@ const graphPlanOf = ({ loaded, reservedFirstSegmentList, sourceProfile, rootStab
 	if (typeof standardSource !== 'string' || standardSource.length === 0) {
 		return { problemText: `the standard's name is ${JSON.stringify(standardSource)}: the naming rule needs it, and none is assumed` };
 	}
+	if (!Array.isArray(sourceProfile.schemeReservedDocumentIriList)) {
+		return { problemText: `the source profile's schemeReservedDocumentIriList is ${JSON.stringify(sourceProfile.schemeReservedDocumentIriList)}: the headers the naming rule exempts are stated there ([] for none), and none is assumed` };
+	}
 	if (!Array.isArray(reservedFirstSegmentList) || reservedFirstSegmentList.length === 0) {
 		return { problemText: `the reserved first segments are ${JSON.stringify(reservedFirstSegmentList)}: the naming rule needs the address scheme's, and none is assumed` };
 	}
@@ -193,13 +196,17 @@ const graphPlanOf = ({ loaded, reservedFirstSegmentList, sourceProfile, rootStab
 		}
 		const identity = { stableId: stableIdReading.stableId, curie: curieReading.curie, localName: curieReading.localName, isOwnTerm };
 		if (isOwnTerm) {
-			const namingProblem = educoredmeontologyIdentity.namingProblemOf({ stableId: identity.stableId, localName: identity.localName, reservedFirstSegmentList, standardSource });
-			if (namingProblem !== undefined) {
-				return { problemText: namingProblem };
-			}
-			const documentSegmentProblem = headerSubjectIriList.indexOf(subjectIri) !== -1 ? undefined : educoredmeontologyIdentity.documentSegmentProblemOf({ stableId: identity.stableId, localName: identity.localName, documentFirstSegment: documentSegment.documentFirstSegment, documentAddressIri: headerSubjectIriByFileName[sourceProfile.versionIriFileName] });
+			const isDocumentHeader = headerSubjectIriList.indexOf(subjectIri) !== -1;
+			const documentSegmentProblem = isDocumentHeader ? undefined : educoredmeontologyIdentity.documentSegmentProblemOf({ stableId: identity.stableId, localName: identity.localName, documentFirstSegment: documentSegment.documentFirstSegment, documentAddressIri: headerSubjectIriByFileName[sourceProfile.versionIriFileName] });
 			if (documentSegmentProblem !== undefined) {
 				return { problemText: documentSegmentProblem };
+			}
+			// the address scheme now declares the ontology document's address, so the two published headers spell a reserved segment rightly; no other
+			// subject does, not even a document header at another address (ontologyAddresses-121526, JOCULAR_EASEL ruling 7)
+			const isSchemeReservedDocument = isDocumentHeader && sourceProfile.schemeReservedDocumentIriList.indexOf(subjectIri) !== -1;
+			const namingProblem = isSchemeReservedDocument ? undefined : educoredmeontologyIdentity.namingProblemOf({ stableId: identity.stableId, localName: identity.localName, reservedFirstSegmentList, standardSource });
+			if (namingProblem !== undefined) {
+				return { problemText: namingProblem };
 			}
 		}
 		identityBySubjectIri[subjectIri] = identity;

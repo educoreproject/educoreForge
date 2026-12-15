@@ -4,6 +4,7 @@
 	"versionIriFileName": "educoreOntology.ttl",
 	"ownNamespaceIri": "https://w3id.org/EDUcore/",
 	"ownPrefixName": "edc",
+	"schemeReservedDocumentIriList": ["https://w3id.org/EDUcore/ontologies/dme", "https://w3id.org/EDUcore/ontologies/dme/shapes"],
 	"rdfTypePredicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
 	"listFirstPredicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#first",
 	"listRestPredicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#rest",

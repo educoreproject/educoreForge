@@ -115,7 +115,8 @@ const namingProblemOf = ({ stableId, localName, reservedFirstSegmentList, standa
 
 // documentFirstSegmentOf — the first path segment of the ontology document's own address after the EDUcore base, READ from the
 // ontology file's header (<…/EDUcore/ontologies/dme> gives 'ontologies'). A term may not take it (the design authority, 2026-12-12):
-// the address scheme does not yet declare the document address as a kind, so reservedFirstSegmentListOf cannot see it.
+// uriScheme.json reserves 'ontologies' since ontologyAddresses-121526, but this reads the file's own header, so it also covers a document
+// whose address the scheme does not declare (0.1's 'ontology').
 const documentFirstSegmentOf = ({ headerSubjectIri, ownNamespaceIri }) => {
 	if (typeof headerSubjectIri !== 'string' || !headerSubjectIri.startsWith(ownNamespaceIri)) {
 		return { problemText: `the ontology document's address <${headerSubjectIri}> is not under <${ownNamespaceIri}>: the segment a term may not take cannot be read from it, and none is assumed` };
@@ -129,7 +130,7 @@ const documentFirstSegmentOf = ({ headerSubjectIri, ownNamespaceIri }) => {
 
 // documentSegmentProblemOf — a term (never a document header: the caller exempts those) whose first segment is the document's own
 const documentSegmentProblemOf = ({ stableId, localName, documentFirstSegment, documentAddressIri }) => (localName.split(SEGMENT_SEPARATOR)[0] === documentFirstSegment
-	? `the term ${stableId} takes '${documentFirstSegment}', the first segment of the ontology document's own address <${documentAddressIri}>: a term may not take an address's name (the address scheme does not yet declare it; the forge holds the line)`
+	? `the term ${stableId} takes '${documentFirstSegment}', the first segment of the ontology document's own address <${documentAddressIri}>: a term may not take an address's name (read from the document's own header)`
 	: undefined);
 
 module.exports = { ROOT_STABLE_ID, BORROWED_STABLE_ID_SCOPE, STABLE_ID_PATTERN, curieOf, borrowedStableIdOf, reservedFirstSegmentListOf, namingProblemOf, documentFirstSegmentOf, documentSegmentProblemOf, moduleName };

@@ -47,11 +47,12 @@ Refused by name, never repaired:
 layers, assertions, manifests and the rest. So a term in the own namespace may not take, as the first `/`-segment of its local name,
 a literal first segment of the address scheme. Those segments are **read at run time** from `lib/edc-uri/uriScheme.json`
 (`kindList[].template`, first segment, placeholders excepted), never copied: today `agent`, `agents`, `assertion`,
-`decisionSchemaBlock`, `layer`, `manifest`, `manifests`, `registry`, `schemaBlock`, `scheme`. Nor may it take the standard's own name,
+`decisionSchemaBlock`, `layer`, `manifest`, `manifests`, `ontologies`, `registry`, `schemaBlock`, `scheme`. Nor may it take the standard's own name,
 `EDUcoreDmeOntology`. The two document headers pass: `edc:ontology` and `edc:ontology/shapes` in snapshot 01 (0.1), and
-`edc:ontologies/dme` and `edc:ontologies/dme/shapes` in snapshot 02 (0.4, the address TQ ruled on 2026-12-12). Neither `ontology` nor
-`ontologies` is a first segment of any address-scheme template, so neither is reserved today (an open item: the scheme does not yet
-declare the ontology document address as a kind).
+`edc:ontologies/dme` and `edc:ontologies/dme/shapes` in snapshot 02 (0.4, the address TQ ruled on 2026-12-12). Since ontologyAddresses-121526
+the scheme declares the ontology document's address, so `ontologies` is reserved as well. The exemption from the scheme's rule names
+**exactly those two headers** (`schemeReservedDocumentIriList` in the source profile): a header at any other reserved address is refused.
+`ontology` (0.1) is not reserved by the scheme; the forge refuses it to a term by reading the document's own header.
 
 ## The version
 
