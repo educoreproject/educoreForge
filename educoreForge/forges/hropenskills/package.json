@@ -1,0 +1,7 @@
+{
+	"name": "forge-hropenskills",
+	"version": "1.0.0",
+	"main": "forgeHropenskills.js",
+	"description": "HR Open Skills Proficiency API forge bundle — the OpenAPI 3.1 document's components.schemas on lib/openapi-forge: schemas, properties, enums, every $ref as a REFERENCES edge. It does no bridging.",
+	"private": true
+}

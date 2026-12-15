@@ -1,0 +1,21 @@
+{
+  // hropenskillsBridged — HR Open Skills Proficiency API 0.9 (snapshot 02) beside the CEDS and CTDL hubs with its one judged facet
+  // (every property a subject; retrieval by the forge's text nodes, the judge naming the relation), the eduapiBridged form. About 51
+  // properties x 2 hubs; rehearse under --useDebugJudge / --vectorize=false before the real judge.
+  "schemaVersion": "1.0.0",
+  "recipeName": "hropenskillsBridged",
+  "kind": "dev",
+  "description": "HR Open Skills Proficiency API 0.9 beside the CEDS and CTDL hubs with its one judged facet.",
+  "standards": [
+    { "token": "ceds", "version": "current" },
+    { "token": "ctdl", "version": "current" },
+    { "token": "hropenskills", "version": "current" }
+  ],
+  "hubs": [
+    { "standard": "ceds" },
+    { "standard": "ctdl" }
+  ],
+  "bridges": [
+    { "source": "hropenskills", "facet": "", "hubs": ["ceds", "ctdl"], "dependencies": ["hropenskills", "ceds", "ctdl"] }
+  ]
+}

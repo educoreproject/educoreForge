@@ -1,0 +1,7 @@
+standard: HR Open Skills Proficiency API (SkillsAPI), OpenAPI 3.1 schema
+publishedVersion: 0.9
+publishedVersionEvidence: named 0.9 by the HR Open working group (TQ 2026-11-17); the document's own info.version still reads "1.0"
+upstreamUrl: https://github.com/HROpen/SkillsData/blob/0e2968526f0ad6984f3bc40f53a932a451bd3458/schema/openapi.json
+publisher: HR Open Standards Consortium (SkillsData working repository)
+acquiredDate: 2026-12-15
+note: EDITING WARNING. deriveVersionStamp (lib/snapshot-provenance) takes THE ENTIRE REST OF the publishedVersion line as the version, so keep that line bare; citations belong on publishedVersionEvidence.

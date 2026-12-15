@@ -1,0 +1,384 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Skills Proficiency API",
+    "description": "API for retrieving competency statements associated with a referenced object. Terminology aligns with HR Open Common (competency/*): a competency may be a knowledge, skill, ability, attitude, or behavior (see Competency.typeCode). A competency statement links a competency to a target: for a Job/Position it expresses a requirement (required, desired, willTrain), and for a Person it expresses an assertion of possession (held, demonstrated, assessed). Proficiency is expressed relative to an explicit proficiency scale that owns its ordered levels. Performance context and proficiency context may reference external ontology nodes (e.g., CEDS, CASE, ASN, SCD) via URI.",
+    "version": "1.0"
+  },
+  "paths": {
+    "/competencies": {
+      "get": {
+        "summary": "Get competency statements for a target object",
+        "operationId": "getCompetencies",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "Globally unique URI identifying the target object",
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          {
+            "name": "targetType",
+            "in": "query",
+            "required": true,
+            "description": "Type of the target object the id refers to",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Job",
+                "Person",
+                "Position",
+                "Assessment",
+                "Framework",
+                "LearningProgram",
+                "Other"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Competency statements associated with the target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetencyCollection"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "IdentifierType": {
+        "type": "object",
+        "description": "An identifier is a character string used to uniquely identify one instance of an object within an identification scheme that is managed by an agency. Mirrors HR Open Common base/IdentifierType.",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The identifier."
+          },
+          "schemeId": {
+            "type": "string",
+            "description": "The identification of the identifier scheme."
+          },
+          "schemeVersionId": {
+            "type": "string",
+            "description": "The identification of the version of the identifier scheme."
+          },
+          "schemeAgencyId": {
+            "type": "string",
+            "description": "The identification of the agency that manages the identifier scheme."
+          },
+          "schemeLink": {
+            "type": "string",
+            "format": "uri",
+            "description": "The URI that identifies where the identification scheme data is located."
+          },
+          "description": {
+            "type": "string",
+            "description": "The description of the identifier."
+          }
+        }
+      },
+      "CompetencyReference": {
+        "type": "object",
+        "description": "Lightweight, embeddable pointer to a competency package. Carry this inside any host schema (Job, Position, Person, Assessment, LearningProgram, ...); dereference href to retrieve the full CompetencyCollection, or inline the collection directly via the competencies property.",
+        "required": [
+          "id",
+          "targetType"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uri",
+            "description": "URI of the target object; the same value echoed back by CompetencyCollection.id."
+          },
+          "targetType": {
+            "type": "string",
+            "description": "Type of the target object (Job, Position, Person, Assessment, ...)."
+          },
+          "href": {
+            "type": "string",
+            "format": "uri",
+            "description": "Resolvable URL that returns the full CompetencyCollection (e.g., /competencies?id=...&targetType=...)."
+          },
+          "competencies": {
+            "$ref": "#/components/schemas/CompetencyCollection"
+          }
+        }
+      },
+      "CompetencyCollection": {
+        "type": "object",
+        "description": "Collection of competencies for a single target object. The targetType determines the nature of each competency statement: requirements for a Job/Position, assertions of possession for a Person.",
+        "required": [
+          "id",
+          "targetType",
+          "competencies"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uri"
+          },
+          "targetType": {
+            "type": "string"
+          },
+          "proficiencyScales": {
+            "type": "array",
+            "description": "Proficiency scales referenced by the competencies in this collection. Each scale owns its ordered proficiency levels, which competencies reference by URI via Competency.proficiencyLevelId. Each entry may be a fully-structured ProficiencyScale, or a lightweight value (a URI link to an external scale definition, or plain descriptive text).",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ProficiencyScale"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "competencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Competency"
+            }
+          }
+        }
+      },
+      "Competency": {
+        "type": "object",
+        "description": "A competency associated with the target object, including its statement-level context. When the target is a Job/Position the statement is a requirement (required, desired, willTrain); when the target is a Person it is an assertion of possession (held, demonstrated, assessed). The nature is carried by competencyContext.relationshipType. Target of Job.requiredCompetencies[] in HR Open Common.",
+        "required": [
+          "competencyIds"
+        ],
+        "properties": {
+          "competencyIds": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Identifiers for the competency definition. The first entry should carry the competency's URI in an external taxonomy as its value. Additional entries may carry a code or notation for the competency within a specific framework, with schemeId naming that framework.",
+            "items": {
+              "$ref": "#/components/schemas/IdentifierType"
+            }
+          },
+          "taxonomyIds": {
+            "type": "array",
+            "description": "Identifiers for the competency framework(s) or taxonomies that own the competency. Use value for the framework URI, dereferenceable to the framework itself (e.g., a CASE or CTDL-ASN framework URI), and description for its human-readable name (e.g., 'ESCO', 'O*NET', 'Lightcast Open Skills'). Mirrors CTDL framework and frameworkName.",
+            "items": {
+              "$ref": "#/components/schemas/IdentifierType"
+            }
+          },
+          "typeCode": {
+            "type": "string",
+            "description": "A code that identifies the type of competency. Values from HR Open Common CompetencyTypeCodeList.",
+            "enum": [
+              "Knowledge",
+              "Skill",
+              "Ability",
+              "Attitude",
+              "Behavior"
+            ]
+          },
+          "competencyName": {
+            "type": "string",
+            "description": "A human readable, descriptive name for the given competency."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional description of the competency."
+          },
+          "proficiencyLevel": {
+            "$ref": "#/components/schemas/BaseScoreType",
+            "description": "The proficiency level for this competency statement, in HR Open Common's BaseScoreType shape. This is the level (e.g., 4 on a 1-5 scale), not a raw assessment score. When proficiencyLevelId is given, scoresNumeric[0].value should equal that level's rank and minimum/maximum the lowest/highest rank of its scale."
+          },
+          "proficiencyLevelId": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional URI of the named ProficiencyLevel (levelId) within one of the ProficiencyScales in this collection. Identifies which scale the level belongs to and what it is called. If it disagrees with proficiencyLevel, proficiencyLevelId takes precedence."
+          },
+          "competencyContext": {
+            "$ref": "#/components/schemas/CompetencyContext"
+          }
+        }
+      },
+      "BaseScoreType": {
+        "type": "object",
+        "description": "Numeric or text scores. Mirrors HR Open Common evaluation/BaseScoreType.",
+        "properties": {
+          "scoresNumeric": {
+            "type": "array",
+            "description": "Numeric scores.",
+            "items": {
+              "$ref": "#/components/schemas/ScoreNumericType"
+            }
+          },
+          "scoresText": {
+            "type": "array",
+            "description": "Text scores.",
+            "items": {
+              "$ref": "#/components/schemas/ScoreTextType"
+            }
+          }
+        }
+      },
+      "ScoreNumericType": {
+        "type": "object",
+        "description": "A numeric score. Mirrors HR Open Common evaluation/ScoreNumericType.",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "scoreCode": {
+            "type": "string",
+            "description": "The numeric type of scoring scheme. Values from HR Open Common ScoreNumericCodeList.",
+            "enum": [
+              "Percentile",
+              "RawScore",
+              "Stanine",
+              "Sten",
+              "T-score",
+              "Z-score",
+              "IntelligenceQuotient",
+              "Scaled",
+              "NormalCurve",
+              "GPA"
+            ]
+          },
+          "interval": {
+            "type": "number",
+            "description": "The stop points between minimum and maximum."
+          },
+          "minimum": {
+            "type": "number",
+            "description": "Optional. Indicates lower value for a range."
+          },
+          "maximum": {
+            "type": "number",
+            "description": "Optional. Indicates upper value for a range."
+          }
+        }
+      },
+      "ScoreTextType": {
+        "type": "object",
+        "description": "A non-numeric or textual score. Mirrors HR Open Common evaluation/ScoreTextType.",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "scoreTextCode": {
+            "type": "string",
+            "description": "Default: CourseGrade. A code used to textually classify the type scoring methodology or convention."
+          },
+          "minimum": {
+            "type": "string",
+            "description": "Optional. Describes the minimum score."
+          },
+          "maximum": {
+            "type": "string",
+            "description": "Optional. Describes the maximum score."
+          }
+        }
+      },
+      "CompetencyContext": {
+        "type": "object",
+        "description": "Describes how a competency relates to the target object and the context in which it is expected to be performed. Named to avoid confusion with HR Open Common's RelatedCompetencyType, which links one competency to another.",
+        "required": [
+          "performanceContext"
+        ],
+        "properties": {
+          "relationshipId": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional URI identifying this statement instance."
+          },
+          "relationshipType": {
+            "type": "string",
+            "description": "Nature of the link between the competency and the target. For demand-side targets (Job, Position, LearningProgram): required, desired, willTrain, optional ('required' and 'desired' correspond to HR Open Common requiredProficiencyLevel and desiredProficiencyLevel). For possession-side targets (Person): held, demonstrated, assessed, claimed. For an Assessment target: assesses (the assessment measures this competency). Other user-defined values are permitted. A possession-nature statement is an \"assertion\"; a demand-nature statement is a \"requirement\"."
+          },
+          "performanceContext": {
+            "type": "string",
+            "description": "The situational context in which the competency is demonstrated or assessed (e.g., a URI referencing an external ontology node describing conditions, environments, scenarios, or settings)."
+          }
+        }
+      },
+      "ProficiencyScale": {
+        "type": "object",
+        "description": "A self-contained proficiency scale that owns its ordered levels.",
+        "required": [
+          "schemeId",
+          "levels"
+        ],
+        "properties": {
+          "schemeId": {
+            "type": "string",
+            "format": "uri",
+            "description": "URI identifying the proficiency scale."
+          },
+          "schemeName": {
+            "type": "string",
+            "description": "Human-readable name of the scale."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional description of the scale."
+          },
+          "levels": {
+            "type": "array",
+            "description": "Ordered proficiency levels owned by this scale.",
+            "items": {
+              "$ref": "#/components/schemas/ProficiencyLevel"
+            }
+          }
+        }
+      },
+      "ProficiencyLevel": {
+        "type": "object",
+        "description": "A single proficiency level nested under a ProficiencyScale.",
+        "required": [
+          "levelName",
+          "rank"
+        ],
+        "properties": {
+          "levelId": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional URI identifying this proficiency level within a rubric or proficiency framework."
+          },
+          "levelName": {
+            "type": "string",
+            "description": "Human-readable name of the level."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional description of the level."
+          },
+          "proficiencyContext": {
+            "type": "string",
+            "format": "uri",
+            "description": "URI referencing an external rubric criterion level or proficiency definition from a competency framework such as CEDS, CASE, ASN, SCD, or other standardized rubric models."
+          },
+          "rank": {
+            "type": "integer",
+            "description": "Ordinal position within the proficiency scale."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  // hropenskillsOnly — HR Open Skills Proficiency API 0.9 alone (stage off): the forge's base block, no hub, no bridge.
+  "schemaVersion": "1.0.0",
+  "recipeName": "hropenskillsOnly",
+  "kind": "dev",
+  "description": "Forge the HR Open Skills Proficiency API 0.9 standard base only - proves the hropenskills bundle forges on the OpenAPI kit.",
+  "standards": [
+    {
+      "token": "hropenskills",
+      "version": "current"
+    }
+  ],
+  "hubs": [],
+  "bridges": []
+}

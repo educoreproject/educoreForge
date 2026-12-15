@@ -1,0 +1,17 @@
+{
+	"profileNote": "HR Open Skills Proficiency API on lib/openapi-forge (2026-11-17). All 12 components.schemas are forged (snapshot 02, 2026-12-15); paths (the single GET /competencies operation) and info are the API around the data model and are omitted by declaration.",
+	"sourceLayout": "referencedSingleFile",
+	"sourceFileName": "hropenSkillsApi_openapi.json",
+	"sourceFormat": "json",
+	"stableIdPrefix": "hropenskills:",
+	"rootStableId": "hropenskills:root",
+	"perStandardLabelByRole": {
+		"DmeClass": "HropenskillsSchema",
+		"DmeProperty": "HropenskillsProperty",
+		"DmeOptionSet": "HropenskillsEnum",
+		"DmeOptionValue": "HropenskillsEnumValue"
+	},
+	"schemaExclusionList": [],
+	"listValuedVendorExtensionNameList": [],
+	"enumMemberTextDeclarationList": []
+}

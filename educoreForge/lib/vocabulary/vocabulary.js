@@ -1038,7 +1038,9 @@ const STANDARD_KIND_LIST = Object.freeze([STANDARD_KIND.DATA_STANDARD, STANDARD_
 // ⟪odite P1, 2026-11-30⟫ SCD: IEEE 1484.20.3 Shareable Competency Definitions, working draft (forges/scd; _source 'SCD').
 // ⟪odite P1b, 2026-12-03⟫ DCTERMS: DCMI Metadata Terms 2020-01-20, the http://purl.org/dc/terms/ namespace (forges/dcterms; _source 'DCTERMS').
 // ⟪educoreOntologyForge Phase 3, 2026-12-12⟫ EDUCOREDMEONTOLOGY: EDUcore's own DME ontology (forges/educoredmeontology; _source 'EDUcoreDmeOntology').
-const STANDARD_FAMILY = Object.freeze({ CEDS: 'CEDS', EDFI: 'EdFi', SIF: 'SIF', PESC: 'PESC', CTDL: 'CTDL', CTDLASN: 'CTDLASN', CTDLQDATA: 'CTDLQData', PESCLD: 'PESCLD', OPENBADGES: 'OpenBadges', JEDX: 'JEDx', LIF: 'LIF', CLR: 'CLR', CASE: 'CASE', EDUAPI: 'EduAPI', SEDM: 'SEDM', ONEROSTER: 'OneRoster', MEDBIQ: 'MedBiquitous', USECASE: 'UseCase', TOY: 'Toy', SCD: 'SCD', DCTERMS: 'DCTERMS', EDUCOREDMEONTOLOGY: 'EDUcoreDmeOntology' });
+// ⟪hropenskills, 2026-12-15⟫ HROPENSKILLS: the HR Open Skills Proficiency API (forges/hropenskills; _source 'HROpenSkills'), its own family:
+// a different HR Open specification from JEDx, so a JEDx filter must not return it.
+const STANDARD_FAMILY = Object.freeze({ CEDS: 'CEDS', EDFI: 'EdFi', SIF: 'SIF', PESC: 'PESC', CTDL: 'CTDL', CTDLASN: 'CTDLASN', CTDLQDATA: 'CTDLQData', PESCLD: 'PESCLD', OPENBADGES: 'OpenBadges', JEDX: 'JEDx', LIF: 'LIF', CLR: 'CLR', CASE: 'CASE', EDUAPI: 'EduAPI', SEDM: 'SEDM', ONEROSTER: 'OneRoster', MEDBIQ: 'MedBiquitous', USECASE: 'UseCase', TOY: 'Toy', SCD: 'SCD', DCTERMS: 'DCTERMS', EDUCOREDMEONTOLOGY: 'EDUcoreDmeOntology', HROPENSKILLS: 'HROpenSkills' });
 const STANDARD_FAMILY_LIST = Object.freeze(Object.keys(STANDARD_FAMILY).map((oneMember) => STANDARD_FAMILY[oneMember]));
 // BUILD_ATTESTATION_VERDICT — the words a :BuildAttestation row's verdict may be (lane R, 2026-10-05; FINDING 5-A of 2026-09-01).
 //   pass                 the gate ran and found nothing wrong
