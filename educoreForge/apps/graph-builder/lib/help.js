@@ -24,32 +24,28 @@ NAME
      graphBuilder -- build any graph (up to a full golden) from a recipe, under program control
 
 SYNOPSIS
+   Making blocks (forge, hub and bridge, all run by -build)
      graphBuilder   -build    --recipePath=<path> --standardsDatabaseFilePath=<path>
      graphBuilder   -validate --recipePath=<path>
-     graphBuilder   -replay   --standardsDatabaseFilePath=<path> --manifestRefId=<refId>
      graphBuilder   -deps
-     graphBuilder   -retrievalMetrics   (RETIRED: refuses by name)
-     graphBuilder   -roundTripCompile --standard=<token> --containerName=<name> [--sourcePath=<path>]
-                                   [--outPath=<path>] [--reportPath=<path>]
-     graphBuilder   -roundTripGates --standard=<token> --containerName=<name> [--reportJsonPath=<path>]
-     graphBuilder   -goldEvalCheck --buildLogDirPath=<the build's run directory>
-                                   --manifestRefId=<the manifest -build printed> [--standardsDatabaseFilePath=<its store>]
-                                   [--judgedBy=<toolId>[,<toolId>...]]   (COMMA-SEPARATED; one per judge present)
-                                   --supersedes=<containerName>[,...]|none [--containerName=<the candidate>]
-                                   [--supersedesInventoryDirectoryPath=<dir of <name>.inventory.json>]
-                                   --supersedesStandardsDatabaseFilePath=<sqlite>[,...]   (when --supersedes names one)
-                                   [--expectedBlockMoversFilePath=<json>]
-     graphBuilder   -stampPromotion --containerName=<the PROMOTED name> --goldEvalCheckLogPath=<its saved output>
-                                   --replayLogPath=<the -replay run log>  | --replayBuildLogPath=<a replay build log>
-                                   --reforgeEvidencePath=<reforgeCompare -summarize output>
-     graphBuilder   -ontologyShapeCheck --outputDirPath=<dir>
-                                   --containerName=<a running finished graph on this machine> | --queryCacheDirPathList=<dir>[,<dir>...]
-                                   [--writeQueryCacheDirPath=<dir>]   (with --containerName)
-     graphBuilder   -spendLedger [--since=YYYY-MM-DD] [--recipe=<recipeName>] [--lifetimeLedgerFilePath=<path>]
+
+   The store of record
      graphBuilder   -foldStore --sourceFilePath=<a delta or a store> --targetFilePath=<the store of record> [--apply=true]
                                    [--orderByCreatedAt=true]
-     graphBuilder   -composeManifest --compositionPath=<compose.json> [--standardsDatabaseFilePath=<path>] [--apply=true]
      graphBuilder   -truncateStore [--standardsDatabaseFilePath=<the store to empty>]
+     graphBuilder   -spendLedger [--since=YYYY-MM-DD] [--recipe=<recipeName>] [--lifetimeLedgerFilePath=<path>]
+
+   Manifests and graphs
+     graphBuilder   -composeManifest --compositionPath=<compose.json> [--standardsDatabaseFilePath=<path>] [--apply=true]
+     graphBuilder   -replay   --standardsDatabaseFilePath=<path> --manifestRefId=<refId>
+     graphBuilder   -replayOldest [--uriContractFilePath=<path>] [--live=true --exportStoreFilePath=<a NEW scratch store>]
+
+   Publishing (the write-once URI contract)
+     graphBuilder   -publishManifest --manifestRefId=<64 hex> --publicLabel=<TQ's label> --registrationStatus=<ISO 11179 status>
+                                   [--note=<text>] [--defaultLayerByHubPath=<json>] [--uriContractFilePath=<path>]
+                                   [--standardsDatabaseFilePath=<the support store holding the manifest>]
+     graphBuilder   -appendManifestStatus --manifestRefId=<64 hex> --registrationStatus=<ISO 11179 status> --note=<why>
+                                   [--uriContractFilePath=<path>]
      graphBuilder   -publishLayer --layerKey=<key> --versionTag=<tag> --sssomPath=<set.sssom.tsv>
                                    --decisionStoreFilePath=<path> --sssomValidatorPath=<sssom-py's sssom binary>
                                    [--authorIri=<edc agent IRI>] [--uriContractFilePath=<path>]
@@ -61,13 +57,29 @@ SYNOPSIS
      graphBuilder   -seedUriContractFromRegistryJson --layerRegistryFilePath=<recipes/layers.json>
                                    --agentRegistryFilePath=<recipes/agents.json> [--uriContractFilePath=<a NEW path>]
                                    [--standardsDatabaseFilePath=<the support store holding the decision blocks>]
-     graphBuilder   -publishManifest --manifestRefId=<64 hex> --publicLabel=<TQ's label> --registrationStatus=<ISO 11179 status>
-                                   [--note=<text>] [--defaultLayerByHubPath=<json>] [--uriContractFilePath=<path>]
-                                   [--standardsDatabaseFilePath=<the support store holding the manifest>]
-     graphBuilder   -appendManifestStatus --manifestRefId=<64 hex> --registrationStatus=<ISO 11179 status> --note=<why>
-                                   [--uriContractFilePath=<path>]
-     graphBuilder   -replayOldest [--uriContractFilePath=<path>] [--live=true --exportStoreFilePath=<a NEW scratch store>]
      graphBuilder   -rebuildUriContractIndexes [--verifyOnly=true] [--uriContractFilePath=<path>]
+
+   Checks and certification
+     graphBuilder   -goldEvalCheck --buildLogDirPath=<the build's run directory>
+                                   --manifestRefId=<the manifest -build printed> [--standardsDatabaseFilePath=<its store>]
+                                   [--judgedBy=<toolId>[,<toolId>...]]   (COMMA-SEPARATED; one per judge present)
+                                   --supersedes=<containerName>[,...]|none [--containerName=<the candidate>]
+                                   [--supersedesInventoryDirectoryPath=<dir of <name>.inventory.json>]
+                                   --supersedesStandardsDatabaseFilePath=<sqlite>[,...]   (when --supersedes names one)
+                                   [--expectedBlockMoversFilePath=<json>]
+     graphBuilder   -stampPromotion --containerName=<the PROMOTED name> --goldEvalCheckLogPath=<its saved output>
+                                   --replayLogPath=<the -replay run log>  | --replayBuildLogPath=<a replay build log>
+                                   --reforgeEvidencePath=<reforgeCompare -summarize output>
+     graphBuilder   -roundTripGates --standard=<token> --containerName=<name> [--reportJsonPath=<path>]
+     graphBuilder   -roundTripCompile --standard=<token> --containerName=<name> [--sourcePath=<path>]
+                                   [--outPath=<path>] [--reportPath=<path>]
+     graphBuilder   -ontologyShapeCheck --outputDirPath=<dir>
+                                   --containerName=<a running finished graph on this machine> | --queryCacheDirPathList=<dir>[,<dir>...]
+                                   [--writeQueryCacheDirPath=<dir>]   (with --containerName)
+
+   Retired
+     graphBuilder   -retrievalMetrics   (RETIRED: refuses by name)
+
      graphBuilder   -help | -h
 
      ... | graphBuilder                (JSON on stdin REPLACES command-line parameters)
@@ -120,6 +132,8 @@ INPUT
      refused rather than answered with this help. Once stdin sends a byte, it is read to the end.
 
 COMMANDS
+   Making blocks (forge, hub and bridge, all run by -build)
+
      -build       Build the graph described by the recipe. Returns { manifestId, boltUrl }.
 
                   THE ROUND-TRIP STAGE (RT-13). After materialization and the R-1 fidelity
@@ -145,18 +159,367 @@ COMMANDS
                   that requires the standard's base. A layer is produced over a base forged in
                   the same build: naming one for a REUSED base is refused by name. Each layer's
                   roundTripValidator runs in the RT-13 stage as '<std>:<layer>'.
+
      -validate    Validate a recipe (Layer 1 JSON Schema + Layer 2 semantic/referential).
+
+     -deps        List the resolvable standard tokens, versions, and hub group aliases.
+
+   The store of record
+
+     -foldStore --sourceFilePath=<path> --targetFilePath=<path> [--apply=true] [--orderByCreatedAt=true]
+                  Return a store's novel rows to the store of record (EC3). READS both, and WITHOUT
+                  --apply=true WRITES NOTHING: it prints, per table (blocks, manifests, manifestBlocks,
+                  vectors, decisionBlocks, judgmentCacheEntries, judgmentFillingSpend,
+                  vectorCacheEntries), the source rows, the target's rows, how many the target lacks
+                  (MISSING), how many it holds, and CONFLICTS: the same content address with a different
+                  payload, and a decision block for a pair the target holds a block for that is not
+                  provably older (the latest block for a pair wins, so order is content). With
+                  --apply=true it writes ONLY the target, in ONE transaction: INSERT OR IGNORE of the
+                  missing rows in the source's order, after = before + missing checked per table, and
+                  PRAGMA foreign_key_check; any failure ROLLS BACK and the target is exactly as it was.
+                  REFUSED BY NAME: any conflict (a fold with a conflict is a STOP; nothing is written);
+                  a missing file; the same file twice; a target that is itself a delta; a source that
+                  is not a graphBuilder store; a held fold lock (/tmp/miloPersistence/
+                  educoreForgeStoreFold.lock, one fold per machine). The target's tables are created by
+                  their OWNING modules, never by the fold. Exit 0 a clean plan or an applied fold;
+                  1 a plan with conflicts, or refused.
+                  --orderByCreatedAt=true (odite P7; opt-in, NO default: absent, the rule above is
+                  unchanged and so is the plan, byte for byte): a decision-block ORDER CONFLICT from a
+                  source that is NOT a delta of the target is RESOLVED when the target's latest block for
+                  the pair and every source block for it that the target lacks carry a createdAt, every
+                  one of those source blocks is STRICTLY later than the target's latest, and the source's
+                  seq order agrees with their createdAt order. They are then inserted in that order, take
+                  new higher seqs, and the newest becomes the pair's latest. STILL REFUSED BY NAME: an
+                  equal time, a missing or unparseable time (only UTC 'YYYY-MM-DD HH:MM:SS' or ISO with
+                  T and optional Z), any source block older than the target's latest (one older block
+                  refuses the whole pair), seq order against createdAt order, and any conflict from a
+                  delta (its stamp decides, as above). The plan reports, per table, the conflicts
+                  resolved by creation time with both times named, and a run that resolves any says so
+                  on stderr even under -quiet. Any value but 'true' is refused.
+
+     -truncateStore [--standardsDatabaseFilePath=<path>]
+                  EMPTY the support store's tables (blocks, manifests, manifestBlocks, decisionBlocks,
+                  vectors, vectorCacheEntries, judgmentCacheEntries, judgmentFillingSpend,
+                  judgmentSupersessions) behind a PROVEN backup: it takes a
+                  timestamped VACUUM INTO copy beside the store (<store>.beforeTruncate-<time>.backup),
+                  OPENS the copy, counts every table it is about to empty, and requires the counts to
+                  equal the live store's. A copy that cannot be opened, a missing table or one count
+                  that disagrees is REFUSED BY NAME and the live store is left as it was. Rows are
+                  DELETEd; every table's schema stays as its owning module declared it. The store is
+                  --standardsDatabaseFilePath, else [stores] graphBuilderSupportFilePath: WITHOUT THE
+                  FLAG THIS EMPTIES THE CONFIGURED STORE OF RECORD. A store that does not exist, or a
+                  backup path that already exists, is refused.
+
+     -spendLedger
+                  WHAT THE BUILDS SPENT (spend ledger lane R1, 2026-10-21). READ-ONLY and FREE.
+                  Every -build writes <its run directory>/spendLedger.json — per bridge: units asked,
+                  served from cache, abstained, tokens, usd, and what the cache hits saved; per
+                  embedding model: batches, texts, misses sent, tokens, usd; and the totals, with the
+                  prices it used and their sources — then appends one line to the LIFETIME ledger,
+                  [spendLedger].lifetimeLedgerFilePath in graphBuilder.ini. This action reads that
+                  lifetime ledger and prints the spend by day, by recipe and by provider:model.
+                  --since=YYYY-MM-DD   only builds started on or after that day
+                  --recipe=<name>      only that recipe's builds
+                  --lifetimeLedgerFilePath=<path>  read this ledger instead of the configured one
+                  Prices come from [spendLedger].spendPricingFilePath (spendPricing.ini: one
+                  [spendPrice_<label>] section per provider/model, each with priceSource and
+                  priceAsOf). A judge or embedding call whose model has no price there is REFUSED
+                  by name; a debug-judge unit is $0 with pricedBy 'debug'; a cache hit on a row
+                  written before the ledger existed reports its saving as unknown and is counted.
+                  -build also takes --spendPricingFilePath / --lifetimeLedgerFilePath to point a
+                  build at other files (the hermetic suites point theirs at scratch).
+
+   Manifests and graphs
+
+     -composeManifest --compositionPath=<compose.json> [--standardsDatabaseFilePath=<path>] [--apply=true]
+                  Compose a NEW manifest from blocks ALREADY IN THE STORE: no forging, no bridge run, no
+                  Voyage, no judge. The composition is a JSON file (recipes/compositions/<name>.compose.json):
+                  { compositionName, description, basedOnManifestRefId, removeSubjectList, addList }, where
+                  each addList entry is { fromManifestRefId, subjectList } (each subject a MEMBER of that
+                  manifest, which pins its block and carries its description) or { schemaBlockRefId,
+                  description }. The base's members come first in the base's order, minus the removals;
+                  additions follow, bases before layers before relationships. There is NO bare-subject
+                  lookup over the whole store: a store can hold two blocks for one subject, and the newest
+                  is not thereby the right one. The store resolves exactly as for -replay (the flag, else
+                  [stores] graphBuilderSupportFilePath; silence on both is refused by name).
+                  READS ONLY, and WITHOUT --apply=true WRITES NOTHING: it prints the planned membership
+                  (position, kind, subject, block, origin) and the manifest address it would have. With
+                  --apply=true it writes ONE new manifest (lineage basedOnManifestRefId; recipeName =
+                  compositionName, recipeHash = the composition file's content address, recipeFileName =
+                  its file name, because a graph's passport must be able to name its recipe). An opened
+                  manifest is never edited. Applying the same composition twice yields the same manifest.
+                  REFUSED BY NAME: an absent base or source manifest; a subject not a member of its named
+                  source; a block the store does not hold (including a manifest member whose block row is
+                  gone); a subject already present (to replace one, remove it and add the replacement);
+                  a removal the base does not hold; a relationship or layer whose required base is not a
+                  member; an undeclared field, a blank description, a composition that changes nothing.
+                  Then -replay --manifestRefId=<the printed address> materializes it.
+                  Exit 0 a plan or an applied composition; 1 refused.
+
      -replay      Regenerate a graph FROM A STORED MANIFEST -- open the manifest by refId, resolve
                   its member schema blocks, and materialize them into a fresh DEV_ graph. NO forging,
                   NO bridge runs, NO Voyage/LLM: it rebuilds exactly what a -build already wrote, so a
                   persisted manifest is a reproducibility artifact. Returns
                   { manifestId, boltUrl, memberCount }.
-     -deps        List the resolvable standard tokens, versions, and hub group aliases.
-     -retrievalMetrics
-                  RETIRED 2026-10-06 (campaign P3, W-B-8). It read a pre-framework forensic record shape
-                  that no bridge-framework judgment carries; the retrieval evidence now lives in each
-                  decision record's retrievalVoteList (decision store). The verb refuses by name; its
-                  code is kept in codeAttic/retrieval-metrics/.
+
+     -replayOldest
+                  READ-ONLY (but --live writes a scratch store and a DEV_ graph). THE REPLAY-THE-OLDEST DISCIPLINE (TQ: "a
+                  good discipline no matter what"): the OLDEST published manifest in uriContract is replayed hermetically
+                  (replay()'s own deserialize and guards, then MERGE semantics) and its node and edge counts must equal
+                  the counts recorded at publish, else REFUSED: replayManager must read every block format it has ever
+                  written. --live=true --exportStoreFilePath=<NEW path> also exports that manifest's blocks and frozen
+                  vectors from uriContract ALONE into the new store and runs the real -replay from it into a DEV_ graph
+                  (take /tmp/miloPersistence/dockerProvisionLock first; dispose of the graph with docker rm -f -v).
+
+   Publishing (the write-once URI contract)
+
+     -publishManifest
+                  WRITES. Publishes a stored manifest into uriContract: its identity row (manifestRefId, --publicLabel,
+                  both URIs), its ordered members, every member schema block (a member's requires must be members: the
+                  closure is published whole), every frozen vector the blocks reference by embeddingRef (exactly those),
+                  the node and edge counts its hermetic replay yields (recordedNodeCount / recordedEdgeCount), and its
+                  first status row (--registrationStatus; the registration authority and registrar are
+                  lib/uri-contract/uriContractRules.json's). A question URI answers from the manifest's own relationship
+                  blocks, so defaultLayerByHub is stored as null UNLESS one subject's answer edges toward one hub come
+                  from two decision schema blocks; then --defaultLayerByHubPath must pick one per subject
+                  ({ <hubSegment>: { decisionBlockHashList } }), and with no such conflict it is refused. Re-publishing the
+                  same manifest under the same label is alreadyPresent; a label is never reassigned. --publicLabel and
+                  --registrationStatus are REQUIRED (the label is TQ's to choose). Reads the support store, never writes it.
+
+     -appendManifestStatus
+                  WRITES ONE ROW. Appends a published manifest's later status (an endorsement to Standard, a
+                  supersession) to uriContract as a NEW manifestStatusChanges row; -publishManifest wrote the first and
+                  no row is ever updated. The effective status is the latest row, and every reader (the resolver's
+                  manifest answer, the manifest list) shows it; the manifest answer also carries the whole history.
+                  The changing agent (registrarIri) and the registration authority are lib/uri-contract/
+                  uriContractRules.json's. Refused by name: an unpublished manifest, a status outside the ISO/IEC
+                  11179-6 list, the status the manifest already has, and a missing --registrationStatus or --note
+                  (the reason is recorded with the row). Prints the effective status and the whole history.
+
+     -publishLayer
+                  WRITES. Freezes one SSSOM/TSV mapping set as a version of a REGISTERED mapping layer (mappingLayers ML1-b):
+                  the set passes parseSssomTsv and then the real sssom-py ('sssom validate', --sssomValidatorPath); the
+                  whole set is frozen into the decision store under layerSet::<layerKey> (its sha256 IS the version's
+                  content id) and split, deterministically, into one block per (subject_source, object_source) pair
+                  named by the layer's standardList and hubList; the layer registry gains the version as Candidate
+                  and the action prints the content id and the edc layer-version URI. IDEMPOTENT: the same bytes under
+                  the same tag report alreadyPresent and write nothing new. REFUSED BY NAME: a tag already holding
+                  other bytes, these bytes under another tag, an unregistered layer or author, a judge layer, a
+                  curated set whose #mapping_provider is not its author, a row source the layer does not list.
+                  THE REGISTRY IS uriContract's (ML3.1b): the file named by --uriContractFilePath, else [stores]
+                  uriContractFilePath in graphBuilder.ini; it must EXIST (a publish never creates it). The version, every
+                  block it is made of and any new agents are appended there, in one transaction, after the decision
+                  store holds the blocks. A layer not yet in uriContract needs --layerDefinitionPath (a JSON object:
+                  layerKey, displayName, layerKind, authorAgentIri, standardList, hubList); a definition that differs from
+                  the stored layer is refused. --agentDefinitionPath is a JSON list of agents to append first (identical =
+                  alreadyPresent, different under one IRI = refused). Lists no library and touches no manifest.
+
+     -importLayer
+                  WRITES. Makes an OUTSIDE SSSOM/TSV set a new version of the layer imported-<slug> (mappingLayers ML3-c):
+                  the real sssom-py validates it ('sssom validate') and parses it ('sssom parse'; its row count is recorded,
+                  since a dropped row does not fail validate); every row then resolves, or is REFUSED BY NAME with its own
+                  reason: subject_id through the DECLARED prefix map (--prefixMapPath: { "prefixExpansion": { <prefix>:
+                  <IRI> } }, never the file's own curie_map) to an EDUcore element IRI whose element the gold holds, at the
+                  gold's version; object_id to a HubReference card of the gold (or sssom:NoTermFound); predicate_id to a
+                  predicate lib/layer-import/importRules.json admits; record_id unique. The gold is read from a capture
+                  file (layerPublicationCli -captureGold), never live. The file's EXACT bytes are frozen in the decision
+                  store under layerSet::imported-<slug> (sha256 = the version id); the layer (first time) and the version
+                  (Candidate) are appended to the registry. Prints accepted N, refused M; --importReportPath lists every
+                  refusal with its reason. IDEMPOTENT: identical bytes report alreadyPresent. A tag holding other bytes,
+                  an unregistered author and a file sssom-py rejects are refused. Creates no relationship schema block and
+                  touches no graph. The registry is uriContract's and the version is appended there, as for -publishLayer
+                  (the layer imported-<slug> is created by the import itself; --agentDefinitionPath adds its author).
+
+     -seedUriContractFromRegistryJson
+                  WRITES (CREATES ONE FILE). Moves the mapping-layer registry (--layerRegistryFilePath) and the agent registry
+                  (--agentRegistryFilePath) into a NEW uriContract.sqlite (ML3.1 Part B): agents, every layer version with
+                  every decision schema block it is made of (read from the support store, never written), every status
+                  change; and the derived rows. Built under a temporary name; the registry rebuilt from the tables must
+                  equal the JSON row for row and every derived row must verify, else REFUSED and the partial file is left
+                  under its temporary name. Refused by name: an existing target (never written over), a field the tables
+                  cannot hold, a decision block the support store lacks. The only action that creates a uriContract.
+
+     -rebuildUriContractIndexes
+                  WRITES (fills only). Recomputes every derived row of uriContract (the element index, the answer edges,
+                  the layer-version counts, the assertion index, the abstention records) from its write-once source and
+                  REFUSES on any difference;
+                  writes the derived rows of a source never indexed. A file older than a derived table gains the table,
+                  empty, first (a reader and every other action refuse such a file until this has run). It changes and
+                  removes nothing. --verifyOnly=true writes nothing, and adds no table.
+
+   Checks and certification
+
+     -goldEvalCheck
+                  THE GOLD_EVAL CERTIFICATION GATE (doctrine RT-13.4), made runnable. Reads
+                  the named build run directory's round-trip stage summary and answers PASS
+                  only when the stage ran and every declared validator reported with
+                  inventedTotal=0 and its verdict artifact present on disk. REFUSES BY NAME
+                  when the stage was off, a verdict is missing, or invention is nonzero.
+                  Declared-ABSENT bundles are tolerated during the big-bang retrofit and
+                  LISTED in the output. INTENDED OPERATIONAL LAW: no DEV build is renamed
+                  GOLD_EVAL_<YYMMDD> (GNC-001) without a PASS from this check on its build
+                  run directory. READ-ONLY and FREE -- no graph, no docker, no database.
+                  THE BUILD'S GATE ROWS (guardFixes Build 1a, F-1). -build writes
+                  <runDir>/gateAttestationRows.json beside finishReport.json: the manifest it
+                  composed, the hash of the recipe it read, and its four gate rows (fidelity,
+                  roundTrip, embeddingCoverage, forgeCensus). Every row must read pass (fidelity
+                  notRun only when no standard of the build declares a fidelity gate); a row that
+                  says fail, notRun or passWithAllowedLoss REFUSES by name, and so does a row file
+                  naming another manifest. A run directory WITHOUT the file predates gate rows and
+                  is refused: rebuild it to evaluate it. (A gate that says fail also stops -build
+                  itself, after the rows are written.) The summary is read strictly: a standards
+                  list, an integer inventedTotal, and for every declared row its statement counts
+                  (sourceStatementCount, graphStatementCount, matchedStatementCount) with more than
+                  zero source statements -- a clean verdict over no statements certifies nothing.
+                  The recipe this check reads (--recipePath, or the one the run directory names)
+                  must be the recipe the build read: its hash is compared with the gate rows'.
+                  An unfolded delta is refused whether the store was named by the flag or resolved
+                  from the configuration.
+                  THE BRIDGE SIBLING (wired 2026-08-16, B3): the bridge framework supplies this
+                  gate's sibling rule for mapping edges (lib/bridge-framework/certificationCheck.js:
+                  a relationship block carrying any edge with mappingSource 'bridge-debug' — a
+                  DEBUG-JUDGE block — refuses certification by name). Pass
+                  --manifestRefId=<the manifest -build printed> to run it: the manifest's
+                  RELATIONSHIP member blocks are read out of the standardsDatabase (the artifact,
+                  no container; the store resolves as -replay resolves it — an explicit
+                  --standardsDatabaseFilePath wins over the configured support store) and every
+                  edge audited. A manifest with zero relationship blocks is REPORTED
+                  (mappingBlockList []), never refused.
+                  ⟪CHANGED JOB 6b⟫ --manifestRefId IS NOW REQUIRED AND ITS ABSENCE REFUSES. It
+                  formerly narrowed the verdict to "FORGE ROUND TRIP ONLY ... MAPPING EDGES
+                  UNCERTIFIED" (scope 'forgeRoundTripOnly'), which was honest for the BRIDGE
+                  sibling because a forge-only build has no mapping edges to certify. The
+                  CONSERVATION audit below has no such honest partial scope — every build harvests
+                  blocks — so there is nothing to narrow to and the check refuses instead.
+                  THE CONSERVATION AUDIT (JOB 6b). Every member block of the manifest must carry a
+                  conservation artifact reading PASS, written by -build at
+                  <runDir>/conservation/<schemaBlockRefId>.json beside the round-trip verdicts.
+                  The artifact is named by the block's CONTENT ADDRESS, so a rebuild that changes a
+                  block leaves no artifact at the looked-up name and a stale PASS from an earlier
+                  run of the same recipe cannot pass for this one; the subject rides inside the file
+                  and is cross-checked against the name.
+                  THE POPULATION IS THE MANIFEST, NEVER THE DIRECTORY. The audit enumerates the
+                  manifest's members and demands an artifact for each. It does NOT list
+                  conservation/ and check what it finds: a population read FROM the evidence cannot
+                  detect its own omission, so a block that was never checked would be
+                  indistinguishable from a block with nothing wrong.
+                  REFUSES BY NAME on: a member with no artifact; an artifact that does not parse or
+                  is not an object; an artifact whose blockRefId disagrees with the filename it sits
+                  under; a member harvested under the DECLARED CONSERVATION EXEMPTION (verdict
+                  EXEMPT — since JOB 5b no production caller declares it, so its presence means a
+                  seam went ungated); any verdict that is neither PASS nor EXEMPT; and a manifest
+                  carrying zero members.
+                  THERE IS NO 'FAILED' VERDICT AND YOU SHOULD NOT GO LOOKING FOR ONE. A failed
+                  conservation comparison REFUSES inside replayManager.harvest and mints no block,
+                  so no manifest member can exist for it. The refusal is the enforcement; the
+                  artifact is the evidence that the check RAN.
+                  THE JUDGE ENUMERATION AND --judgedBy (JOB 6). The verdict ENUMERATES the distinct
+                  (judgeIdentity, rendererVersion) pairs over edges whose resolution is 'judged',
+                  per relationship block and in aggregate, and prints them. Promotion then requires
+                  --judgedBy=<toolId>[,<toolId>...] — a COMMA-SEPARATED list naming each judge
+                  present. ⚠ DO NOT REPEAT THE FLAG: a repeated --judgedBy= does NOT accumulate, the
+                  parser keeps the LAST value and drops the earlier ones, and the check then refuses
+                  naming a judge you did name. (Measured 2026-09-08 against the real resolver: comma
+                  works, the JSON-on-stdin envelope accepts a genuine array, the repeated flag does
+                  not. The failure is SAFE — a dropped judge reads as an UNNAMED judge and refuses —
+                  but it is confusing, so the form is stated here.) The decision about
+                  which judge is fit to promote moves from DECLARATION time to PROMOTION time and is
+                  made against evidence: the gate shows you what judged the graph and makes you name
+                  it back. A toolId is the provider-namespaced identity that reaches the edge --
+                  anthropic:claude-opus-4-8, ollama:qwen2.5:32b@<digest12>, debug:<rule>.
+                  THE POPULATION IS THE MANIFEST, exactly as it is for conservation. The judges are
+                  enumerated from the blocks themselves and NEVER from the judge provider registry:
+                  a population read from a registry of what you EXPECT to find cannot detect the
+                  judge nobody declared, which is the one a promotion gate exists to surface.
+                  REFUSES BY NAME on: a JUDGED edge carrying no judgeIdentity (the read-side twin of
+                  the write-side rule judged => judgeIdentity, since a hand-assembled or pre-rule block
+                  cannot be assumed to have met the writer); a judge PRESENT but not named, listing
+                  every judgeIdentity FOUND and the block it judged; a judge NAMED but not present (a
+                  stale promotion command is a defect, not a harmless surplus); and a --judgedBy
+                  value that is empty or not a string, which is refused rather than dropped because a
+                  dropped value lets a command appear to name a judge it does not name.
+                  ZERO JUDGED EDGES IS REPORTED, NEVER REFUSED, and --judgedBy is then not required.
+                  An AUTHORED-only bridge (every edge 'specified') and a forge-only manifest both
+                  pass exactly as they did before. Note these are different facts: the authored-only
+                  bridge proves the rule, because the gate DID audit a block, DID find edges, and
+                  still demanded nothing -- which only scoping to resolution='judged' explains.
+                  RETIRED JUDGE IDENTITIES are resolved through a DATED ALIAS TABLE
+                  (lib/judgeIdentityAliasTable.js) so a graph judged under an older spelling
+                  enumerates as ONE judge rather than several spellings of one rule. It is DATA with
+                  a dated reason per row -- never a regex and never a general normaliser -- and it
+                  RENAMES, never admits or excludes: an identity it does not know passes through
+                  untouched and is enumerated under its own name.
+                  ORDERING: the invalid-debug block refusal above fires FIRST and is untouched by
+                  any of this. A debug-judge graph is refused for being debug-judged, not for how
+                  its judges were named.
+                  THE STANDARD-INVENTORY GATE (ctdlHub P8; lib/gold-eval-inventory.js). Runs LAST,
+                  after conservation. A run whose recipe PERMITS promotion (kind 'golden'), or whose
+                  recipe cannot be located, must name what it supersedes:
+                  --supersedes=<containerName>[,<containerName>...] or --supersedes=none (alone).
+                  The candidate is read LIVE from --containerName=<its running container>, READ-ONLY,
+                  and only after its ONE GraphProvenance is shown to name --manifestRefId. Inventory =
+                  the distinct _source on :DmeStandardRoot plus the HubDefinition hubNames.
+                  Predecessors are read live from their running containers, or -- when
+                  --supersedesInventoryDirectoryPath=<dir> is given -- every one from
+                  <dir>/<containerName>.inventory.json (the gate's shape: graphName,
+                  standardSourceList, hubNameList; or P0's oracleCensus shape: graphLabel,
+                  nodeCountBySource, which carries NO hub list). A production graph is checked from
+                  such a file; its volume is never mounted. REFUSES BY NAME listing EVERY standard and
+                  EVERY hub a predecessor holds that the candidate lacks, and on any dimension a
+                  predecessor file does not carry (UNMEASURED is never read as empty). What the
+                  candidate ADDS is reported in the payload's inventoryGate, never refused. A recipe
+                  whose kind forbids promotion is not required to name a predecessor; the payload
+                  says so (inventoryGate.ran false, with the reason). A predecessor holding no standard
+                  is refused by name: against it nothing can be missing.
+                  THE CARRIED-BLOCK GATE (guardFixes Build 19; lib/gold-eval-carried-blocks.js). Runs
+                  after the inventory gate, against every predecessor it read. A predecessor's manifest
+                  is the one its passport names (live), or its inventory file's manifestRefId; zero or
+                  several refuse as UNMEASURED. It is read from
+                  --supersedesStandardsDatabaseFilePath=<sqlite>[,<sqlite>...] (REQUIRED when
+                  --supersedes names a predecessor; no default: name the candidate's own store when it
+                  holds them), read-only. Every member (kind, subject) present in both manifests must
+                  carry the same schema block id, unless --expectedBlockMoversFilePath=<json> declares
+                  it: { "expectedMoverList": [ { "predecessorManifestRefId": <full refId>, "kind",
+                  "subject", "reason" } ] }, exact members only, no prefixes or patterns. Without the
+                  flag nothing is declared to move. REFUSES BY NAME an undeclared move (the subject and
+                  both ids), a declared mover that did not move or is not carried (stale), a
+                  declaration against a manifest no predecessor names, a manifest naming one subject
+                  twice, an empty predecessor, and a candidate sharing no subject with it. Members only
+                  the candidate holds are new and reported; members only the predecessor holds are
+                  reported. The payload's inventoryGate.carriedBlockGate names the declaration (path,
+                  sha256) and each predecessor's carried, identical, moved, new and dropped members.
+                  It does NOT cover: a standard's first forge; a fault present in the predecessor too; a
+                  fault riding in with a declared change to that standard; a framework change that moves
+                  every id at once; unlike with unlike (a vectorised candidate against an unvectorised
+                  predecessor moves every base block: compare like with like).
+
+     -stampPromotion
+                  RUN AFTER A GRAPH IS PROMOTED (renamed to its GNC-001 name). Writes the graph's REAL
+                  name into GraphProvenance.graphName (the scratch name is kept as scratchGraphName) and
+                  the goldEvalCheck and replay verdicts into BuildAttestation, each READ from the evidence
+                  file its run wrote and tied to the graph by the manifestRefId its passport carries;
+                  evidence for another manifest is REFUSED. Each row records the evidence path and its
+                  sha256. Writes no content node or edge, and proves it: the content census is taken
+                  before and after and any difference is refused. All four parameters are REQUIRED
+                  (the replay evidence in either of its two forms).
+                  THE reforgeDeterminism ROW (lane REFORGE, 2026-10-08) is read from the evidence file
+                  apps/graph-builder/tools/reforgeCompare.js -summarize writes: two from-scratch builds
+                  (and two replays) compared store by store and graph by graph. It is the ONE row NOT
+                  refused for another manifest: the run attests the forge CODE at the head it names,
+                  which a later build of that head inherits; its detail says whether this graph's
+                  manifest is one the run composed, and names the run and the head.
+                  THE replay ROW (lane FIX, 2026-10-09) takes EXACTLY ONE of two evidence kinds:
+                    --replayLogPath       the saved output of 'graphBuilder -replay --manifestRefId=<this
+                                          graph's manifest>' (about ten minutes). It must name THIS
+                                          manifest, carry one 'restore conservation PASS' line and the
+                                          run's result with finishXorVerified true; a -replay of another
+                                          manifest, a failed replay and a missing log are each REFUSED.
+                    --replayBuildLogPath  a replay BUILD log: a plain -build on store copies (about
+                                          twenty-five minutes) that composes this manifest with 0
+                                          judge calls; it also proves the decision blocks rebuild it.
+                  Naming both is refused.
+                  The bolt port and credential are read from the container ('docker inspect').
+
      -roundTripGates --standard=<token>
                   RUN THE FIDELITY GATE SUITE THE STANDARD'S BUNDLE DECLARES (parserDescriptor.ini
                   roundTripVerbModule=; the switch was -cedsGates until R5 S9, 2026-10-21). A standard
@@ -229,6 +592,32 @@ COMMANDS
                   INVENTED statements (emitted but absent from the source) are reported separately
                   and first, because an invention is not a coverage gap: it is an assertion about
                   CEDS that CEDS never made.
+
+     -ontologyShapeCheck
+                  THE ONTOLOGY'S SHAPES over a FINISHED graph that exists (educoreOntologyForge
+                  Phase 6; a verb, not a build stage). The ontology version is the one the graph's
+                  StandardDefinition names (none: one notRun row, ontologyShape:stage); every active
+                  shape of it (the forge bundle's snapshot stating that version) runs, by pinned
+                  pySHACL, over its slice of the graph's RDF view (lib/graph-view), and the identity
+                  rule runs as one grouped statement over every meaning, held to its shape on the
+                  fixed sample. The graph is read by bolt from --containerName (port and credential
+                  read from the container, never printed; READ sessions only), or from
+                  --queryCacheDirPathList alone (sha256-named answer files), or from the caches first
+                  and the container for the rest, whose answers go to --writeQueryCacheDirPath when
+                  given. Writes ontologyShapeRows.json (one row per shape in the file),
+                  ontologyShapeCheckReport.json and the slices under --outputDirPath (required).
+                  Writes nothing to any graph. A failed shape, or a slice the view cannot build, is a
+                  fail row and the verb still exits 0.
+                  Needs [ontologyShapeCheck] shapeCheckVenvDirPath (the Python environment is made
+                  there on first use); a large graph needs NODE_OPTIONS=--max-old-space-size=12288.
+
+   Retired
+
+     -retrievalMetrics
+                  RETIRED 2026-10-06 (campaign P3, W-B-8). It read a pre-framework forensic record shape
+                  that no bridge-framework judgment carries; the retrieval evidence now lives in each
+                  decision record's retrievalVoteList (decision store). The verb refuses by name; its
+                  code is kept in codeAttic/retrieval-metrics/.
 
 OPTIONS
      --recipePath=<path>   The recipe file (a build/golden recipe). Required for -build and
@@ -513,363 +902,6 @@ OPTIONS
      -verbose              Emit verbose diagnostic detail on stderr.
      -quiet                Suppress progress; results and errors only.
      -silent               Suppress progress and errors (qtools-x-log); only results reach stdout.
-
-     -foldStore --sourceFilePath=<path> --targetFilePath=<path> [--apply=true] [--orderByCreatedAt=true]
-                  Return a store's novel rows to the store of record (EC3). READS both, and WITHOUT
-                  --apply=true WRITES NOTHING: it prints, per table (blocks, manifests, manifestBlocks,
-                  vectors, decisionBlocks, judgmentCacheEntries, judgmentFillingSpend,
-                  vectorCacheEntries), the source rows, the target's rows, how many the target lacks
-                  (MISSING), how many it holds, and CONFLICTS: the same content address with a different
-                  payload, and a decision block for a pair the target holds a block for that is not
-                  provably older (the latest block for a pair wins, so order is content). With
-                  --apply=true it writes ONLY the target, in ONE transaction: INSERT OR IGNORE of the
-                  missing rows in the source's order, after = before + missing checked per table, and
-                  PRAGMA foreign_key_check; any failure ROLLS BACK and the target is exactly as it was.
-                  REFUSED BY NAME: any conflict (a fold with a conflict is a STOP; nothing is written);
-                  a missing file; the same file twice; a target that is itself a delta; a source that
-                  is not a graphBuilder store; a held fold lock (/tmp/miloPersistence/
-                  educoreForgeStoreFold.lock, one fold per machine). The target's tables are created by
-                  their OWNING modules, never by the fold. Exit 0 a clean plan or an applied fold;
-                  1 a plan with conflicts, or refused.
-                  --orderByCreatedAt=true (odite P7; opt-in, NO default: absent, the rule above is
-                  unchanged and so is the plan, byte for byte): a decision-block ORDER CONFLICT from a
-                  source that is NOT a delta of the target is RESOLVED when the target's latest block for
-                  the pair and every source block for it that the target lacks carry a createdAt, every
-                  one of those source blocks is STRICTLY later than the target's latest, and the source's
-                  seq order agrees with their createdAt order. They are then inserted in that order, take
-                  new higher seqs, and the newest becomes the pair's latest. STILL REFUSED BY NAME: an
-                  equal time, a missing or unparseable time (only UTC 'YYYY-MM-DD HH:MM:SS' or ISO with
-                  T and optional Z), any source block older than the target's latest (one older block
-                  refuses the whole pair), seq order against createdAt order, and any conflict from a
-                  delta (its stamp decides, as above). The plan reports, per table, the conflicts
-                  resolved by creation time with both times named, and a run that resolves any says so
-                  on stderr even under -quiet. Any value but 'true' is refused.
-     -composeManifest --compositionPath=<compose.json> [--standardsDatabaseFilePath=<path>] [--apply=true]
-                  Compose a NEW manifest from blocks ALREADY IN THE STORE: no forging, no bridge run, no
-                  Voyage, no judge. The composition is a JSON file (recipes/compositions/<name>.compose.json):
-                  { compositionName, description, basedOnManifestRefId, removeSubjectList, addList }, where
-                  each addList entry is { fromManifestRefId, subjectList } (each subject a MEMBER of that
-                  manifest, which pins its block and carries its description) or { schemaBlockRefId,
-                  description }. The base's members come first in the base's order, minus the removals;
-                  additions follow, bases before layers before relationships. There is NO bare-subject
-                  lookup over the whole store: a store can hold two blocks for one subject, and the newest
-                  is not thereby the right one. The store resolves exactly as for -replay (the flag, else
-                  [stores] graphBuilderSupportFilePath; silence on both is refused by name).
-                  READS ONLY, and WITHOUT --apply=true WRITES NOTHING: it prints the planned membership
-                  (position, kind, subject, block, origin) and the manifest address it would have. With
-                  --apply=true it writes ONE new manifest (lineage basedOnManifestRefId; recipeName =
-                  compositionName, recipeHash = the composition file's content address, recipeFileName =
-                  its file name, because a graph's passport must be able to name its recipe). An opened
-                  manifest is never edited. Applying the same composition twice yields the same manifest.
-                  REFUSED BY NAME: an absent base or source manifest; a subject not a member of its named
-                  source; a block the store does not hold (including a manifest member whose block row is
-                  gone); a subject already present (to replace one, remove it and add the replacement);
-                  a removal the base does not hold; a relationship or layer whose required base is not a
-                  member; an undeclared field, a blank description, a composition that changes nothing.
-                  Then -replay --manifestRefId=<the printed address> materializes it.
-                  Exit 0 a plan or an applied composition; 1 refused.
-     -truncateStore [--standardsDatabaseFilePath=<path>]
-                  EMPTY the support store's tables (blocks, manifests, manifestBlocks, decisionBlocks,
-                  vectors, vectorCacheEntries, judgmentCacheEntries, judgmentFillingSpend,
-                  judgmentSupersessions) behind a PROVEN backup: it takes a
-                  timestamped VACUUM INTO copy beside the store (<store>.beforeTruncate-<time>.backup),
-                  OPENS the copy, counts every table it is about to empty, and requires the counts to
-                  equal the live store's. A copy that cannot be opened, a missing table or one count
-                  that disagrees is REFUSED BY NAME and the live store is left as it was. Rows are
-                  DELETEd; every table's schema stays as its owning module declared it. The store is
-                  --standardsDatabaseFilePath, else [stores] graphBuilderSupportFilePath: WITHOUT THE
-                  FLAG THIS EMPTIES THE CONFIGURED STORE OF RECORD. A store that does not exist, or a
-                  backup path that already exists, is refused.
-     -stampPromotion
-                  RUN AFTER A GRAPH IS PROMOTED (renamed to its GNC-001 name). Writes the graph's REAL
-                  name into GraphProvenance.graphName (the scratch name is kept as scratchGraphName) and
-                  the goldEvalCheck and replay verdicts into BuildAttestation, each READ from the evidence
-                  file its run wrote and tied to the graph by the manifestRefId its passport carries;
-                  evidence for another manifest is REFUSED. Each row records the evidence path and its
-                  sha256. Writes no content node or edge, and proves it: the content census is taken
-                  before and after and any difference is refused. All four parameters are REQUIRED
-                  (the replay evidence in either of its two forms).
-                  THE reforgeDeterminism ROW (lane REFORGE, 2026-10-08) is read from the evidence file
-                  apps/graph-builder/tools/reforgeCompare.js -summarize writes: two from-scratch builds
-                  (and two replays) compared store by store and graph by graph. It is the ONE row NOT
-                  refused for another manifest: the run attests the forge CODE at the head it names,
-                  which a later build of that head inherits; its detail says whether this graph's
-                  manifest is one the run composed, and names the run and the head.
-                  THE replay ROW (lane FIX, 2026-10-09) takes EXACTLY ONE of two evidence kinds:
-                    --replayLogPath       the saved output of 'graphBuilder -replay --manifestRefId=<this
-                                          graph's manifest>' (about ten minutes). It must name THIS
-                                          manifest, carry one 'restore conservation PASS' line and the
-                                          run's result with finishXorVerified true; a -replay of another
-                                          manifest, a failed replay and a missing log are each REFUSED.
-                    --replayBuildLogPath  a replay BUILD log: a plain -build on store copies (about
-                                          twenty-five minutes) that composes this manifest with 0
-                                          judge calls; it also proves the decision blocks rebuild it.
-                  Naming both is refused.
-                  The bolt port and credential are read from the container ('docker inspect').
-
-     -publishLayer
-                  WRITES. Freezes one SSSOM/TSV mapping set as a version of a REGISTERED mapping layer (mappingLayers ML1-b):
-                  the set passes parseSssomTsv and then the real sssom-py ('sssom validate', --sssomValidatorPath); the
-                  whole set is frozen into the decision store under layerSet::<layerKey> (its sha256 IS the version's
-                  content id) and split, deterministically, into one block per (subject_source, object_source) pair
-                  named by the layer's standardList and hubList; the layer registry gains the version as Candidate
-                  and the action prints the content id and the edc layer-version URI. IDEMPOTENT: the same bytes under
-                  the same tag report alreadyPresent and write nothing new. REFUSED BY NAME: a tag already holding
-                  other bytes, these bytes under another tag, an unregistered layer or author, a judge layer, a
-                  curated set whose #mapping_provider is not its author, a row source the layer does not list.
-                  THE REGISTRY IS uriContract's (ML3.1b): the file named by --uriContractFilePath, else [stores]
-                  uriContractFilePath in graphBuilder.ini; it must EXIST (a publish never creates it). The version, every
-                  block it is made of and any new agents are appended there, in one transaction, after the decision
-                  store holds the blocks. A layer not yet in uriContract needs --layerDefinitionPath (a JSON object:
-                  layerKey, displayName, layerKind, authorAgentIri, standardList, hubList); a definition that differs from
-                  the stored layer is refused. --agentDefinitionPath is a JSON list of agents to append first (identical =
-                  alreadyPresent, different under one IRI = refused). Lists no library and touches no manifest.
-
-     -importLayer
-                  WRITES. Makes an OUTSIDE SSSOM/TSV set a new version of the layer imported-<slug> (mappingLayers ML3-c):
-                  the real sssom-py validates it ('sssom validate') and parses it ('sssom parse'; its row count is recorded,
-                  since a dropped row does not fail validate); every row then resolves, or is REFUSED BY NAME with its own
-                  reason: subject_id through the DECLARED prefix map (--prefixMapPath: { "prefixExpansion": { <prefix>:
-                  <IRI> } }, never the file's own curie_map) to an EDUcore element IRI whose element the gold holds, at the
-                  gold's version; object_id to a HubReference card of the gold (or sssom:NoTermFound); predicate_id to a
-                  predicate lib/layer-import/importRules.json admits; record_id unique. The gold is read from a capture
-                  file (layerPublicationCli -captureGold), never live. The file's EXACT bytes are frozen in the decision
-                  store under layerSet::imported-<slug> (sha256 = the version id); the layer (first time) and the version
-                  (Candidate) are appended to the registry. Prints accepted N, refused M; --importReportPath lists every
-                  refusal with its reason. IDEMPOTENT: identical bytes report alreadyPresent. A tag holding other bytes,
-                  an unregistered author and a file sssom-py rejects are refused. Creates no relationship schema block and
-                  touches no graph. The registry is uriContract's and the version is appended there, as for -publishLayer
-                  (the layer imported-<slug> is created by the import itself; --agentDefinitionPath adds its author).
-
-     -seedUriContractFromRegistryJson
-                  WRITES (CREATES ONE FILE). Moves the mapping-layer registry (--layerRegistryFilePath) and the agent registry
-                  (--agentRegistryFilePath) into a NEW uriContract.sqlite (ML3.1 Part B): agents, every layer version with
-                  every decision schema block it is made of (read from the support store, never written), every status
-                  change; and the derived rows. Built under a temporary name; the registry rebuilt from the tables must
-                  equal the JSON row for row and every derived row must verify, else REFUSED and the partial file is left
-                  under its temporary name. Refused by name: an existing target (never written over), a field the tables
-                  cannot hold, a decision block the support store lacks. The only action that creates a uriContract.
-
-     -publishManifest
-                  WRITES. Publishes a stored manifest into uriContract: its identity row (manifestRefId, --publicLabel,
-                  both URIs), its ordered members, every member schema block (a member's requires must be members: the
-                  closure is published whole), every frozen vector the blocks reference by embeddingRef (exactly those),
-                  the node and edge counts its hermetic replay yields (recordedNodeCount / recordedEdgeCount), and its
-                  first status row (--registrationStatus; the registration authority and registrar are
-                  lib/uri-contract/uriContractRules.json's). A question URI answers from the manifest's own relationship
-                  blocks, so defaultLayerByHub is stored as null UNLESS one subject's answer edges toward one hub come
-                  from two decision schema blocks; then --defaultLayerByHubPath must pick one per subject
-                  ({ <hubSegment>: { decisionBlockHashList } }), and with no such conflict it is refused. Re-publishing the
-                  same manifest under the same label is alreadyPresent; a label is never reassigned. --publicLabel and
-                  --registrationStatus are REQUIRED (the label is TQ's to choose). Reads the support store, never writes it.
-
-     -appendManifestStatus
-                  WRITES ONE ROW. Appends a published manifest's later status (an endorsement to Standard, a
-                  supersession) to uriContract as a NEW manifestStatusChanges row; -publishManifest wrote the first and
-                  no row is ever updated. The effective status is the latest row, and every reader (the resolver's
-                  manifest answer, the manifest list) shows it; the manifest answer also carries the whole history.
-                  The changing agent (registrarIri) and the registration authority are lib/uri-contract/
-                  uriContractRules.json's. Refused by name: an unpublished manifest, a status outside the ISO/IEC
-                  11179-6 list, the status the manifest already has, and a missing --registrationStatus or --note
-                  (the reason is recorded with the row). Prints the effective status and the whole history.
-
-     -replayOldest
-                  READ-ONLY (but --live writes a scratch store and a DEV_ graph). THE REPLAY-THE-OLDEST DISCIPLINE (TQ: "a
-                  good discipline no matter what"): the OLDEST published manifest in uriContract is replayed hermetically
-                  (replay()'s own deserialize and guards, then MERGE semantics) and its node and edge counts must equal
-                  the counts recorded at publish, else REFUSED: replayManager must read every block format it has ever
-                  written. --live=true --exportStoreFilePath=<NEW path> also exports that manifest's blocks and frozen
-                  vectors from uriContract ALONE into the new store and runs the real -replay from it into a DEV_ graph
-                  (take /tmp/miloPersistence/dockerProvisionLock first; dispose of the graph with docker rm -f -v).
-
-     -rebuildUriContractIndexes
-                  WRITES (fills only). Recomputes every derived row of uriContract (the element index, the answer edges,
-                  the layer-version counts, the assertion index, the abstention records) from its write-once source and
-                  REFUSES on any difference;
-                  writes the derived rows of a source never indexed. A file older than a derived table gains the table,
-                  empty, first (a reader and every other action refuse such a file until this has run). It changes and
-                  removes nothing. --verifyOnly=true writes nothing, and adds no table.
-
-     -spendLedger
-                  WHAT THE BUILDS SPENT (spend ledger lane R1, 2026-10-21). READ-ONLY and FREE.
-                  Every -build writes <its run directory>/spendLedger.json — per bridge: units asked,
-                  served from cache, abstained, tokens, usd, and what the cache hits saved; per
-                  embedding model: batches, texts, misses sent, tokens, usd; and the totals, with the
-                  prices it used and their sources — then appends one line to the LIFETIME ledger,
-                  [spendLedger].lifetimeLedgerFilePath in graphBuilder.ini. This action reads that
-                  lifetime ledger and prints the spend by day, by recipe and by provider:model.
-                  --since=YYYY-MM-DD   only builds started on or after that day
-                  --recipe=<name>      only that recipe's builds
-                  --lifetimeLedgerFilePath=<path>  read this ledger instead of the configured one
-                  Prices come from [spendLedger].spendPricingFilePath (spendPricing.ini: one
-                  [spendPrice_<label>] section per provider/model, each with priceSource and
-                  priceAsOf). A judge or embedding call whose model has no price there is REFUSED
-                  by name; a debug-judge unit is $0 with pricedBy 'debug'; a cache hit on a row
-                  written before the ledger existed reports its saving as unknown and is counted.
-                  -build also takes --spendPricingFilePath / --lifetimeLedgerFilePath to point a
-                  build at other files (the hermetic suites point theirs at scratch).
-
-     -ontologyShapeCheck
-                  THE ONTOLOGY'S SHAPES over a FINISHED graph that exists (educoreOntologyForge
-                  Phase 6; a verb, not a build stage). The ontology version is the one the graph's
-                  StandardDefinition names (none: one notRun row, ontologyShape:stage); every active
-                  shape of it (the forge bundle's snapshot stating that version) runs, by pinned
-                  pySHACL, over its slice of the graph's RDF view (lib/graph-view), and the identity
-                  rule runs as one grouped statement over every meaning, held to its shape on the
-                  fixed sample. The graph is read by bolt from --containerName (port and credential
-                  read from the container, never printed; READ sessions only), or from
-                  --queryCacheDirPathList alone (sha256-named answer files), or from the caches first
-                  and the container for the rest, whose answers go to --writeQueryCacheDirPath when
-                  given. Writes ontologyShapeRows.json (one row per shape in the file),
-                  ontologyShapeCheckReport.json and the slices under --outputDirPath (required).
-                  Writes nothing to any graph. A failed shape, or a slice the view cannot build, is a
-                  fail row and the verb still exits 0.
-                  Needs [ontologyShapeCheck] shapeCheckVenvDirPath (the Python environment is made
-                  there on first use); a large graph needs NODE_OPTIONS=--max-old-space-size=12288.
-
-     -goldEvalCheck
-                  THE GOLD_EVAL CERTIFICATION GATE (doctrine RT-13.4), made runnable. Reads
-                  the named build run directory's round-trip stage summary and answers PASS
-                  only when the stage ran and every declared validator reported with
-                  inventedTotal=0 and its verdict artifact present on disk. REFUSES BY NAME
-                  when the stage was off, a verdict is missing, or invention is nonzero.
-                  Declared-ABSENT bundles are tolerated during the big-bang retrofit and
-                  LISTED in the output. INTENDED OPERATIONAL LAW: no DEV build is renamed
-                  GOLD_EVAL_<YYMMDD> (GNC-001) without a PASS from this check on its build
-                  run directory. READ-ONLY and FREE -- no graph, no docker, no database.
-                  THE BUILD'S GATE ROWS (guardFixes Build 1a, F-1). -build writes
-                  <runDir>/gateAttestationRows.json beside finishReport.json: the manifest it
-                  composed, the hash of the recipe it read, and its four gate rows (fidelity,
-                  roundTrip, embeddingCoverage, forgeCensus). Every row must read pass (fidelity
-                  notRun only when no standard of the build declares a fidelity gate); a row that
-                  says fail, notRun or passWithAllowedLoss REFUSES by name, and so does a row file
-                  naming another manifest. A run directory WITHOUT the file predates gate rows and
-                  is refused: rebuild it to evaluate it. (A gate that says fail also stops -build
-                  itself, after the rows are written.) The summary is read strictly: a standards
-                  list, an integer inventedTotal, and for every declared row its statement counts
-                  (sourceStatementCount, graphStatementCount, matchedStatementCount) with more than
-                  zero source statements -- a clean verdict over no statements certifies nothing.
-                  The recipe this check reads (--recipePath, or the one the run directory names)
-                  must be the recipe the build read: its hash is compared with the gate rows'.
-                  An unfolded delta is refused whether the store was named by the flag or resolved
-                  from the configuration.
-                  THE BRIDGE SIBLING (wired 2026-08-16, B3): the bridge framework supplies this
-                  gate's sibling rule for mapping edges (lib/bridge-framework/certificationCheck.js:
-                  a relationship block carrying any edge with mappingSource 'bridge-debug' — a
-                  DEBUG-JUDGE block — refuses certification by name). Pass
-                  --manifestRefId=<the manifest -build printed> to run it: the manifest's
-                  RELATIONSHIP member blocks are read out of the standardsDatabase (the artifact,
-                  no container; the store resolves as -replay resolves it — an explicit
-                  --standardsDatabaseFilePath wins over the configured support store) and every
-                  edge audited. A manifest with zero relationship blocks is REPORTED
-                  (mappingBlockList []), never refused.
-                  ⟪CHANGED JOB 6b⟫ --manifestRefId IS NOW REQUIRED AND ITS ABSENCE REFUSES. It
-                  formerly narrowed the verdict to "FORGE ROUND TRIP ONLY ... MAPPING EDGES
-                  UNCERTIFIED" (scope 'forgeRoundTripOnly'), which was honest for the BRIDGE
-                  sibling because a forge-only build has no mapping edges to certify. The
-                  CONSERVATION audit below has no such honest partial scope — every build harvests
-                  blocks — so there is nothing to narrow to and the check refuses instead.
-                  THE CONSERVATION AUDIT (JOB 6b). Every member block of the manifest must carry a
-                  conservation artifact reading PASS, written by -build at
-                  <runDir>/conservation/<schemaBlockRefId>.json beside the round-trip verdicts.
-                  The artifact is named by the block's CONTENT ADDRESS, so a rebuild that changes a
-                  block leaves no artifact at the looked-up name and a stale PASS from an earlier
-                  run of the same recipe cannot pass for this one; the subject rides inside the file
-                  and is cross-checked against the name.
-                  THE POPULATION IS THE MANIFEST, NEVER THE DIRECTORY. The audit enumerates the
-                  manifest's members and demands an artifact for each. It does NOT list
-                  conservation/ and check what it finds: a population read FROM the evidence cannot
-                  detect its own omission, so a block that was never checked would be
-                  indistinguishable from a block with nothing wrong.
-                  REFUSES BY NAME on: a member with no artifact; an artifact that does not parse or
-                  is not an object; an artifact whose blockRefId disagrees with the filename it sits
-                  under; a member harvested under the DECLARED CONSERVATION EXEMPTION (verdict
-                  EXEMPT — since JOB 5b no production caller declares it, so its presence means a
-                  seam went ungated); any verdict that is neither PASS nor EXEMPT; and a manifest
-                  carrying zero members.
-                  THERE IS NO 'FAILED' VERDICT AND YOU SHOULD NOT GO LOOKING FOR ONE. A failed
-                  conservation comparison REFUSES inside replayManager.harvest and mints no block,
-                  so no manifest member can exist for it. The refusal is the enforcement; the
-                  artifact is the evidence that the check RAN.
-                  THE JUDGE ENUMERATION AND --judgedBy (JOB 6). The verdict ENUMERATES the distinct
-                  (judgeIdentity, rendererVersion) pairs over edges whose resolution is 'judged',
-                  per relationship block and in aggregate, and prints them. Promotion then requires
-                  --judgedBy=<toolId>[,<toolId>...] — a COMMA-SEPARATED list naming each judge
-                  present. ⚠ DO NOT REPEAT THE FLAG: a repeated --judgedBy= does NOT accumulate, the
-                  parser keeps the LAST value and drops the earlier ones, and the check then refuses
-                  naming a judge you did name. (Measured 2026-09-08 against the real resolver: comma
-                  works, the JSON-on-stdin envelope accepts a genuine array, the repeated flag does
-                  not. The failure is SAFE — a dropped judge reads as an UNNAMED judge and refuses —
-                  but it is confusing, so the form is stated here.) The decision about
-                  which judge is fit to promote moves from DECLARATION time to PROMOTION time and is
-                  made against evidence: the gate shows you what judged the graph and makes you name
-                  it back. A toolId is the provider-namespaced identity that reaches the edge --
-                  anthropic:claude-opus-4-8, ollama:qwen2.5:32b@<digest12>, debug:<rule>.
-                  THE POPULATION IS THE MANIFEST, exactly as it is for conservation. The judges are
-                  enumerated from the blocks themselves and NEVER from the judge provider registry:
-                  a population read from a registry of what you EXPECT to find cannot detect the
-                  judge nobody declared, which is the one a promotion gate exists to surface.
-                  REFUSES BY NAME on: a JUDGED edge carrying no judgeIdentity (the read-side twin of
-                  the write-side rule judged => judgeIdentity, since a hand-assembled or pre-rule block
-                  cannot be assumed to have met the writer); a judge PRESENT but not named, listing
-                  every judgeIdentity FOUND and the block it judged; a judge NAMED but not present (a
-                  stale promotion command is a defect, not a harmless surplus); and a --judgedBy
-                  value that is empty or not a string, which is refused rather than dropped because a
-                  dropped value lets a command appear to name a judge it does not name.
-                  ZERO JUDGED EDGES IS REPORTED, NEVER REFUSED, and --judgedBy is then not required.
-                  An AUTHORED-only bridge (every edge 'specified') and a forge-only manifest both
-                  pass exactly as they did before. Note these are different facts: the authored-only
-                  bridge proves the rule, because the gate DID audit a block, DID find edges, and
-                  still demanded nothing -- which only scoping to resolution='judged' explains.
-                  RETIRED JUDGE IDENTITIES are resolved through a DATED ALIAS TABLE
-                  (lib/judgeIdentityAliasTable.js) so a graph judged under an older spelling
-                  enumerates as ONE judge rather than several spellings of one rule. It is DATA with
-                  a dated reason per row -- never a regex and never a general normaliser -- and it
-                  RENAMES, never admits or excludes: an identity it does not know passes through
-                  untouched and is enumerated under its own name.
-                  ORDERING: the invalid-debug block refusal above fires FIRST and is untouched by
-                  any of this. A debug-judge graph is refused for being debug-judged, not for how
-                  its judges were named.
-                  THE STANDARD-INVENTORY GATE (ctdlHub P8; lib/gold-eval-inventory.js). Runs LAST,
-                  after conservation. A run whose recipe PERMITS promotion (kind 'golden'), or whose
-                  recipe cannot be located, must name what it supersedes:
-                  --supersedes=<containerName>[,<containerName>...] or --supersedes=none (alone).
-                  The candidate is read LIVE from --containerName=<its running container>, READ-ONLY,
-                  and only after its ONE GraphProvenance is shown to name --manifestRefId. Inventory =
-                  the distinct _source on :DmeStandardRoot plus the HubDefinition hubNames.
-                  Predecessors are read live from their running containers, or -- when
-                  --supersedesInventoryDirectoryPath=<dir> is given -- every one from
-                  <dir>/<containerName>.inventory.json (the gate's shape: graphName,
-                  standardSourceList, hubNameList; or P0's oracleCensus shape: graphLabel,
-                  nodeCountBySource, which carries NO hub list). A production graph is checked from
-                  such a file; its volume is never mounted. REFUSES BY NAME listing EVERY standard and
-                  EVERY hub a predecessor holds that the candidate lacks, and on any dimension a
-                  predecessor file does not carry (UNMEASURED is never read as empty). What the
-                  candidate ADDS is reported in the payload's inventoryGate, never refused. A recipe
-                  whose kind forbids promotion is not required to name a predecessor; the payload
-                  says so (inventoryGate.ran false, with the reason). A predecessor holding no standard
-                  is refused by name: against it nothing can be missing.
-                  THE CARRIED-BLOCK GATE (guardFixes Build 19; lib/gold-eval-carried-blocks.js). Runs
-                  after the inventory gate, against every predecessor it read. A predecessor's manifest
-                  is the one its passport names (live), or its inventory file's manifestRefId; zero or
-                  several refuse as UNMEASURED. It is read from
-                  --supersedesStandardsDatabaseFilePath=<sqlite>[,<sqlite>...] (REQUIRED when
-                  --supersedes names a predecessor; no default: name the candidate's own store when it
-                  holds them), read-only. Every member (kind, subject) present in both manifests must
-                  carry the same schema block id, unless --expectedBlockMoversFilePath=<json> declares
-                  it: { "expectedMoverList": [ { "predecessorManifestRefId": <full refId>, "kind",
-                  "subject", "reason" } ] }, exact members only, no prefixes or patterns. Without the
-                  flag nothing is declared to move. REFUSES BY NAME an undeclared move (the subject and
-                  both ids), a declared mover that did not move or is not carried (stale), a
-                  declaration against a manifest no predecessor names, a manifest naming one subject
-                  twice, an empty predecessor, and a candidate sharing no subject with it. Members only
-                  the candidate holds are new and reported; members only the predecessor holds are
-                  reported. The payload's inventoryGate.carriedBlockGate names the declaration (path,
-                  sha256) and each predecessor's carried, identical, moved, new and dropped members.
-                  It does NOT cover: a standard's first forge; a fault present in the predecessor too; a
-                  fault riding in with a declared change to that standard; a framework change that moves
-                  every id at once; unlike with unlike (a vectorised candidate against an unvectorised
-                  predecessor moves every base block: compare like with like).
 
 OUTPUT
      -build:    JSON { manifestId, boltUrl } on stdout (progress on stderr).

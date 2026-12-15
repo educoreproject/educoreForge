@@ -78,8 +78,8 @@ const run = () => {
 
 		// help first, and before any config is read: -help and -h always answer, whatever else was typed
 		if (operatorInput.helpIsRequested(commandLineParameters.switches)) {
-			process.stdout.write(`${helpText()}\n`);
-			process.exit(0);
+			// exit only once stdout has drained: process.exit right after a large write cut piped help off at 64 KB
+			process.stdout.write(`${helpText()}\n`, () => process.exit(0));
 			return;
 		}
 
@@ -94,8 +94,8 @@ const run = () => {
 		// an invocation that names nothing at all is a question, not an error: the help, exit 0
 		const actionSwitchName = operatorInput.chosenActionSwitchName(commandLineParameters.switches);
 		if (!actionSwitchName) {
-			process.stdout.write(`${helpText()}\n`);
-			process.exit(0);
+			// exit only once stdout has drained: process.exit right after a large write cut piped help off at 64 KB
+			process.stdout.write(`${helpText()}\n`, () => process.exit(0));
 			return;
 		}
 
