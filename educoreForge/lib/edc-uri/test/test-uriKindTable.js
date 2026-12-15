@@ -29,6 +29,7 @@ const Database = require('better-sqlite3');
 const { resolveEdcUri } = require('../stubResolver');
 const edcUri = require('../edcUri');
 const { URI_KIND_ROW_LIST } = require('./uriKindTable');
+const { ontologyReaderDouble } = require('./ontologyReaderDouble');
 
 const RELATIONSHIP_BLOCK_KIND = 'relationship';
 const MODEL_READABLE_BYTE_BOUND = 25000; // a test-only budget for what a model reads in one answer; nothing refuses a larger page at runtime. Was 20000 (borrowed from educore standards-query-size-live.test.js); raised by TQ 2026-12-09 (Q8) when CTDL Telephone page 6 reached 20926 bytes, its per-manifest summary repeating on every page
@@ -75,7 +76,7 @@ const uriContractReader = {
 		opened.uriContractReader.schemaBlockFor(schemaBlockRefId, done);
 	},
 };
-const resolve = (requestPath, done) => resolveEdcUri({ uriOrPath: `/EDUcore/${requestPath}`, registry: loaded.registry, uriContractReader }, (resolveError, resolved) => done(resolveError ? { httpStatus: 500, body: { error: resolveError } } : resolved));
+const resolve = (requestPath, done) => resolveEdcUri({ uriOrPath: `/EDUcore/${requestPath}`, registry: loaded.registry, uriContractReader, ontologyReader: ontologyReaderDouble }, (resolveError, resolved) => done(resolveError ? { httpStatus: 500, body: { error: resolveError } } : resolved));
 
 // every page of every card anything maps to stays small enough for a model to read
 const mappedMeaningIriList = new Database(uriContractFilePath, { readonly: true, fileMustExist: true }).prepare('SELECT DISTINCT meaningIri FROM derivedAnswerEdges ORDER BY meaningIri').all().map((oneRow) => oneRow.meaningIri);

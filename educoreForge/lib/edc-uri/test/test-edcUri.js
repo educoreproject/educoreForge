@@ -75,6 +75,12 @@ const PART_BY_NAME_BY_KIND = {
 	agentOrganisation: { organisationSlug: 'educore' },
 	siteLayerRegistry: {}, // ⟪ML3-b⟫ the site registry: a template of literals only
 	vocabularyTerm: { termName: 'bestMatch' }, // ⟪ML3-a⟫ the r1 rater sets' own predicate, spelled as already registered
+	// ⟪ontologyAddresses-121526⟫
+	ontology: { ontologyName: 'dme' },
+	ontologyVersion: { ontologyName: 'dme', ontologyVersion: '0.4' },
+	ontologyShapes: { ontologyName: 'dme' },
+	ontologyVersionShapes: { ontologyName: 'dme', ontologyVersion: '0.4' },
+	ontologyTerm: { ontologyTermName: 'MeaningShape-inHub' },
 	// ⟪ML3.1, Q5⟫ the discovery forms
 	root: {},
 	scheme: {},
@@ -181,7 +187,7 @@ harness.match("a parsed '.' piece is refused, never normalised away", parse('edc
 });
 const pinnedWithSlash = { standardName: 'SIF260928', standardVersion: '4.3', elementStableId: 'sif260928:field/A/B/@RefId', layerKey: 'jev', versionTag: 'cfg-cf8d41f82791.wave3-261025' };
 harness.equal("a pinned interpretation of a slash path parses back (the first '@' ends the path)", JSON.stringify(parse(mint({ kind: 'interpretationPinned', ...pinnedWithSlash }).uri)), JSON.stringify({ kind: 'interpretationPinned', partByName: pinnedWithSlash }));
-harness.equal('the reserved words are exactly the scheme\'s whole-segment literals (Q5 adds agents, elements, manifests, scheme, standards)', RESERVED_WORD_LIST.join(','), 'agent,agents,assertion,cards,decisionSchemaBlock,domains,elements,hub,hubs,judge,layer,layers,manifest,manifests,org,q,registry,schemaBlock,scheme,sha256,standards');
+harness.equal('the reserved words are exactly the scheme\'s whole-segment literals (Q5 adds agents, elements, manifests, scheme, standards; ontologyAddresses adds ontologies, shapes)', RESERVED_WORD_LIST.join(','), 'agent,agents,assertion,cards,decisionSchemaBlock,domains,elements,hub,hubs,judge,layer,layers,manifest,manifests,ontologies,org,q,registry,schemaBlock,scheme,sha256,shapes,standards');
 harness.match("Q7: a domain id equal to a reserved word ('cards') is refused", mint({ kind: 'hubDomainCardList', publicLabel: 'educore-2026-10', hubSegment: 'CTDL', hubReleaseSegment: 'Release_20260927', domainId: 'cards' }).error, /reserved word 'cards'/);
 harness.equal('Q5: the base IRI itself is the root kind', JSON.stringify(parse('https://w3id.org/EDUcore/')), JSON.stringify({ kind: 'root', partByName: {} }));
 harness.equal("Q5: 'edc:' alone is the root too", parse('edc:').kind, 'root');
@@ -243,7 +249,20 @@ harness.equal('useCaseForge: edc:cites mints as a declared vocabulary term', min
 harness.equal('useCaseForge: https://w3id.org/EDUcore/cites parses back to the vocabularyTerm kind', parse('https://w3id.org/EDUcore/cites').kind, 'vocabularyTerm');
 harness.equal('useCaseForge: edc:cites expands to the registered spelling', assertionIdentity.predicateIriFor('edc:cites').iri, 'https://w3id.org/EDUcore/cites');
 harness.match('ML3-a: an undeclared vocabulary term is refused at mint', mint({ kind: 'vocabularyTerm', termName: 'worstMatch' }).error, /takes only bestMatch, alsoAcceptable/);
-harness.match('ML3-a: an undeclared vocabulary term matches no kind at parse', parse('https://w3id.org/EDUcore/worstMatch').error, /matches no kind/);
+// ⟪ontologyAddresses-121526, JOCULAR_EASEL ruling 4⟫ THE RULE CHANGED. Until then an undeclared word matched no kind. Now any well-spelled single word parses as an
+// ontologyTerm, so parsing no longer proves that a term exists: the resolver's ontology reader says that (test-stubResolver.js), and no word is ever a declared predicate by accident.
+harness.equal('ontologyAddresses: an undeclared word parses as an ontologyTerm, never as a vocabularyTerm', parse('https://w3id.org/EDUcore/worstMatch').kind, 'ontologyTerm');
+const CLOSED_TERM_NAME_LIST = URI_SCHEME.kindList.find((oneRow) => oneRow.kind === 'vocabularyTerm').closedValueListByPartName.termName;
+CLOSED_TERM_NAME_LIST.forEach((oneName) => {
+	harness.equal(`ontologyAddresses: ${oneName} is still a vocabularyTerm and only that`, parse(`https://w3id.org/EDUcore/${oneName}`).kind, 'vocabularyTerm');
+	harness.match(`ontologyAddresses: ${oneName} is refused as an ontologyTerm at mint`, mint({ kind: 'ontologyTerm', ontologyTermName: oneName }).error, /does not match/);
+});
+harness.equal('ontologyAddresses: a term whose name only begins like a declared one is an ontologyTerm', parse('https://w3id.org/EDUcore/citesMore').kind, 'ontologyTerm');
+harness.match('ontologyAddresses: a word that cannot be a term name (a leading digit, a dot, an escape) still matches no kind', ['9lives', 'a.b', 'a%20b'].map((oneWord) => parse(`https://w3id.org/EDUcore/${oneWord}`).error || 'PARSED').join('|'), /^(?=(?:.*matches no kind){3})(?!.*PARSED)/s);
+harness.match('ontologyAddresses: no standard can be named ontologies', mint({ kind: 'element', standardName: 'ontologies', standardVersion: '1', elementStableId: 'x:y' }).error, /reserved word 'ontologies'/);
+harness.match('ontologyAddresses: no version can be named shapes', mint({ kind: 'ontologyVersion', ontologyName: 'dme', ontologyVersion: 'shapes' }).error, /reserved word 'shapes'/);
+harness.match('ontologyAddresses: no term can take a reserved word', mint({ kind: 'ontologyTerm', ontologyTermName: 'layer' }).error, /reserved word 'layer'/);
+harness.equal('ontologyAddresses: the long form of a term is still an element', parse('https://w3id.org/EDUcore/EDUcoreDmeOntology/0.4/edc:Meaning').kind, 'element');
 harness.equal('ML3-a: every closed term has a definition, and every definition a closed term', Object.keys(URI_SCHEME.vocabularyTermDefinitionByName).filter((oneName) => oneName !== 'about').sort().join(','), URI_SCHEME.kindList.find((oneRow) => oneRow.kind === 'vocabularyTerm').closedValueListByPartName.termName.slice().sort().join(','));
 harness.match('a non-hex block hash is refused', assertionIdentity.assertionIdFor({ ...KNOWN_TRIPLE, decisionBlockHash: 'abc' }).error, /not a 64-hex id/);
 harness.ok('a different block gives a different assertionId for the same triple, the same assertionHash', (() => {

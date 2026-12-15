@@ -60,7 +60,13 @@ const URI_KIND_ROW_LIST = Object.freeze([
 	{ kind: 'agentOrganisation', realPath: 'agent/org/educore', realFieldList: ['agentIri', 'agentKind'], absentPath: 'agent/org/noSuchOrganisation', absentAnswersRefusal: /is not in uriContract/ },
 	{ kind: 'agentList', realPath: 'agents', realFieldList: [...LISTING_FIELD_LIST, 'agentList'], cannotBeAbsent: CANNOT_BE_ABSENT_SINGLETON },
 	{ kind: 'siteLayerRegistry', realPath: 'registry/layers', realFieldList: ['registry', 'layerList'], cannotBeAbsent: CANNOT_BE_ABSENT_SINGLETON },
-	{ kind: 'vocabularyTerm', realPath: 'bestMatch', realFieldList: ['term', 'termName', 'definition'], cannotBeAbsent: 'a closed list in uriScheme.json: any other word parses as no kind at all and answers 400 by name' },
+	{ kind: 'vocabularyTerm', realPath: 'bestMatch', realFieldList: ['term', 'termName', 'definition'], cannotBeAbsent: 'a closed list in uriScheme.json: any other word is an ontologyTerm or no kind at all' },
+	// ⟪ontologyAddresses-121526⟫ answered by the injected ontology reader, never by the store
+	{ kind: 'ontology', realPath: 'ontologies/dme', realFieldList: ['ontology', 'title', 'currentVersion', 'versionList', 'fileList'], absentPath: 'ontologies/noSuchOntology', absentAnswersRefusal: /no published ontology is named 'noSuchOntology'/ },
+	{ kind: 'ontologyVersion', realPath: 'ontologies/dme/0.4', realFieldList: ['ontology', 'ontologyVersion', 'currentVersion', 'fileList'], absentPath: 'ontologies/dme/0.0', absentAnswersRefusal: /'dme' has no published version '0\.0'; it has .*0\.4/ },
+	{ kind: 'ontologyShapes', realPath: 'ontologies/dme/shapes', realFieldList: ['shapes', 'ontology', 'fileList'], absentPath: 'ontologies/noSuchOntology/shapes', absentAnswersRefusal: /no published ontology is named 'noSuchOntology'/ },
+	{ kind: 'ontologyVersionShapes', realPath: 'ontologies/dme/0.4/shapes', realFieldList: ['shapes', 'ontology', 'ontologyVersion', 'fileList'], absentPath: 'ontologies/dme/0.0/shapes', absentAnswersRefusal: /'dme' has no published version '0\.0'/ },
+	{ kind: 'ontologyTerm', realPath: 'Meaning', realFieldList: ['term', 'termName', 'label', 'definition', 'definedIn', 'element'], absentPath: 'noSuchTerm', absentAnswersRefusal: /no published ontology defines a term 'noSuchTerm'/ },
 ]);
 
 module.exports = { URI_KIND_ROW_LIST };
