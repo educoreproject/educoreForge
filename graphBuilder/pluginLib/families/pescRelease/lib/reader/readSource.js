@@ -21,14 +21,6 @@ const openFileLimit = 4;
 const shownFaultCount = 10;
 const donorInputNamePrefix = 'documentationDonor:';
 
-const parseJson = ({ jsonText }) => {
-	try {
-		return { err: '', document: JSON.parse(jsonText) };
-	} catch (parseError) {
-		return { err: parseError.message };
-	}
-};
-
 const findReferenceFaults = ({ schemaFileList }) => {
 	const { faultList, resolveReference } = makeReferenceResolver({ schemaFileList });
 	const unresolvedFaultList = schemaFileList
@@ -40,6 +32,7 @@ const findReferenceFaults = ({ schemaFileList }) => {
 
 const moduleFunction =
 	({ moduleName } = {}) =>
+	({ pluginLib }) =>
 	({ sourcePath, extraSourcePathByName }, callback) => {
 		const taskList = new taskListPlus();
 
@@ -71,6 +64,15 @@ const moduleFunction =
 				next('', { ...args, schemaFileList });
 			};
 			runAtMost({ limit: openFileLimit, itemList, worker: readSchemaFile }, localCallback);
+		});
+
+		taskList.push((args, next) => {
+			const messageFileNameList = args.schemaFileList.filter(({ layer }) => layer === 'message').map(({ fileName }) => fileName);
+			if (messageFileNameList.length !== 1) {
+				next(`${moduleName}: a release has one message file. These are: ${messageFileNameList.join(', ') || 'none'}`);
+				return;
+			}
+			next('', args);
 		});
 
 		taskList.push((args, next) => {
@@ -109,17 +111,12 @@ const moduleFunction =
 				next(`${moduleName}: extraSourceFileList in standardFacts.json has no releaseManifestEntry`);
 				return;
 			}
-			fs.readFile(manifestPath, 'utf8', (readError, jsonText) => {
-				if (readError) {
-					next(`${moduleName}: ${readError.message}`);
-					return;
-				}
-				const { err, document: releaseManifest } = parseJson({ jsonText });
+			pluginLib.readJson({ filePath: manifestPath }, (err, result) => {
 				if (err) {
-					next(`${moduleName}: ${manifestPath}: ${err}`);
+					next(`${moduleName}: ${err}`);
 					return;
 				}
-				next('', { ...args, releaseManifest });
+				next('', { ...args, releaseManifest: result.document });
 			});
 		});
 
