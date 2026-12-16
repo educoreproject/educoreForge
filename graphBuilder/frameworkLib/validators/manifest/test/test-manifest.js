@@ -58,6 +58,8 @@ checkEveryRuleIsTried({ ruleList, damageList });
 const passes = (what, request) => checkEqual(what, findRuleNames({ validate, request }), []);
 passes('a required block that is not listed', requestWith([ant, link]));
 passes('a relationship that does not say what it requires', requestWith([{ ...link, requiredSchemaBlockRefIdList: undefined }, ant]));
+const itsLayer = { ...firstOfAll, schemaBlockRefId: goneId, blockType: 'layer' };
+passes('its layer comes later', requestWith([firstOfAll, bee, itsLayer]));
 passes('the first of all is first', requestWith([firstOfAll, bee]));
 
 checkEqual(

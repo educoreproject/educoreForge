@@ -53,6 +53,7 @@ const lineDamageList = [
 	['vectorPointerMatchesItsText', 'another text', (lines) => void (lines[3].properties.searchText = ['a texT'])],
 	['vectorPointerMatchesItsText', 'no text', (lines) => void delete lines[3].properties.searchText],
 	['everyLineRewritesToItself', 'labels', (lines) => void lines[1].labels.reverse()],
+	['everyLineRewritesToItself', 'a label twice', (lines) => void lines[1].labels.push('StandardBase')],
 	['everyLineRewritesToItself', 'property names', (lines) => void (lines[1].properties = { role: ['DmeClass'], name: ['class'] })],
 	[
 		'everyLineRewritesToItself',

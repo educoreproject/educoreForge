@@ -44,6 +44,9 @@ const damageList = [
 checkDamages({ validate, rightRequest: requestWith({}), damageList });
 checkEveryRuleIsTried({ ruleList, damageList });
 
+const withOneZero = requestWith({ vectorBase64: withOneNumber(0) });
+checkEqual('one zero is no fault', findRuleNames({ validate, request: withOneZero }), []);
+
 const address = { embeddingModelVersion, embeddingDims, sourceText };
 checkEqual('an address', findRuleNames({ validate: validateAddress, request: { address } }), []);
 const withoutText = { address: { ...address, sourceText: '' } };

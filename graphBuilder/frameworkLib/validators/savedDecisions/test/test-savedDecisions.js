@@ -20,6 +20,11 @@ const damageParts = (damage) => {
 const partsDamageList = [
 	['generationAgrees', '', ({ header }) => void (header.bridgeName = 'other')],
 	['recordsAreSorted', '', ({ decisionRecordList }) => void decisionRecordList.reverse()],
+	[
+		'recordsAreSorted',
+		'a record without a card comes before one with a card',
+		({ none, picked, decisionRecordList }) => decisionRecordList.splice(0, 2, picked, { ...none, subjectStableId: picked.subjectStableId }),
+	],
 	['predicateFollowsObject', '', ({ picked }) => void (picked.predicate = null)],
 	['abstainedFollowsChoice', 'it did choose', ({ picked }) => void (picked.abstained = true)],
 	['abstainedFollowsChoice', 'it chose none', ({ none }) => void (none.abstained = false)],
