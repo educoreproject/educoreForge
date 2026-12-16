@@ -1,0 +1,10 @@
+[
+	{ "columnName": "Name", "propertyName": "name" },
+	{ "columnName": "Mandatory", "propertyName": "mandatoryCellText" },
+	{ "columnName": "Characteristics", "propertyName": "characteristics" },
+	{ "columnName": "Type", "propertyName": "type" },
+	{ "columnName": "Description", "propertyName": "descriptionCellText" },
+	{ "columnName": "XPath", "propertyName": "xpath" },
+	{ "columnName": "CEDS ID", "propertyName": "cedsIdCellText" },
+	{ "columnName": "Format", "propertyName": "format" }
+]

@@ -1,6 +1,6 @@
 'use strict';
 
-// Makes the base block of one standard and compares its ID with the gold's. It saves nothing.
+// Makes the blocks of one standard, the base and its layers, and compares their IDs with the gold's. It saves nothing.
 //
 //     node --max-old-space-size=14000 devTools/benchTests/forgeOne.js --standardKey=case --databaseFilePath=PATH
 //
@@ -9,6 +9,7 @@
 
 const commandLineParser = require('qtools-parse-command-line');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const { runAtMost } = require('../../frameworkLib/runAtMost');
 const { openStores } = require('../../frameworkLib/stores/stores');
 const { blockList } = require('../gold/goldAnswerKey.json');
 const { showDifference } = require('../lib/showDifference');
@@ -45,23 +46,27 @@ taskList.push((args, next) => {
 });
 
 // --------------------------------------------------
-// COMPARE IT WITH THE GOLD'S
+// COMPARE THEM WITH THE GOLD'S
 
 taskList.push((args, next) => {
-	const { baseBlock, nodeCount, edgeCount, warningList } = args.made;
-	const goldBlock = blockList.find(({ subject }) => subject === baseBlock.subject);
-	if (!goldBlock) {
-		next(`the gold has no block named ${baseBlock.subject}`);
-		return;
-	}
-	const isSame = goldBlock.schemaBlockRefId === baseBlock.schemaBlockRefId;
+	const { baseBlock, layerBlockList, warningList } = args.made;
 	warningList.forEach((warning) => console.log(`warning: ${warning}`));
-	console.log(`${isSame ? 'same' : 'DIFFERENT'}  ${baseBlock.schemaBlockRefId}  ${baseBlock.subject}  ${nodeCount} nodes  ${edgeCount} edges`);
-	next('', { ...args, baseBlock, goldBlock, isSame });
+	const comparedList = [baseBlock, ...layerBlockList].map((block) => {
+		const goldBlock = blockList.find(({ subject }) => subject === block.subject);
+		const isSame = !!goldBlock && goldBlock.schemaBlockRefId === block.schemaBlockRefId;
+		const verdict = isSame ? 'same' : 'DIFFERENT';
+		console.log(`${verdict}  ${block.schemaBlockRefId}  ${block.subject}  ${block.nodeByStableId.size} nodes  ${block.edgeList.length} edges`);
+		return { block, goldBlock, isSame };
+	});
+	const nameless = comparedList.find(({ goldBlock }) => !goldBlock);
+	next(nameless ? `the gold has no block named ${nameless.block.subject}` : '', {
+		...args,
+		differentList: comparedList.filter(({ isSame }) => !isSame),
+	});
 });
 
 taskList.push((args, next) => {
-	if (args.isSame) {
+	if (args.differentList.length === 0) {
 		next('', args);
 		return;
 	}
@@ -70,9 +75,26 @@ taskList.push((args, next) => {
 			next(openError);
 			return;
 		}
-		stores.getBlock({ schemaBlockRefId: args.goldBlock.schemaBlockRefId }, (err, goldRow) => {
+		const showOne = ({ block, goldBlock }, done) => {
+			stores.getBlock({ schemaBlockRefId: goldBlock.schemaBlockRefId }, (err, goldRow) => {
+				if (err) {
+					done(err);
+					return;
+				}
+				const { lineList } = showDifference({
+					firstName: 'made',
+					secondName: 'gold',
+					firstBuffer: block.blockBuffer,
+					secondBuffer: goldRow.blockBuffer,
+					shownCount: Number(shownCount[0]),
+				});
+				console.log([block.subject, ...lineList].join('\n'));
+				done('');
+			});
+		};
+		runAtMost({ limit: 1, itemList: args.differentList, worker: showOne }, (err) => {
 			stores.close();
-			next(err, { ...args, goldRow });
+			next(err, args);
 		});
 	});
 });
@@ -80,18 +102,6 @@ taskList.push((args, next) => {
 pipeRunner(taskList.getList(), {}, (err, args) => {
 	if (err) {
 		console.error(`forgeOne: ${err}`);
-		process.exitCode = 1;
-		return;
 	}
-	if (!args.isSame) {
-		const { lineList } = showDifference({
-			firstName: 'made',
-			secondName: 'gold',
-			firstBuffer: args.baseBlock.blockBuffer,
-			secondBuffer: args.goldRow.blockBuffer,
-			shownCount: Number(shownCount[0]),
-		});
-		console.log(lineList.join('\n'));
-		process.exitCode = 1;
-	}
+	process.exitCode = err || args.differentList.length > 0 ? 1 : 0;
 });

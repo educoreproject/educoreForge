@@ -23,7 +23,7 @@ const makeSpendGuard = ({ spendLimit }) => {
 	// For the message of a run that failed. Empty when nothing was paid.
 	const describeSpending = () =>
 		spentDollars > 0
-			? `This run spent $${spentDollars.toFixed(4)} of its $${spendLimit}. What it paid for is saved`
+			? `This run spent $${spentDollars.toFixed(4)} of its $${spendLimit}. Every good answer it paid for is saved`
 			: '';
 
 	return { reserve, settle, getTotals, describeSpending };

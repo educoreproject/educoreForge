@@ -30,8 +30,8 @@ const rule = ({ specification, header, report }) => {
 			report({ detail: `An edge of type ${type} is not for producer ${header.producer}.`, where });
 		}
 		requiredEdgePropertyNameList
-			.filter((propertyName) => properties[propertyName] === undefined)
-			.forEach((propertyName) => report({ detail: `The edge lacks ${propertyName}.`, where }));
+			.filter((propertyName) => !properties[propertyName]?.length)
+			.forEach((propertyName) => report({ detail: `The edge has no value for ${propertyName}.`, where }));
 		Object.keys(properties)
 			.filter((propertyName) => !knownPropertyNames.has(propertyName))
 			.forEach((propertyName) => report({ detail: `The edge has ${propertyName}, which is not known.`, where }));

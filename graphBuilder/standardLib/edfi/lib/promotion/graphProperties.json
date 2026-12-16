@@ -1,0 +1,92 @@
+{
+	"fileNote": "What each property of a node says, as the predicate of its statement. The derived ones are ignored. Any other counts as invented.",
+
+	"predicateByConstructProperty": {
+		"description": "documentation",
+		"metaEdId": "metaEdId",
+		"deprecatedText": "deprecated",
+		"extendedDocumentationText": "extendedDocumentation",
+		"footerDocumentationText": "footerDocumentation",
+		"useCaseDocumentationText": "useCaseDocumentation",
+		"mapTypeRequired": "mapTypeRequired",
+		"mapTypeDocumentationText": "mapTypeDocumentation",
+		"allowPrimaryKeyUpdates": "allowPrimaryKeyUpdates",
+		"parentDomainName": "subdomainOf",
+		"subdomainPosition": "subdomainPosition",
+		"decimalPlaces": "decimalPlaces",
+		"maxLength": "maxLength",
+		"maxValue": "maxValue",
+		"maxValueDecimal": "maxValueDecimal",
+		"minLength": "minLength",
+		"minValue": "minValue",
+		"minValueDecimal": "minValueDecimal",
+		"totalDigits": "totalDigits"
+	},
+
+	"predicateByPropertyProperty": {
+		"propertyType": "propertyType",
+		"description": "documentation",
+		"documentationInherited": "documentationInherited",
+		"metaEdId": "metaEdId",
+		"deprecatedText": "deprecated",
+		"annotationKind": "annotation",
+		"renamesIdentityPropertyName": "renamesIdentityProperty",
+		"roleNameName": "roleName",
+		"shortenToName": "shortenTo",
+		"propertyNamespace": "propertyNamespace",
+		"isQueryableField": "queryableField",
+		"isWeakReference": "isWeakReference",
+		"potentiallyLogical": "potentiallyLogical",
+		"commonExtensionOverride": "commonExtensionOverride",
+		"decimalPlaces": "decimalPlaces",
+		"maxLength": "maxLength",
+		"maxValue": "maxValue",
+		"maxValueDecimal": "maxValueDecimal",
+		"minLength": "minLength",
+		"minValue": "minValue",
+		"minValueDecimal": "minValueDecimal",
+		"totalDigits": "totalDigits"
+	},
+
+	"predicateByOptionPropertyByOrigin": {
+		"descriptorCodeValueXml": {
+			"name": "codeValue",
+			"shortDescription": "shortDescription",
+			"description": "valueDescription",
+			"namespace": "namespace"
+		},
+		"enumerationItem": {
+			"valueOrigin": "itemOrigin",
+			"name": "itemText",
+			"description": "documentation",
+			"metaEdId": "metaEdId"
+		},
+		"mapTypeItem": {
+			"valueOrigin": "itemOrigin",
+			"name": "itemText",
+			"description": "documentation",
+			"metaEdId": "metaEdId"
+		}
+	},
+
+	"derivedPropertyNameList": [
+		"parentId",
+		"path",
+		"depth",
+		"searchText",
+		"sourceInputName",
+		"sourceFileRelativePath",
+		"sourceLineNumber"
+	],
+
+	"memberEdgeType": "REFERENCES",
+	"derivedEdgeTypeList": [
+		"HAS_CLASS",
+		"HAS_SUPPORT",
+		"HAS_OPTION_SET",
+		"HAS_PROPERTY",
+		"HAS_VALUE",
+		"REFERENCES_TYPE",
+		"SUBCLASS_OF"
+	]
+}

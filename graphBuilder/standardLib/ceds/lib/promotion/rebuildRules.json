@@ -1,0 +1,44 @@
+{
+	"fileNote": "How the publisher's RDF is written again from the graph. The statements themselves are in ../ontologyRules.json; here is what the forge has no need to keep, because it is always the same: the namespaces, the element of each kind of term, and the datatypes written beside a text. A source that differs in one of these shows as lost.",
+	"namespaceByAttributeName": {
+		"xmlns": "https://w3id.org/CEDStandards/terms/",
+		"xmlns:dc": "http://purl.org/dc/elements/1.1/",
+		"xmlns:owl": "http://www.w3.org/2002/07/owl#",
+		"xmlns:rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+		"xmlns:xsd": "http://www.w3.org/2001/XMLSchema#",
+		"xmlns:rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+		"xmlns:skos": "http://www.w3.org/2004/02/skos/core#",
+		"xmlns:schema": "https://schema.org/"
+	},
+	"elementNameByRole": {
+		"DmeClass": "rdfs:Class",
+		"DmeProperty": "rdf:Property",
+		"DmeOptionSet": "owl:Class",
+		"DmeOptionValue": "owl:NamedIndividual"
+	},
+	"datatypeByStatementName": {
+		"dc:identifier": "http://www.w3.org/2001/XMLSchema#token",
+		"owl:deprecated": "http://www.w3.org/2001/XMLSchema#boolean",
+		"changeNew": "http://www.w3.org/2001/XMLSchema#boolean",
+		"changeUpdated": "http://www.w3.org/2001/XMLSchema#boolean",
+		"changePropertyAddedToClass": "http://www.w3.org/2001/XMLSchema#boolean"
+	},
+	"ownRoleList": ["DmeEmbedText", "HubReference", "HubDefinition"],
+	"edgeRuleList": [
+		{ "edgeType": "SUBCLASS_OF", "fromRoleList": ["DmeClass", "DmeOptionSet"], "toRole": "DmeClass", "statementName": "rdfs:subClassOf", "isSaidBy": "from" },
+		{ "edgeType": "HAS_OPTION_SET", "fromRoleList": ["DmeProperty"], "toRole": "DmeOptionSet", "statementName": "schema:rangeIncludes", "isSaidBy": "from" },
+		{ "edgeType": "REFERENCES", "fromRoleList": ["DmeProperty"], "toRole": "DmeClass", "statementName": "schema:rangeIncludes", "isSaidBy": "from" },
+		{ "edgeType": "HAS_VALUE", "fromRoleList": ["DmeOptionSet"], "toRole": "DmeOptionValue", "statementName": "skos:inScheme", "isSaidBy": "to" }
+	],
+	"recordEdgeTypeByRole": { "DmeEditHistoryEntry": "HAS_EDIT_HISTORY", "DmeRestriction": "HAS_RESTRICTION" },
+	"derivedPropertyNameListByRole": {
+		"everyRole": ["uri", "searchText", "parentId", "path", "depth", "owningName", "cedsId"],
+		"DmeClass": ["cedsOriginalAnchorPropertyName", "hubName", "hubVersion", "domainId"],
+		"DmeProperty": ["cedsOriginalAnchorPropertyName", "hubName", "hubVersion", "canonicalKey", "domainId", "allDomainNames", "rangeOptionSetId", "rangeClassId", "rangeDatatype"],
+		"DmeOptionSet": ["cedsOriginalAnchorPropertyName", "hubName", "hubVersion", "rangeOptionSetId"],
+		"DmeOptionValue": ["cedsOriginalAnchorPropertyName", "hubName", "hubVersion", "canonicalKey", "rangeOptionSetId"],
+		"DmeVocabularyTerm": ["crossRefs", "cedsIdIsMinted", "isMetaVocabulary", "localName", "domainId", "sourceElementName"],
+		"DmeEditHistoryEntry": ["crossRefs", "name", "sequence", "ownerCedsId"],
+		"DmeRestriction": ["crossRefs", "name", "sequence", "ownerCedsId"]
+	}
+}

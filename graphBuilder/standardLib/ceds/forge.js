@@ -6,6 +6,7 @@ const { termNamespace } = require('./lib/ontologyRules.json');
 const makeReadOntology = require('./lib/readOntology');
 const { makeEntities } = require('./lib/makeEntities');
 const { makeRecords } = require('./lib/makeRecords');
+const makeLayers = require('./layers/layers');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -64,6 +65,7 @@ const moduleFunction =
 			describeRoot,
 			buildGraph,
 			describeHub: (request, callback) => callback('', { hubFacts }),
+			...makeLayers({ pluginLib }),
 		});
 	};
 

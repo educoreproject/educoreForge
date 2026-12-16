@@ -1,0 +1,106 @@
+{
+	"constructTypeByPhrase": {
+		"Abstract Entity": "abstractEntity",
+		"Association": "association",
+		"Choice": "choice",
+		"Common": "common",
+		"Descriptor": "descriptor",
+		"Domain": "domain",
+		"Domain Entity": "domainEntity",
+		"Enumeration": "enumeration",
+		"Inline Common": "inlineCommon",
+		"Interchange": "interchange",
+		"Shared Decimal": "sharedDecimal",
+		"Shared Integer": "sharedInteger",
+		"Shared Short": "sharedShort",
+		"Shared String": "sharedString",
+		"Subdomain": "subdomain"
+	},
+
+	"headerByPhrase": {
+		"additions": { "typeEnd": "Extension" },
+		"based on": { "typeEnd": "Subclass", "predicate": "basedOn", "takes": "word" },
+		"of": { "typeEnd": "", "predicate": "subdomainOf", "takes": "word" }
+	},
+
+	"clauseByPhrase": {
+		"documentation": { "takes": "prose", "predicate": "documentation" },
+		"documentation inherited": { "says": { "documentationInherited": "true" } },
+		"deprecated": { "takes": "prose", "predicate": "deprecated" },
+
+		"extended documentation": { "takes": "prose", "predicate": "extendedDocumentation", "ofConstruct": true },
+		"footer documentation": { "takes": "prose", "predicate": "footerDocumentation", "ofConstruct": true },
+		"use case documentation": { "takes": "prose", "predicate": "useCaseDocumentation", "ofConstruct": true },
+		"with map type documentation": { "says": { "mapTypeRequired": "true" }, "takes": "prose", "predicate": "mapTypeDocumentation", "ofConstruct": true },
+		"with optional map type documentation": { "says": { "mapTypeRequired": "false" }, "takes": "prose", "predicate": "mapTypeDocumentation", "ofConstruct": true },
+		"allow primary key updates": { "says": { "allowPrimaryKeyUpdates": "true" }, "ofConstruct": true },
+		"position": { "takes": "word", "predicate": "subdomainPosition", "ofConstruct": true },
+
+		"is optional": { "says": { "annotation": "optional" } },
+		"is optional collection": { "says": { "annotation": "optionalCollection" } },
+		"is part of identity": { "says": { "annotation": "identity" } },
+		"is queryable only": { "says": { "annotation": "queryableOnly" } },
+		"is required": { "says": { "annotation": "required" } },
+		"is required collection": { "says": { "annotation": "requiredCollection" } },
+		"renames identity property": { "says": { "annotation": "identityRename" }, "takes": "word", "predicate": "renamesIdentityProperty" },
+
+		"is queryable field": { "says": { "queryableField": "true" } },
+		"is weak": { "says": { "isWeakReference": "true" } },
+		"potentially logical": { "says": { "potentiallyLogical": "true" } },
+		"role name": { "takes": "word", "predicate": "roleName" },
+		"shorten to": { "takes": "word", "predicate": "shortenTo" },
+		"merge": { "opens": "merge" },
+
+		"decimal places": { "takes": "word", "predicate": "decimalPlaces" },
+		"max length": { "takes": "word", "predicate": "maxLength" },
+		"max value": { "takes": "word", "predicate": "maxValue" },
+		"min length": { "takes": "word", "predicate": "minLength" },
+		"min value": { "takes": "word", "predicate": "minValue" },
+		"total digits": { "takes": "word", "predicate": "totalDigits" },
+
+		"item": { "opens": "option" }
+	},
+
+	"memberByPhrase": {
+		"association": { "opens": "member" },
+		"common": { "opens": "member" },
+		"descriptor": { "opens": "member" },
+		"domain entity": { "opens": "member" },
+		"inline common": { "opens": "member" }
+	},
+
+	"componentByPhrase": {
+		"association": { "opens": "member", "componentKind": "element" },
+		"association identity": { "opens": "member", "componentKind": "identityTemplate" },
+		"descriptor": { "opens": "member", "componentKind": "element" },
+		"domain entity": { "opens": "member", "componentKind": "element" },
+		"domain entity identity": { "opens": "member", "componentKind": "identityTemplate" }
+	},
+
+	"propertyByPhrase": {
+		"association": { "opens": "property", "propertyType": "association" },
+		"bool": { "opens": "property", "propertyType": "boolean" },
+		"choice": { "opens": "property", "propertyType": "choice" },
+		"common": { "opens": "property", "propertyType": "common" },
+		"common extension": { "opens": "property", "propertyType": "common", "says": { "commonExtensionOverride": "true" } },
+		"currency": { "opens": "property", "propertyType": "currency" },
+		"date": { "opens": "property", "propertyType": "date" },
+		"datetime": { "opens": "property", "propertyType": "datetime" },
+		"decimal": { "opens": "property", "propertyType": "decimal" },
+		"descriptor": { "opens": "property", "propertyType": "descriptor" },
+		"domain entity": { "opens": "property", "propertyType": "domainEntity" },
+		"duration": { "opens": "property", "propertyType": "duration" },
+		"enumeration": { "opens": "property", "propertyType": "enumeration" },
+		"inline common": { "opens": "property", "propertyType": "inlineCommon" },
+		"integer": { "opens": "property", "propertyType": "integer" },
+		"percent": { "opens": "property", "propertyType": "percent" },
+		"shared decimal": { "opens": "property", "propertyType": "sharedDecimal" },
+		"shared integer": { "opens": "property", "propertyType": "sharedInteger" },
+		"shared short": { "opens": "property", "propertyType": "sharedShort" },
+		"shared string": { "opens": "property", "propertyType": "sharedString" },
+		"short": { "opens": "property", "propertyType": "short" },
+		"string": { "opens": "property", "propertyType": "string" },
+		"time": { "opens": "property", "propertyType": "time" },
+		"year": { "opens": "property", "propertyType": "year" }
+	}
+}

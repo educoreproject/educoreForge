@@ -64,6 +64,23 @@ const findEntityFaults = ({ iri, kind, identifierList, nameList, cedsId }) => [
 	...(iri === `${termNamespace}${identifierList[0]}` ? [] : [`its address doesn't end with its identifier ${identifierList[0]}`]),
 ];
 
+// A class whose identifier was forgotten would otherwise become a word, and leave the data model unseen.
+const isAddressOfEntity = (iri) => {
+	const sourcePrefixList = Object.values(idRuleByKind).map(({ sourcePrefix }) => sourcePrefix);
+	return new RegExp(`^${termNamespace}(${sourcePrefixList.join('|')})\\d{6,}$`).test(iri);
+};
+
+const findWordFaults = ({ iri, nameList }) => [
+	...(isAddressOfEntity(iri) ? ['it has no identifier'] : []),
+	...(nameList.length > 1 ? [`it has ${nameList.length} names`] : []),
+];
+
+const findMisplacedStatements = ({ kind, valuesOf }) =>
+	Object.entries(ruleByStatementName)
+		// A restriction may stand on any kind. Only an address says what class it is under.
+		.filter(([statementName, { kindList }]) => kindList && !kindList.includes(kind) && valuesOf(statementName).some((value) => typeof value === 'string'))
+		.map(([statementName]) => `${statementName} means nothing on a ${kind}`);
+
 // --------------------------------------------------
 // THE TERM
 
@@ -101,7 +118,8 @@ const readTerm = (element) => {
 		faultList: [
 			...(iri && Object.keys(element.attributes).length === 1 ? [] : [`its attributes are ${Object.keys(element.attributes).join(', ')}`]),
 			...(kind ? [] : [`the element ${element.tag} has no rule`]),
-			...(isVocabularyTerm ? [] : findEntityFaults({ iri, kind, identifierList, nameList, cedsId })),
+			...(isVocabularyTerm ? findWordFaults({ iri, nameList }) : findEntityFaults({ iri, kind, identifierList, nameList, cedsId })),
+			...(kind ? findMisplacedStatements({ kind, valuesOf }) : []),
 			...faultList,
 		].map((fault) => `${iri}: ${fault}`),
 	};

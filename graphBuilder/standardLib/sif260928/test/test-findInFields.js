@@ -7,7 +7,7 @@ const { findCodesets } = require('../lib/graph/findCodesets');
 const { findElements } = require('../lib/graph/findElements');
 const { findQuestions } = require('../lib/graph/findQuestions');
 const { findReferences } = require('../lib/graph/findReferences');
-const { makeReadablePath } = require('../lib/graph/makeReadablePath');
+const readablePath = require('../../../pluginLib/names/readablePath');
 const { checkEqual, finish } = require('../../../test/testKit');
 
 const makeField = (xpath, others) => ({
@@ -35,16 +35,6 @@ checkEqual("an object's own attribute stays in the object", describePlace({ xpat
 checkEqual('an element', describePlace({ xpath: '/Boxes/Box/Lid/Colour' }).parentPath, '/Boxes/Box/Lid');
 checkEqual('what is in no shared block', describePlace({ xpath: '/Boxes/Box/Lid' }).sharedBlock, 'model');
 
-[
-	['Demographics/BirthDate', 'Demographics / Birth Date'],
-	['W4Date', 'W4 Date'],
-	['LEAInfo', 'LEA Info'],
-	['TitleIProgram', 'Title I Program'],
-	['OtherLEAs', 'Other LEAs'],
-	['LEAsServed', 'LEAs Served'],
-	['SIF_Metadata/@Type', 'SIF Metadata / Type'],
-].forEach(([relativePath, expected]) => checkEqual(relativePath, makeReadablePath(relativePath), expected));
-
 // --------------------------------------------------
 // ELEMENTS
 
@@ -65,6 +55,7 @@ checkEqual('containers, the outer first, and no field among them', containerList
 // QUESTIONS
 
 const askedTwice = findQuestions({
+	readablePath,
 	fieldList: [
 		makeField('/Pets/Pet/Name', { description: 'A name.', cedsElementId: 'P000001' }),
 		makeField('/Boxes/Box/Name', { description: 'A name.', cedsElementId: 'P000001' }),
@@ -88,6 +79,7 @@ checkEqual('what it carries', carried, {
 });
 
 const split = findQuestions({
+	readablePath,
 	fieldList: [
 		makeField('/Pets/Pet/Name', { cedsElementId: 'P000001' }),
 		makeField('/Boxes/Box/Name', { cedsElementId: 'P000002' }),
@@ -102,7 +94,11 @@ checkEqual(
 );
 checkEqual('the parts have different IDs', new Set(split.map(({ carriedProperties }) => carriedProperties.questionRefId)).size, 3);
 
+const [ofAttribute] = findQuestions({ readablePath, fieldList: [makeField('/Boxes/Box/SIF_Metadata/@LastChange')] });
+checkEqual('the place of an attribute in words', ofAttribute.carriedProperties.contextText, 'SIF Metadata / Last Change');
+
 const partlyNamed = findQuestions({
+	readablePath,
 	fieldList: [makeField('/Pets/Pet/Name', { cedsElementId: 'P000001' }), makeField('/Boxes/Box/Name')],
 });
 checkEqual(
