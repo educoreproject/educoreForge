@@ -1,0 +1,6 @@
+{
+	"comparisonVersion": "educoredmeontology-1",
+	"comparisonLimitText": "Every statement of both Turtle files about a subject. A list is one statement, with its members in order. Each subject is also compared as a node: its kind, what holds it, its name, its path and the file it is in. Comments, layout, the order of statements and the labels of blank nodes aren't compared, nor is what the program derives: depths, search texts, what the root says.",
+	"omittedKindList": [],
+	"omissionText": ""
+}

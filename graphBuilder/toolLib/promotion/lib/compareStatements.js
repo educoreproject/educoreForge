@@ -26,6 +26,7 @@ const describeStatement = ({ statementKey, sourceStatement = {}, graphStatement 
 const compareStatements = ({ sourceStatementByKey, graphStatementByKey }) => {
 	const countByClass = { matched: 0, invented: 0, lost: 0, explicitlyOmitted: 0 };
 	const faultListByClass = { invented: [], lost: [] };
+	const explicitlyOmittedByKind = {};
 
 	new Set([...sourceStatementByKey.keys(), ...graphStatementByKey.keys()]).forEach((statementKey) => {
 		const sourceStatement = sourceStatementByKey.get(statementKey);
@@ -34,20 +35,25 @@ const compareStatements = ({ sourceStatementByKey, graphStatementByKey }) => {
 		const faultList = faultListByClass[className];
 
 		countByClass[className] += 1;
+		if (className === 'explicitlyOmitted') {
+			const { omittedKind } = sourceStatement;
+			explicitlyOmittedByKind[omittedKind] = (explicitlyOmittedByKind[omittedKind] || 0) + 1;
+		}
 		if (faultList && faultList.length < shownLimit) {
 			faultList.push(describeStatement({ statementKey, sourceStatement, graphStatement }));
 		}
 	});
 
 	return {
-		// Nothing compared with nothing isn't clean.
-		roundTripClean: countByClass.invented === 0 && countByClass.lost === 0 && sourceStatementByKey.size > 0,
+		// A comparison in which nothing was the same on both sides has shown nothing.
+		roundTripClean: countByClass.invented === 0 && countByClass.lost === 0 && countByClass.matched > 0,
 		sourceStatementCount: sourceStatementByKey.size,
 		graphStatementCount: graphStatementByKey.size,
 		matchedTotal: countByClass.matched,
 		inventedTotal: countByClass.invented,
 		lostTotal: countByClass.lost,
 		explicitlyOmittedTotal: countByClass.explicitlyOmitted,
+		explicitlyOmittedByKind,
 		inventedList: faultListByClass.invented,
 		lostList: faultListByClass.lost,
 	};

@@ -1,0 +1,6 @@
+{
+	"comparisonVersion": "cedsGuide-1",
+	"comparisonLimitText": "Every cell of the three tables of the guide's Appendix A, and the place of each row. The tables were taken out of the PDF beforehand, so the PDF itself isn't compared. Nor is what the program writes of its own: the description of a concept, the guide's version, what the layer's root says.",
+	"omittedKindList": [],
+	"omissionText": ""
+}

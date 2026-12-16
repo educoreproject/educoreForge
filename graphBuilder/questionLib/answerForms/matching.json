@@ -87,6 +87,55 @@
 			"failureMessage": "When choice is NONE, category and predicate are none and chosenStableId is null. Otherwise none of them is."
 		},
 		{
+			"ruleName": "numbersAreInRange",
+			"settings": {
+				"rangeList": [
+					{
+						"place": "judgeSummary.judgePickConfidence",
+						"smallest": 0,
+						"largest": 1
+					},
+					{
+						"place": "judgeSummary.judgeTopProbability",
+						"smallest": 0,
+						"largest": 1
+					},
+					{
+						"place": "judgeSummary.judgeRunnerUpMargin",
+						"smallest": -1,
+						"largest": 1
+					},
+					{
+						"place": "judgeSummary.judgeProbabilityByChoice",
+						"smallest": 0,
+						"largest": 1
+					},
+					{
+						"place": "judgeSummary.judgeRelationConfidence",
+						"smallest": 0,
+						"largest": 1
+					},
+					{
+						"place": "judgeSummary.judgeRelationProbabilityByPredicate",
+						"smallest": 0,
+						"largest": 1
+					}
+				]
+			},
+			"failureMessage": "A number of the judge's is out of range."
+		},
+		{
+			"ruleName": "probabilitiesAddUpToOne",
+			"settings": {
+				"placeList": [
+					"judgeSummary.judgeProbabilityByChoice",
+					"judgeSummary.judgeRelationProbabilityByPredicate"
+				],
+				"largestDifference": 0.05
+			},
+			"failureMessage": "The probabilities must add up to 1, apart from rounding."
+		},
+		{
 			"ruleName": "noUnknownField",
 			"settings": {},
 			"failureMessage": "The answer has a field this form does not know."

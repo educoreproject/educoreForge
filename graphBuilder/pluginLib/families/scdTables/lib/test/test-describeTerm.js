@@ -20,6 +20,7 @@ const describe = ({ description = 'Text.', termIri = 'urn:x#size', termNamespace
 		definitionTable,
 		termTable: 'termRow' in changed ? undefined : termTable,
 		noIriCellText: '—',
+		namespaceIriByPrefix: { x: 'urn:x#' },
 	});
 
 checkEqual('both rows', describe({ description: 'See NOTE 3 and NOTE 1.' }), {
@@ -54,6 +55,10 @@ checkEqual('no term table', [withoutTermRow.namespacePrefix, withoutTermRow.carr
 ]);
 
 checkEqual('the mark in one cell only', describe({ termIri: '—' }).faultList, ['line 9: size has an IRI or a namespace, but not both']);
+checkEqual('an IRI of another namespace', describe({ termIri: 'urn:y#size' }).faultList, ["line 9: size: urn:y#size isn't in x, urn:x#"]);
+checkEqual('a citation in another form', describe({ description: 'See NOTES 1 and 3.' }).faultList, [
+	'line 4: size cites a note in another form than NOTE and its number',
+]);
 checkEqual('a note that is not there', describe({ description: 'See NOTE 2.' }).faultList, ['line 4: size: Table 2 has no NOTE 2']);
 
 finish();

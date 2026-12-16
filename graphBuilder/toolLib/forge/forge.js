@@ -17,6 +17,7 @@ const makeFindVectors = require('./lib/findVectors');
 const { makeVoyageEmbedder } = require('./lib/voyageEmbedder');
 const { writeBaseBlock } = require('./lib/writeBaseBlock');
 const makeMakeLayers = require('./lib/makeLayers');
+const { checkBlocks } = require('./lib/checkBlocks');
 const { faultText } = require('./lib/faultText');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -44,7 +45,7 @@ const moduleFunction =
 		// --------------------------------------------------
 		// THE STEPS
 
-		const nodeStepList = [
+		const blockStepList = [
 			waitingStep(openStandard),
 			waitingStep(checkSnapshot),
 			waitingStep(readStandard),
@@ -56,8 +57,10 @@ const moduleFunction =
 			waitingStep(describeHub),
 			plainStep(makeHubCards),
 			plainStep(pointToVectors),
+			plainStep(writeBaseBlock),
+			waitingStep(makeLayers),
+			plainStep(checkBlocks),
 		];
-		const blockStepList = [plainStep(writeBaseBlock), waitingStep(makeLayers)];
 
 		const takeSteps = ({ stepList, standardKey, recipeName }, callback) => {
 			const taskList = new taskListPlus();
@@ -72,12 +75,12 @@ const moduleFunction =
 		// This needs no database, so a bench test can compare them with the gold's.
 
 		const makeBlocks = ({ standardKey }, callback) => {
-			takeSteps({ stepList: [...nodeStepList, ...blockStepList], standardKey }, callback);
+			takeSteps({ stepList: blockStepList, standardKey }, callback);
 		};
 
 		// --------------------------------------------------
 		// MAKE THEM, FIND THE VECTORS, AND SAVE IT ALL
-		// The vectors come before the blocks: a text that can't be paid for stops the run early.
+		// The vectors come last: whatever can go wrong for nothing goes wrong before anything is paid.
 
 		const run = ({ standardKey, recipeName }, callback) => {
 			const voyageEmbedder = makeVoyageEmbedder({ embedderSettings: settings.embedder, environment: process.env });
@@ -88,7 +91,7 @@ const moduleFunction =
 				stores.saveForgeResult({ blockList: [baseBlock, ...layerBlockList], vectorList, producedBy }, saveCallback);
 			};
 
-			const stepList = [...nodeStepList, waitingStep(findVectors), ...blockStepList, waitingStep(saveBlocks)];
+			const stepList = [...blockStepList, waitingStep(findVectors), waitingStep(saveBlocks)];
 			takeSteps({ stepList, standardKey, recipeName }, (err, args) => {
 				if (err) {
 					callback(err);

@@ -1,7 +1,7 @@
 'use strict';
 
-// Makes the nodes and edges of SIF: buildSifGraph({ parsed, graphKit, vocabulary }) gives
-// { faultList, unresolvedXpathList }.
+// Makes the nodes and edges of SIF: buildSifGraph({ parsed, graphKit, vocabulary,
+// readablePath }) gives { faultList, unresolvedXpathList }.
 //
 // First it finds what the fields mean together, then it makes the nodes.
 
@@ -22,14 +22,14 @@ const makeStableIdFinder = ({ objectList, containerList }) => {
 	return (path) => `sif260928:${kindByPath.get(path) || 'field'}${path}`;
 };
 
-const buildSifGraph = ({ parsed, graphKit, vocabulary }) => {
+const buildSifGraph = ({ parsed, graphKit, vocabulary, readablePath }) => {
 	const fieldList = parsed.fieldList.map((field) => ({ ...field, ...describePlace(field) }));
 
 	// --------------------------------------------------
 	// FIND
 
 	const { objectList, containerList } = findElements({ fieldList });
-	const questionList = findQuestions({ fieldList });
+	const questionList = findQuestions({ fieldList, readablePath });
 	const codesetList = findCodesets({ fieldList });
 	const { referenceList, unresolvedXpathList, faultList } = findReferences({
 		fieldList,

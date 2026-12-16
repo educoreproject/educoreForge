@@ -59,6 +59,10 @@ const makeWalk = ({ vocabulary, tableProfile }) => {
 	const walkRows = ({ tablePair, tableByNumber, graphKit, makeTermNode }) => {
 		const definitionTable = tableByNumber[tablePair.definitionTableNumber];
 		const termTable = tableByNumber[tablePair.termTableNumber];
+		const namespaceRowList = namespaceTable ? tableByNumber[namespaceTable.tableNumber].rowList : [];
+		const namespaceIriByPrefix = Object.fromEntries(
+			namespaceRowList.map(({ cellByColumnName: { termNamespace, namespaceIri } }) => [termNamespace, namespaceIri])
+		);
 		const { pairList, faultList } = pairRows({ definitionTable, termTable });
 
 		const termFaultList = pairList.flatMap((pair) => {
@@ -67,6 +71,7 @@ const makeWalk = ({ vocabulary, tableProfile }) => {
 				definitionTable,
 				termTable,
 				noIriCellText: namespaceTable && namespaceTable.noIriCellText,
+				namespaceIriByPrefix,
 			});
 			const { name, description, carriedProperties, namespacePrefix } = term;
 			const origin = `line ${pair.definitionRow.lineNumber}`;
