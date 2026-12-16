@@ -18,6 +18,7 @@
 // Promotion writes a statement line as {statementKey, ...statement}; the old tool wrote {statementKey, statement}, and a
 // colleague's program reads that shape, so each line is rewritten to it.
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
@@ -160,7 +161,7 @@ const makeGraphZip = ({ settings, rules, standard, layerKeyList, graphFacts, pro
 	taskList.push((args, next) => {
 		const sumsFilePath = path.join(snapshotPath, 'SHA256SUMS');
 		fs.readFile(sumsFilePath, (readError, sumsBuffer) => {
-			const sumsFileSha256 = readError ? '' : require('crypto').createHash('sha256').update(sumsBuffer).digest('hex');
+			const sumsFileSha256 = readError ? '' : crypto.createHash('sha256').update(sumsBuffer).digest('hex');
 			next(readError ? `${moduleName}: ${standardKey}: ${readError.message}` : '', { ...args, sumsFileSha256 });
 		});
 	});

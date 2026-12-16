@@ -131,7 +131,7 @@ const graphReadmeText = (facts, callback) => {
 	const whatFill = fillLines(wording.graphWhatThisIsLineList, facts);
 	const contentFill = fillText(wording.graphContentTextByKind[graphFacetKind], {
 		graphStatementCount: verdict.graphStatementCount,
-		rebuiltFileText: quotedList((rebuiltFileNameList || []).map((fileName) => `graph/${fileName}`)),
+		rebuiltFileText: quotedList(rebuiltFileNameList.map((fileName) => `graph/${fileName}`)),
 	});
 	const verdictFill = fillText(wording.graphVerdictLineText, verdict);
 	const layerFillList = layerVerdictList.map(({ layerKey, verdict: layerVerdict }) => fillText(wording.graphLayerVerdictText, { layerKey, ...layerVerdict }));
