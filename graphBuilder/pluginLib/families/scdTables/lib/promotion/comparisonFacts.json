@@ -1,0 +1,10 @@
+{
+	"comparisonVersion": "scdTables-1",
+	"comparisonLimitText": "The document's tables, and the notes that their rows need; not its running text. Every cell is compared as it is printed, without the code marks. So is each row as a node: its ID, its kind, what holds it and the namespace of its IRI. The order of rows isn't compared, nor is what the program derives: paths, depths, search texts, what the root says.",
+	"omittedKindList": ["notCarriedTable", "uncitedNote", "tableCaption"],
+	"omissionText": "notCarriedTable: a cell of a table that the profile lists as not carried. It names public namespaces that an application profile may use, and no term of this standard. uncitedNote: a note that no definition of its table cites, such as the two repeated below every table of properties. tableCaption: the caption of a table that isn't an option set. An option set's caption is its name, and is compared.",
+	"optionSetRowName": "vocab",
+	"namespaceLocator": "termNamespace",
+	"termColumnNameList": ["termIri", "termNamespace", "termDescription", "scdAnnotation"],
+	"readNameList": ["name", "path", "parentId", "sourceTables", "sourceErratum", "referencedNotes"]
+}
