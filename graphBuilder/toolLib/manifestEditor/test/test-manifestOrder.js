@@ -3,6 +3,7 @@
 // placeBlocks, sortBlocks and findIncomplete on made-up blocks. A block's ID here is a short name.
 
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
+const { firstMemberRuleList } = require('../../../frameworkLib/validators/manifest/manifest.specification.json');
 const { findPlace } = require('../lib/findPlace');
 const { placeBlocks } = require('../lib/placeBlocks');
 const { sortBlocks } = require('../lib/sortBlocks');
@@ -34,7 +35,7 @@ const A1 = makeBase('A1', 'apple', '1_0');
 const A2 = makeBase('A2', 'apple', '1_0');
 const A3 = makeBase('A3', 'apple', '2_0');
 const B1 = makeBase('B1', 'birch', 'unknown_02');
-const O1 = makeBase('O1', 'educoredmeontology', '0_4');
+const O1 = makeBase('O1', firstMemberRuleList[0].standardKey, '0_4');
 const LA = makeLayer('LA', A1, 'guide');
 const LA2 = makeLayer('LA2', A1, 'notes');
 const R1 = makeRelationship('R1', A1, B1);
@@ -49,12 +50,12 @@ const make = ({ starting = [], listed, additive = false }) => {
 // PLACES
 
 const placeOf = (blockType, subject) => findPlace({ blockType, subject }).place;
-checkEqual('base', placeOf('standardBase', 'medbiq@unknown_02_base'), 'standardBase, medbiq');
-checkEqual('layer', placeOf('layer', 'ceds@14_0_0_0_layer_guide@14'), 'layer, ceds, guide');
-checkEqual('inferred', placeOf('relationship', 'ctdl@R_2_rel_case@1_1_close'), 'relationship, ctdl, case, inferred, ');
-checkEqual('authored', placeOf('relationship', 'ctdl@R_2_rel_case@1_1_exact'), 'relationship, ctdl, case, authored, ');
-checkEqual('discriminator', placeOf('relationship', 'ctdl@R_2_rel_case@1_1_close~row'), 'relationship, ctdl, case, inferred, row');
-checkIncludes('not a subject', findPlace({ blockType: 'layer', subject: 'ceds@14_base' }).problem, 'ceds@14_base');
+checkEqual('base', placeOf('standardBase', 'willow@unknown_02_base'), 'standardBase, willow');
+checkEqual('layer', placeOf('layer', 'apple@14_0_0_0_layer_guide@14'), 'layer, apple, guide');
+checkEqual('inferred', placeOf('relationship', 'birch@R_2_rel_cedar@1_1_close'), 'relationship, birch, cedar, inferred, ');
+checkEqual('authored', placeOf('relationship', 'birch@R_2_rel_cedar@1_1_exact'), 'relationship, birch, cedar, authored, ');
+checkEqual('discriminator', placeOf('relationship', 'birch@R_2_rel_cedar@1_1_close~row'), 'relationship, birch, cedar, inferred, row');
+checkIncludes('not a subject', findPlace({ blockType: 'layer', subject: 'apple@14_base' }).problem, 'apple@14_base');
 
 // --------------------------------------------------
 // REPLACE OR ADD
@@ -77,7 +78,7 @@ checkIncludes('two in the place, neither with it', make({ starting: [A1, A3, B1]
 
 checkEqual('from nothing', make({ listed: [R1, LA, B1, A1] }).order, 'B1 A1 LA R1');
 checkEqual('each base with its layers', make({ listed: [A1, B1, LA, LA2, R1] }).order, 'A1 LA LA2 B1 R1');
-checkEqual('the ontology first', make({ listed: [A1, R1, B1, O1] }).order, 'O1 A1 B1 R1');
+checkEqual('the one that must be first', make({ listed: [A1, R1, B1, O1] }).order, 'O1 A1 B1 R1');
 checkEqual('a layer without its base', make({ listed: [LA, LA2, B1, R1] }).order, 'B1 LA LA2 R1');
 checkEqual('a layer by itself', make({ listed: [LA] }).order, 'LA');
 checkEqual('a layer with the base it requires, not another of that standard', make({ listed: [A3, A1, LA] }).order, 'A3 A1 LA');

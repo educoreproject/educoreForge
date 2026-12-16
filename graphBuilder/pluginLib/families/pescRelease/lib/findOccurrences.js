@@ -10,6 +10,11 @@
 //               Only types that no reached element has by the first two ways
 // It doesn't go through xs:any, where anything may stand. A type that is already open on the path
 // isn't entered again: its element is an occurrence, with nothing below it.
+// Nor does it follow substitution groups: it would reach one only through an element that refers to
+// its head, and the reader knows no such element.
+//
+// reachedDefinitionIds has the types of elements, the extensions walked and the groups. A type that is
+// only the base of another isn't in it, though its elements are walked.
 //
 // IDs are those of the release, without the standard in front.
 
@@ -31,13 +36,8 @@ const makeExtensionFinder = ({ definitionList, resolveReference }) => {
 		return target && target.nodeKind === 'type' ? target : null;
 	};
 
-	const extensionListByBase = new Map();
-	definitionList
-		.filter(({ nodeKind }) => nodeKind === 'type')
-		.forEach((entry) => {
-			const base = findBase(entry);
-			extensionListByBase.set(base, [...(extensionListByBase.get(base) || []), entry]);
-		});
+	const typeList = definitionList.filter(({ nodeKind }) => nodeKind === 'type');
+	const extensionListByBase = Map.groupBy(typeList, findBase);
 
 	return { findBase, listExtensions: (entry) => extensionListByBase.get(entry) || [] };
 };
