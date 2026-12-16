@@ -15,7 +15,7 @@ const notPassed = 'skipRestOfPipe';
 // Asks a graph everything its new name promises, and gives it the name if every answer is right. A graph that fails isn't
 // touched.
 const promoteGraph =
-	({ callPlugin, listPlugins, graphAccess, settings, validateGraph }) =>
+	({ callPlugin, standardKeyList, graphAccess, settings, validateGraph }) =>
 	({ graphName, newGraphName, replacesGraphName, leftOutList = [] }, callback) => {
 		const { xLog } = process.global;
 		const taskList = new taskListPlus();
@@ -72,7 +72,7 @@ const promoteGraph =
 			const { checkNameList } = newKind;
 			const { writeRoundTrip } = resultFolder;
 			const question = { checkNameList, graphHandle, graphFacts, oldGold, leftOutList, writeRoundTrip };
-			askChecks({ graphAccess, callPlugin, listPlugins, settings, validateGraph })(question, (err, answer) => next(err, { ...args, ...answer }));
+			askChecks({ graphAccess, callPlugin, standardKeyList, settings, validateGraph })(question, (err, answer) => next(err, { ...args, ...answer }));
 		});
 
 		// --------------------------------------------------

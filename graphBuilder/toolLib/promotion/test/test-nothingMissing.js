@@ -45,7 +45,7 @@ const addCase = (request, check) => {
 				next('', args);
 				return;
 			}
-			nothingMissing({ graphFacts, leftOutList: [], listPlugins: () => ['pets'], ...result, ...others }, (checkErr, answer) => {
+			nothingMissing({ graphFacts, leftOutList: [], standardKeyList: ['pets'], ...result, ...others }, (checkErr, answer) => {
 				check(checkErr, answer);
 				next('', args);
 			});
@@ -73,7 +73,7 @@ addCase({ leftOutList: ['Farms'], graphFacts: { ...graphFacts, hubNameList: [] }
 addCase({ replacesGraphName: 'none' }, (err, answer) => {
 	checkEqual('with no old gold', [answer.reasonList, answer.noteList.length, answer.changedMemberList], [[], 1, []]);
 });
-addCase({ replacesGraphName: 'none', listPlugins: () => ['farms', 'pets', 'zoos'] }, (err, answer) => {
+addCase({ replacesGraphName: 'none', standardKeyList: ['farms', 'pets', 'zoos'] }, (err, answer) => {
 	checkEqual('with no old gold, every standard', answer.reasonList, ["a gold has every standard, and 2 aren't here: farms, zoos"]);
 });
 addCase({ replacesGraphName: 'GOLD_gone' }, (err) => {

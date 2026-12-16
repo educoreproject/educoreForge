@@ -59,7 +59,8 @@ taskList.push((args, next) => {
 		...{ checkNameList, graphHandle, graphFacts, leftOutList, oldGold },
 		writeRoundTrip: (oneStandard, callback) => callback(''),
 	};
-	askChecks({ graphAccess, callPlugin, listPlugins, settings, validateGraph: validate })(question, (err, answer) => {
+	const standardKeyList = listPlugins({ pluginKind: 'forge' });
+	askChecks({ graphAccess, callPlugin, standardKeyList, settings, validateGraph: validate })(question, (err, answer) => {
 		graphHandle.close((closeErr) => next(err || closeErr, { ...args, answer }));
 	});
 });

@@ -18,9 +18,9 @@ const findMissingNames = ({ graphFacts, oldGold, leftOutList }) => {
 };
 
 // With no old gold to say what there must be, it is every standard this program knows. A graph of some of them is no gold.
-const findUnforgedStandards = ({ graphFacts, listPlugins }) => {
+const findUnforgedStandards = ({ graphFacts, standardKeyList }) => {
 	const hereList = graphFacts.standardRootList.map(({ standardKey }) => standardKey);
-	const missingList = listPlugins({ pluginKind: 'forge' }).filter((standardKey) => !hereList.includes(standardKey));
+	const missingList = standardKeyList.filter((standardKey) => !hereList.includes(standardKey));
 	return missingList.length === 0
 		? []
 		: [`a gold has every standard, and ${missingList.length} aren't here: ${missingList.join(', ')}`];
@@ -58,10 +58,10 @@ const listChangedMembers = ({ memberList, oldGold }) => {
 // --------------------------------------------------
 // THE CHECK
 
-const nothingMissing = ({ graphFacts, oldGold, leftOutList, listPlugins }, callback) => {
+const nothingMissing = ({ graphFacts, oldGold, leftOutList, standardKeyList }, callback) => {
 	callback('', {
 		reasonList: [
-			...(oldGold ? findMissingNames({ graphFacts, oldGold, leftOutList }) : findUnforgedStandards({ graphFacts, listPlugins })),
+			...(oldGold ? findMissingNames({ graphFacts, oldGold, leftOutList }) : findUnforgedStandards({ graphFacts, standardKeyList })),
 			...findMissingBlocks(graphFacts),
 			...findLeftOutLinks(graphFacts),
 		],

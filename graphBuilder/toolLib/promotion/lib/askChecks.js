@@ -14,14 +14,14 @@ const checkByName = {
 //
 //     gives { checkList: [{ checkName, passed, reasonList }], noteList, changedMemberList, roundTripList }
 const askChecks =
-	({ graphAccess, callPlugin, listPlugins, settings, validateGraph }) =>
+	({ graphAccess, callPlugin, standardKeyList, settings, validateGraph }) =>
 	({ checkNameList, ...question }, callback) => {
 		const { xLog } = process.global;
 		const taskList = new taskListPlus();
 
 		checkNameList.forEach((checkName) => {
 			taskList.push((args, next) => {
-				const request = { ...question, graphAccess, callPlugin, listPlugins, settings, validateGraph };
+				const request = { ...question, graphAccess, callPlugin, standardKeyList, settings, validateGraph };
 				checkByName[checkName](request, (err, answer) => {
 					if (err) {
 						next(err);

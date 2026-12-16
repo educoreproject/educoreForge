@@ -53,7 +53,7 @@ const makeCase = ({ wasStopped = false, problemListInTurn = [], renameError = ''
 		stopGraph: ({ graphName }, callback) => note(`stop ${graphName}`)({}, callback),
 	};
 	const validateGraph = (request, callback) => callback('', { problemList: problemListInTurn.shift() || [] });
-	return { doneList, recordList, promote: promoteGraph({ graphAccess, settings, validateGraph, callPlugin: undefined, listPlugins: () => ['madeUpPets'] }) };
+	return { doneList, recordList, promote: promoteGraph({ graphAccess, settings, validateGraph, callPlugin: undefined, standardKeyList: ['madeUpPets'] }) };
 };
 
 const aProblem = [{ ruleName: 'aRule', message: 'nodes without a name', count: 2, exampleList: ['x', 'y'] }];
