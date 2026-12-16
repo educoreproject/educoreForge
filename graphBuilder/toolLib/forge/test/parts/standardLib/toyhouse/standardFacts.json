@@ -1,0 +1,29 @@
+{
+	"standardKey": "toyhouse",
+	"standardSource": "ToyHouse",
+	"standardDisplayName": "Toy House 1 (ToyHouse)",
+	"standardKind": "dataStandard",
+	"standardFamily": "ToyHouse",
+	"releaseLabel": "ToyHouse",
+	"standardUsageTips": "A made-up standard for a test.",
+	"descriptionSource": "the test",
+	"nativeIdentifierPropertyName": null,
+	"stableUriPropertyName": "toyId",
+	"stableIdPattern": { "pattern": "^(toy:|https://example\\.org/layer/)", "trimmed": true },
+	"rootStableIdFrom": "declared",
+	"rootStableId": "toy:root",
+	"rootLabel": "ToyRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": {
+		"embedTextLabel": "ToyEmbedText",
+		"textPropertyListByRole": { "DmeClass": ["name"], "DmeProperty": ["name"] }
+	},
+	"defaultSnapshot": "01",
+	"sourceFileName": "house.json",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": "https://example.org/layer/"
+}

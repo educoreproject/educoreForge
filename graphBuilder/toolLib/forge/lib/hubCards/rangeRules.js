@@ -54,7 +54,9 @@ const rangeRuleByName = {
 				return fromClass({ property, rangeClassId });
 			}
 			const rangeDatatype = readFact(property, 'rangeDatatype');
-			return { rangeInName: rangeDatatype, rangeFields: { rangeDatatype }, rangeNodeList: [], optionSetList: [], faultList: [] };
+			return rangeDatatype === undefined
+				? { faultList: [`${property.stableId}: it has no option set, class or data type for a range`] }
+				: { rangeInName: rangeDatatype, rangeFields: { rangeDatatype }, rangeNodeList: [], optionSetList: [], faultList: [] };
 		};
 	},
 
