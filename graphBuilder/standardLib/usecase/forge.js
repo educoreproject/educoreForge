@@ -2,6 +2,7 @@
 
 // The EDUcore use cases: who does what with which data, and why.
 
+const { faultText } = require('../../frameworkLib/faultText');
 const standardFacts = require('./standardFacts.json');
 const makeReadSource = require('./lib/readSource');
 const { addRelatedUseCases } = require('./lib/graph/addRelatedUseCases');
@@ -13,8 +14,6 @@ const { makeGraph } = require('./lib/graph/makeGraph');
 const { makeSharedThings } = require('./lib/graph/makeSharedThings');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-
-const shownFaultCount = 10;
 
 const moduleFunction =
 	({ moduleName } = {}) =>
@@ -50,8 +49,7 @@ const moduleFunction =
 			);
 			const faultList = [...unknownFieldList, ...draftFaultList];
 			if (faultList.length > 0) {
-				const shownList = faultList.slice(0, shownFaultCount);
-				callback(`${moduleName}: ${faultList.length} faults in the source:\n${shownList.join('\n')}`);
+				callback(`${moduleName}: ${faultText({ faultList, where: 'the source' })}`);
 				return;
 			}
 

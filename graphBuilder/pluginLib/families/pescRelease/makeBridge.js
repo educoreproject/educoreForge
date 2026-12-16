@@ -4,7 +4,7 @@
 // something a little different in each, so it is asked about once for each part. The answer's link
 // goes to each place in that part where the element is used.
 
-const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+const { compareText } = require('../../../frameworkLib/compareText');
 
 const makeBridge = ({ pluginLib }) => ({ bridgeFacts, sectionNameByPath }) => {
 	const chooseSubjects = ({ sourceBlock }, callback) => {

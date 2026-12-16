@@ -3,6 +3,7 @@
 // Builds the guide layer: the conceptual model in Appendix A of the CEDS Ontology Guide. Its tables were
 // taken out of the PDF by hand and program, so the files read here are the tables, not the PDF.
 
+const { faultText } = require('../../../../frameworkLib/faultText');
 const { runAtMost } = require('../../../../frameworkLib/runAtMost');
 const { layerVersion } = require('./layerFacts.json');
 const { tableList, layerUsageTips } = require('./guideTables.json');
@@ -18,7 +19,7 @@ const moduleFunction =
 	({ pluginLib }) =>
 	({ sourcePathByName, baseIndex, layerIdentity }, callback) => {
 		const finish = ({ faultList, result }) => {
-			callback(faultList.length > 0 ? `${moduleName}: ${faultList.length} faults:\n${faultList.slice(0, 10).join('\n')}` : '', result);
+			callback(faultList.length > 0 ? `${moduleName}: ${faultText({ faultList })}` : '', result);
 		};
 
 		const itemList = tableList.map(({ fileName }) => ({ filePath: sourcePathByName[fileName] }));

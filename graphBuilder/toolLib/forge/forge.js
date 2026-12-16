@@ -3,7 +3,7 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const makeOpenStandard = require('./lib/openStandard');
-const checkSnapshot = require('./lib/checkSnapshot');
+const checkSnapshot = require('../../frameworkLib/checkSnapshot');
 const makeReadStandard = require('./lib/readStandard');
 const { settleVersion } = require('./lib/settleVersion');
 const makeBuildNodes = require('./lib/buildNodes');
@@ -18,7 +18,7 @@ const { makeVoyageEmbedder } = require('./lib/voyageEmbedder');
 const { writeBaseBlock } = require('./lib/writeBaseBlock');
 const makeMakeLayers = require('./lib/makeLayers');
 const { checkBlocks } = require('./lib/checkBlocks');
-const { faultText } = require('./lib/faultText');
+const { faultText } = require('../../frameworkLib/faultText');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 

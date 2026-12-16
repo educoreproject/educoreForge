@@ -2,14 +2,9 @@
 
 // Which HubReference cards lead to which property, class and range, and back.
 
-const hubDefinitionRole = 'HubDefinition';
+const { addTo } = require('./addTo');
 
-const addTo = (listById, id, item) => {
-	if (!listById.has(id)) {
-		listById.set(id, []);
-	}
-	listById.get(id).push(item);
-};
+const hubDefinitionRole = 'HubDefinition';
 
 const findHubName = ({ targetBlock }) => {
 	const hubDefinition = [...targetBlock.nodeByStableId.values()].find(({ labels }) =>

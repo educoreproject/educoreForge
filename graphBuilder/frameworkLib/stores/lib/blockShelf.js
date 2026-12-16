@@ -6,7 +6,8 @@
 const { readWholeBlock } = require('../../validators/lib/blockText/blockText');
 const { validateBlock } = require('../../validators/lib/validateBlock');
 const { attempt } = require('./attempt');
-const { findFault, requireValid } = require('./requireValid');
+const { requireValid } = require('./requireValid');
+const { findFault } = require('../../validators/lib/findFault');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 

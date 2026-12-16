@@ -2,7 +2,7 @@
 
 // A block's nodes, in order of stableId: all, or those with a label, a role or a listed ID.
 
-const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+const { compareText } = require('../../frameworkLib/compareText');
 
 const readNodes = ({ block, label, roleList, stableIdList }) => {
 	const startingList = stableIdList

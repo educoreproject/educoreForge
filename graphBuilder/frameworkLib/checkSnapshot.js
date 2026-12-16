@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
-const { runAtMost } = require('../../../frameworkLib/runAtMost');
+const { runAtMost } = require('./runAtMost');
 const { faultText } = require('./faultText');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');

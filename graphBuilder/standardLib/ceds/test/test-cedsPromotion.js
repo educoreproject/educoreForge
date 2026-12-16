@@ -166,6 +166,9 @@ const inventedCaseList = [
 	['an edge without a rule', addEdge(edge('C000001', 'HAS_VALUE', 'C000009')), 'unread|HAS_VALUE'],
 	["a property's edge from another class", addEdge(edge('C000009', 'HAS_PROPERTY', 'P000003')), 'unread|HAS_PROPERTY'],
 	['a property of an edge', addEdge(edge('P000004', 'REFERENCES', 'C000001', { colour: 'red' })), '|colour|"red"'],
+	['a class that the root lost', { edgeList: edgeList.slice(1) }, `unread|${terms}C000001|is held by 0 edges`],
+	['a property that its class lost', { edgeList: edgeList.filter((_, index) => index !== 3) }, `unread|${terms}P000003|is held by 0 edges`],
+	['a word that the root has twice', addEdge(edgeList[7]), 'is held by 2 edges'],
 	['a record of no term', { edgeList: edgeList.filter(({ edgeType }) => edgeType !== 'HAS_RESTRICTION') }, 'is a record of 0 terms'],
 ];
 inventedCaseList.forEach(([what, changes, expectedText]) => {

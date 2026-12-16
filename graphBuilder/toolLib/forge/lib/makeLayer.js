@@ -2,7 +2,7 @@
 
 const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
-const checkSnapshot = require('./checkSnapshot');
+const checkSnapshot = require('../../../frameworkLib/checkSnapshot');
 const { writeBlockText } = require('../../../frameworkLib/validators/lib/blockText/blockText');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');

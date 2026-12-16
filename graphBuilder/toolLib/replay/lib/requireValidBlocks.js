@@ -4,7 +4,7 @@
 // that can't be replayed any more, and are refused here.
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
-const { describeProblems } = require('../../../frameworkLib/validators/lib/problemList');
+const { findFault } = require('../../../frameworkLib/validators/lib/findFault');
 const { validateBlock } = require('../../../frameworkLib/validators/lib/validateBlock');
 
 const requireValidBlocks = ({ stores, memberList }, callback) => {
@@ -18,10 +18,8 @@ const requireValidBlocks = ({ stores, memberList }, callback) => {
 					return;
 				}
 				const { blockType, blockBuffer, subject } = blockRow;
-				validateBlock({ blockType, blockBuffer }, (validateErr, result) => {
-					const fault = validateErr || describeProblems(result);
-					next(fault && `${subject} (${schemaBlockRefId}): ${fault}`, args);
-				});
+				const what = `${subject} (${schemaBlockRefId})`;
+				next(findFault({ what, validate: validateBlock, request: { blockType, blockBuffer } }), args);
 			});
 		});
 	});

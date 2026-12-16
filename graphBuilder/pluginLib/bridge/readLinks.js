@@ -2,7 +2,7 @@
 
 // A block's edges of some types, in order of from ID, type, to ID.
 
-const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+const { compareText } = require('../../frameworkLib/compareText');
 
 const readLinks = ({ block, edgeTypeList }) => {
 	const edgeList = block.edgeList

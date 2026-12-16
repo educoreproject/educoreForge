@@ -4,6 +4,7 @@
 // and a list, made by hand, of what its RefId fields refer to.
 
 const path = require('path');
+const { faultText } = require('../../frameworkLib/faultText');
 
 const { buildSifGraph } = require('./lib/graph/buildSifGraph');
 const makeSourceReader = require('./lib/readSifSource');
@@ -35,7 +36,7 @@ const moduleFunction =
 		const buildGraph = ({ parsed, graphKit }, callback) => {
 			const { faultList, unresolvedXpathList } = buildSifGraph({ parsed, graphKit, vocabulary, readablePath });
 			if (faultList.length > 0) {
-				callback(`${moduleName}: ${faultList.length} faults in the source:\n${faultList.join('\n')}`);
+				callback(`${moduleName}: ${faultText({ faultList, where: 'the source' })}`);
 				return;
 			}
 			callback('', { reports: { refIdFieldsWithoutObject: { xpathList: unresolvedXpathList } } });

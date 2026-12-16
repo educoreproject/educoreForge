@@ -2,6 +2,7 @@
 
 // Can the element sheet and the domain structures be rebuilt from the graph?
 
+const { faultText } = require('../../frameworkLib/faultText');
 const standardFacts = require('./standardFacts.json');
 const sourceProfile = require('./sourceProfile.json');
 const structuresProfile = require('./structuresProfile.json');
@@ -60,7 +61,7 @@ const moduleFunction =
 			graph.sayWhatIsUnread();
 
 			if (faultList.length > 0) {
-				callback(`${moduleName}: ${faultList.length} faults in the graph. The first: ${faultList[0]}`);
+				callback(`${moduleName}: ${faultText({ faultList, where: 'the graph' })}`);
 				return;
 			}
 			callback('', { statementByKey, rebuiltFileList: [] });

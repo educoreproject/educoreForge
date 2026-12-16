@@ -5,7 +5,8 @@
 
 const { attempt, attemptTransaction } = require('./attempt');
 const { embeddingFrom } = require('./embeddingFrom');
-const { findFault, requireValid } = require('./requireValid');
+const { requireValid } = require('./requireValid');
+const { findFault } = require('../../validators/lib/findFault');
 const { sha256 } = require('./sha256');
 const embeddingValidator = require('../../validators/embedding/embedding');
 const judgeAnswerValidator = require('../../validators/judgeAnswer/judgeAnswer');

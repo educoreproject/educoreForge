@@ -1,8 +1,7 @@
 'use strict';
 
+const { faultText } = require('../../frameworkLib/faultText');
 const addStatement = require('./addStatement');
-
-const shownFaultCount = 10;
 
 // made by the program, from what the statements already say
 const derivedNameList = ['depth', 'searchText'];
@@ -59,10 +58,7 @@ const collectStatements = () => {
 		});
 	};
 
-	const describeFaults = ({ where }) =>
-		faultList.length > 0
-			? `${faultList.length} faults in ${where}:\n${faultList.slice(0, shownFaultCount).join('\n')}`
-			: '';
+	const describeFaults = ({ where }) => faultText({ faultList, where });
 
 	return { statementByKey, faultList, addKey, addOnce, addUnread, addUnreadOfNode, addUnreadOfEdge, describeFaults };
 };

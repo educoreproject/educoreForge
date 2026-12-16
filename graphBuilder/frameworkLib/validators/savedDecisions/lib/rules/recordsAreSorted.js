@@ -1,6 +1,6 @@
 'use strict';
 
-const { compareText } = require('../../../lib/blockText/lib/lineOrder');
+const { compareText } = require('../../../../compareText');
 const { placeOfRecord } = require('../placeOfRecord');
 
 const rule = ({ structure: { decisionRecordList }, specification: { recordSortKeyList } }) => {

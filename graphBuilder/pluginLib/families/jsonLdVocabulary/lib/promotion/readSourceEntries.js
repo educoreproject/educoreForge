@@ -1,6 +1,6 @@
 'use strict';
 
-const collectStatements = require('./collectStatements');
+const collectTermStatements = require('./collectTermStatements');
 const { languageTag, descriptionStatementNameList, valueKindByStatementName } = require('../vocabularyRules.json');
 
 // What each kind of value states. A publisher may repeat a reference; it is one fact.
@@ -11,8 +11,8 @@ const listStatedValues = {
 };
 
 // What the publisher's file says, as statements. Every statement of an entry is read, whatever its name.
-const readSourceEntries = ({ addStatement, nativeEntryList, foreignEntryList }) => {
-	const statements = collectStatements({ addStatement });
+const readSourceEntries = ({ collectStatements, nativeEntryList, foreignEntryList }) => {
+	const statements = collectTermStatements({ collectStatements });
 
 	const addDescriptions = (entry) => {
 		const [first, ...otherList] = descriptionStatementNameList

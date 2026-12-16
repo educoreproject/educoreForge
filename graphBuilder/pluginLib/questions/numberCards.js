@@ -7,7 +7,7 @@
 const writeFieldLineList = require('./writeFieldLineList');
 const toFieldObject = require('./toFieldObject');
 
-const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+const { compareText } = require('../../frameworkLib/compareText');
 
 const numberCards = ({ candidateList, indent }) => {
 	const shownCardByText = new Map();

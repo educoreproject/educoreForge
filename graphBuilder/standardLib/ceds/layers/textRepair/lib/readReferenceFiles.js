@@ -6,17 +6,13 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const { faultText } = require('../../../../../frameworkLib/faultText');
 
 const { tablesFileName, rowsFileName, rowsEncoding } = require('../repairRules.json');
 const readTableProperties = require('./readTableProperties');
 const readReferenceRows = require('./readReferenceRows');
 
-const shownFaultCount = 10;
-
 const useOneLineEnd = (text) => text.replaceAll('\r\n', '\n');
-
-const describeFaults = ({ fileName, faultList }) =>
-	faultList.length === 0 ? '' : `${faultList.length} faults in ${fileName}:\n${faultList.slice(0, shownFaultCount).join('\n')}`;
 
 const readReferenceFiles =
 	({ readText }) =>
@@ -30,7 +26,7 @@ const readReferenceFiles =
 					return;
 				}
 				const { propertyCedsIdListByTableName, faultList } = readTableProperties(useOneLineEnd(result.text));
-				next(describeFaults({ fileName: tablesFileName, faultList }), { ...args, propertyCedsIdListByTableName });
+				next(faultText({ faultList, where: tablesFileName }), { ...args, propertyCedsIdListByTableName });
 			});
 		});
 
@@ -43,7 +39,7 @@ const readReferenceFiles =
 				const rowsText = useOneLineEnd(new TextDecoder(rowsEncoding).decode(fileBuffer));
 				const { rowList, skippedInsertCount, faultList } = readReferenceRows(rowsText);
 				const rowsSha256 = crypto.createHash('sha256').update(fileBuffer).digest('hex');
-				next(describeFaults({ fileName: rowsFileName, faultList }), { ...args, rowList, skippedInsertCount, rowsSha256 });
+				next(faultText({ faultList, where: rowsFileName }), { ...args, rowList, skippedInsertCount, rowsSha256 });
 			});
 		});
 

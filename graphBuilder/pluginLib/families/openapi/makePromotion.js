@@ -1,5 +1,6 @@
 'use strict';
 
+const { faultText } = require('../../../frameworkLib/faultText');
 const makeReadDocuments = require('./lib/readDocuments');
 const makeReadSourceDocuments = require('./lib/promotion/readSourceDocuments');
 const makeReadGraph = require('./lib/promotion/readGraph');
@@ -11,8 +12,6 @@ const keywordTableBySourceLayout = {
 	referencedSingleFile: require('./lib/referencedKeywords.json').keywordTableByPosition,
 	dereferencedMultiFile: require('./lib/dereferenced/dereferencedKeywords.json').keywordTableByPosition,
 };
-
-const shownFaultCount = 10;
 
 // The promotion plugin of an OpenAPI standard. One reader for the source and one for the graph serve both layouts: where the
 // publisher's tool has put copies, the source's reader puts the $ref back first.
@@ -34,9 +33,7 @@ const moduleFunction =
 		});
 
 		const describeFaults = ({ faultList, where }) =>
-			faultList.length > 0
-				? `${moduleName}: ${faultList.length} faults in ${where}:\n${faultList.slice(0, shownFaultCount).join('\n')}`
-				: '';
+			faultList.length > 0 ? `${moduleName}: ${faultText({ faultList, where })}` : '';
 
 		const readSourceStatements = ({ sourceFolder }, callback) => {
 			const sourceFileNameList = sourceFileName ? [sourceFileName] : openapiProfile.sourceFileNameList;

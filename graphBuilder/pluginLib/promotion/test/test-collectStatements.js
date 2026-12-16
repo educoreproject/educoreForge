@@ -14,7 +14,7 @@ checkEqual('the first stays', statements.statementByKey.get('cell|1|a').omittedK
 checkEqual('no faults', statements.describeFaults({ where: 'the source' }), '');
 statements.addKey(['cell', 2, 'b']);
 checkEqual('the same twice is a fault', statements.faultList.length, 1);
-checkEqual('and said', statements.describeFaults({ where: 'the source' }).split('\n')[0], '1 faults in the source:');
+checkEqual('and said', statements.describeFaults({ where: 'the source' }).split('\n')[0], '1 fault in the source:');
 
 const unreadOfNode = (propertyByName) => {
 	const collected = collectStatements();

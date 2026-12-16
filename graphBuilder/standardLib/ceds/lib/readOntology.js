@@ -1,15 +1,11 @@
 'use strict';
 
+const { faultText } = require('../../../frameworkLib/faultText');
 const { readTerm } = require('./readTerm');
 const { joinTerms } = require('./joinTerms');
 const { rootElementName, ontologyElementName, versionStatementName } = require('./ontologyRules.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-
-const shownFaultCount = 10;
-
-const faultText = (faultList) =>
-	faultList.length === 0 ? '' : [`${faultList.length} faults in the source:`, ...faultList.slice(0, shownFaultCount)].join('\n');
 
 const readVersion = (root) =>
 	root.children
@@ -36,7 +32,7 @@ const moduleFunction =
 			const readList = root.children.filter(({ tag }) => tag !== ontologyElementName).map(readTerm);
 			const termFaultList = readList.flatMap(({ faultList }) => faultList);
 			const joined = termFaultList.length > 0 ? {} : joinTerms({ termList: readList.map(({ term }) => term) });
-			const problem = faultText([...termFaultList, ...(joined.faultList || [])]);
+			const problem = faultText({ faultList: [...termFaultList, ...(joined.faultList || [])], where: 'the source' });
 			callback(problem && `${moduleName}: ${problem}`, { versionList: readVersion(root), termList: joined.termList });
 		});
 	};

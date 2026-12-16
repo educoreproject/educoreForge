@@ -3,16 +3,10 @@
 // Every name and description has a text node of its own. This finds, for a text of the source, the
 // nearest texts of the target, and the target nodes that have them.
 
+const { addTo } = require('../../shared/addTo');
 const { findNearest } = require('../../shared/vectorIndex');
 
 const searchedRoleList = ['DmeProperty', 'DmeClass', 'DmeOptionSet'];
-
-const addTo = (listById, id, item) => {
-	if (!listById.has(id)) {
-		listById.set(id, []);
-	}
-	listById.get(id).push(item);
-};
 
 const readTexts = ({ block }) => {
 	const textIdListByHolderId = new Map();

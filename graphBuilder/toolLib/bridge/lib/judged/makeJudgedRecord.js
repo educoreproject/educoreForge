@@ -2,7 +2,7 @@
 
 // What is kept of one subject: what was offered, what the judge said, and which card that means.
 
-const { compareText } = require('../compactText');
+const { compareText } = require('../../../../frameworkLib/compareText');
 const {
 	confidenceByCategory,
 } = require('../../../../frameworkLib/validators/savedDecisions/savedDecisions.specification.json');

@@ -1,5 +1,6 @@
 'use strict';
 
+const { faultText } = require('../../frameworkLib/faultText');
 const standardFacts = require('./standardFacts.json');
 const termProfile = require('./termProfile.json');
 const makeReadSource = require('./lib/readSource');
@@ -29,7 +30,7 @@ const moduleFunction =
 		const buildGraph = ({ parsed, graphKit }, callback) => {
 			const { faultList } = walkTerms({ ...parsed, graphKit });
 			if (faultList.length > 0) {
-				callback(`${moduleName}: ${faultList.length} faults in the source:\n${faultList.slice(0, 10).join('\n')}`);
+				callback(`${moduleName}: ${faultText({ faultList, where: 'the source' })}`);
 				return;
 			}
 			callback('', {});

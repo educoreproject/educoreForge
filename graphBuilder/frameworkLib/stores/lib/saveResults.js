@@ -6,7 +6,8 @@
 const { attemptTransaction } = require('./attempt');
 const { boundAsText, refuseTooBig } = require('./bigText');
 const { embeddingFrom } = require('./embeddingFrom');
-const { findFault, requireValid } = require('./requireValid');
+const { requireValid } = require('./requireValid');
+const { findFault } = require('../../validators/lib/findFault');
 const { sha256 } = require('./sha256');
 const { validateBlock } = require('../../validators/lib/validateBlock');
 const { vectorIdFor } = require('../../validators/lib/vectorId');
