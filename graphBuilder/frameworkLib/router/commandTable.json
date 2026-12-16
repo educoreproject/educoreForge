@@ -74,7 +74,7 @@
 			"knownBySwitch": "publish",
 			"neededValueList": ["manifestId", "publicLabel", "registrationStatus"],
 			"allowedValueList": ["note"],
-			"allowedSwitchList": [],
+			"allowedSwitchList": ["dryRun"],
 			"toolNameList": ["publishing"]
 		},
 		{
@@ -82,7 +82,7 @@
 			"knownBySwitch": "appendStatus",
 			"neededValueList": ["manifestId", "registrationStatus"],
 			"allowedValueList": ["note"],
-			"allowedSwitchList": [],
+			"allowedSwitchList": ["dryRun"],
 			"toolNameList": ["publishing"]
 		}
 	]

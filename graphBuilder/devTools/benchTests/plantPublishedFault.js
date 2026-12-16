@@ -27,7 +27,7 @@ const faultByName = {
 	missingVector: {
 		tableName: 'frozenVectors',
 		plant: (database) => {
-			const { vectorId } = database.prepare('SELECT vectorId FROM frozenVectors LIMIT 1 OFFSET 1000').get();
+			const { vectorId } = database.prepare('SELECT vectorId FROM frozenVectors ORDER BY vectorId LIMIT 1 OFFSET (SELECT count(*) / 2 FROM frozenVectors)').get();
 			database.prepare('DELETE FROM frozenVectors WHERE vectorId = ?').run(vectorId);
 			return `vector ${vectorId} removed`;
 		},

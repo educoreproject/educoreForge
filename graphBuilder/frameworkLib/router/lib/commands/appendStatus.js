@@ -6,13 +6,13 @@ const { findManifestId } = require('../findWholeIds');
 
 const moduleFunction =
 	({ stores, toolByName }) =>
-	({ manifestId: shortId, registrationStatus, note }, callback) => {
+	({ manifestId: shortId, registrationStatus, note, dryRun }, callback) => {
 		findManifestId({ stores, shortId }, (err, manifestId) => {
 			if (err) {
 				callback(err);
 				return;
 			}
-			toolByName.publishing.run({ actionName: 'appendStatus', manifestId, registrationStatus, note }, callback);
+			toolByName.publishing.run({ actionName: 'appendStatus', manifestId, registrationStatus, note, dryRun }, callback);
 		});
 	};
 

@@ -78,6 +78,15 @@ checkEqual(
 	],
 );
 checkEqual('a stated correspondence to a meaning is an answer, not a stated correspondence row', relationship.declaredCorrespondenceRowList.length, 1);
+const twoCitationsBuffer = textOf([
+	{ kind: 'header', blockType: 'relationship', pairA: 'toy', pairAVersion: 2, pairB: 'other', pairBVersion: '1' },
+	{ ...answerEdge, properties: { decisionBlockHash: ['d1', 'd2'] } },
+]);
+checkIncludes(
+	'an edge citing two decision blocks is refused: a row holds one',
+	schemaBlockRows({ schemaBlockRefId: 'r2', blockBuffer: twoCitationsBuffer, standardNameByStandardKey }).error,
+	'block r2 line 2: cites 2 decision blocks',
+);
 checkEqual('the answer edge row', relationship.answerEdgeRowList[0], {
 	schemaBlockRefId: 'r1',
 	subjectStableId: 'toy:a',

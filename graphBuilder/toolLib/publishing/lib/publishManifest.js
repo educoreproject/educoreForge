@@ -16,7 +16,7 @@ const { makeGraphCount } = require('./countGraph');
 const { makeAnswerConflictFinder } = require('./findAnswerConflicts');
 const { checkPublishRequest } = require('./checkRequest');
 const { readLicenceHoldRulesHash } = require('./readLicenceHoldRulesHash');
-const { confirmReadable } = require('./confirmReadable');
+const { writeByCopy } = require('./writeByCopy');
 const rules = require('../publishingRules.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -326,6 +326,15 @@ const publishInOneTransaction = ({ stores, addressFile, request, manifest, recor
 			pipeRunner(decisionTaskList.getList(), {}, (err) => next(err, args));
 		});
 
+		// Answer and correspondence rows come from the edges, not from the gathered set, so this asks again,
+		// apart from the gathering: does every hash they cite now have its decision block in the file?
+		taskList.push((args, next) => {
+			addressFile.findUnheldCitationList({}, (err, unheldHashList) => {
+				const refusal = unheldHashList && unheldHashList.length > 0 && `${unheldHashList.length} decision blocks are cited by published rows and not in the file: ${unheldHashList.slice(0, 3).join(', ')}`;
+				next(err || refusal || '', args);
+			});
+		});
+
 		taskList.push((args, next) => {
 			publishVectors({ stores, writer, embeddingRefList: [...gathered.embeddingRefSet] }, (err) => next(err, args));
 		});
@@ -360,6 +369,75 @@ const publishInOneTransaction = ({ stores, addressFile, request, manifest, recor
 };
 
 // --------------------------------------------------
+// INTO ONE FILE: the clone writeByCopy gives
+
+// gives { changedFile, alreadyPublished, ...what was written }
+const writeIntoFile = ({ stores, addressFilePath, request, manifest, record }, callback) => {
+	const { manifestId, publicLabel, registrationStatus, note } = request;
+	const taskList = new taskListPlus();
+	let addressFile;
+
+	taskList.push((args, next) => {
+		openAddressFile({ addressFilePath, accessMode: 'write' }, (err, opened) => {
+			addressFile = opened;
+			next(err, args);
+		});
+	});
+
+	[rules.publisherAgentIri, rules.registrationAuthorityIri].forEach((agentIri) => {
+		taskList.push((args, next) => {
+			addressFile.findAgent({ agentIri }, (err, { isKnown } = {}) =>
+				next(err || (isKnown ? '' : `the agent ${agentIri} is not in the address file's agents; it is added before it publishes`), args),
+			);
+		});
+	});
+
+	taskList.push((args, next) => {
+		addressFile.findPublishedManifest({ manifestId, publicLabel }, (err, heldRow) => {
+			if (err || !heldRow) {
+				next(err, args);
+				return;
+			}
+			const isSame = heldRow.manifestRefId === manifestId && heldRow.publicLabel === publicLabel;
+			const heldText = `'${heldRow.publicLabel}' / ${heldRow.manifestRefId}`;
+			next(isSame ? '' : `the label or the manifest is published already, as ${heldText}; a label is never given again, and a manifest is published once`, {
+				...args,
+				alreadyPublished: isSame,
+			});
+		});
+	});
+
+	// Published already: the status and note asked for must be the ones it has, or nothing would record them.
+	taskList.push((args, next) => {
+		if (!args.alreadyPublished) {
+			next('', args);
+			return;
+		}
+		addressFile.findLatestStatus({ manifestId }, (err, latestRow) => {
+			const askedNote = note === undefined ? null : note;
+			const isSameStatus = latestRow && latestRow.registrationStatus === registrationStatus && latestRow.note === askedNote;
+			const heldText = latestRow && `'${latestRow.registrationStatus}'${latestRow.note === null ? '' : ` with the note ${JSON.stringify(latestRow.note)}`}`;
+			next(err || (isSameStatus ? '' : `manifest ${manifestId} is published already, and its status is ${heldText}; nothing is recorded by publishing it again. A new status is given with -appendStatus`), args);
+		});
+	});
+
+	taskList.push((args, next) => {
+		if (args.alreadyPublished) {
+			next('', { ...args, published: { changedFile: false, alreadyPublished: true } });
+			return;
+		}
+		publishInOneTransaction({ stores, addressFile, request, manifest, record }, (err, published) => next(err, { ...args, published: { changedFile: true, ...published } }));
+	});
+
+	pipeRunner(taskList.getList(), {}, (err, args) => {
+		if (addressFile) {
+			addressFile.close();
+		}
+		callback(err, err ? undefined : args.published);
+	});
+};
+
+// --------------------------------------------------
 // THE STEPS
 
 const publishManifest =
@@ -367,7 +445,6 @@ const publishManifest =
 	(request, callback) => {
 		const { manifestId, publicLabel } = request;
 		const taskList = new taskListPlus();
-		let addressFile;
 
 		taskList.push((args, next) => next(checkPublishRequest(request), args));
 
@@ -383,65 +460,22 @@ const publishManifest =
 			readLicenceHoldRulesHash((err, licenceHoldRules) => next(err, { ...args, licenceHoldRules }));
 		});
 
+		// Everything from here is done to a clone of the file (writeByCopy).
 		taskList.push((args, next) => {
-			openAddressFile({ addressFilePath, accessMode: 'write' }, (err, opened) => {
-				addressFile = opened;
-				next(err, args);
-			});
-		});
-
-		[rules.publisherAgentIri, rules.registrationAuthorityIri].forEach((agentIri) => {
-			taskList.push((args, next) => {
-				addressFile.findAgent({ agentIri }, (err, { isKnown } = {}) =>
-					next(err || (isKnown ? '' : `the agent ${agentIri} is not in the address file's agents; it is added before it publishes`), args),
-				);
-			});
-		});
-
-		taskList.push((args, next) => {
-			addressFile.findPublishedManifest({ manifestId, publicLabel }, (err, heldRow) => {
-				if (err || !heldRow) {
-					next(err, args);
-					return;
-				}
-				const isSame = heldRow.manifestRefId === manifestId && heldRow.publicLabel === publicLabel;
-				const heldText = `'${heldRow.publicLabel}' / ${heldRow.manifestRefId}`;
-				next(isSame ? '' : `the label or the manifest is published already, as ${heldText}; a label is never given again, and a manifest is published once`, {
-					...args,
-					alreadyPublished: isSame,
-				});
-			});
-		});
-
-		taskList.push((args, next) => {
-			if (args.alreadyPublished) {
-				next('', { ...args, published: { alreadyPublished: true } });
-				return;
-			}
-			const { manifest, record } = args;
-			publishInOneTransaction({ stores, addressFile, request, manifest, record }, (err, published) => next(err, { ...args, published }));
-		});
-
-		// the file is closed before it is read back, as the website would find it
-		taskList.push((args, next) => {
-			addressFile.close();
-			addressFile = undefined;
-			const readBack = ({ addressFile: readFile }, done) =>
-				readFile.findPublishedManifest({ manifestId, publicLabel }, (err, heldRow) =>
+			const write = ({ copyFilePath }, done) => writeIntoFile({ stores, addressFilePath: copyFilePath, request, manifest: args.manifest, record: args.record }, done);
+			const readBack = ({ addressFile }, done) =>
+				addressFile.findPublishedManifest({ manifestId, publicLabel }, (err, heldRow) =>
 					done(err || (heldRow && heldRow.manifestRefId === manifestId && heldRow.publicLabel === publicLabel ? '' : `manifest ${manifestId} is not there under '${publicLabel}'`)),
 				);
-			confirmReadable({ addressFilePath, readBack }, (err, confirmed) => next(err, { ...args, confirmed }));
+			writeByCopy({ addressFilePath, dryRun: request.dryRun === true, write, readBack }, (err, published) => next(err, { ...args, published }));
 		});
 
 		pipeRunner(taskList.getList(), {}, (err, args) => {
-			if (addressFile) {
-				addressFile.close();
-			}
 			if (err) {
 				callback(`${moduleName}: ${err}`);
 				return;
 			}
-			callback('', { manifestId, publicLabel, ...args.published, ...args.confirmed, licenceHoldRules: args.licenceHoldRules });
+			callback('', { manifestId, publicLabel, dryRun: request.dryRun === true, ...args.published, licenceHoldRules: args.licenceHoldRules });
 		});
 	};
 

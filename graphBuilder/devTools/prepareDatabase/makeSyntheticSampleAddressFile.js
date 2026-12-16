@@ -212,7 +212,8 @@ const makeSyntheticSample = ({ addressFilePath, agentsFromFilePath }, callback) 
 		if (args && args.stores) {
 			args.stores.close();
 		}
-		callback(err ? `${moduleName}: ${err}` : '', err ? undefined : { pairingReportList: args.pairingReportList, published: args.published });
+		// databaseFilePath is the working database the sample was made from, in a folder that goes when the process ends.
+		callback(err ? `${moduleName}: ${err}` : '', err ? undefined : { pairingReportList: args.pairingReportList, published: args.published, databaseFilePath: args.databaseFilePath });
 	});
 };
 

@@ -140,13 +140,14 @@ const compareSource = ({ sourceIdentity, rowListByName, completenessNameList }) 
 // THE CITED DECISION BLOCKS, FOUND APART FROM THE CODE
 
 const citationNeedle = Buffer.from('"decisionBlockHash"');
-const citationPattern = /^"decisionBlockHash"\s*:\s*\[?\s*"([^"]*)"/;
+const citationPattern = /^"decisionBlockHash"\s*:\s*\[?\s*"([^"]*)"\s*(,?)/;
 
 const citedHashListByBytes = ({ blockBuffer }) => {
 	const hashList = [];
 	for (let foundAt = blockBuffer.indexOf(citationNeedle); foundAt !== -1; foundAt = blockBuffer.indexOf(citationNeedle, foundAt + 1)) {
 		const matched = citationPattern.exec(blockBuffer.toString('latin1', foundAt, foundAt + 120));
-		hashList.push(matched ? matched[1] : `unreadable at byte ${foundAt}`);
+		// a list of more than one would be read in part; publishing refuses it, and so does this
+		hashList.push(!matched ? `unreadable at byte ${foundAt}` : matched[2] ? `more than one at byte ${foundAt}` : matched[1]);
 	}
 	return hashList;
 };
@@ -223,7 +224,8 @@ taskList.push((args, next) => {
 					nextBlock(made.error);
 					return;
 				}
-				const { citedDecisionBlockHashList, ...rowListByName } = made;
+				// The cited hashes and the vectors' IDs are lists the program gathers, not rows: they have no table.
+				const { citedDecisionBlockHashList, embeddingRefList, ...rowListByName } = made;
 				delete rowListByName.error;
 				made.elementRowList.forEach(({ standardKey: key, standardVersion, standardName }) => {
 					const nameSet = namesByKeyAndVersion.get(`${key}@${standardVersion}`) || new Set();

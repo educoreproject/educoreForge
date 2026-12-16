@@ -88,10 +88,17 @@ const lineReaderMakerByRowKind = {
 	none: () => ({ lineKind: undefined }),
 };
 
-// An edge that cites a decision block carries its hash as the first value of decisionBlockHash.
+// An edge that cites a decision block carries its hash as the only value of decisionBlockHash. The rows hold
+// one hash, so a list of more is refused rather than read in part (none of the 109 real blocks has one).
 const citedHashOf = ({ record }) => {
 	const hashList = record.properties && record.properties.decisionBlockHash;
-	return Array.isArray(hashList) && typeof hashList[0] === 'string' ? hashList[0] : undefined;
+	if (!Array.isArray(hashList)) {
+		return { citedHash: undefined };
+	}
+	if (hashList.length > 1) {
+		return { error: `cites ${hashList.length} decision blocks in one decisionBlockHash list, and a row holds one` };
+	}
+	return { citedHash: typeof hashList[0] === 'string' ? hashList[0] : undefined };
 };
 
 // --------------------------------------------------
@@ -129,7 +136,10 @@ const schemaBlockRows = ({ schemaBlockRefId, blockBuffer, standardNameByStandard
 		if (parseError) {
 			return parseError;
 		}
-		const citedHash = record.kind === lineKindByName.edge ? citedHashOf({ record }) : undefined;
+		const { citedHash, error: citationError } = record.kind === lineKindByName.edge ? citedHashOf({ record }) : {};
+		if (citationError) {
+			return `block ${schemaBlockRefId} line ${lineNumber}: ${citationError}`;
+		}
 		if (citedHash !== undefined) {
 			citedHashSet.add(citedHash);
 		}

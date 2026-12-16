@@ -12,9 +12,9 @@ SYNOPSIS
     graphBuilder -list [--manifestId=ID]
     graphBuilder -deleteManifest --manifestId=ID
     graphBuilder -publish --manifestId=ID --publicLabel=LABEL
-                 --registrationStatus=STATUS [--note=TEXT]
+                 --registrationStatus=STATUS [--note=TEXT] [-dryRun]
     graphBuilder -appendStatus --manifestId=ID --registrationStatus=STATUS
-                 [--note=TEXT]
+                 [--note=TEXT] [-dryRun]
     graphBuilder -help
 
 DESCRIPTION
@@ -60,11 +60,30 @@ DESCRIPTION
         address and is never used again. STATUS is one of Incomplete,
         Candidate, Recorded, Qualified, Standard, "Preferred
         Standard", Superseded, Retired. Publishing the same manifest
-        with the same label again does nothing, and says so.
+        with the same label, status and note again does nothing, and
+        says so; with another status or note it is refused (use
+        -appendStatus).
+
+        The writing is done to a copy, FILE.publishing beside the
+        address file, which is read back as the website reads it and
+        only then put in the file's place. A publish that is stopped
+        leaves the address file as it was, and its copy behind: the
+        next is refused, naming the copy, until someone removes it.
 
     -appendStatus
         Give a published manifest a new status. The old ones stay; the
-        newest counts.
+        newest counts. Written by way of a copy, as -publish is.
+
+    -dryRun
+        With -publish or -appendStatus: everything but putting the copy
+        in the address file's place. Says what would be published, and
+        removes the copy.
+
+    --note=TEXT
+        A value given on the command line is split at its commas, so a
+        note with a comma in it is refused there. Give such a note in
+        JSON on stdin: {"switches":{"publish":true},"values":{"note":
+        ["text, with a comma"], ...}}.
 
     --spendLimit=N
         The most dollars this run may spend on the judge and embeddings.

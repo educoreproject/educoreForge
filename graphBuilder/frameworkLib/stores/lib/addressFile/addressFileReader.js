@@ -39,10 +39,25 @@ const moduleFunction =
 		const findLatestStatus = ({ manifestId }, callback) => {
 			const request = {
 				doing: `reading the status of manifest ${manifestId}`,
-				statementText: 'SELECT registrationStatus FROM manifestStatusChanges WHERE manifestRefId = ? ORDER BY rowId DESC LIMIT 1',
+				statementText: 'SELECT registrationStatus, note FROM manifestStatusChanges WHERE manifestRefId = ? ORDER BY rowId DESC LIMIT 1',
 				valueList: [manifestId],
 			};
 			ask(request, callback);
+		};
+
+		// gives the decision block hashes that answer rows or stated correspondences cite and the file doesn't
+		// hold. The format has no foreign key here, so only this question stops a citation of nothing.
+		const findUnheldCitationList = (request, callback) => {
+			const citingTableNameList = ['derivedAnswerEdges', 'derivedDeclaredCorrespondences'];
+			const statementText = citingTableNameList
+				.map(
+					(tableName) =>
+						`SELECT decisionBlockHash FROM ${tableName} WHERE decisionBlockHash IS NOT NULL AND decisionBlockHash NOT IN (SELECT decisionSchemaBlockHash FROM decisionSchemaBlocks)`,
+				)
+				.join(' UNION ');
+			ask({ doing: 'looking for cited decision blocks the file does not hold', statementText, valueList: [], readAll: true }, (err, rowList) =>
+				callback(err, err ? undefined : rowList.map(({ decisionBlockHash }) => decisionBlockHash)),
+			);
 		};
 
 		// gives { isHeld }
@@ -66,7 +81,7 @@ const moduleFunction =
 			ask(request, (err, rowList) => callback(err, err ? undefined : rowList.map(({ standardName }) => standardName)));
 		};
 
-		return { findAgent, findPublishedManifest, findLatestStatus, findDecisionBlock, findStandardNameList };
+		return { findAgent, findPublishedManifest, findLatestStatus, findDecisionBlock, findUnheldCitationList, findStandardNameList };
 	};
 
 module.exports = moduleFunction({ moduleName });

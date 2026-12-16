@@ -32,12 +32,12 @@ const moduleFunction =
 			callback(`${moduleName}: no path was given for the address file`);
 			return;
 		}
-		// A write that was stopped halfway leaves its journal beside the file, and the file half written. Only
-		// a writer can roll it back; a reader, like the website, can't read the file until one has. Never copy
-		// such a file anywhere: without its journal it is damaged.
+		// A write leaves its journal beside the file while it runs, and leaves it there if it is stopped halfway,
+		// with the file half written. Only a writer can roll that back; a reader, like the website, can't read
+		// the file until one has. Never copy such a file anywhere: without its journal it is damaged.
 		const journalFilePath = `${addressFilePath}-journal`;
 		if (opening.readonly && fs.existsSync(journalFilePath)) {
-			callback(`${moduleName}: ${addressFilePath} has a journal beside it (${journalFilePath}): a write was stopped halfway. Open it to write once, and the write is undone`);
+			callback(`${moduleName}: ${addressFilePath} has a journal beside it (${journalFilePath}): a write is running, or one was stopped halfway. If none is running, open it to write once, and the stopped write is undone`);
 			return;
 		}
 

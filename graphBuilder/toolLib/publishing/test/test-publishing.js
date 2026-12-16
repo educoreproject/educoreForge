@@ -12,7 +12,8 @@ const { checkEqual, checkTrue, checkIncludes, finish } = require('../../../test/
 const { makeTestStores } = require('../../../frameworkLib/stores/test/makeTestStores');
 const madeUpThings = require('../../../frameworkLib/validators/test/madeUpThings');
 const { sha256 } = require('../../../frameworkLib/stores/lib/sha256');
-const { makeEmptyAddressFile } = require('../../../frameworkLib/stores/stores');
+const { makeEmptyAddressFile, openAddressFile } = require('../../../frameworkLib/stores/stores');
+const { copySuffix } = require('../lib/writeByCopy');
 const { attempt } = require('../../../frameworkLib/stores/lib/attempt');
 const makePublishing = require('../publishing');
 const rules = require('../publishingRules.json');
@@ -179,6 +180,8 @@ makeTestStores(({ stores, databaseFilePath }) => {
 					nodeCount: 6,
 					linkCount: 5,
 					answerSlotCount: 0,
+					dryRun: false,
+					replacedLiveFile: true,
 				},
 			]);
 			checkTrue('it names the licence-hold rules it was made beside, or says there are none', licenceHoldRules && licenceHoldRules.rulesFilePath);
@@ -204,10 +207,19 @@ makeTestStores(({ stores, databaseFilePath }) => {
 	});
 
 	taskList.push((args, next) => {
-		publishing.run({ actionName: 'publishManifest', manifestId: ids.whole, publicLabel: 'two', registrationStatus: 'Standard' }, (err, result = {}) => {
-			checkEqual('the same again is published already', [err, result.alreadyPublished], ['', true]);
-			checkEqual('and wrote nothing', countAll({ filePath: addressFilePath }), [3, 1, 1, 6, 2, 1, 1, 1]);
-			next('', args);
+		const fileBefore = fs.readFileSync(addressFilePath);
+		const again = { actionName: 'publishManifest', manifestId: ids.whole, publicLabel: 'two', registrationStatus: 'Candidate', note: 'first' };
+		publishing.run(again, (err, result = {}) => {
+			checkEqual('the same again is published already', [err, result.alreadyPublished, result.replacedLiveFile], ['', true, false]);
+			checkTrue('and the file is untouched', fileBefore.equals(fs.readFileSync(addressFilePath)));
+			publishing.run({ ...again, registrationStatus: 'Standard' }, (statusErr) => {
+				checkIncludes('again with another status: refused, naming the one it has', statusErr, "its status is 'Candidate' with the note \"first\"; nothing is recorded");
+				publishing.run({ ...again, note: 'second' }, (noteErr) => {
+					checkIncludes('again with another note: refused too', noteErr, 'nothing is recorded by publishing it again');
+					checkEqual('and wrote nothing', countAll({ filePath: addressFilePath }), [3, 1, 1, 6, 2, 1, 1, 1]);
+					next('', args);
+				});
+			});
 		});
 	});
 	// the manifest IDs are known only once the store has saved them, so each request is made when its step runs
@@ -264,28 +276,87 @@ makeTestStores(({ stores, databaseFilePath }) => {
 
 	// --------------------------------------------------
 	// THE TRAP OF P9: A WRITE KILLED HALFWAY
-	// The file is unreadable to a read-only reader, as the website is, until a writer opens it. Publishing's
-	// last step is a read-only read; it refuses such a file by name, and the next write undoes the killed one.
+	// Publishing writes into a clone, so a publish killed halfway leaves the live file as it was and readable
+	// by the website; the clone it leaves refuses the next publish by name until someone removes it. A file
+	// written in place and killed (as the old program did) is unreadable to a read-only reader until a writer
+	// opens it; publishing refuses to clone it, by name.
+
+	const readAsTheWebsiteDoes = () => {
+		const websiteLikeReader = new Database(addressFilePath, { readonly: true, fileMustExist: true });
+		let readOutcome;
+		attempt({ doing: 'a read-only read', work: () => websiteLikeReader.prepare('SELECT count(*) FROM agents').pluck().get() }, (err, agentCount) => {
+			readOutcome = { err, agentCount };
+		});
+		websiteLikeReader.close();
+		return readOutcome;
+	};
+	const copyFilePath = `${addressFilePath}${copySuffix}`;
 
 	taskList.push((args, next) => {
 		const agentCount = countRows({ filePath: addressFilePath, tableName: 'agents' });
-		const killed = childProcess.spawnSync(process.execPath, [path.join(__dirname, 'lib', 'killMidWrite.js'), addressFilePath]);
-		checkEqual('the writer was killed', killed.signal, 'SIGKILL');
-		checkTrue('and left its journal', fs.existsSync(`${addressFilePath}-journal`));
-		const websiteLikeReader = new Database(addressFilePath, { readonly: true, fileMustExist: true });
-		const readWork = () => websiteLikeReader.prepare('SELECT count(*) FROM agents').pluck().get();
-		attempt({ doing: 'a read-only read', work: readWork }, (readError) => {
-			checkIncludes('a read-only reader can read nothing', readError, 'attempt to write a readonly database');
+		const fileBefore = fs.readFileSync(addressFilePath);
+		const killed = childProcess.spawnSync(process.execPath, [path.join(__dirname, 'lib', 'killMidWrite.js'), 'byCopy', addressFilePath]);
+		checkEqual('a publish killed in the clone', [killed.signal, `${killed.stderr}`], ['SIGKILL', '']);
+		checkTrue('left the clone and its journal', fs.existsSync(copyFilePath) && fs.existsSync(`${copyFilePath}-journal`));
+		checkTrue('and the live file byte for byte as it was', fileBefore.equals(fs.readFileSync(addressFilePath)) && !fs.existsSync(`${addressFilePath}-journal`));
+		checkEqual('which the website reads', readAsTheWebsiteDoes(), { err: '', agentCount });
+		publishing.run({ actionName: 'appendStatus', manifestId: ids.whole, registrationStatus: 'Qualified' }, (statusErr) => {
+			checkIncludes('the next write is refused, naming the clone', statusErr, `${copyFilePath} is there: a publish is running, or one was stopped`);
+			checkTrue('and the clone is left for a person', fs.existsSync(copyFilePath));
+			fs.rmSync(copyFilePath);
+			fs.rmSync(`${copyFilePath}-journal`);
+			next('', { ...args, agentCount });
 		});
-		websiteLikeReader.close();
-		const { confirmReadable } = require('../lib/confirmReadable');
-		confirmReadable({ addressFilePath, readBack: (readArgs, done) => done('') }, (err) => {
-			checkIncludes('the read-back refuses it by name', err, 'cannot be read as the website reads it');
-			checkIncludes('and says why', err, 'has a journal beside it');
+	});
+
+	taskList.push((args, next) => {
+		const killed = childProcess.spawnSync(process.execPath, [path.join(__dirname, 'lib', 'killMidWrite.js'), 'direct', addressFilePath]);
+		checkEqual('a write in the live file killed', killed.signal, 'SIGKILL');
+		checkIncludes('leaves it unreadable to a read-only reader', readAsTheWebsiteDoes().err, 'attempt to write a readonly database');
+		publishing.run({ actionName: 'appendStatus', manifestId: ids.whole, registrationStatus: 'Qualified' }, (statusErr) => {
+			checkIncludes('and publishing refuses to clone it, by name', statusErr, 'has a journal beside it');
+			openAddressFile({ addressFilePath, accessMode: 'write' }, (openErr, addressFile) => {
+				addressFile.close();
+				checkEqual('opened to write once, it is as it was', [openErr, readAsTheWebsiteDoes()], ['', { err: '', agentCount: args.agentCount }]);
+				next('', args);
+			});
+		});
+	});
+
+	taskList.push((args, next) => {
+		const fileBefore = fs.readFileSync(addressFilePath);
+		publishing.run({ actionName: 'appendStatus', manifestId: ids.whole, registrationStatus: 'Qualified', dryRun: true }, (dryErr, dryResult = {}) => {
+			checkEqual('a dry run reads its clone back and replaces nothing', [dryErr, dryResult.readableReadOnly, dryResult.replacedLiveFile, dryResult.dryRun], ['', true, false, true]);
+			checkTrue('the live file is as it was, and no clone is left', fileBefore.equals(fs.readFileSync(addressFilePath)) && !fs.existsSync(copyFilePath));
 			publishing.run({ actionName: 'appendStatus', manifestId: ids.whole, registrationStatus: 'Qualified' }, (statusErr, result = {}) => {
-				checkEqual('the next write undoes the killed one and is read back', [statusErr, result.readableReadOnly], ['', true]);
-				checkEqual('the killed write left nothing', countRows({ filePath: addressFilePath, tableName: 'agents' }), agentCount);
-				checkTrue('and no journal', !fs.existsSync(`${addressFilePath}-journal`));
+				checkEqual('then the write itself takes the live file\'s place', [statusErr, result.readableReadOnly, result.replacedLiveFile], ['', true, true]);
+				checkEqual('and the website reads the new status', readAsTheWebsiteDoes().err, '');
+				checkTrue('no clone is left', !fs.existsSync(copyFilePath));
+				next('', args);
+			});
+		});
+	});
+
+	// --------------------------------------------------
+	// A CITATION OF NOTHING
+	// The format has no foreign key from an answer row to its decision block; the question publishing asks
+	// before it commits finds one. (Publishing itself is seen to refuse by a mutant that drops a citation.)
+
+	const unheldFilePath = path.join(folder, 'unheld.sqlite');
+	taskList.push((args, next) => makeEmptyAddressFile({ addressFilePath: unheldFilePath }, (err) => next(err, args)));
+	taskList.push((args, next) => {
+		const database = new Database(unheldFilePath);
+		database.prepare('INSERT INTO schemaBlocks (refId, kind, text) VALUES (?, ?, ?)').run('bb'.repeat(32), 'relationship', 'a block');
+		database
+			.prepare(
+				'INSERT INTO derivedAnswerEdges (schemaBlockRefId, subjectStableId, subjectStandardName, subjectStandardVersion, meaningIri, hubSegment, hubName, hubVersion, relationType, decisionBlockHash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+			)
+			.run('bb'.repeat(32), 'ant:a', 'ANT', '1', 'https://w3id.org/EDUcore/Toy/hub/1/a', 'Toy', 'Toy', '1', 'EXACT_MATCH', 'ff'.repeat(32));
+		database.close();
+		openAddressFile({ addressFilePath: unheldFilePath, accessMode: 'read' }, (openErr, addressFile) => {
+			addressFile.findUnheldCitationList({}, (err, unheldHashList) => {
+				checkEqual('an answer row citing a decision block the file lacks is found', [openErr, err, unheldHashList], ['', '', ['ff'.repeat(32)]]);
+				addressFile.close();
 				next('', args);
 			});
 		});
