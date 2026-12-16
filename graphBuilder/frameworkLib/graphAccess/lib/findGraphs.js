@@ -56,7 +56,7 @@ const findGraphs = (callback) => {
 	taskList.push((args, next) => {
 		const localCallback = (err, output) => {
 			// another run may have removed one since the list was made. The rest are still given
-			if (err && !/no such object/i.test(err)) {
+			if (err && !/no such (object|container)/i.test(err)) {
 				next(`${moduleName}: ${err}`);
 				return;
 			}
