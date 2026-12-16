@@ -8,6 +8,10 @@ const { writeInBatches, groupBy } = require('./writeInBatches');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
+// A block has each node once, so its batches never touch the same one.
+// Two at once took about two thirds of the time of one; four and eight were no faster.
+const batchesAtOnce = 2;
+
 const usualVectorPropertyName = 'embedding';
 
 // --------------------------------------------------
@@ -56,9 +60,8 @@ const loadNodes = ({ graphHandle, nodeList, vectorByEmbeddingRef, embeddingModel
 
 	groupBy({ itemList: nodeList, nameOf: labelTextOf }).forEach((sameLabelList, labelText) => {
 		taskList.push((args, next) => {
-			writeInBatches({ graphHandle, cypher: makeCypher(labelText), itemList: sameLabelList, makeRow }, (err) => {
-				next(err, args);
-			});
+			const request = { graphHandle, cypher: makeCypher(labelText), itemList: sameLabelList, makeRow, batchesAtOnce };
+			writeInBatches(request, (err) => next(err, args));
 		});
 	});
 

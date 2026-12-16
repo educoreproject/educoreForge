@@ -2,7 +2,7 @@
 
 // Writes a long list with one query, some rows at a time. Nodes and edges are both loaded this way.
 
-const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const { runAtMost } = require('../../runAtMost');
 
 const rowsPerBatch = 500;
 
@@ -20,32 +20,30 @@ const groupBy = ({ itemList, nameOf }) => {
 };
 
 // `makeRow(item)` gives { problem } or { row }. A batch's rows are made just before it is written, because
-// with their vectors they are big. Gives the rows that all the queries returned.
-const writeInBatches = ({ graphHandle, cypher, parameters, itemList, makeRow }, callback) => {
-	const taskList = new taskListPlus();
-
+// with their vectors they are big. Gives the rows that all the queries returned. `batchesAtOnce` may be more
+// than 1 only when no two batches touch the same node: otherwise they can lock each other out.
+const writeInBatches = ({ graphHandle, cypher, parameters, itemList, makeRow, batchesAtOnce = 1 }, callback) => {
+	const startList = [];
 	for (let start = 0; start < itemList.length; start += rowsPerBatch) {
-		taskList.push((args, next) => {
-			const madeList = itemList.slice(start, start + rowsPerBatch).map(makeRow);
-			const badOne = madeList.find((oneMade) => oneMade.problem);
-			if (badOne) {
-				next(badOne.problem);
-				return;
-			}
-
-			const localCallback = (err, result) => {
-				if (err) {
-					next(err);
-					return;
-				}
-				next('', { returnedRowList: args.returnedRowList.concat(result.rowList) });
-			};
-			const batch = madeList.map((oneMade) => oneMade.row);
-			graphHandle.runQuery({ cypher, parameters: { ...parameters, batch } }, localCallback);
-		});
+		startList.push(start);
 	}
 
-	pipeRunner(taskList.getList(), { returnedRowList: [] }, callback);
+	const writeOne = (start, done) => {
+		const madeList = itemList.slice(start, start + rowsPerBatch).map(makeRow);
+		const badOne = madeList.find((oneMade) => oneMade.problem);
+		if (badOne) {
+			done(badOne.problem);
+			return;
+		}
+		const batch = madeList.map((oneMade) => oneMade.row);
+		graphHandle.runQuery({ cypher, parameters: { ...parameters, batch } }, (err, result) => {
+			done(err, err ? undefined : result.rowList);
+		});
+	};
+
+	runAtMost({ limit: batchesAtOnce, itemList: startList, worker: writeOne }, (err, rowLists) => {
+		callback(err, err ? undefined : { returnedRowList: rowLists.flat() });
+	});
 };
 
 module.exports = { writeInBatches, groupBy };
