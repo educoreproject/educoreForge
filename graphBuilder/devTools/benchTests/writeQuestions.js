@@ -8,8 +8,9 @@
 const commandLineParser = require('qtools-parse-command-line');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
+const { runAtMost } = require('../../frameworkLib/runAtMost');
 const { openGoldPair } = require('./lib/goldPair');
-const pluginLib = { makeListedBridge: require('../../pluginLib/bridge/makeListedBridge') };
+const pluginLib = require('./lib/bridgePluginLib');
 
 const { values } = commandLineParser.getParameters();
 const [sourceKey] = values.source;
@@ -22,53 +23,76 @@ const targetBridge = require(`../../standardLib/${targetKey}/bridge`)({ pluginLi
 const say = (text) => process.stdout.write(`${text}\n`);
 say(`writes the questions of ${sourceKey} to ${targetKey} again, with the gold's candidates`);
 
-const describeRecord = ({ pairing, record, sourceBlock, targetBlock }, callback) => {
-	const contextName = record.judgmentPartitionLabel || null;
-	const subjectRequest = {
-		pairing,
-		side: 'subject',
-		elementList: [{ stableId: record.subjectStableId, contextName }],
-		block: sourceBlock,
-	};
-	const candidateRequest = {
-		pairing,
-		side: 'candidate',
-		elementList: record.filteredPoolStableIdList.map((stableId) => ({ stableId, contextName: null })),
-		block: targetBlock,
-	};
-	sourceBridge.describeElements(subjectRequest, (subjectErr, subjectResult) => {
-		targetBridge.describeElements(candidateRequest, (candidateErr, candidateResult) => {
-			callback(subjectErr || candidateErr, {
-				subject: subjectResult.descriptionList[0],
-				candidateList: candidateResult.descriptionList,
-				guidanceList: pairing.guidanceList,
-			});
-		});
+// --------------------------------------------------
+// WRITE ONE SAVED RECORD'S QUESTION AGAIN
+
+const compareOneRecord = ({ pairing, wording, record, sourceBlock, targetBlock }, callback) => {
+	const recordTaskList = new taskListPlus();
+
+	recordTaskList.push((args, next) => {
+		const request = {
+			pairing,
+			side: 'subject',
+			elementList: [
+				{ stableId: record.subjectStableId, contextName: record.judgmentPartitionLabel || null },
+			],
+			block: sourceBlock,
+		};
+		sourceBridge.describeElements(request, (err, result) =>
+			next(err, err ? args : { ...args, subject: result.descriptionList[0] }),
+		);
+	});
+
+	recordTaskList.push((args, next) => {
+		const request = {
+			pairing,
+			side: 'candidate',
+			elementList: record.filteredPoolStableIdList.map((stableId) => ({ stableId, contextName: null })),
+			block: targetBlock,
+		};
+		targetBridge.describeElements(request, (err, result) =>
+			next(err, err ? args : { ...args, candidateList: result.descriptionList }),
+		);
+	});
+
+	recordTaskList.push(({ subject, candidateList }, next) => {
+		const { guidanceList } = pairing;
+		wording.writeQuestion({ subject, candidateList, guidanceList }, next);
+	});
+
+	pipeRunner(recordTaskList.getList(), {}, (err, result) => {
+		if (err) {
+			callback(`${record.subjectStableId}: ${err}`);
+			return;
+		}
+		const { question } = result;
+		callback('', { record, question, isEqual: question.promptHash === record.judge.promptHash });
 	});
 };
+
+// --------------------------------------------------
+// COMPARE ONE LINK'S QUESTIONS
 
 const compareOneLink = ({ pairing, decisions, sourceBlock, targetBlock }, callback) => {
 	const wording = require(`../../questionLib/${pairing.questionFormName}/question`)({ pluginLib });
 	const judgedRecordList = decisions.decisionRecordList.filter(({ judge }) => judge);
-	const differentList = [];
+	const worker = (record, whenCompared) =>
+		compareOneRecord({ pairing, wording, record, sourceBlock, targetBlock }, whenCompared);
 
-	judgedRecordList.forEach((record) => {
-		describeRecord({ pairing, record, sourceBlock, targetBlock }, (err, request) => {
-			wording.writeQuestion(request, (questionErr, { question }) => {
-				if (question.promptHash !== record.judge.promptHash) {
-					differentList.push({ record, question });
-				}
-			});
-		});
+	runAtMost({ limit: 1, itemList: judgedRecordList, worker }, (err, comparisonList) => {
+		if (err) {
+			callback(err);
+			return;
+		}
+		const differentList = comparisonList.filter(({ isEqual }) => !isEqual);
+		const equalCount = comparisonList.filter(({ isEqual }) => isEqual).length;
+		say(`${pairing.pairingName}: ${equalCount} of ${judgedRecordList.length} questions are the gold's`);
+		if (differentList.length > 0) {
+			say(`the first that differs is ${differentList[0].record.subjectStableId}:`);
+			say(differentList[0].question.userPrompt.slice(0, 2000));
+		}
+		callback('', differentList.length);
 	});
-
-	const equalCount = judgedRecordList.length - differentList.length;
-	say(`${pairing.pairingName}: ${equalCount} of ${judgedRecordList.length} questions are the gold's`);
-	if (differentList.length > 0) {
-		say(`the first that differs is ${differentList[0].record.subjectStableId}:`);
-		say(differentList[0].question.userPrompt.slice(0, 2000));
-	}
-	callback('', differentList.length);
 };
 
 const taskList = new taskListPlus();
@@ -83,18 +107,18 @@ taskList.push((args, next) => {
 
 taskList.push((args, next) => {
 	const { goldLinkList, pairingList, sourceBlock, targetBlock } = args;
-	let differentCount = 0;
-	const judgedLinkList = goldLinkList.filter(({ decisions }) => decisions.header.predicateRule);
-	judgedLinkList.forEach(({ decisions }) => {
+	const judgedLinkList = goldLinkList.filter(({ decisions }) => decisions && decisions.header.predicateRule);
+	if (judgedLinkList.length === 0) {
+		next('the gold has no judged link between these two');
+		return;
+	}
+	const worker = ({ decisions }, whenCompared) => {
 		const pairing = pairingList.find(({ pairingName }) => pairingName === decisions.header.bridgeName);
-		compareOneLink({ pairing, decisions, sourceBlock, targetBlock }, (err, count) => {
-			differentCount += count;
-		});
-	});
-	next(judgedLinkList.length === 0 ? 'the gold has no judged link between these two' : '', {
-		...args,
-		differentCount,
-	});
+		compareOneLink({ pairing, decisions, sourceBlock, targetBlock }, whenCompared);
+	};
+	runAtMost({ limit: 1, itemList: judgedLinkList, worker }, (err, differentCountList) =>
+		next(err, { ...args, differentCount: differentCountList.reduce((sum, count) => sum + count, 0) }),
+	);
 });
 
 pipeRunner(taskList.getList(), {}, (err, args) => {
