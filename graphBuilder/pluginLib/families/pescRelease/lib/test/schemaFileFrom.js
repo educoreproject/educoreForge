@@ -3,7 +3,7 @@
 // A schema file as the reader describes it, from text typed in a test. The prefix 'xs' is bound, and
 // the default namespace is the file's own.
 
-const { parseXmlTree } = require('../reader/parseXmlTree');
+const { parseXmlTree } = require('../../../../readers/lib/parseXmlTree');
 const { findUnknownConstructs } = require('../reader/findUnknownConstructs');
 const { describeSchema } = require('../reader/describeSchema');
 

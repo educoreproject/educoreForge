@@ -9,7 +9,7 @@
 // schemaConstructs.json says which tags and attributes may stand where. Any other is a fault, so that
 // nothing a publisher wrote is lost.
 
-const { parseXmlTree } = require('../../pescRelease/lib/reader/parseXmlTree');
+const { parseXmlTree } = require('../../../readers/lib/parseXmlTree');
 const { splitName } = require('./readNames');
 const { schemaNamespace, namespaceByPrefixAlways, constructByTag, constructByName } = require('./schemaConstructs.json');
 
@@ -35,11 +35,13 @@ const findNodeFaults = ({ xmlNode, construct, isSchemaTag }) => {
 	if (!construct || !isSchemaTag) {
 		return [`<${xmlNode.tag}> isn't known here`];
 	}
-	const { propertyByAttribute, holdsText } = constructByName[construct];
+	const { propertyByAttribute, requiredAttribute, holdsText } = constructByName[construct];
 	const unknownNameList = propertyByAttribute
 		? Object.keys(xmlNode.attributes).filter((attributeName) => !(attributeName in propertyByAttribute))
 		: [];
+	const isIncomplete = requiredAttribute && xmlNode.attributes[requiredAttribute] === undefined;
 	return [
+		...(isIncomplete ? [`<${xmlNode.tag}> has no '${requiredAttribute}'`] : []),
 		...unknownNameList.map((attributeName) => `<${xmlNode.tag}> has the unknown attribute '${attributeName}'`),
 		...(!holdsText && xmlNode.text.trim() ? [`<${xmlNode.tag}> holds the text '${xmlNode.text.trim().slice(0, 60)}'`] : []),
 		...(holdsText && xmlNode.children.length > 0 ? [`<${xmlNode.tag}> holds tags`] : []),

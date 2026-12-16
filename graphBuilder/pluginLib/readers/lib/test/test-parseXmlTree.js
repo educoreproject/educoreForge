@@ -1,7 +1,7 @@
 'use strict';
 
 const { parseXmlTree } = require('../parseXmlTree');
-const { checkEqual, checkIncludes, finish } = require('../../../../../../test/testKit');
+const { checkEqual, checkIncludes, finish } = require('../../../../test/testKit');
 
 const xmlText = `<?xml version="1.0"?>
 <!-- before -->
