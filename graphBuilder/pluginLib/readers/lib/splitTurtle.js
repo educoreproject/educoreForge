@@ -6,8 +6,6 @@
 // matches no pattern, and is an error that names its line: blank nodes by [ ] or _:, 'single
 // quotes', decimals, @base, relative IRIs, escapes in names.
 
-const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-
 const escapePattern = String.raw`\\(?:[tnrbf"'\\]|u[0-9A-Fa-f]{4}|U(?:000[0-9A-Fa-f]|0010)[0-9A-Fa-f]{4})`;
 // a name, a number or a word ends only where none of these follows
 const wordGoesOn = String.raw`(?![\w:%\\\u0080-￿-]|\.[\w:%\\\u0080-￿-])`;
@@ -59,29 +57,27 @@ const makeToken = ({ tokenKind, tokenMatch, lineNumber }) => {
 
 const countLines = (text) => text.split('\n').length - 1;
 
-const moduleFunction =
-	({ moduleName } = {}) =>
-	({ turtleText }) => {
-		const tokenList = [];
-		let position = 0;
-		let lineNumber = 1;
+const splitTurtle = ({ turtleText }) => {
+	const tokenList = [];
+	let position = 0;
+	let lineNumber = 1;
 
-		const passOver = (text) => {
-			position += text.length;
-			lineNumber += countLines(text);
-		};
-
-		passOver(matchAt({ pattern: betweenPattern, turtleText, position })[0]);
-		while (position < turtleText.length) {
-			const found = readToken({ turtleText, position });
-			if (!found) {
-				return { err: `line ${lineNumber}: not in the Turtle this reads: ${JSON.stringify(turtleText.slice(position, position + 40))}` };
-			}
-			tokenList.push(makeToken({ ...found, lineNumber }));
-			passOver(found.tokenMatch[0]);
-			passOver(matchAt({ pattern: betweenPattern, turtleText, position })[0]);
-		}
-		return { err: '', tokenList };
+	const passOver = (text) => {
+		position += text.length;
+		lineNumber += countLines(text);
 	};
 
-module.exports = moduleFunction({ moduleName });
+	passOver(matchAt({ pattern: betweenPattern, turtleText, position })[0]);
+	while (position < turtleText.length) {
+		const found = readToken({ turtleText, position });
+		if (!found) {
+			return { err: `line ${lineNumber}: not in the Turtle this reads: ${JSON.stringify(turtleText.slice(position, position + 40))}` };
+		}
+		tokenList.push(makeToken({ ...found, lineNumber }));
+		passOver(found.tokenMatch[0]);
+		passOver(matchAt({ pattern: betweenPattern, turtleText, position })[0]);
+	}
+	return { err: '', tokenList };
+};
+
+module.exports = splitTurtle;
