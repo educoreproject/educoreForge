@@ -156,6 +156,7 @@
 			"shapeID": "PersonShape",
 			"propertyID": "pesc:hasSummary",
 			"columnName": "mandatory",
+			"cellTextList": ["FALSE", "TRUE"],
 			"resolvedCellText": "TRUE",
 			"why": "One file says FALSE, another TRUE. The publisher's own merged file takes TRUE. The node carries both."
 		}

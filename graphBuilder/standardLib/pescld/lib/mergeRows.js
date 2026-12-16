@@ -4,8 +4,8 @@
 //
 //     { shapeID, propertyID, cellTextByColumnName, sourceFileNameList, conflictList, origin }
 //
-// They must agree. Where they don't, the profile's knownConflictList says which text to take, and
-// conflictList keeps what each file said. A column that a file doesn't have says nothing.
+// They must agree. Where they don't, the profile's knownConflictList says which texts differ and which of
+// them to take, and conflictList keeps what each file said. Other texts than those are a fault: the choice was made without them. A column that a file doesn't have says nothing.
 
 const { trimCell, splitLines } = require('./readCells');
 
@@ -53,7 +53,12 @@ const makeMergeRows = ({ sourceProfile, noteFault }) => {
 				return distinctList[0] || '';
 			}
 			const known = knownConflictList.find(
-				(conflict) => conflict.shapeID === shapeID && conflict.propertyID === propertyID && conflict.columnName === columnName,
+				(conflict) =>
+					conflict.shapeID === shapeID &&
+					conflict.propertyID === propertyID &&
+					conflict.columnName === columnName &&
+					distinctList.length === conflict.cellTextList.length &&
+					distinctList.every((cellText) => conflict.cellTextList.includes(cellText)),
 			);
 			if (!known) {
 				noteFault(`${origin}: ${shapeID} ${propertyID} has different texts in ${columnName}: ${distinctList.join(' | ')}`);

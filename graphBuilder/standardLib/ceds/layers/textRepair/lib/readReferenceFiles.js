@@ -7,13 +7,16 @@ const crypto = require('crypto');
 const fs = require('fs');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
-const { rowsFileName, rowsEncoding } = require('../repairRules.json');
+const { tablesFileName, rowsFileName, rowsEncoding } = require('../repairRules.json');
 const readTableProperties = require('./readTableProperties');
 const readReferenceRows = require('./readReferenceRows');
 
 const shownFaultCount = 10;
 
 const useOneLineEnd = (text) => text.replaceAll('\r\n', '\n');
+
+const describeFaults = ({ fileName, faultList }) =>
+	faultList.length === 0 ? '' : `${faultList.length} faults in ${fileName}:\n${faultList.slice(0, shownFaultCount).join('\n')}`;
 
 const readReferenceFiles =
 	({ readText }) =>
@@ -22,7 +25,12 @@ const readReferenceFiles =
 
 		taskList.push((args, next) => {
 			readText({ filePath: tablesFilePath }, (err, result) => {
-				next(err, { ...args, propertyCedsIdListByTableName: err ? {} : readTableProperties(useOneLineEnd(result.text)) });
+				if (err) {
+					next(err);
+					return;
+				}
+				const { propertyCedsIdListByTableName, faultList } = readTableProperties(useOneLineEnd(result.text));
+				next(describeFaults({ fileName: tablesFileName, faultList }), { ...args, propertyCedsIdListByTableName });
 			});
 		});
 
@@ -34,12 +42,8 @@ const readReferenceFiles =
 				}
 				const rowsText = useOneLineEnd(new TextDecoder(rowsEncoding).decode(fileBuffer));
 				const { rowList, skippedInsertCount, faultList } = readReferenceRows(rowsText);
-				if (faultList.length > 0) {
-					next(`${faultList.length} faults in ${rowsFileName}:\n${faultList.slice(0, shownFaultCount).join('\n')}`);
-					return;
-				}
 				const rowsSha256 = crypto.createHash('sha256').update(fileBuffer).digest('hex');
-				next('', { ...args, rowList, skippedInsertCount, rowsSha256 });
+				next(describeFaults({ fileName: rowsFileName, faultList }), { ...args, rowList, skippedInsertCount, rowsSha256 });
 			});
 		});
 
