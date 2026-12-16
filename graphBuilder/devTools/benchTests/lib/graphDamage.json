@@ -1,0 +1,120 @@
+{
+	"fileNote": "For each rule of the graph validator, one damage that breaks it and no other, and the query that takes the damage back.",
+	"damageList": [
+		{
+			"ruleName": "everyNodeIsContentOrRecord",
+			"damage": "MATCH (n:SchemaView {stableId: 'schemaView:edgeType:BROAD_MATCH'}) REMOVE n:GraphMeta",
+			"undo": "MATCH (n:SchemaView {stableId: 'schemaView:edgeType:BROAD_MATCH'}) SET n:GraphMeta"
+		},
+		{
+			"ruleName": "contentLabels",
+			"damage": "MATCH (n:DmeClass) WITH n LIMIT 1 SET n._id = 'odd'",
+			"undo": "MATCH (n:ForgedNode {_id: 'odd'}) SET n._id = n.stableId"
+		},
+		{
+			"ruleName": "contentProperties",
+			"damage": "MATCH (n:DmeEmbedText) WITH n LIMIT 1 SET n.kept = n.embedSourceProperty REMOVE n.embedSourceProperty",
+			"undo": "MATCH (n:ForgedNode) WHERE n.kept IS NOT NULL SET n.embedSourceProperty = n.kept REMOVE n.kept"
+		},
+		{
+			"ruleName": "vectorLength",
+			"damage": "MATCH (n:DmeEmbedText) WITH n LIMIT 1 SET n.kept = n.textEmbedding, n.textEmbedding = n.textEmbedding[..3]",
+			"undo": "MATCH (n:ForgedNode) WHERE n.kept IS NOT NULL SET n.textEmbedding = n.kept REMOVE n.kept"
+		},
+		{
+			"ruleName": "oneVectorEach",
+			"damage": "MATCH (n:DmeEmbedText) WITH n LIMIT 1 SET n.embedding = n.textEmbedding, n.searchText = n.text",
+			"undo": "MATCH (n:DmeEmbedText) WHERE n.embedding IS NOT NULL REMOVE n.embedding, n.searchText"
+		},
+		{
+			"ruleName": "vectorForEachText",
+			"damage": "MATCH (n:DmeEmbedText) WITH n LIMIT 1 SET n.kept = n.textEmbedding REMOVE n.textEmbedding",
+			"undo": "MATCH (n:ForgedNode) WHERE n.kept IS NOT NULL SET n.textEmbedding = n.kept REMOVE n.kept"
+		},
+		{
+			"ruleName": "edgeKind",
+			"damage": "MATCH (:DmeClass)-[r:HAS_PROPERTY]->() WITH r LIMIT 1 SET r.kept = true REMOVE r.provenanceTier",
+			"undo": "MATCH ()-[r:HAS_PROPERTY]->() WHERE r.kept SET r.provenanceTier = 'structural' REMOVE r.kept"
+		},
+		{
+			"ruleName": "integerProperties",
+			"damage": "MATCH (n:DmeClass) WITH n LIMIT 1 SET n.kept = true, n.byteCount = 1.0",
+			"undo": "MATCH (n:DmeClass) WHERE n.kept REMOVE n.kept, n.byteCount"
+		},
+		{
+			"ruleName": "listProperties",
+			"damage": "MATCH (n:DmeClass) WITH n LIMIT 1 SET n.kept = true, n.librariesNamed = 'one'",
+			"undo": "MATCH (n:DmeClass) WHERE n.kept REMOVE n.kept, n.librariesNamed"
+		},
+		{
+			"ruleName": "knownLabels",
+			"damage": "MATCH (n:DmeStandardRoot) SET n:Odd",
+			"undo": "MATCH (n:Odd) REMOVE n:Odd"
+		},
+		{
+			"ruleName": "knownEdgeTypes",
+			"damage": "MATCH (n:DmeStandardRoot), (root:SchemaView {stableId: 'schemaView:root'}) WITH n, root LIMIT 1 CREATE (n)-[:ODD_TYPE {provenanceTier: 'structural'}]->(root)",
+			"undo": "MATCH ()-[r:ODD_TYPE]->() DELETE r"
+		},
+		{
+			"ruleName": "cardIsInItsHub",
+			"damage": "MATCH (card:HubReference), (root:SchemaView {stableId: 'schemaView:root'}) WITH card, root LIMIT 1 CREATE (card)-[:IN_HUB {provenanceTier: 'structural'}]->(root)",
+			"undo": "MATCH ()-[r:IN_HUB]->(:SchemaView) DELETE r"
+		},
+		{
+			"ruleName": "matchGoesToCard",
+			"damage": "MATCH (n:DmeStandardRoot), (root:SchemaView {stableId: 'schemaView:root'}), (passport:GraphProvenance) WITH n, root, passport LIMIT 1 CREATE (n)-[:CLOSE_MATCH {mappingKind: 'inferred'}]->(root) SET passport.meaningBearingEdgeCount = passport.meaningBearingEdgeCount + 1",
+			"undo": "MATCH (:DmeStandardRoot)-[r:CLOSE_MATCH]->(:SchemaView) MATCH (passport:GraphProvenance) DELETE r SET passport.meaningBearingEdgeCount = passport.meaningBearingEdgeCount - 1"
+		},
+		{
+			"ruleName": "rootIsDefined",
+			"damage": "MATCH (:StandardDefinition)-[r:DEFINES]->() WITH r LIMIT 1 DELETE r",
+			"undo": "MATCH (definition:StandardDefinition) MATCH (root:DmeStandardRoot {_source: definition.sourceKey}) WHERE NOT EXISTS { (definition)-[:DEFINES]->(root) } CREATE (definition)-[:DEFINES {provenanceTier: 'structural'}]->(root)"
+		},
+		{
+			"ruleName": "onePassport",
+			"damage": "MATCH (passport:GraphProvenance) CREATE (other:GraphProvenance:GraphMeta) SET other = properties(passport)",
+			"undo": "MATCH (passport:GraphProvenance) WHERE NOT EXISTS { (passport)-->() } DELETE passport"
+		},
+		{
+			"ruleName": "recordEdges",
+			"damage": "MATCH (:GraphProvenance)-[r:ADVISES]->(pattern) WITH r LIMIT 1 DELETE r",
+			"undo": "MATCH (passport:GraphProvenance) MATCH (pattern:UsagePattern) WHERE NOT EXISTS { ()-[:ADVISES]->(pattern) } CREATE (passport)-[:ADVISES {provenanceTier: 'structural'}]->(pattern)"
+		},
+		{
+			"ruleName": "passportCounts",
+			"damage": "MATCH (passport:GraphProvenance) SET passport.contentNodeCount = passport.contentNodeCount + 1",
+			"undo": "MATCH (passport:GraphProvenance) SET passport.contentNodeCount = passport.contentNodeCount - 1"
+		},
+		{
+			"ruleName": "blockPositions",
+			"damage": "MATCH (block:RecipeBlock {position: 0}) SET block.position = 1000",
+			"undo": "MATCH (block:RecipeBlock {position: 1000}) SET block.position = 0"
+		},
+		{
+			"ruleName": "everyCheckHasItsRow",
+			"damage": "MATCH (n:BuildAttestation {gate: 'fidelity'}) SET n.verdict = 'perhaps'",
+			"undo": "MATCH (n:BuildAttestation {gate: 'fidelity'}) SET n.verdict = 'notRun'"
+		},
+		{
+			"ruleName": "indexes",
+			"damage": "DROP CONSTRAINT hubDefinitionNameUnique",
+			"undo": "CREATE CONSTRAINT hubDefinitionNameUnique FOR (n:HubDefinition) REQUIRE n.hubName IS UNIQUE"
+		},
+		{
+			"ruleName": "recordFields",
+			"damage": "MATCH (block:RecipeBlock {position: 0}) SET block.odd = 1",
+			"undo": "MATCH (block:RecipeBlock {position: 0}) REMOVE block.odd"
+		},
+		{
+			"ruleName": "exampleQueries",
+			"damage": "MATCH (pattern:UsagePattern {zeroRowMeaning: 'defect'}) WITH pattern LIMIT 1 SET pattern._id = pattern.cypher, pattern.cypher = 'MATCH (n:ForgedNode) WHERE false RETURN n'",
+			"undo": "MATCH (pattern:UsagePattern) WHERE pattern._id <> pattern.stableId SET pattern.cypher = pattern._id, pattern._id = pattern.stableId"
+		},
+		{
+			"ruleName": "graphContract",
+			"damage": "MATCH (passport:GraphProvenance) SET passport.kept = passport.graphContractSha256, passport.graphContractSha256 = 'other'",
+			"undo": "MATCH (passport:GraphProvenance) SET passport.graphContractSha256 = passport.kept REMOVE passport.kept"
+		}
+	]
+}

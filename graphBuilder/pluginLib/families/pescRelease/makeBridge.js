@@ -6,28 +6,18 @@
 
 const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 
-const makeBridge = ({ pluginLib }) => ({ bridgeFacts, reachableIdList, sectionNameByPath }) => {
+const makeBridge = ({ pluginLib }) => ({ bridgeFacts, sectionNameByPath }) => {
 	const chooseSubjects = ({ sourceBlock }, callback) => {
-		const reachableIds = new Set(reachableIdList);
 		const { edgeList } = pluginLib.readLinks({ block: sourceBlock, edgeTypeList: ['HAS_INSTANCE'] });
-		const placeList = edgeList
-			.filter(({ fromStableId }) => reachableIds.has(fromStableId))
-			.map(({ fromStableId, toStableId }) => {
-				const { sectionPath } = sourceBlock.nodeByStableId.get(toStableId).propertyByName;
-				return { stableId: fromStableId, instanceStableId: toStableId, sectionPath };
-			});
+		const placeList = edgeList.map(({ fromStableId, toStableId }) => {
+			const { sectionPath } = sourceBlock.nodeByStableId.get(toStableId).propertyByName;
+			return { stableId: fromStableId, instanceStableId: toStableId, sectionPath };
+		});
 
 		const unnamed = placeList.find(({ sectionPath }) => !sectionNameByPath[sectionPath]);
 		if (unnamed) {
 			const { instanceStableId, sectionPath } = unnamed;
 			callback(`${instanceStableId}: the section file has no name for ${sectionPath}`);
-			return;
-		}
-
-		const usedIds = new Set(placeList.map(({ stableId }) => stableId));
-		const unused = reachableIdList.find((stableId) => !usedIds.has(stableId));
-		if (unused) {
-			callback(`${unused} is in the list of elements to ask about, but the document doesn't use it`);
 			return;
 		}
 
