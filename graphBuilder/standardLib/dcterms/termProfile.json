@@ -1,0 +1,91 @@
+{
+	"namespaceIri": "http://purl.org/dc/terms/",
+	"nodeKindByTypeIri": {
+		"http://www.w3.org/2000/01/rdf-schema#Class": {
+			"role": "DmeClass",
+			"perStandardLabel": "DctermsClass"
+		},
+		"http://www.w3.org/1999/02/22-rdf-syntax-ns#Property": {
+			"role": "DmeProperty",
+			"perStandardLabel": "DctermsProperty"
+		},
+		"http://www.w3.org/2000/01/rdf-schema#Datatype": {
+			"role": "DmeSupport",
+			"perStandardLabel": "DctermsSyntaxEncodingScheme"
+		},
+		"http://purl.org/dc/dcam/VocabularyEncodingScheme": {
+			"role": "DmeSupport",
+			"perStandardLabel": "DctermsVocabularyEncodingScheme"
+		}
+	},
+	"carriedTypeIriList": [
+		"http://purl.org/dc/terms/AgentClass"
+	],
+	"valueKindByName": {
+		"english": {
+			"termKind": "literal",
+			"languageTag": "en"
+		},
+		"date": {
+			"termKind": "literal",
+			"datatypeIri": "http://www.w3.org/2001/XMLSchema#date"
+		},
+		"iri": {
+			"termKind": "iri"
+		}
+	},
+	"readingByPredicateIri": {
+		"http://www.w3.org/2000/01/rdf-schema#label": {
+			"carriedName": "label",
+			"valueKind": "english"
+		},
+		"http://www.w3.org/2000/01/rdf-schema#comment": {
+			"carriedName": "description",
+			"valueKind": "english"
+		},
+		"http://purl.org/dc/terms/description": {
+			"carriedName": "usageNote",
+			"valueKind": "english"
+		},
+		"http://purl.org/dc/terms/issued": {
+			"carriedName": "issued",
+			"valueKind": "date"
+		},
+		"http://www.w3.org/2000/01/rdf-schema#isDefinedBy": {
+			"carriedName": "isDefinedBy",
+			"valueKind": "iri"
+		},
+		"http://www.w3.org/2000/01/rdf-schema#subPropertyOf": {
+			"edgeType": "SUBPROPERTY_OF"
+		},
+		"http://www.w3.org/2000/01/rdf-schema#subClassOf": {
+			"edgeType": "SUBCLASS_OF"
+		},
+		"http://purl.org/dc/dcam/rangeIncludes": {
+			"edgeType": "REFERENCES",
+			"hasLocator": true
+		},
+		"http://purl.org/dc/dcam/domainIncludes": {
+			"edgeType": "REFERENCES",
+			"hasLocator": true
+		},
+		"http://www.w3.org/2000/01/rdf-schema#range": {},
+		"http://www.w3.org/2000/01/rdf-schema#domain": {},
+		"http://www.w3.org/2000/01/rdf-schema#seeAlso": {},
+		"http://www.w3.org/2002/07/owl#equivalentProperty": {}
+	},
+	"namespacePredicateIriList": [
+		"http://purl.org/dc/terms/title",
+		"http://purl.org/dc/terms/publisher",
+		"http://purl.org/dc/terms/modified"
+	],
+	"knownMistakeList": [
+		{
+			"mistakeId": "E1",
+			"subjectIri": "http://purl.org/dc/terms/format",
+			"predicateIri": "http://purl.org/dc/dcam/rangeIncludes",
+			"objectIri": "http://purl.org/dc/terms/Extent",
+			"why": "The release defines no term Extent. The node of format is marked, and no edge is made."
+		}
+	]
+}
