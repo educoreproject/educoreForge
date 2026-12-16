@@ -37,12 +37,11 @@ const moduleFunction =
 			const { graphKit, finishGraph } = makeGraphKit({ standardFacts, rootNode: args.rootNode });
 
 			callForge({ methodName: 'buildGraph', request: { parsed, versionFacts, graphKit } }, (err, built) => {
-				if (err) {
-					next(err);
-					return;
-				}
-				const { nodeList, edgeList, faultList } = finishGraph();
-				next(faultText({ faultList }), { ...args, nodeList, edgeList, built });
+				const { nodeList, edgeList, faultList, looseEndList } = finishGraph();
+				// When the plugin stopped early, an edge may end at a node it never reached. That is no fault.
+				const isLooseEndAFault = !err && faultList.length === 0;
+				const kitFaults = faultText({ faultList: isLooseEndAFault ? looseEndList : faultList });
+				next([err, kitFaults].filter(Boolean).join('\n'), { ...args, nodeList, edgeList, built });
 			});
 		});
 
