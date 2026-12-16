@@ -2,7 +2,8 @@
 
 // Reads graphBuilderSettings.ini. The environment variable GRAPHBUILDER_SETTINGS names the file.
 // Without it, the file is in the one configs/instanceSpecific folder that has it.
-// Every setting must be there: nothing is filled in.
+// Every setting must be there: nothing is filled in. One that is empty on purpose is written '',
+// because the reader of the file drops a name with nothing after it.
 
 const fs = require('fs');
 const path = require('path');

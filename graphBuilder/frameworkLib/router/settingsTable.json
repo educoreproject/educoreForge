@@ -1,5 +1,5 @@
 {
-	"fileNote": "Every setting the program has. Each must be in the file. A type ending in List is one text with commas between, and it may be empty.",
+	"fileNote": "Every setting the program has. Each must be in the file. A type ending in List is one text with commas between, and it may be empty: ''.",
 	"settingList": [
 		{ "sectionName": "stores", "settingName": "databaseFilePath", "settingType": "text" },
 		{ "sectionName": "stores", "settingName": "publishedAddressFilePath", "settingType": "text" },
