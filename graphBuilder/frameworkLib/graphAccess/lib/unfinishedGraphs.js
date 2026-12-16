@@ -1,7 +1,7 @@
 'use strict';
 
 // The graphs this program is making and hasn't finished, in a file that watcher.sh reads when the program
-// is gone. A name must be in the file before its container exists, so the writing doesn't wait its turn.
+// is gone. Each is the random ID that createGraph puts in a label of the container it makes. An entry must be in the file before its container exists, so the writing doesn't wait its turn.
 
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -13,8 +13,7 @@ const moduleFunction = () => {
 	let listFilePath;
 
 	const writeList = () => {
-		const lineList = unfinishedList.map(({ graphName, createdAt }) => `${graphName} ${createdAt}\n`);
-		fs.writeFileSync(listFilePath, lineList.join(''));
+		fs.writeFileSync(listFilePath, unfinishedList.map((creationId) => `${creationId}\n`).join(''));
 	};
 
 	const startWatcher = () => {
@@ -24,28 +23,22 @@ const moduleFunction = () => {
 		spawn(watcherPath, [String(process.pid), listFilePath], { detached: true, stdio: 'ignore' }).unref();
 	};
 
-	const add = ({ graphName, createdAt }) => {
+	const add = ({ creationId }) => {
 		if (!listFilePath) {
 			startWatcher();
 		}
-		unfinishedList = [...unfinishedList, { graphName, createdAt }];
+		unfinishedList = [...unfinishedList, creationId];
 		writeList();
 	};
 
-	const removeWhere = (isRemoved) => {
-		if (unfinishedList.some(isRemoved)) {
-			unfinishedList = unfinishedList.filter((oneGraph) => !isRemoved(oneGraph));
+	const remove = ({ creationId }) => {
+		if (unfinishedList.includes(creationId)) {
+			unfinishedList = unfinishedList.filter((oneId) => oneId !== creationId);
 			writeList();
 		}
 	};
 
-	// a try that made nothing. The graph that has its name may be ours too, and stays on the list
-	const removeTry = ({ graphName, createdAt }) =>
-		removeWhere((oneGraph) => oneGraph.graphName === graphName && oneGraph.createdAt === createdAt);
-
-	const removeGraph = ({ graphName }) => removeWhere((oneGraph) => oneGraph.graphName === graphName);
-
-	return { add, removeTry, removeGraph };
+	return { add, remove };
 };
 
 module.exports = moduleFunction;

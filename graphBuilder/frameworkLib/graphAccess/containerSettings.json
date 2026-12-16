@@ -3,6 +3,7 @@
 	"programLabelValue": "graphBuilder",
 	"manifestIdLabel": "educoreForge.manifestId",
 	"createdAtLabel": "educoreForge.createdAt",
+	"creationIdLabel": "educoreForge.creationId",
 	"volumeGraphNameLabel": "educoreForge.graphName",
 	"volumePathList": ["/data", "/logs"],
 	"hostAddress": "127.0.0.1",

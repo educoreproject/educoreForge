@@ -4,8 +4,10 @@
 // know the password.
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const crypto = require('crypto');
 const { connect } = require('./connect');
 const { findGraph } = require('./findGraphs');
+const { removeContainer } = require('./removeContainer');
 const { runDocker } = require('./runDocker');
 const { startContainer, nameInUse } = require('./startContainer');
 const { waitUntilReady } = require('./waitUntilReady');
@@ -16,14 +18,14 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 // --------------------------------------------------
 // THE HANDLE
 
-const makeGraphHandle = ({ graphName, boltPort, browserPort, password }) => {
+const makeGraphHandle = ({ graphName, creationId, boltPort, browserPort, password }) => {
 	const boltUrl = `bolt://${hostAddress}:${boltPort}`;
 	const browserUrl = `http://${hostAddress}:${browserPort}`;
-	return { graphName, boltUrl, browserUrl, ...connect({ boltUrl, userName, password }) };
+	return { graphName, creationId, boltUrl, browserUrl, ...connect({ boltUrl, userName, password }) };
 };
 
-const makeReadyHandle = ({ graphName, boltPort, browserPort, password, graphSettings }, callback) => {
-	const graphHandle = makeGraphHandle({ graphName, boltPort, browserPort, password });
+const makeReadyHandle = ({ graphName, creationId, boltPort, browserPort, password, graphSettings }, callback) => {
+	const graphHandle = makeGraphHandle({ graphName, creationId, boltPort, browserPort, password });
 	const { readyTimeoutSeconds } = graphSettings;
 
 	waitUntilReady({ graphName, runQuery: graphHandle.runQuery, readyTimeoutSeconds }, (err) => {
@@ -38,16 +40,17 @@ const makeReadyHandle = ({ graphName, boltPort, browserPort, password, graphSett
 // --------------------------------------------------
 // A NEW GRAPH
 
-const createGraph = ({ graphSettings, unfinishedGraphs, removeGraph }) => ({ graphName, manifestId }, callback) => {
+const createGraph = ({ graphSettings, unfinishedGraphs }) => ({ graphName, manifestId }, callback) => {
 	const createdAt = new Date().toISOString();
+	const creationId = crypto.randomBytes(16).toString('hex');
 	const taskList = new taskListPlus();
 
 	taskList.push((args, next) => {
-		unfinishedGraphs.add({ graphName, createdAt });
+		unfinishedGraphs.add({ creationId });
 
-		startContainer({ graphName, manifestId, createdAt, graphSettings }, (err, container) => {
+		startContainer({ graphName, manifestId, createdAt, creationId, graphSettings }, (err, container) => {
 			if (err) {
-				unfinishedGraphs.removeTry({ graphName, createdAt });
+				unfinishedGraphs.remove({ creationId });
 				next(err === nameInUse ? nameInUse : `${moduleName}: ${err}`);
 				return;
 			}
@@ -56,9 +59,12 @@ const createGraph = ({ graphSettings, unfinishedGraphs, removeGraph }) => ({ gra
 	});
 
 	taskList.push((args, next) => {
-		makeReadyHandle({ graphName, ...args.container, graphSettings }, (err, graphHandle) => {
+		makeReadyHandle({ graphName, creationId, ...args.container, graphSettings }, (err, graphHandle) => {
 			if (err) {
-				removeGraph({ graphName }, (removeErr) => {
+				removeContainer({ containerId: args.container.containerId }, (removeErr) => {
+					if (!removeErr) {
+						unfinishedGraphs.remove({ creationId });
+					}
 					next(`${moduleName}: ${err}${removeErr ? `. And it couldn't be removed: ${removeErr}` : ''}`);
 				});
 				return;
@@ -87,7 +93,7 @@ const openGraph = ({ graphSettings }) => ({ graphName }, callback) => {
 			next('', args);
 			return;
 		}
-		runDocker({ argumentList: ['start', graphName] }, (err) => next(err, args));
+		runDocker({ argumentList: ['start', args.graph.containerId] }, (err) => next(err, args));
 	});
 
 	taskList.push((args, next) => {
