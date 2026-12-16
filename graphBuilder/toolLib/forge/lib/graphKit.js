@@ -11,6 +11,7 @@ const makeGraphKit = ({ standardFacts, rootNode }) => {
 	const { standardSource, nonEmbeddableRoleList } = standardFacts;
 	const nodeByStableId = new Map([[rootNode.stableId, rootNode]]);
 	const edgeList = [];
+	const usedEdgeSet = new Set();
 	const faultList = [];
 
 	const noteFaults = ({ what, origin, foundList }) => {
@@ -60,11 +61,16 @@ const makeGraphKit = ({ standardFacts, rootNode }) => {
 	// EDGES
 
 	const addEdge = ({ edgeType, fromStableId, toStableId, edgeProperties, origin }) => {
+		const edgeText = JSON.stringify([edgeType, fromStableId, toStableId, edgeProperties]);
 		noteFaults({
 			what: `the edge ${fromStableId} ${edgeType} ${toStableId}`,
 			origin,
-			foundList: findEdgeFaults({ edgeType, fromStableId, toStableId, edgeProperties }),
+			foundList: [
+				...findEdgeFaults({ edgeType, fromStableId, toStableId, edgeProperties }),
+				...(usedEdgeSet.has(edgeText) ? ['the same edge was made before'] : []),
+			],
 		});
+		usedEdgeSet.add(edgeText);
 		edgeList.push(assembleEdge({ standardFacts, edgeType, fromStableId, toStableId, edgeProperties }));
 	};
 

@@ -1,0 +1,538 @@
+{
+	"sourceFileNameList": [
+		"educoreOntology.ttl",
+		"educoreOntologyShapes.ttl"
+	],
+	"versionFileName": "educoreOntology.ttl",
+	"ownNamespaceIri": "https://w3id.org/EDUcore/",
+	"borrowedIdPrefix": "educoredmeontology:borrowed/",
+	"headerTypeIri": "http://www.w3.org/2002/07/owl#Ontology",
+	"borrowedNodeKind": {
+		"role": "DmeSupport",
+		"perStandardLabel": "EducoredmeontologyBorrowedTerm"
+	},
+	"nodeKindByTypeIri": {
+		"http://www.w3.org/2002/07/owl#Ontology": {
+			"role": "DmeSupport",
+			"perStandardLabel": "EducoredmeontologyDocumentHeader"
+		},
+		"http://www.w3.org/2002/07/owl#Class": {
+			"role": "DmeClass",
+			"perStandardLabel": "EducoredmeontologyClass"
+		},
+		"http://www.w3.org/2002/07/owl#ObjectProperty": {
+			"role": "DmeProperty",
+			"perStandardLabel": "EducoredmeontologyObjectProperty"
+		},
+		"http://www.w3.org/2002/07/owl#DatatypeProperty": {
+			"role": "DmeProperty",
+			"perStandardLabel": "EducoredmeontologyDatatypeProperty"
+		},
+		"http://www.w3.org/2002/07/owl#AnnotationProperty": {
+			"role": "DmeProperty",
+			"perStandardLabel": "EducoredmeontologyAnnotationProperty"
+		},
+		"http://www.w3.org/2004/02/skos/core#ConceptScheme": {
+			"role": "DmeOptionSet",
+			"perStandardLabel": "EducoredmeontologyConceptScheme"
+		},
+		"https://w3id.org/EDUcore/ClaimKind": {
+			"role": "DmeOptionValue",
+			"perStandardLabel": "EducoredmeontologyConcept"
+		},
+		"https://w3id.org/EDUcore/MeaningKind": {
+			"role": "DmeOptionValue",
+			"perStandardLabel": "EducoredmeontologyConcept"
+		},
+		"https://w3id.org/EDUcore/ProvenanceTier": {
+			"role": "DmeOptionValue",
+			"perStandardLabel": "EducoredmeontologyConcept"
+		},
+		"https://w3id.org/EDUcore/RegistrationStatus": {
+			"role": "DmeOptionValue",
+			"perStandardLabel": "EducoredmeontologyConcept"
+		},
+		"https://w3id.org/EDUcore/Relation": {
+			"role": "DmeOptionValue",
+			"perStandardLabel": "EducoredmeontologyConcept"
+		},
+		"https://w3id.org/EDUcore/StandardKind": {
+			"role": "DmeOptionValue",
+			"perStandardLabel": "EducoredmeontologyConcept"
+		},
+		"http://www.w3.org/ns/shacl#NodeShape": {
+			"role": "DmeSupport",
+			"perStandardLabel": "EducoredmeontologyNodeShape"
+		},
+		"http://www.w3.org/ns/shacl#PropertyShape": {
+			"role": "DmeSupport",
+			"perStandardLabel": "EducoredmeontologyPropertyShape"
+		},
+		"http://www.w3.org/ns/shacl#SPARQLConstraint": {
+			"role": "DmeSupport",
+			"perStandardLabel": "EducoredmeontologySparqlConstraint"
+		}
+	},
+	"nodeKindByPredicateIri": {
+		"http://www.w3.org/ns/shacl#prefix": {
+			"role": "DmeSupport",
+			"perStandardLabel": "EducoredmeontologyPrefixDeclaration"
+		}
+	},
+	"carriedTypeIriList": [
+		"http://www.w3.org/2002/07/owl#NamedIndividual",
+		"http://www.w3.org/2002/07/owl#FunctionalProperty",
+		"http://www.w3.org/2002/07/owl#InverseFunctionalProperty",
+		"http://www.w3.org/2002/07/owl#SymmetricProperty",
+		"http://www.w3.org/2002/07/owl#TransitiveProperty"
+	],
+	"readingByPredicateIri": {
+		"http://www.w3.org/2000/01/rdf-schema#label": {
+			"text": {
+				"carriedName": "label",
+				"datatypeIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
+				"languageTag": "en"
+			}
+		},
+		"http://www.w3.org/2000/01/rdf-schema#comment": {
+			"text": {
+				"carriedName": "comment",
+				"datatypeIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
+				"languageTag": "en"
+			}
+		},
+		"http://www.w3.org/2004/02/skos/core#definition": {
+			"text": {
+				"carriedName": "description",
+				"datatypeIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
+				"languageTag": "en"
+			}
+		},
+		"http://www.w3.org/2004/02/skos/core#prefLabel": {
+			"text": {
+				"carriedName": "prefLabel",
+				"datatypeIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
+				"languageTag": "en"
+			}
+		},
+		"http://www.w3.org/2004/02/skos/core#scopeNote": {
+			"text": {
+				"carriedName": "scopeNote",
+				"datatypeIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
+				"languageTag": "en"
+			}
+		},
+		"http://www.w3.org/2004/02/skos/core#notation": {
+			"text": {
+				"carriedName": "notation",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphLabel": {
+			"text": {
+				"carriedName": "graphLabelJson",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string",
+				"isMany": true
+			}
+		},
+		"https://w3id.org/EDUcore/graphEdgeType": {
+			"text": {
+				"carriedName": "graphEdgeTypeJson",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string",
+				"isMany": true
+			}
+		},
+		"https://w3id.org/EDUcore/graphProperty": {
+			"text": {
+				"carriedName": "graphPropertyJson",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string",
+				"isMany": true
+			}
+		},
+		"https://w3id.org/EDUcore/graphRoleValue": {
+			"text": {
+				"carriedName": "graphRoleValueJson",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string",
+				"isMany": true
+			}
+		},
+		"https://w3id.org/EDUcore/graphStoredAs": {
+			"text": {
+				"carriedName": "graphStoredAs",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/addressKind": {
+			"text": {
+				"carriedName": "addressKind",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/viewAddressHashInput": {
+			"text": {
+				"carriedName": "viewAddressHashInput",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphOtherwise": {
+			"text": {
+				"carriedName": "graphOtherwise",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphPropertyOn": {
+			"text": {
+				"carriedName": "graphPropertyOn",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphSubjectEnd": {
+			"text": {
+				"carriedName": "graphSubjectEnd",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphDerivation": {
+			"text": {
+				"carriedName": "graphDerivation",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphEdgeEnd": {
+			"text": {
+				"carriedName": "graphEdgeEnd",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphNameProperty": {
+			"text": {
+				"carriedName": "graphNameProperty",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/viewAddressTemplate": {
+			"text": {
+				"carriedName": "viewAddressTemplate",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphIriProperty": {
+			"text": {
+				"carriedName": "graphIriProperty",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphJoinEdgeType": {
+			"text": {
+				"carriedName": "graphJoinEdgeType",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphPropertyOnEdgeType": {
+			"text": {
+				"carriedName": "graphPropertyOnEdgeType",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/viewAddressEncoding": {
+			"text": {
+				"carriedName": "viewAddressEncoding",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphEdgeTypePlaceholder": {
+			"text": {
+				"carriedName": "graphEdgeTypePlaceholder",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/graphStandardFrom": {
+			"text": {
+				"carriedName": "graphStandardFrom",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/addressPart": {
+			"text": {
+				"carriedName": "addressPartJson",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string",
+				"isMany": true
+			}
+		},
+		"https://w3id.org/EDUcore/graphDerivedFromEdgeType": {
+			"text": {
+				"carriedName": "graphDerivedFromEdgeTypeJson",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string",
+				"isMany": true
+			}
+		},
+		"https://w3id.org/EDUcore/graphOnEdgeType": {
+			"text": {
+				"carriedName": "graphOnEdgeTypeJson",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string",
+				"isMany": true
+			}
+		},
+		"https://w3id.org/EDUcore/statesRule": {
+			"text": {
+				"carriedName": "statesRule",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"https://w3id.org/EDUcore/proof": {
+			"text": {
+				"carriedName": "proof",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"http://www.w3.org/2002/07/owl#versionInfo": {
+			"text": {
+				"carriedName": "versionInfo",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"http://purl.org/dc/terms/title": {
+			"text": {
+				"carriedName": "title",
+				"datatypeIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
+				"languageTag": "en"
+			}
+		},
+		"http://purl.org/dc/terms/description": {
+			"text": {
+				"carriedName": "documentDescription",
+				"datatypeIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
+				"languageTag": "en"
+			}
+		},
+		"http://purl.org/dc/terms/created": {
+			"text": {
+				"carriedName": "created",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#date"
+			}
+		},
+		"http://purl.org/vocab/vann/preferredNamespacePrefix": {
+			"text": {
+				"carriedName": "preferredNamespacePrefix",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"http://purl.org/vocab/vann/preferredNamespaceUri": {
+			"text": {
+				"carriedName": "preferredNamespaceUri",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"http://www.w3.org/ns/shacl#message": {
+			"text": {
+				"carriedName": "shapeMessage",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"http://www.w3.org/ns/shacl#select": {
+			"text": {
+				"carriedName": "sparqlSelect",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"http://www.w3.org/ns/shacl#prefix": {
+			"text": {
+				"carriedName": "prefixName",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#string"
+			}
+		},
+		"http://www.w3.org/ns/shacl#namespace": {
+			"text": {
+				"carriedName": "namespaceIri",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#anyURI"
+			}
+		},
+		"http://www.w3.org/ns/shacl#minCount": {
+			"text": {
+				"carriedName": "minCount",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#integer",
+				"isInteger": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#maxCount": {
+			"text": {
+				"carriedName": "maxCount",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#integer",
+				"isInteger": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#deactivated": {
+			"text": {
+				"carriedName": "deactivated",
+				"datatypeIri": "http://www.w3.org/2001/XMLSchema#boolean"
+			}
+		},
+		"http://www.w3.org/2000/01/rdf-schema#subClassOf": {
+			"link": {
+				"edgeType": "SUBCLASS_OF"
+			}
+		},
+		"http://www.w3.org/2000/01/rdf-schema#subPropertyOf": {
+			"link": {
+				"edgeType": "SUBPROPERTY_OF"
+			}
+		},
+		"http://www.w3.org/2002/07/owl#inverseOf": {
+			"link": {
+				"edgeType": "INVERSE_OF"
+			}
+		},
+		"http://www.w3.org/2000/01/rdf-schema#domain": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/2000/01/rdf-schema#range": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true,
+				"mayBeOutside": true
+			}
+		},
+		"https://w3id.org/EDUcore/impliesClaimKind": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"https://w3id.org/EDUcore/graphLiftedTo": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"https://w3id.org/EDUcore/correspondsTo": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true,
+				"mayBeOutside": true
+			}
+		},
+		"http://www.w3.org/2002/07/owl#imports": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/2002/07/owl#priorVersion": {
+			"link": {
+				"mayBeOutside": true
+			}
+		},
+		"http://www.w3.org/2002/07/owl#versionIRI": {
+			"link": {
+				"mayBeOutside": true
+			}
+		},
+		"http://purl.org/dc/terms/license": {
+			"link": {
+				"mayBeOutside": true
+			}
+		},
+		"http://www.w3.org/2000/01/rdf-schema#seeAlso": {
+			"link": {
+				"mayBeOutside": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#datatype": {
+			"link": {
+				"mayBeOutside": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#class": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#targetClass": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#targetSubjectsOf": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#property": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#hasValue": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#not": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#declare": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#prefixes": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#sparql": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#equals": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			}
+		},
+		"http://www.w3.org/ns/shacl#path": {
+			"link": {
+				"edgeType": "REFERENCES",
+				"hasLocator": true
+			},
+			"list": {
+				"carriedName": "shaclPathJson"
+			}
+		},
+		"http://www.w3.org/2002/07/owl#disjointUnionOf": {
+			"list": {
+				"carriedName": "disjointUnionOfJson"
+			}
+		},
+		"http://www.w3.org/ns/shacl#in": {
+			"list": {
+				"carriedName": "shaclInJson"
+			}
+		},
+		"http://www.w3.org/ns/shacl#or": {
+			"list": {
+				"carriedName": "shaclOrJson"
+			}
+		},
+		"http://www.w3.org/ns/shacl#xone": {
+			"list": {
+				"carriedName": "shaclXoneJson"
+			}
+		}
+	}
+}

@@ -1,0 +1,6 @@
+{
+	"exactMatch": "EXACT_MATCH",
+	"closeMatch": "CLOSE_MATCH",
+	"broadMatch": "BROAD_MATCH",
+	"narrowMatch": "NARROW_MATCH"
+}

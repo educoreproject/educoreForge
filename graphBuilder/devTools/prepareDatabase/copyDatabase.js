@@ -24,6 +24,9 @@ const { attempt } = require('../../frameworkLib/stores/lib/attempt');
 
 const emptiedTableNameList = ['blocks', 'vectors', 'manifests', 'manifestBlocks', 'decisionBlocks'];
 
+// The settings reader drops a name with nothing after it. Two quotes say that it is empty on purpose.
+const nameWithoutValue = /^(\w+)[ \t]*=[ \t]*$/gm;
+
 const { values, switches } = commandLineParser.getParameters();
 const [settingsFilePath] = values.settingsFilePath || [];
 const [newFolder] = values.newFolder || [];
@@ -126,7 +129,7 @@ taskList.push((args, next) => {
 	const settingsText = Object.entries(newPathBySettingName).reduce(
 		(text, [settingName, newPath]) => text.replace(new RegExp(`^${settingName}\\s*=.*$`, 'm'), `${settingName}=${newPath}`),
 		fs.readFileSync(settingsFilePath, 'utf8'),
-	);
+	).replace(nameWithoutValue, "$1=''");
 	fs.writeFileSync(newSettingsFilePath, settingsText);
 	console.log(`export GRAPHBUILDER_SETTINGS=${newSettingsFilePath}`);
 	next('', args);

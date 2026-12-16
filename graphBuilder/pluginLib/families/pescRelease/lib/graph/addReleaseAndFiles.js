@@ -3,10 +3,9 @@
 // The node of the release, with what its manifest entry says of it, and one node for each schema file.
 
 const { rootId } = require('./makeGraphWriter');
+const { jsonUnlessEmpty, textUnlessBlank } = require('./unlessEmpty');
 
 const fileId = ({ targetNamespace }) => `file/${targetNamespace}`;
-
-const jsonUnlessEmpty = (value) => (Object.keys(value).length === 0 ? null : JSON.stringify(value));
 
 // --------------------------------------------------
 // THE RELEASE
@@ -79,7 +78,7 @@ const addFile = ({ schemaFile, writer }) => {
 			layer,
 			importList: JSON.stringify(importList),
 			schemaAttributeList: jsonUnlessEmpty(nameByNamespace(schemaFile)),
-			fileDocumentation: firstText.trim() === '' ? null : firstText,
+			fileDocumentation: textUnlessBlank(firstText),
 			fileAnnotationList: jsonUnlessEmpty(fileAnnotationList),
 			fileCommentList: jsonUnlessEmpty(commentList),
 		},

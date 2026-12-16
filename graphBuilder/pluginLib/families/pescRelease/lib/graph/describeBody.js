@@ -3,12 +3,10 @@
 // What a type or a group says of itself. base is the definition it derives from, unless that is one of
 // XML Schema's own.
 
-const { textUnlessBlank } = require('./describeDeclaration');
+const { textUnlessBlank, jsonUnlessEmpty } = require('./unlessEmpty');
 const { listCodes } = require('./addCodes');
 
 const nodeKindsWithContentStyle = ['type', 'anonymousType'];
-
-const jsonUnlessEmpty = (valueByName) => (Object.keys(valueByName).length === 0 ? null : JSON.stringify(valueByName));
 
 const describeDerivation = ({ derivation, schemaFile, resolveReference }) => {
 	const { variety, baseAsWritten, facets, documentationValues } = derivation;

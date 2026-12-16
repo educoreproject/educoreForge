@@ -25,12 +25,15 @@ const publicFieldNameList = [
 	'provenanceSource',
 ];
 
-const showPairing = (pairingFacts) =>
-	Object.fromEntries(
+// Where no judge is asked there is nothing to hide, and the facts don't say so.
+const showPairing = (pairingFacts) => ({
+	...(pairingFacts.matchBasis !== 'derived' && { hiddenNameList: [] }),
+	...Object.fromEntries(
 		publicFieldNameList
 			.filter((fieldName) => pairingFacts[fieldName] !== undefined)
 			.map((fieldName) => [fieldName, pairingFacts[fieldName]]),
-	);
+	),
+});
 
 const makeListedBridge = ({
 	bridgeFacts,

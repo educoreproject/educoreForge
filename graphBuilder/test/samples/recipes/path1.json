@@ -1,0 +1,9 @@
+{
+	"recipeName": "path1",
+	"description": "Forge CASE and bridge it to CTDL, starting from the gold's three blocks",
+	"startFromManifestId": "67c5d3ad",
+	"standardList": ["case"],
+	"bridgeList": [
+		{ "source": "case", "target": "ctdl" }
+	]
+}

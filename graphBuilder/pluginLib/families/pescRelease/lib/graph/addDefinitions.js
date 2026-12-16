@@ -1,11 +1,12 @@
 'use strict';
 
 // Every definition of every file, with all that is written inside it: elements, attributes, codes, and
-// types without a name, which have elements of their own.
+// types without a name, which have elements of their own. It gives the list of what it can't make.
 
 const { definitionDigest } = require('../definitionDigest');
 const { elementId, anonymousTypeId } = require('../findOccurrences');
-const { describeTypeOf, describeDocumentation, textUnlessBlank, isCodeListBody } = require('./describeDeclaration');
+const { describeTypeOf, describeDocumentation, isCodeListBody } = require('./describeDeclaration');
+const { textUnlessBlank } = require('./unlessEmpty');
 const { describeBody, listGroupNames } = require('./describeBody');
 const { addCodes } = require('./addCodes');
 const { describePaths } = require('./describePaths');
@@ -16,6 +17,8 @@ const { ownerOfDefinitionByNodeKind, orderSemanticsByCompositor } = require('./n
 
 const addDefinitions = ({ release, writer, borrowDocumentation }) => {
 	const { definitionList, resolveReference, reachedDefinitionIds, occurrenceListByDeclaration, rootElementId } = release;
+
+	const faultList = [];
 
 	const isDeclarationReached = (declarationId) =>
 		declarationId === rootElementId || occurrenceListByDeclaration.has(declarationId);
@@ -113,6 +116,10 @@ const addDefinitions = ({ release, writer, borrowDocumentation }) => {
 		body.attributes.forEach((attribute) => {
 			const { name, attributePosition, useAsWritten } = attribute;
 			const idInRelease = `${ownerId}/attr/${attributePosition}:${name}`;
+			if (isReached) {
+				// an occurrence is found by a path of elements, and an attribute has none
+				faultList.push(`the document reaches the attribute ${idInRelease}, and it would get no occurrence`);
+			}
 			const { target, typeDocumentation, typeProperties } = describeTypeOf({ declaration: attribute, schemaFile, resolveReference });
 			writer.addNode({
 				nodeKind: 'attribute',
@@ -215,6 +222,8 @@ const addDefinitions = ({ release, writer, borrowDocumentation }) => {
 		const idList = fileDefinitionList.map(({ idInRelease }) => idInRelease);
 		writer.addOrder({ ownerId: fileId(schemaFile), listName: 'definitions', idList, orderSemantics: 'document' });
 	});
+
+	return { faultList };
 };
 
 module.exports = { addDefinitions };

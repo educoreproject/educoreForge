@@ -7,6 +7,7 @@
 //     callPlugin({ pluginKind, pluginName, methodName, request }, callback)
 //     listPlugins({ pluginKind })   gives the names that exist, sorted
 
+const fs = require('fs');
 const path = require('path');
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
@@ -145,6 +146,11 @@ const makePluginCaller = ({ pluginFolderList, pluginLib }) => {
 // openPluginCaller({ extraPluginFolderList }, callback)
 
 const openPluginCaller = ({ extraPluginFolderList }, callback) => {
+	const missingFolderList = extraPluginFolderList.filter((pluginFolder) => !fs.existsSync(pluginFolder));
+	if (missingFolderList.length > 0) {
+		callback(`${moduleName}: extraPluginFolderList names what isn't there: ${missingFolderList.join(', ')}`);
+		return;
+	}
 	const { err, pluginLib } = loadPluginLib({ pluginLibFolder: path.join(programFolder, 'pluginLib') });
 	if (err) {
 		callback(`${moduleName}: ${err}`);
