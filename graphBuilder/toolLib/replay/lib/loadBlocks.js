@@ -13,6 +13,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 const nodesPerVectorCall = 5000;
 const shownLeftOutCount = 3;
 
+const rootRole = 'DmeStandardRoot';
+
 const ignore = () => {};
 
 // --------------------------------------------------
@@ -66,7 +68,7 @@ const loadNodesWithVectors = ({ stores, graphAccess, graphHandle, nodeList, embe
 	pipeRunner(taskList.getList(), {}, (err) => callback(err));
 };
 
-const loadBlockNodes = ({ stores, graphAccess, graphHandle, schemaBlockRefId, nodeIds, model }, callback) => {
+const loadBlockNodes = ({ stores, graphAccess, graphHandle, schemaBlockRefId, nodeIds, rootList, model }, callback) => {
 	stores.getBlock({ schemaBlockRefId }, (err, blockRow) => {
 		if (err) {
 			callback(err);
@@ -81,6 +83,9 @@ const loadBlockNodes = ({ stores, graphAccess, graphHandle, schemaBlockRefId, no
 				header = oneHeader;
 			},
 			onNode: (oneNode) => {
+				if (oneNode.role === rootRole) {
+					rootList.push({ stableId: oneNode.stableId, sourceName: oneNode.sourceName });
+				}
 				nodeIds.add(oneNode.stableId);
 				nodeList.push(oneNode);
 			},
@@ -102,7 +107,7 @@ const loadBlockNodes = ({ stores, graphAccess, graphHandle, schemaBlockRefId, no
 // --------------------------------------------------
 // THE EDGES OF ONE BLOCK
 
-const loadBlockEdges = ({ stores, graphAccess, graphHandle, schemaBlockRefId, nodeIds, edgeHashes }, callback) => {
+const loadBlockEdges = ({ stores, graphAccess, graphHandle, schemaBlockRefId, nodeIds, edgeHashes, headerByBlockId }, callback) => {
 	stores.getBlock({ schemaBlockRefId }, (err, blockRow) => {
 		if (err) {
 			callback(err);
@@ -112,7 +117,7 @@ const loadBlockEdges = ({ stores, graphAccess, graphHandle, schemaBlockRefId, no
 		const edgeList = [];
 		readBlockText({
 			blockBuffer,
-			onHeader: ignore,
+			onHeader: (oneHeader) => headerByBlockId.set(schemaBlockRefId, oneHeader),
 			onNode: ignore,
 			onEdge: (oneEdge) => {
 				edgeList.push(oneEdge);
@@ -134,11 +139,15 @@ const loadBlockEdges = ({ stores, graphAccess, graphHandle, schemaBlockRefId, no
 
 // --------------------------------------------------
 // ALL THE BLOCKS
+// Besides the counts it gives what the records are made from: each block's header, and the standards' roots in
+// the order they came.
 
 const loadBlocks = ({ stores, graphAccess, graphHandle, memberList }, callback) => {
 	const nodeIds = new Set();
 	const edgeHashes = new Set();
-	const shared = { stores, graphAccess, graphHandle, nodeIds, edgeHashes };
+	const rootList = [];
+	const headerByBlockId = new Map();
+	const shared = { stores, graphAccess, graphHandle, nodeIds, edgeHashes, rootList, headerByBlockId };
 	const taskList = new taskListPlus();
 
 	// the nodes in other blocks are copies of these
@@ -181,7 +190,9 @@ const loadBlocks = ({ stores, graphAccess, graphHandle, memberList }, callback) 
 			edgeCount: edgeHashes.size,
 			leftOutCount: leftOutList.reduce((total, { count }) => total + count, 0),
 			leftOutList,
-			embeddingDims: model && model.embeddingDims,
+			...model,
+			rootList,
+			headerByBlockId,
 		});
 	});
 };

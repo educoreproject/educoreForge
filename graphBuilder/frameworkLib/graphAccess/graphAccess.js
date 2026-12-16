@@ -11,6 +11,7 @@ const { makeConstraints, makeSearchIndexes, dropSearchIndexes } = require('./lib
 const { readStandard } = require('./lib/readStandard');
 const { removeContainer } = require('./lib/removeContainer');
 const { runDocker } = require('./lib/runDocker');
+const { writeRecords } = require('./lib/writeRecords');
 const makeUnfinishedGraphs = require('./lib/unfinishedGraphs');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -75,6 +76,7 @@ const moduleFunction =
 			openGraph: openGraph({ graphSettings }),
 			loadNodes,
 			loadEdges,
+			writeRecords,
 			makeConstraints,
 			makeSearchIndexes: makeSearchIndexes({ graphSettings }),
 			dropSearchIndexes,
