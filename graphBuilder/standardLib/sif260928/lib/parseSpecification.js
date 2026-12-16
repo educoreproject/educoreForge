@@ -53,6 +53,20 @@ const readField = ({ cellList, sourceLineNumber, tableTitle }) => {
 	});
 };
 
+// The graph is made of names and xpaths, and the CEDS ID becomes what SIF itself says of a field.
+// So a wrong cell there must stop the run, and not become a wrong node.
+const xpathPattern = /^\/[^/\s]+\/[^/\s]+\/\S+$/;
+const cedsIdPattern = /^(\d{6})?$/;
+
+const findFieldFault = ({ tableTitle, name, xpath = '', cedsIdCellText = '', characteristics, obligation }) =>
+	[
+		[!tableTitle, 'a field before the first title'],
+		[!name, 'a field without a name'],
+		[!xpathPattern.test(xpath), `the XPath "${xpath}" doesn't have a collection, an object and a field`],
+		[!cedsIdPattern.test(cedsIdCellText), `the CEDS ID ${cedsIdCellText} isn't six digits`],
+		[characteristics && !obligation, `unknown Characteristics ${characteristics}`],
+	].find(([isWrong]) => isWrong)?.[1];
+
 // --------------------------------------------------
 // THE TEXT
 
@@ -72,8 +86,9 @@ const parseSpecification = ({ text, sourceFileName }) => {
 				return { fault: `${sourceFileName}, line ${sourceLineNumber}: expected ${columnNameList.length} cells, but found ${cellList.length}` };
 			}
 			const field = readField({ cellList, sourceLineNumber, tableTitle });
-			if (field.characteristics && !field.obligation) {
-				return { fault: `${sourceFileName}, line ${sourceLineNumber}: unknown Characteristics ${field.characteristics}` };
+			const fieldFault = findFieldFault(field);
+			if (fieldFault) {
+				return { fault: `${sourceFileName}, line ${sourceLineNumber}: ${fieldFault}` };
 			}
 			fieldList.push(field);
 		}

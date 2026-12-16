@@ -10,6 +10,8 @@ const makeBuildNodes = require('./lib/buildNodes');
 const { addEmbedTextNodes } = require('./lib/addEmbedTextNodes');
 const { numberSequences } = require('./lib/numberSequences');
 const { settleParents } = require('./lib/settleParents');
+const makeDescribeHub = require('./lib/describeHub');
+const { makeHubCards } = require('./lib/hubCards/hubCards');
 const { pointToVectors } = require('./lib/pointToVectors');
 const { writeBaseBlock } = require('./lib/writeBaseBlock');
 const { faultText } = require('./lib/faultText');
@@ -22,6 +24,7 @@ const moduleFunction =
 		const openStandard = makeOpenStandard({ callPlugin, settings });
 		const readStandard = makeReadStandard({ callPlugin });
 		const buildNodes = makeBuildNodes({ callPlugin });
+		const describeHub = makeDescribeHub({ callPlugin });
 
 		// A step that waits for something, and a step that only works it out. Each adds what it gives to what is passed along.
 		const waitingStep = (stepFunction) => (args, next) => {
@@ -46,6 +49,8 @@ const moduleFunction =
 			taskList.push(plainStep(addEmbedTextNodes));
 			taskList.push(plainStep(numberSequences));
 			taskList.push(plainStep(settleParents));
+			taskList.push(waitingStep(describeHub));
+			taskList.push(plainStep(makeHubCards));
 			taskList.push(plainStep(pointToVectors));
 			taskList.push(plainStep(writeBaseBlock));
 

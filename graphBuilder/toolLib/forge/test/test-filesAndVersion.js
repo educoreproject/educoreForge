@@ -46,6 +46,8 @@ const sampleList = [
 	{ what: 'a file that is not used may be wrong', sums: sumLine('one.txt', 'one') + sumLine('two words.txt', 'twq'), standardFacts: oneFile, expected: '' },
 	{ what: 'a missing line', sums: sumLine('two words.txt', 'two'), standardFacts: oneFile, expected: "one.txt isn't listed" },
 	{ what: 'a missing file', sums: sumLine('three.txt', 'three'), standardFacts: everyFile, expected: "three.txt can't be read" },
+	{ what: 'a line cut short', sums: `${sumLine('one.txt', 'one')}abc two words.txt\n`, standardFacts: oneFile, expected: "a line that can't be read: abc two" },
+	{ what: 'the location, when it is listed', sums: sumLine('one.txt', 'one') + sumLine('standardSourceLocation', 'other'), standardFacts: oneFile, expected: "standardSourceLocation isn't the file" },
 ];
 
 const taskList = new taskListPlus();
