@@ -9,6 +9,7 @@
 		"DmeOptionValue": "OnerosterResourcesEnumValue"
 	},
 	"schemaExclusionList": [],
+	"statementOmissionDeclaration": { "emptyValueKeywordList": [], "enumMemberRepeatList": [] },
 	"listValuedVendorExtensionNameList": [],
 	"enumMemberTextDeclarationList": []
 }

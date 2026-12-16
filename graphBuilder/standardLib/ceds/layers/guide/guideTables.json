@@ -1,0 +1,22 @@
+{
+	"tableList": [
+		{
+			"tableName": "concept",
+			"fileName": "ontologyGuideV14-conceptualModelConcept.tsv",
+			"columnNameList": ["conceptOrdinal", "conceptName", "conceptDefinition", "guidePageNumber"]
+		},
+		{
+			"tableName": "class",
+			"fileName": "ontologyGuideV14-tableA1-classConcept.tsv",
+			"columnNameList": ["className", "classId", "primaryConcept", "secondaryConcept", "guidePageNumber"]
+		},
+		{
+			"tableName": "dateProperty",
+			"fileName": "ontologyGuideV14-tableA2-dateEventProperty.tsv",
+			"columnNameList": ["propertyName", "propertyId", "classText", "conceptText", "guidePageNumber"]
+		}
+	],
+	"noConceptText": "—",
+	"conceptSeparator": ", ",
+	"layerUsageTips": "The Conceptual Model of the CEDS Ontology Guide V14 (Appendix A), which dme_search and the other tools deliberately leave out: the concept (Person, Organization, Resource, Membership, Asset, Event, Claim, Provenance) each CEDS class belongs to, and the concepts the guide lists for each CEDS date property that records an Event."
+}

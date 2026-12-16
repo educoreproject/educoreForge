@@ -4,6 +4,11 @@
 // standard after another to the same two reads each of them once. Nobody changes a block on the shelf.
 
 const { readWholeBlock } = require('../../validators/lib/blockText/blockText');
+const { validateBlock } = require('../../validators/lib/validateBlock');
+const { attempt } = require('./attempt');
+const { findFault, requireValid } = require('./requireValid');
+
+const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const mostBlocks = 3;
 
@@ -33,9 +38,25 @@ const makeBlockShelf = ({ getBlock }) => {
 				callback(err);
 				return;
 			}
-			const block = readWholeBlock({ blockRow });
-			placeLast(block);
-			callback('', block);
+			const { blockType, subject, blockBuffer } = blockRow;
+			const doing = `${moduleName}: opening block ${schemaBlockRefId}`;
+			const askValidator = () =>
+				findFault({ what: subject, validate: validateBlock, request: { blockType, blockBuffer } });
+
+			requireValid({ doing, questionList: [askValidator] }, (faultErr) => {
+				if (faultErr) {
+					callback(faultErr);
+					return;
+				}
+				attempt({ doing, work: () => readWholeBlock({ blockRow }) }, (readingErr, block) => {
+					if (readingErr) {
+						callback(readingErr);
+						return;
+					}
+					placeLast(block);
+					callback('', block);
+				});
+			});
 		});
 	};
 

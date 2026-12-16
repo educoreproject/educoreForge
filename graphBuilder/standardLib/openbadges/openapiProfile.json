@@ -9,6 +9,7 @@
 		"DmeOptionValue": "OpenBadgesEnumValue"
 	},
 	"schemaExclusionList": [],
+	"statementOmissionDeclaration": { "emptyValueKeywordList": [], "enumMemberRepeatList": [] },
 	"listValuedVendorExtensionNameList": [],
 	"enumMemberTextDeclarationList": []
 }

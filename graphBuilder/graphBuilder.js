@@ -26,6 +26,7 @@ const instancesFolder = path.join(systemFolder, 'configs', 'instanceSpecific');
 const runCommand = ({ command }, callback) => {
 	const taskList = new taskListPlus();
 	let openedStores;
+	let openedTools;
 
 	taskList.push((args, next) => {
 		readSettings({ environment: process.env, instancesFolder }, (err, settings) => next(err, { ...args, settings }));
@@ -40,7 +41,10 @@ const runCommand = ({ command }, callback) => {
 
 	taskList.push((args, next) => {
 		const { settings, stores } = args;
-		openTools({ command, settings, stores }, (err, opened) => next(err, { ...args, ...opened }));
+		openTools({ command, settings, stores }, (err, opened) => {
+			openedTools = opened;
+			next(err, { ...args, ...opened });
+		});
 	});
 
 	taskList.push((args, next) => {
@@ -52,7 +56,8 @@ const runCommand = ({ command }, callback) => {
 		if (openedStores) {
 			openedStores.close();
 		}
-		callback(err, err ? undefined : args.result);
+		const spentText = openedTools ? openedTools.spendGuard.describeSpending() : '';
+		callback(err && [err, spentText].filter(Boolean).join('. '), err ? undefined : args.result);
 	});
 };
 

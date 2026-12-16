@@ -1,0 +1,9 @@
+{
+	"fileNote": "Changes one word of one schema's description. Its text to search changes, and nobody has paid for an embedding of the new one.",
+	"standardKey": "case",
+	"snapshotKey": "01",
+	"sourceFileName": "imscasev1p1_openapi3_v1p0.yaml",
+	"afterText": "        CFAssociationGroupingDType:\n",
+	"oldText": "information",
+	"newText": "particulars"
+}

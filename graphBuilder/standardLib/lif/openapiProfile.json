@@ -9,6 +9,8 @@
 		"DmeOptionValue": "LifEnumValue"
 	},
 	"schemaExclusionList": [],
+	"listValuedVendorExtensionNameList": [],
+	"enumMemberTextDeclarationList": [],
 	"statementOmissionDeclaration": {
 		"emptyValueKeywordList": ["description", "format", "use_recommendations", "example", "required"],
 		"enumMemberRepeatList": [

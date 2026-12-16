@@ -9,6 +9,7 @@
 		"DmeOptionValue": "CaseEnumValue"
 	},
 	"schemaExclusionList": [],
+	"statementOmissionDeclaration": { "emptyValueKeywordList": [], "enumMemberRepeatList": [] },
 	"listValuedVendorExtensionNameList": ["x-1edtech-privacy", "x-1edtech-confidentiality-normal"],
 	"enumMemberTextDeclarationList": [
 		{ "enumObjectPointer": "CFDocumentDType/properties/caseVersion", "statedValue": 1.1, "carriedText": "1.1" },
