@@ -13,7 +13,16 @@ const { blockList } = require('../../../devTools/gold/goldAnswerKey.json');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
 
 const goldManifest = { manifestId: 'whole f7532ad5', name: 'theGold', memberList: blockList };
-const recipeFolder = path.join(__dirname, '../../../test/samples/recipes');
+const programFolder = path.join(__dirname, '../../..');
+// the program's own recipes, and those only a test has
+const recipePathOf = (recipeName) =>
+	['recipes', 'test/samples/recipes']
+		.map((folderName) => path.join(programFolder, folderName, `${recipeName}.json`))
+		.find((filePath) => fs.existsSync(filePath));
+
+const programRecipeNameList = fs
+	.readdirSync(path.join(programFolder, 'recipes'))
+	.map((fileName) => path.basename(fileName, '.json'));
 
 // Each part of the test: [a run, what to check of { err, result, noteList }]
 const partList = [];
@@ -31,7 +40,7 @@ const runPart = ([run, check], done) => {
 // --------------------------------------------------
 // THE SAMPLE RECIPES
 
-const readSample = (recipeName) => JSON.parse(fs.readFileSync(path.join(recipeFolder, `${recipeName}.json`), 'utf8'));
+const readSample = (recipeName) => JSON.parse(fs.readFileSync(recipePathOf(recipeName), 'utf8'));
 
 // plugins that know every standard of the gold, and list two bridges from each to each
 const goldBaseList = blockList.filter(({ blockType }) => blockType === 'standardBase');
@@ -66,7 +75,7 @@ const runRecipe = ({ recipe, recipePath, ...others }, check) =>
 		check,
 	);
 
-['caseOnly', 'caseCtdl', 'caseRefresh', 'goldAll'].forEach((recipeName) => {
+[...programRecipeNameList, 'caseRefresh'].forEach((recipeName) => {
 	const recipe = readSample(recipeName);
 	const { standardList, bridgeList, startFromManifestId } = recipe;
 
@@ -115,14 +124,14 @@ const runRecipe = ({ recipe, recipePath, ...others }, check) =>
 			[standardList.length, standardList.length, bridgeList.length * 2, 'DEV_new'],
 		);
 	};
-	runRecipe({ recipe, recipePath: path.join(recipeFolder, `${recipeName}.json`) }, checkRun);
+	runRecipe({ recipe, recipePath: recipePathOf(recipeName) }, checkRun);
 });
 
 // --------------------------------------------------
 // WHAT ONE RESULT AND ITS SENTENCES SAY
 
 const refreshRecipe = readSample('caseRefresh');
-const refreshPath = path.join(recipeFolder, 'caseRefresh.json');
+const refreshPath = recipePathOf('caseRefresh');
 const [forgedKey] = refreshRecipe.standardList;
 const [{ target: firstTarget }] = refreshRecipe.bridgeList;
 

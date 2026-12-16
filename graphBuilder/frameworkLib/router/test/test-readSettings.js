@@ -55,6 +55,9 @@ const addInstance = (instanceName) => {
 	fs.copyFileSync(sampleFilePath, path.join(instancesFolder, instanceName, 'graphBuilderSettings.ini'));
 };
 
+readSettings({ environment: {}, instancesFolder: '/nowhere/at/all' }, (err) =>
+	checkIncludes('no folder of instances', err, 'Or name one with GRAPHBUILDER_SETTINGS'),
+);
 readFrom('/nowhere/at/all.ini', (err) => checkIncludes('a file that is not there', err, 'there is no such file'));
 readByInstance((err) => checkIncludes('no instance has one', err, 'there are 0'));
 addInstance('first');

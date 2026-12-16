@@ -29,8 +29,8 @@ const findSettingsFile = ({ environment, instancesFolder }) => {
 			? { err: '', settingsFilePath: namedFilePath }
 			: { err: `${environmentName} names ${namedFilePath}, and there is no such file` };
 	}
-	const foundList = fs
-		.readdirSync(instancesFolder)
+	const instanceNameList = fs.existsSync(instancesFolder) ? fs.readdirSync(instancesFolder) : [];
+	const foundList = instanceNameList
 		.map((instanceName) => path.join(instancesFolder, instanceName, settingsFileName))
 		.filter((filePath) => fs.existsSync(filePath));
 	return foundList.length === 1

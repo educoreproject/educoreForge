@@ -62,7 +62,7 @@ RECIPE
         "bridgeList": [{ "source": "case", "target": "ctdl" }]
     }
     Add "startFromManifestId" to take what isn't in standardList from a
-    manifest. There are more recipes in test/samples/recipes.
+    manifest. There are more in the folder recipes.
 
 SETTINGS
     graphBuilderSettings.ini says where the database is, among others.
@@ -76,6 +76,6 @@ RESULT
     on from there.
 
 EXAMPLES
-    graphBuilder test/samples/recipes/caseCtdl.json -replay --spendLimit=2
+    graphBuilder recipes/case.json -replay --spendLimit=2
     graphBuilder -manifest --manifestId=f7532ad5 --schemaBlockList=a1b2c3d4 -replay
     graphBuilder -promote --graphName=DEV_case --newGraphName=DEMO_case
