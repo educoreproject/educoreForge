@@ -1,0 +1,11 @@
+{
+	"fileNote": "What a publish may be given, and who publishes. A label becomes part of a public address, so it is lower case, digits and dashes, and never a word the addresses reserve.",
+	"publicLabelPattern": "^[a-z0-9][a-z0-9-]*$",
+	"reservedPublicLabelList": ["sha256"],
+	"registrationStatusList": ["Incomplete", "Candidate", "Recorded", "Qualified", "Standard", "Preferred Standard", "Superseded", "Retired"],
+	"publisherAgentIri": "https://w3id.org/EDUcore/agent/org/educore",
+	"registrationAuthorityIri": "https://w3id.org/EDUcore/agent/org/educore",
+	"decisionBlockProducerKindSeparator": "::",
+	"vectorsPerRead": 5000,
+	"licenceHoldRulesPath": "../downloads/lib/downloadRules.json"
+}

@@ -1,0 +1,72 @@
+'use strict';
+
+// What the published address file holds already: the questions publishing asks before and while it writes.
+// When the file is open to write, these read on the same connection, so inside a publish they see the rows
+// the publish has written so far.
+
+const { attempt } = require('../attempt');
+
+const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
+
+const moduleFunction =
+	({ moduleName } = {}) =>
+	({ database }) => {
+		const ask = ({ doing, statementText, valueList, readAll }, callback) => {
+			const readRows = () => {
+				const statement = database.prepare(statementText);
+				return readAll ? statement.all(...valueList) : statement.get(...valueList);
+			};
+			attempt({ doing: `${moduleName}: ${doing}`, work: readRows }, callback);
+		};
+
+		// gives { isKnown }
+		const findAgent = ({ agentIri }, callback) => {
+			const request = { doing: `looking for agent ${agentIri}`, statementText: 'SELECT 1 FROM agents WHERE agentIri = ?', valueList: [agentIri] };
+			ask(request, (err, row) => callback(err, err ? undefined : { isKnown: row !== undefined }));
+		};
+
+		// gives the published row with this manifest or this label, or undefined
+		const findPublishedManifest = ({ manifestId, publicLabel }, callback) => {
+			const request = {
+				doing: `looking for manifest ${manifestId} or label ${publicLabel}`,
+				statementText: 'SELECT manifestRefId, publicLabel FROM publishedManifests WHERE manifestRefId = ? OR publicLabel = ?',
+				valueList: [manifestId, publicLabel],
+			};
+			ask(request, callback);
+		};
+
+		// gives the status row that counts, the last one, or undefined when the manifest is not published
+		const findLatestStatus = ({ manifestId }, callback) => {
+			const request = {
+				doing: `reading the status of manifest ${manifestId}`,
+				statementText: 'SELECT registrationStatus FROM manifestStatusChanges WHERE manifestRefId = ? ORDER BY rowId DESC LIMIT 1',
+				valueList: [manifestId],
+			};
+			ask(request, callback);
+		};
+
+		// gives { isHeld }
+		const findDecisionBlock = ({ decisionBlockHash }, callback) => {
+			const request = {
+				doing: `looking for decision block ${decisionBlockHash}`,
+				statementText: 'SELECT 1 FROM decisionSchemaBlocks WHERE decisionSchemaBlockHash = ?',
+				valueList: [decisionBlockHash],
+			};
+			ask(request, (err, row) => callback(err, err ? undefined : { isHeld: row !== undefined }));
+		};
+
+		// gives the names a standard's elements are published under, at that version
+		const findStandardNameList = ({ standardKey, standardVersion }, callback) => {
+			const request = {
+				doing: `reading the names of ${standardKey} ${standardVersion}`,
+				statementText: 'SELECT DISTINCT standardName FROM derivedElementIndex WHERE standardKey = ? AND standardVersion = ?',
+				valueList: [standardKey, standardVersion],
+				readAll: true,
+			};
+			ask(request, (err, rowList) => callback(err, err ? undefined : rowList.map(({ standardName }) => standardName)));
+		};
+
+		return { findAgent, findPublishedManifest, findLatestStatus, findDecisionBlock, findStandardNameList };
+	};
+
+module.exports = moduleFunction({ moduleName });

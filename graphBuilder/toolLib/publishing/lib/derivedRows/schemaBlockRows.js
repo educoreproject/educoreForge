@@ -5,20 +5,21 @@
 //   a base block:         derivedElementIndex and derivedHubCards
 //   a relationship block: derivedAnswerEdges and derivedDeclaredCorrespondences
 //   any other block:      none
-// and, from a block of any kind, the decision blocks its edges cite: those are published with it.
+// and, from a block of any kind, what is published with it: the decision blocks its edges cite, and the
+// vectors its nodes point to.
 // Gives { error, elementRowList, hubCardRowList, answerEdgeRowList, declaredCorrespondenceRowList,
-// citedDecisionBlockHashList }.
+// citedDecisionBlockHashList, embeddingRefList }.
 //
 // standardNameByStandardKey names the relationship block's two pair members. Publishing reads it from
 // the base blocks' element rows; it is needed only when the block states a correspondence.
 
 const { forEachLine } = require('../../../../frameworkLib/validators/lib/blockText/lib/forEachLine');
-const { readJson } = require('./rowValues');
+const { readJson, isFilledText } = require('./rowValues');
 const { elementIndexRow } = require('./elementIndexRow');
 const { hubCardRow } = require('./hubCardRow');
 const { answerEdgeRow, answerEdgeIdentityOf, versionByStandardKeyOf } = require('./answerEdgeRow');
 const { declaredCorrespondenceRow, declaredCorrespondenceIdentityOf, pairMemberListOf } = require('./declaredCorrespondenceRow');
-const { rowKindByBlockType, lineKindByName, lineMarkerByKind, citationMarker } = require('./derivedRowRules.json');
+const { rowKindByBlockType, lineKindByName, lineMarkerByKind, citationMarker, vectorMarker } = require('./derivedRowRules.json');
 
 // A list that keeps the first of rows with the same identity.
 const makeDistinctList = ({ identityOf }) => {
@@ -99,6 +100,7 @@ const citedHashOf = ({ record }) => {
 const schemaBlockRows = ({ schemaBlockRefId, blockBuffer, standardNameByStandardKey = {} }) => {
 	const rowListByTable = { elementRowList: [], hubCardRowList: [], answerEdgeRowList: [], declaredCorrespondenceRowList: [] };
 	const citedHashSet = new Set();
+	const embeddingRefSet = new Set();
 	let lineReader;
 	let error = '';
 
@@ -119,7 +121,8 @@ const schemaBlockRows = ({ schemaBlockRefId, blockBuffer, standardNameByStandard
 	const readLine = ({ lineText, lineNumber }) => {
 		const mayBeRowLine = lineReader.lineKind !== undefined && lineText.includes(lineMarkerByKind[lineReader.lineKind]);
 		const mayCite = lineText.includes(lineMarkerByKind.edge) && lineText.includes(citationMarker);
-		if (!mayBeRowLine && !mayCite) {
+		const mayPointToVector = lineText.includes(lineMarkerByKind.node) && lineText.includes(vectorMarker);
+		if (!mayBeRowLine && !mayCite && !mayPointToVector) {
 			return '';
 		}
 		const { error: parseError, parsed: record } = readJson({ jsonText: lineText, doing: `block ${schemaBlockRefId} line ${lineNumber}` });
@@ -129,6 +132,9 @@ const schemaBlockRows = ({ schemaBlockRefId, blockBuffer, standardNameByStandard
 		const citedHash = record.kind === lineKindByName.edge ? citedHashOf({ record }) : undefined;
 		if (citedHash !== undefined) {
 			citedHashSet.add(citedHash);
+		}
+		if (record.kind === lineKindByName.node && isFilledText(record.embeddingRef)) {
+			embeddingRefSet.add(record.embeddingRef);
 		}
 		return record.kind === lineReader.lineKind ? lineReader.readRecord({ record, lineNumber }) : '';
 	};
@@ -142,7 +148,9 @@ const schemaBlockRows = ({ schemaBlockRefId, blockBuffer, standardNameByStandard
 			error = lineReader === undefined ? readHeader({ lineText }) : readLine({ lineText, lineNumber });
 		},
 	});
-	return error ? { error } : { error: '', ...rowListByTable, citedDecisionBlockHashList: [...citedHashSet] };
+	return error
+		? { error }
+		: { error: '', ...rowListByTable, citedDecisionBlockHashList: [...citedHashSet], embeddingRefList: [...embeddingRefSet] };
 };
 
 module.exports = { schemaBlockRows };

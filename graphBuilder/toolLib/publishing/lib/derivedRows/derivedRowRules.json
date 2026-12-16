@@ -15,6 +15,7 @@
 		"edge": "\"kind\":\"edge\""
 	},
 	"citationMarker": "\"decisionBlockHash\"",
+	"vectorMarker": "\"embeddingRef\"",
 	"definitionPropertyNameList": ["definition", "description"],
 	"nodeJsonLeftOutFieldList": ["kind", "embedding", "embeddingRef", "embeddingModelVersion"],
 	"hubCardLabel": "HubReference",

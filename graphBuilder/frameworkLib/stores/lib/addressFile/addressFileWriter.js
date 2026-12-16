@@ -54,29 +54,63 @@ const moduleFunction =
 		};
 
 		// identityColumnNameList says which columns name the row; an empty list means it is always a new row.
+		// Gives { written } or { differentColumnName }.
+		const writeOneRecordRow = ({ tableName, row, identityColumnNameList }) => {
+			const heldRow = identityColumnNameList.length > 0 ? findHeldRow({ tableName, row, identityColumnNameList }) : undefined;
+			if (!heldRow) {
+				insertRow({ tableName, row });
+				return { written: true };
+			}
+			const differentColumnName = Object.keys(row).find((columnName) => !isSameColumnValue(heldRow[columnName], row[columnName]));
+			return differentColumnName ? { differentColumnName } : { written: false };
+		};
+
+		const refuseDifferent = ({ tableName, row, identityColumnNameList, differentColumnName }) => {
+			const identityText = identityColumnNameList.map((columnName) => row[columnName]).join(' / ');
+			return `${moduleName}: ${tableName} already holds ${identityText}, with a different ${differentColumnName}; a published row is never changed`;
+		};
+
+		const refuseRequest = ({ tableName, identityColumnNameList }) =>
+			refuseOutside(`writing a row of ${tableName}`) ||
+			(Array.isArray(identityColumnNameList) ? '' : `${moduleName}: no identityColumnNameList was given for ${tableName}`);
+
 		const writeRecordRow = ({ tableName, row, identityColumnNameList }, callback) => {
-			const refusal = refuseOutside(`writing a row of ${tableName}`);
-			if (refusal || !Array.isArray(identityColumnNameList)) {
-				callback(refusal || `${moduleName}: no identityColumnNameList was given for ${tableName}`);
+			const refusal = refuseRequest({ tableName, identityColumnNameList });
+			if (refusal) {
+				callback(refusal);
 				return;
 			}
-			const writeOne = () => {
-				const heldRow = identityColumnNameList.length > 0 ? findHeldRow({ tableName, row, identityColumnNameList }) : undefined;
-				if (!heldRow) {
-					insertRow({ tableName, row });
-					return { written: true };
-				}
-				const differentColumnName = Object.keys(row).find((columnName) => !isSameColumnValue(heldRow[columnName], row[columnName]));
-				return differentColumnName ? { differentColumnName } : { written: false };
-			};
+			const writeOne = () => writeOneRecordRow({ tableName, row, identityColumnNameList });
 			attempt({ doing: `${moduleName}: writing a row of ${tableName}`, work: writeOne }, (err, outcome) => {
-				if (err) {
-					callback(err);
+				if (err || outcome.differentColumnName) {
+					callback(err || refuseDifferent({ tableName, row, identityColumnNameList, ...outcome }));
 					return;
 				}
-				if (outcome.differentColumnName) {
-					const identityText = identityColumnNameList.map((columnName) => row[columnName]).join(' / ');
-					callback(`${moduleName}: ${tableName} already holds ${identityText}, with a different ${outcome.differentColumnName}; a published row is never changed`);
+				callback('', outcome);
+			});
+		};
+
+		// Many rows of one table, in one step. Gives { writtenCount }: the rows that were not held already.
+		const writeRecordRowList = ({ tableName, rowList, identityColumnNameList }, callback) => {
+			const refusal = refuseRequest({ tableName, identityColumnNameList });
+			if (refusal) {
+				callback(refusal);
+				return;
+			}
+			const writeAll = () => {
+				let writtenCount = 0;
+				for (const row of rowList) {
+					const outcome = writeOneRecordRow({ tableName, row, identityColumnNameList });
+					if (outcome.differentColumnName) {
+						return { row, differentColumnName: outcome.differentColumnName };
+					}
+					writtenCount += outcome.written ? 1 : 0;
+				}
+				return { writtenCount };
+			};
+			attempt({ doing: `${moduleName}: writing ${rowList.length} rows of ${tableName}`, work: writeAll }, (err, outcome) => {
+				if (err || outcome.differentColumnName) {
+					callback(err || refuseDifferent({ tableName, identityColumnNameList, ...outcome }));
 					return;
 				}
 				callback('', outcome);
@@ -117,7 +151,7 @@ const moduleFunction =
 					return;
 				}
 				let isFinished = false;
-				work({ writeRecordRow, writeDerivedSource }, (workErr, result) => {
+				work({ writeRecordRow, writeRecordRowList, writeDerivedSource }, (workErr, result) => {
 					if (isFinished) {
 						return;
 					}

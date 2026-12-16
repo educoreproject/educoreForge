@@ -3,10 +3,12 @@
 // Opens the published address file, to read or to write, and only if its tables are exactly the format's.
 // The file is never made here: makeEmptyAddressFile does that.
 
+const fs = require('fs');
 const Database = require('better-sqlite3');
 const { attempt } = require('../attempt');
 const { findSchemaFault } = require('./findSchemaFault');
 const makeAddressFileWriter = require('./addressFileWriter');
+const makeAddressFileReader = require('./addressFileReader');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -28,6 +30,14 @@ const moduleFunction =
 		}
 		if (!addressFilePath) {
 			callback(`${moduleName}: no path was given for the address file`);
+			return;
+		}
+		// A write that was stopped halfway leaves its journal beside the file, and the file half written. Only
+		// a writer can roll it back; a reader, like the website, can't read the file until one has. Never copy
+		// such a file anywhere: without its journal it is damaged.
+		const journalFilePath = `${addressFilePath}-journal`;
+		if (opening.readonly && fs.existsSync(journalFilePath)) {
+			callback(`${moduleName}: ${addressFilePath} has a journal beside it (${journalFilePath}): a write was stopped halfway. Open it to write once, and the write is undone`);
 			return;
 		}
 
@@ -52,6 +62,7 @@ const moduleFunction =
 				return;
 			}
 			callback('', {
+				...makeAddressFileReader({ database }),
 				...(opening.readonly ? {} : makeAddressFileWriter({ database })),
 				close: () => database.close(),
 			});

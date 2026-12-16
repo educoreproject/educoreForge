@@ -11,6 +11,10 @@ SYNOPSIS
     graphBuilder -tearDownGraph --graphName=NAME
     graphBuilder -list [--manifestId=ID]
     graphBuilder -deleteManifest --manifestId=ID
+    graphBuilder -publish --manifestId=ID --publicLabel=LABEL
+                 --registrationStatus=STATUS [--note=TEXT]
+    graphBuilder -appendStatus --manifestId=ID --registrationStatus=STATUS
+                 [--note=TEXT]
     graphBuilder -help
 
 DESCRIPTION
@@ -47,6 +51,20 @@ DESCRIPTION
 
     -deleteManifest
         Delete a manifest. Never a published one. Its blocks stay.
+
+    -publish
+        Write a manifest into the address file the educore website
+        reads: its blocks, the decisions its links cite, the vectors
+        and the rows the website looks addresses up in. All of it in
+        one go, or nothing. The label becomes part of its public
+        address and is never used again. STATUS is one of Incomplete,
+        Candidate, Recorded, Qualified, Standard, "Preferred
+        Standard", Superseded, Retired. Publishing the same manifest
+        with the same label again does nothing, and says so.
+
+    -appendStatus
+        Give a published manifest a new status. The old ones stay; the
+        newest counts.
 
     --spendLimit=N
         The most dollars this run may spend on the judge and embeddings.
