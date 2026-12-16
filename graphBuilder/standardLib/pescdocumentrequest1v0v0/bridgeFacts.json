@@ -17,7 +17,6 @@
 			"questionFormName": "owningConstructDefinitionState",
 			"judgeName": "jev",
 			"subjectLabel": "PescDocumentRequest1v0v0Element",
-			"subjectListFile": "bridgeData/pescDocumentRequest1v0v0ReachableSubjects.json",
 			"shownFieldNameList": [
 				"documentSection",
 				"name",
@@ -57,7 +56,6 @@
 			"questionFormName": "owningConstructDefinitionState",
 			"judgeName": "jev",
 			"subjectLabel": "PescDocumentRequest1v0v0Element",
-			"subjectListFile": "bridgeData/pescDocumentRequest1v0v0ReachableSubjects.json",
 			"shownFieldNameList": [
 				"documentSection",
 				"name",
