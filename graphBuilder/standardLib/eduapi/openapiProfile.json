@@ -1,0 +1,14 @@
+{
+	"sourceLayout": "referencedSingleFile",
+	"sourceFormat": "json",
+	"stableIdPrefix": "eduapi:",
+	"perStandardLabelByRole": {
+		"DmeClass": "EduapiSchema",
+		"DmeProperty": "EduapiProperty",
+		"DmeOptionSet": "EduapiEnum",
+		"DmeOptionValue": "EduapiEnumValue"
+	},
+	"schemaExclusionList": [],
+	"listValuedVendorExtensionNameList": [],
+	"enumMemberTextDeclarationList": []
+}

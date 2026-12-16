@@ -1,0 +1,14 @@
+{
+	"sourceLayout": "referencedSingleFile",
+	"sourceFormat": "json",
+	"stableIdPrefix": "openbadges:",
+	"perStandardLabelByRole": {
+		"DmeClass": "OpenBadgesSchema",
+		"DmeProperty": "OpenBadgesProperty",
+		"DmeOptionSet": "OpenBadgesEnum",
+		"DmeOptionValue": "OpenBadgesEnumValue"
+	},
+	"schemaExclusionList": [],
+	"listValuedVendorExtensionNameList": [],
+	"enumMemberTextDeclarationList": []
+}
