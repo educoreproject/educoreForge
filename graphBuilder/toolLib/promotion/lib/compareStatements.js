@@ -26,6 +26,7 @@ const describeStatement = ({ statementKey, sourceStatement = {}, graphStatement 
 const compareStatements = ({ sourceStatementByKey, graphStatementByKey }) => {
 	const countByClass = { matched: 0, invented: 0, lost: 0, explicitlyOmitted: 0 };
 	const faultListByClass = { invented: [], lost: [] };
+	const explicitlyOmittedByKind = {};
 
 	new Set([...sourceStatementByKey.keys(), ...graphStatementByKey.keys()]).forEach((statementKey) => {
 		const sourceStatement = sourceStatementByKey.get(statementKey);
@@ -34,6 +35,10 @@ const compareStatements = ({ sourceStatementByKey, graphStatementByKey }) => {
 		const faultList = faultListByClass[className];
 
 		countByClass[className] += 1;
+		if (className === 'explicitlyOmitted') {
+			const { omittedKind } = sourceStatement;
+			explicitlyOmittedByKind[omittedKind] = (explicitlyOmittedByKind[omittedKind] || 0) + 1;
+		}
 		if (faultList && faultList.length < shownLimit) {
 			faultList.push(describeStatement({ statementKey, sourceStatement, graphStatement }));
 		}
@@ -48,6 +53,7 @@ const compareStatements = ({ sourceStatementByKey, graphStatementByKey }) => {
 		inventedTotal: countByClass.invented,
 		lostTotal: countByClass.lost,
 		explicitlyOmittedTotal: countByClass.explicitlyOmitted,
+		explicitlyOmittedByKind,
 		inventedList: faultListByClass.invented,
 		lostList: faultListByClass.lost,
 	};

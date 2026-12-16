@@ -30,6 +30,7 @@ checkEqual(
 		inventedTotal: 1,
 		lostTotal: 2,
 		explicitlyOmittedTotal: 1,
+		explicitlyOmittedByKind: { outside: 1 },
 		inventedList: [{ statementKey: 'extra' }],
 		lostList: [
 			{ statementKey: 'otherValue', sourceValueText: 'a', graphValueText: 'b', sourceLocation: 'x.csv:4' },
