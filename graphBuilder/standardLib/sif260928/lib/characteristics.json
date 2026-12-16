@@ -1,0 +1,7 @@
+{
+	"M": { "obligation": "mandatory", "repeatable": false },
+	"MR": { "obligation": "mandatory", "repeatable": true },
+	"O": { "obligation": "optional", "repeatable": false },
+	"OR": { "obligation": "optional", "repeatable": true },
+	"C": { "obligation": "conditional", "repeatable": false }
+}
