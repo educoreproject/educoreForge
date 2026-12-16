@@ -56,9 +56,13 @@ const askMissing = (
 	const refuseAnswer = ({ question, subjectStableId, callList, judgeAnswer, fault }, whenRefused) => {
 		const answerText = judgeAnswer ? JSON.stringify(judgeAnswer) : '';
 		const message = `${subjectStableId}: ${fault}${answerText && `. The answer was ${answerText}`}`;
-		saveRefused({ question, callList, refusedText: answerText || fault }, (saveErr) =>
-			whenRefused([message, saveErr].filter(Boolean).join('; and ')),
-		);
+		saveRefused({ question, callList, refusedText: answerText || fault }, (saveErr) => {
+			if (saveErr) {
+				// Several answers may be open now, and the run's error names only one of them.
+				xLog.status(`NOT SAVED: ${message}`);
+			}
+			whenRefused([message, saveErr].filter(Boolean).join('; and '));
+		});
 	};
 
 	const saveAnswer = (answerFacts, whenSaved) => {
