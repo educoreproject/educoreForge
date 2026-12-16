@@ -10,6 +10,10 @@ const namePattern = new RegExp(vendorExtensionRule.namePatternSource);
 // x-class-pid is xClassPid, and x-1edtech-privacy is x_1edtechPrivacy. The source's name can be read back.
 const capitalizeWord = (word) => (/^[0-9]/.test(word) ? `_${word}` : `${word.charAt(0).toUpperCase()}${word.slice(1)}`);
 
+// A word is a capital and what follows it, or '_' and a word that starts with a digit.
+const propertyNamePattern = /^x([A-Z][a-z0-9]*|_[0-9][a-z0-9]*)+$/;
+const propertyWordPattern = /[A-Z][a-z0-9]*|_[0-9][a-z0-9]*/g;
+
 const isTextList = (candidate) =>
 	Array.isArray(candidate) && candidate.length > 0 && candidate.every((member) => typeof member === 'string' && member !== '');
 
@@ -21,9 +25,17 @@ const moduleFunction =
 		const propertyNameFor = ({ keywordName }) =>
 			`x${keywordName.slice('x-'.length).split('-').map(capitalizeWord).join('')}`;
 
+		// The other way: the keyword a node's property was made from, or undefined.
+		const keywordNameFor = ({ propertyName }) =>
+			propertyNamePattern.test(propertyName)
+				? `x-${propertyName.match(propertyWordPattern).map((word) => word.replace('_', '').toLowerCase()).join('-')}`
+				: undefined;
+
+		const isListValued = ({ keywordName }) => listValuedVendorExtensionNameList.includes(keywordName);
+
 		// A list is carried as JSON text, so that a list of one doesn't come back as a single value.
 		const readVendorExtension = ({ keywordName, keywordValue, position }) => {
-			const isListed = listValuedVendorExtensionNameList.includes(keywordName);
+			const isListed = isListValued({ keywordName });
 			const isRightKind = isListed ? isTextList(keywordValue) : typeof keywordValue === 'string';
 
 			if (!namePattern.test(keywordName) || !vendorExtensionRule.positionList.includes(position) || !isRightKind) {
@@ -35,7 +47,7 @@ const moduleFunction =
 			};
 		};
 
-		return { isVendorExtension, readVendorExtension };
+		return { isVendorExtension, isListValued, readVendorExtension, keywordNameFor };
 	};
 
 module.exports = moduleFunction({ moduleName });

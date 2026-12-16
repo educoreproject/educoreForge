@@ -9,6 +9,7 @@
 		"DmeOptionValue": "ClrEnumValue"
 	},
 	"schemaExclusionList": [],
+	"statementOmissionDeclaration": { "emptyValueKeywordList": [], "enumMemberRepeatList": [] },
 	"listValuedVendorExtensionNameList": [],
 	"enumMemberTextDeclarationList": []
 }

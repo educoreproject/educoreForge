@@ -1,6 +1,5 @@
 'use strict';
 
-const fs = require('fs');
 const jsYaml = require('js-yaml');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -24,12 +23,14 @@ const isOpenapiDocument = (document) =>
 
 const moduleFunction =
 	({ moduleName } = {}) =>
+	({ readText }) =>
 	({ sourcePath, sourceFormat }, callback) => {
-		fs.readFile(sourcePath, 'utf8', (readError, sourceText) => {
+		readText({ filePath: sourcePath }, (readError, result) => {
 			if (readError) {
-				callback(`${moduleName}: ${readError.message}`);
+				callback(`${moduleName}: ${readError}`);
 				return;
 			}
+			const { text: sourceText } = result;
 			const { err, document } = parseText({ sourceText, sourceFormat });
 			if (err) {
 				callback(`${moduleName}: ${sourcePath} is not ${sourceFormat}: ${err}`);

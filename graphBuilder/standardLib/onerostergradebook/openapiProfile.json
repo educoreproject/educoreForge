@@ -9,6 +9,7 @@
 		"DmeOptionValue": "OnerosterGradebookEnumValue"
 	},
 	"schemaExclusionList": [],
+	"statementOmissionDeclaration": { "emptyValueKeywordList": [], "enumMemberRepeatList": [] },
 	"listValuedVendorExtensionNameList": [],
 	"enumMemberTextDeclarationList": []
 }

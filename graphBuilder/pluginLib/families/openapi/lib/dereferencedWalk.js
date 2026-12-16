@@ -9,7 +9,7 @@ const makeReadOptionList = require('./dereferenced/readOptionList');
 const makeReadClass = require('./dereferenced/readClass');
 const makeReadProperty = require('./dereferenced/readProperty');
 const makeNodeMaker = require('./dereferenced/makeNodes');
-const escapePointer = require('./dereferenced/escapePointer');
+const escapePointer = require('./escapePointer');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
