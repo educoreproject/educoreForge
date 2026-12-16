@@ -3,7 +3,7 @@
 // What elements and attributes have in common: what their type says of them, and which of the texts
 // at hand explains them best.
 
-const textUnlessBlank = (text) => (text.trim() === '' ? null : text);
+const { textUnlessBlank } = require('./unlessEmpty');
 
 const isCodeListBody = ({ derivations }) => derivations.some(({ enumerationValues }) => enumerationValues.length > 0);
 
@@ -51,4 +51,4 @@ const describeDocumentation = ({ declaration, borrow, typeDocumentation }) => {
 	};
 };
 
-module.exports = { describeTypeOf, describeDocumentation, textUnlessBlank, isCodeListBody };
+module.exports = { describeTypeOf, describeDocumentation, isCodeListBody };
