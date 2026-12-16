@@ -55,6 +55,13 @@ const moduleFunction =
 			runOnGraph({ graphName, work }, callback);
 		};
 
+		const stopGraph = ({ graphName }, callback) => {
+			const work = ({ containerId }, workCallback) => {
+				runDocker({ argumentList: ['stop', containerId] }, workCallback);
+			};
+			runOnGraph({ graphName, work }, callback);
+		};
+
 		const keepGraph = ({ graphHandle }, callback) => {
 			unfinishedGraphs.remove({ creationId: graphHandle.creationId });
 			callback('');
@@ -84,6 +91,7 @@ const moduleFunction =
 			keepGraph,
 			renameGraph,
 			removeGraph,
+			stopGraph,
 			listGraphs,
 		};
 	};

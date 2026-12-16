@@ -67,23 +67,24 @@ taskList.push((args, next) => {
 	});
 });
 
+// an error here waits until the graph is gone
 taskList.push((args, next) => {
 	const { stores, manifestId, result } = args;
 	stores.getManifest({ manifestId }, (manifestErr, manifest) => {
 		graphAccess.openGraph({ graphName: result.graphName }, (openErr, graphHandle) => {
 			if (manifestErr || openErr) {
-				next(manifestErr || openErr);
+				next('', { ...args, compareErr: manifestErr || openErr });
 				return;
 			}
 			compareGraph({ stores, graphHandle, memberList: manifest.memberList }, (err, compared) => {
 				const savedFilePath = firstValue('savedRecordsFilePath');
 				if (err || !savedFilePath) {
-					graphHandle.close(() => next(err, { ...args, compared }));
+					graphHandle.close(() => next('', { ...args, compared, compareErr: err }));
 					return;
 				}
 				compareRecords({ graphHandle, savedFilePath }, (recordErr, recordsByLabel) => {
 					say(JSON.stringify(recordsByLabel, null, '\t'));
-					graphHandle.close(() => next(recordErr, { ...args, compared }));
+					graphHandle.close(() => next('', { ...args, compared, compareErr: recordErr }));
 				});
 			});
 		});
@@ -108,8 +109,8 @@ taskList.push((args, next) => {
 });
 
 pipeRunner(taskList.getList(), {}, (err, args) => {
-	if (err) {
-		say(err);
+	if (err || args.compareErr) {
+		say(err || args.compareErr);
 		process.exit(1);
 	}
 	const { compared, result } = args;

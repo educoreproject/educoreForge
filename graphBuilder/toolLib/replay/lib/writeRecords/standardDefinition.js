@@ -22,11 +22,15 @@ const matchCypher = `
 	RETURN n._source AS sourceName, n.stableId AS stableId, type(r) AS edgeType, card.hubName AS hubName,
 		r.mappingKind AS mappingKind, r.mappingSource AS mappingSource`;
 
+// each part collects by itself, so that a graph with none of something still gives its one row
 const readCypher = `
 	CALL () { MATCH (root:DmeStandardRoot) RETURN collect(properties(root)) AS rootList }
 	CALL () { MATCH (hub:HubDefinition) RETURN collect(DISTINCT hub.hubName) AS hubNameList }
-	CALL () { ${roleCypher} }
-	RETURN rootList, hubNameList, collect({sourceName: sourceName, role: role, nodeCount: nodeCount}) AS roleCountList`;
+	CALL () {
+		CALL () { ${roleCypher} }
+		RETURN collect({sourceName: sourceName, role: role, nodeCount: nodeCount}) AS roleCountList
+	}
+	RETURN rootList, hubNameList, roleCountList`;
 
 const distinctSorted = (list) => [...new Set(list)].filter(Boolean).sort();
 

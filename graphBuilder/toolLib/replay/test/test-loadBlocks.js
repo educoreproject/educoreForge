@@ -1,10 +1,11 @@
 'use strict';
 
-// loadBlocks on small made-up blocks, with a graphAccess that keeps what it is given.
+// requireValidBlocks and loadBlocks on small made-up blocks, with a graphAccess that keeps what it is given.
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
 const { loadBlocks } = require('../lib/loadBlocks');
+const { requireValidBlocks } = require('../lib/requireValidBlocks');
 
 // --------------------------------------------------
 // BLOCKS, AS TEXT
@@ -52,7 +53,7 @@ const kindByBlockId = { layer: 'layer', link: 'relationship' };
 
 const stores = {
 	getBlock: ({ schemaBlockRefId }, callback) =>
-		callback('', { subject: schemaBlockRefId, blockBuffer: Buffer.from(textByBlockId[schemaBlockRefId], 'utf8') }),
+		callback('', { subject: schemaBlockRefId, blockType: kindByBlockId[schemaBlockRefId] || 'standardBase', blockBuffer: Buffer.from(textByBlockId[schemaBlockRefId], 'utf8') }),
 	getVectorList: (request, callback) => callback('', []),
 };
 
@@ -102,5 +103,13 @@ addTry(['first', 'second'], ({ loaded }) => {
 	checkEqual('two versions share a node', [loaded.nodeCount, loaded.edgeCount], [4, 3]);
 });
 addTry(['modelOne', 'modelTwo'], ({ err }) => checkIncludes('two embedding models', err, 'modelTwo: its vectors are from two'));
+
+// these short blocks lack what a real one must have
+taskList.push((args, next) => {
+	requireValidBlocks({ stores, memberList: [{ schemaBlockRefId: 'second' }] }, (err) => {
+		checkIncludes('a block that is refused is named', err, 'second (second): ');
+		next('', args);
+	});
+});
 
 pipeRunner(taskList.getList(), {}, finish);
