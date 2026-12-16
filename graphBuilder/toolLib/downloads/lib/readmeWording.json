@@ -1,0 +1,80 @@
+{
+	"comment": "Every sentence the downloads write for a person: README_DOWNLOAD.md, NOTICE.txt and the descriptions in downloads.json. {name} is filled from the run; a name the writer does not supply is refused, never left in the text. Lists are joined by the writer with listSeparatorText.",
+	"listSeparatorText": ", ",
+	"noneText": "none",
+	"facetTitleList": [
+		{
+			"facetName": "source",
+			"readmeHeadingText": "source, as the forge ingested it",
+			"manifestDescriptionText": "Source as ingested: {descriptionText}"
+		},
+		{
+			"facetName": "graph",
+			"readmeHeadingText": "written back out of the graph (experimental)",
+			"manifestDescriptionText": "Written back out of the graph (experimental), with validation files: {descriptionText}"
+		}
+	],
+	"headerLineList": [
+		"# {standardName} — {readmeHeadingText}",
+		"",
+		"{descriptionText}. Family {standardFamily}, group {groupName}, version {version}, standardKey `{standardKey}`.",
+		"",
+		"- Graph: `{graphName}`",
+		"- Graph contract sha256: `{graphContractSha256}`",
+		"- Generated: {generatedDate}",
+		"- Source snapshot: {snapshotFolderText} (its SHA256SUMS file has sha256 `{sumsFileSha256}`)",
+		"- {sourceUrlLabelText}: {sourceUrlText}",
+		""
+	],
+	"sourceUrlLabelTextByFacet": {
+		"source": "Where this came from",
+		"graph": "Where the source came from"
+	},
+	"sourceUrlRecordedText": "{sourceUrlRelationText} <{sourceUrl}>{sourceUrlPageText}.{sourceUrlNoteText}",
+	"sourceUrlPageText": " (linked from <{sourceUrlPage}>)",
+	"sourceUrlNoteText": " Note: {sourceUrlNote}",
+	"sourceWhatThisIsLineList": [
+		"## What this zip is",
+		"",
+		"The source of this standard exactly as educoreForge's forge ingested it: the bytes of the pinned snapshot, unaltered. Before packaging, every file listed in the snapshot's own `SHA256SUMS` was checked against its sum; a mismatch would have stopped the packaging.",
+		""
+	],
+	"snapshotTitleText": {
+		"standard": "the standard's snapshot",
+		"layer": "the snapshot of the {layerKey} layer"
+	},
+	"snapshotSectionLineList": [
+		"### `{zipPathPrefix}/` — {snapshotTitleText}",
+		"",
+		"- {verifiedCount} file(s) checked against `SHA256SUMS`.",
+		"- Shipped beside them, not covered by the sums: {companionPathText}."
+	],
+	"excludedLineText": "- Left out: {excludedPathText} ({reasonText}).",
+	"comparingHeadingLineList": ["## Comparing it with the graph", ""],
+	"comparisonRuleText": "The round trip compares the two as statement sets, not as files. When it is clean (invented 0 and lost 0), the source and the graph download are **semantically equal**: within what the round trip models, they make the same statements. That is not a claim of byte-for-byte equality: a change that alters no modelled statement cannot be seen by this comparison.",
+	"graphOfferedText": "The graph download for this standard holds the standard written back out of `{graphName}`, with the validation files. {comparisonRuleText}",
+	"graphWithheldText": "There is no graph download for this standard: {unavailableReason}",
+	"comparisonLimitLineList": [
+		"What the round trip models, in its own words:",
+		"",
+		"> {comparisonLimitText}",
+		""
+	],
+	"noticeFileLineList": [
+		"{licenceName}: notices every copy of this download carries",
+		"",
+		"{requiredNoticeText}",
+		"",
+		"{agreementLineText}Permission on record: {permissionRecordText}",
+		""
+	],
+	"noticeAgreementLineText": "A copy of the agreement: {agreementEntryPath}\n\n",
+	"noticeReadmeLineList": [
+		"",
+		"## Licence notices",
+		"",
+		"This download is offered under the {licenceName}. `NOTICE.txt` carries its required notices verbatim and the permission on record{agreementReadmeText}.",
+		""
+	],
+	"noticeAgreementReadmeText": "; `{agreementEntryPath}` is a copy of the agreement"
+}

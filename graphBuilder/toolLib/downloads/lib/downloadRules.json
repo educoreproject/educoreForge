@@ -1,5 +1,13 @@
 {
 	"comment": "What the downloads tool offers, and what it holds back. Every standard in the graph must have a row in offeredStandardList, or the run is refused by name: a standard is never offered, or left out, by accident. A licence hold names the facets withheld and why; a withheld facet gets an entry with available false and no file, and none of its bytes may appear anywhere in the folder. licenceNoticeList: notices that must travel in every zip of that standard (NOTICE.txt at the zip root), with the agreement file and its sha256 when there is one. graphFacetKind: rebuiltSource means the graph zip holds the files promotion rebuilt (rebuiltSource/ in its result folder); statementListing means it holds the statements, one per line. The educore project keeps a copy of this file; each run prints this file's sha256 so a stale copy can be seen.",
+	"facetNameList": [
+		"source",
+		"graph"
+	],
+	"graphFacetKindList": [
+		"statementListing",
+		"rebuiltSource"
+	],
 	"offeredStandardList": [
 		{
 			"standardKey": "case",
