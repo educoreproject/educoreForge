@@ -1,0 +1,15 @@
+{
+	"schema": "HAS_SUPPORT",
+	"globalComplexType": "HAS_CLASS",
+	"anonymousComplexType": "REFERENCES_TYPE",
+	"globalSimpleType": "HAS_DEFINITION",
+	"anonymousSimpleType": "REFERENCES_TYPE",
+	"globalElement": "HAS_DEFINITION",
+	"globalGroup": "HAS_DEFINITION",
+	"globalAttributeGroup": "HAS_DEFINITION",
+	"localElement": "HAS_PROPERTY",
+	"elementReference": "HAS_PROPERTY",
+	"localAttribute": "HAS_PROPERTY",
+	"attributeReference": "HAS_PROPERTY",
+	"enumeration": "HAS_VALUE"
+}

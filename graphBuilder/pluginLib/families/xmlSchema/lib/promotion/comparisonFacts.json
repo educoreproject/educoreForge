@@ -1,6 +1,6 @@
 {
 	"comparisonVersion": "xml-schema-1",
-	"comparisonLimitText": "Every tag of every schema file at its place, every attribute as it is written, every documentation text, and every comment with its place. A place counts tags of the same name, so a prefix isn't compared, but what it stands for is. Also checked: descriptions, the codes of a field, who owns a node, and the node that each written name leads to. The order of attributes, and of tags with different names, isn't compared, nor is the white space between tags, nor what the program derives: paths, depths, search texts.",
+	"comparisonLimitText": "Every tag of every schema file at its place, every attribute as it is written, every documentation text, and every comment with its place. A place counts tags of the same name, so a prefix isn't compared, but what it stands for is. Also checked: descriptions, the codes of a field, who owns a node, and, by the forge's own rules, the node that each written name leads to. The order of attributes, and of tags with different names, isn't compared, nor is the white space between tags, nor a processing instruction, nor what the program derives: paths, depths, search texts, the list of a file's schema sets.",
 	"omittedKindList": ["excludedSchemaFile"],
 	"omissionText": "excludedSchemaFile: each .xsd or .wsdl file that the profile leaves out with its reason, as one statement. Nothing in such a file is read."
 }

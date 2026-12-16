@@ -284,6 +284,9 @@ checkFault(
 checkFault('an edge that leads nowhere', ({ graph }) => {
 	graph.nodeList = graph.nodeList.filter(({ stableId }) => stableId !== shadeElement);
 }, 'leads nowhere');
+checkFault('an edge twice', ({ graph }) => {
+	graph.edgeList.push(graph.edgeList.find(({ edgeType }) => edgeType === 'HAS_PROPERTY'));
+}, 'is there more than once');
 checkFault('two roots', ({ graph }) => {
 	graph.nodeList.push({ stableId: 'other:root', role: 'DmeStandardRoot', labels: [], propertyByName: {} });
 }, 'it has 2 roots');
