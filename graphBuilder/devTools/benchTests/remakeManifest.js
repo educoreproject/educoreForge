@@ -9,6 +9,7 @@ const assert = require('assert');
 const commandLineParser = require('qtools-parse-command-line');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { openStores } = require('../../frameworkLib/stores/stores');
+const { describeMembers } = require('../../toolLib/manifestEditor/lib/describeMembers');
 const makeManifestEditor = require('../../toolLib/manifestEditor/manifestEditor');
 
 const { values } = commandLineParser.getParameters();
@@ -69,7 +70,7 @@ addStep('one block it has, starting from it: the same manifest', ({ run, shown }
 	});
 });
 
-addStep('its blocks backwards: the same set, in a valid order, each with its old sentence', ({ run, shown }, next) => {
+addStep('its blocks backwards: the same set, in a valid order', ({ run, shown }, next) => {
 	run({ ...request, schemaBlockRefIdList: idsOf(shown.memberList).reverse() }, (err, made) => {
 		assert.ok(!err, err);
 		assert.strictEqual(made.alreadySaved, false);
@@ -80,10 +81,22 @@ addStep('its blocks backwards: the same set, in a valid order, each with its old
 			backwards.memberList.forEach(({ position, requiredSchemaBlockRefIdList = [] }) => {
 				requiredSchemaBlockRefIdList.forEach((requiredRefId) => assert.ok(idList.indexOf(requiredRefId) < position));
 			});
-			const sentenceByRefId = new Map(shown.memberList.map((oneMember) => [oneMember.schemaBlockRefId, oneMember.description]));
-			backwards.memberList.forEach((oneMember) => assert.strictEqual(oneMember.description, sentenceByRefId.get(oneMember.schemaBlockRefId)));
+			// its sentences come from the oldest manifest that has each block, whose recipe may be another
+			const withoutRecipe = (memberList) => new Map(memberList.map((oneMember) => [oneMember.schemaBlockRefId, oneMember.description.replace(/ recipe '.*'$/, '')]));
+			assert.deepStrictEqual(withoutRecipe(backwards.memberList), withoutRecipe(shown.memberList));
 			next('', { backwards });
 		});
+	});
+});
+
+addStep('the sentences written from the blocks are the stored ones', ({ stores, shown }, next) => {
+	const storesWithoutManifests = { ...stores, findFirstMembers: (ignored, callback) => callback('', []) };
+	const memberList = shown.memberList.map(({ description, ...oneMember }) => oneMember);
+	const recipeName = shown.name;
+	describeMembers({ stores: storesWithoutManifests, memberList, memberDescriptionByRefId: {}, recipeName }, (err, describedList) => {
+		assert.ok(!err, err);
+		assert.deepStrictEqual(describedList.map((oneMember) => oneMember.description), shown.memberList.map((oneMember) => oneMember.description));
+		next('');
 	});
 });
 
