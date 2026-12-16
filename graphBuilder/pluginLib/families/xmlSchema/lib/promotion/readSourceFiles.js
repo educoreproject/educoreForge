@@ -13,9 +13,9 @@ const addFileStatements = ({ statements, filePath, tree }) => {
 			attributeName,
 			attributeValue,
 		}));
-		const documentationText = localTag === 'documentation' ? xmlNode.text : undefined;
+		const textFields = localTag === 'documentation' ? { documentationText: xmlNode.text } : { strayText: xmlNode.text.trim() };
 		statements.addTag(
-			{ filePath, locator, localTag, attributeList, documentationText },
+			{ filePath, locator, localTag, attributeList, ...textFields },
 			{ sourceLocation: `${filePath}:${xmlNode.line}` },
 		);
 		xmlNode.commentList.forEach(({ beforeChildIndex, text }, commentIndex) =>

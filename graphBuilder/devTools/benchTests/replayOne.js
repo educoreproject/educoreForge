@@ -13,6 +13,7 @@ const commandLineParser = require('qtools-parse-command-line');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const makeGraphAccess = require('../../frameworkLib/graphAccess/graphAccess');
 const graphSettings = require('../../frameworkLib/graphAccess/test/graphSettings.json');
+const { findWholeIds } = require('../../frameworkLib/router/lib/findWholeIds');
 const { openStores } = require('../../frameworkLib/stores/stores');
 const makeManifestEditor = require('../../toolLib/manifestEditor/manifestEditor');
 const makeReplay = require('../../toolLib/replay/replay');
@@ -37,6 +38,13 @@ taskList.push((args, next) => {
 	openStores({ databaseFilePath, publishedAddressFilePath }, (err, stores) => next(err, { ...args, stores }));
 });
 
+// short IDs will do, as in the program itself
+taskList.push((args, next) => {
+	findWholeIds({ stores: args.stores, kind: 'block', shortIdList: values.schemaBlockList || [] }, (err, schemaBlockRefIdList) => {
+		next(err, { ...args, schemaBlockRefIdList });
+	});
+});
+
 taskList.push((args, next) => {
 	if (firstValue('manifestId')) {
 		next('', { ...args, manifestId: firstValue('manifestId') });
@@ -45,7 +53,7 @@ taskList.push((args, next) => {
 	const request = {
 		...{ actionName: 'makeManifest', name: `gb_${firstValue('graphLabel')}`, description: 'a bench test' },
 		...{ recipeHash: 'f'.repeat(64), recipeFileName: '', additive: false },
-		schemaBlockRefIdList: values.schemaBlockList,
+		schemaBlockRefIdList: args.schemaBlockRefIdList,
 	};
 	makeManifestEditor({ stores: args.stores }).run(request, (err, made) => {
 		next(err, { ...args, ...(!err && { manifestId: made.manifestId, isOurs: !made.alreadySaved }) });

@@ -1,0 +1,5 @@
+{
+	"answerByElementName": {
+		"Lamp": { "cardName": "Lamp Size", "category": "strong", "predicate": "exactMatch" }
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"fileNote": "All 31 standards and every bridge, from no manifest, on a copy that has the gold's blocks. The EDUcore ontology's block is known to get another ID, so 97 of the 98 are the gold's. goldAllNoGraph.json is the same without the graph.",
+	"stepList": [
+		{
+			"what": "forge every standard, make every bridge, and make the graph",
+			"request": { "switches": { "replay": true }, "fileList": ["test/samples/recipes/goldAll.json"] },
+			"goldRecipe": "test/samples/recipes/goldAll.json",
+			"otherIdPlaceList": ["base educoredmeontology"],
+			"expected": {
+				"memberCount": 98,
+				"missingBaseList": [],
+				"spend": { "spentDollars": 0, "heldDollars": 0 },
+				"graph": { "nodeCount": 316369, "edgeCount": 966128 }
+			}
+		}
+	]
+}

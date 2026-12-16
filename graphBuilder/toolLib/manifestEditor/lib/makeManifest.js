@@ -5,7 +5,6 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { describeMembers } = require('./describeMembers');
 const { findIncomplete } = require('./findIncomplete');
-const { findWholeIds } = require('./findWholeIds');
 const { placeBlocks } = require('./placeBlocks');
 const { readRequiredSubjects } = require('./readRequiredSubjects');
 const { sortBlocks } = require('./sortBlocks');
@@ -26,13 +25,7 @@ const makeManifest = ({ stores }) => (request, callback) => {
 	// THE LISTED BLOCKS
 
 	taskList.push((args, next) => {
-		findWholeIds({ stores, kind: 'block', idList: schemaBlockRefIdList }, (err, wholeIdList) => {
-			next(err, { ...args, wholeIdList });
-		});
-	});
-
-	taskList.push((args, next) => {
-		stores.getBlockRowList({ schemaBlockRefIdList: args.wholeIdList }, (err, rowList) => {
+		stores.getBlockRowList({ schemaBlockRefIdList }, (err, rowList) => {
 			if (err) {
 				next(err);
 				return;
@@ -51,19 +44,11 @@ const makeManifest = ({ stores }) => (request, callback) => {
 	// THE STARTING MANIFEST
 
 	taskList.push((args, next) => {
-		const idList = startFromManifestId ? [startFromManifestId] : [];
-		findWholeIds({ stores, kind: 'manifest', idList }, (err, wholeIdList) => {
-			next(err, { ...args, basedOnManifestId: err ? undefined : wholeIdList[0] });
-		});
-	});
-
-	taskList.push((args, next) => {
-		const { basedOnManifestId } = args;
-		if (!basedOnManifestId) {
+		if (!startFromManifestId) {
 			next('', { ...args, startingMemberList: [] });
 			return;
 		}
-		stores.getManifest({ manifestId: basedOnManifestId }, (err, manifest) => {
+		stores.getManifest({ manifestId: startFromManifestId }, (err, manifest) => {
 			next(err, { ...args, startingMemberList: err ? undefined : manifest.memberList });
 		});
 	});
@@ -101,9 +86,9 @@ const makeManifest = ({ stores }) => (request, callback) => {
 	// SAVE, UNLESS IT IS THE STARTING MANIFEST AGAIN
 
 	taskList.push((args, next) => {
-		const { memberList, startingMemberList, basedOnManifestId } = args;
-		if (basedOnManifestId && hasSameBlocks(memberList, startingMemberList)) {
-			next('skipRestOfPipe', { ...args, manifestId: basedOnManifestId, alreadySaved: true });
+		const { memberList, startingMemberList } = args;
+		if (startFromManifestId && hasSameBlocks(memberList, startingMemberList)) {
+			next('skipRestOfPipe', { ...args, manifestId: startFromManifestId, alreadySaved: true });
 			return;
 		}
 		describeMembers({ stores, memberList, memberDescriptionByRefId, recipeName: name }, (err, describedList) => {
@@ -112,10 +97,10 @@ const makeManifest = ({ stores }) => (request, callback) => {
 	});
 
 	taskList.push((args, next) => {
-		const { memberList, basedOnManifestId } = args;
+		const { memberList } = args;
 		const manifest = {
 			...{ name, description, recipeName: name, recipeHash, recipeFileName },
-			...(basedOnManifestId && { basedOnManifestId }),
+			...(startFromManifestId && { basedOnManifestId: startFromManifestId }),
 			memberList,
 		};
 		stores.saveManifest(manifest, (err, saved) => next(err, { ...args, ...saved }));
