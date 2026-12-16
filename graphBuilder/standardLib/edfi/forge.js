@@ -11,6 +11,9 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const shownFaultCount = 10;
 
+// Where the source comes from takes four addresses. The graph names the one a person can read.
+const sourceUrl = 'https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Data-Standard';
+
 const moduleFunction =
 	({ moduleName } = {}) =>
 	({ pluginLib }) => {
@@ -21,12 +24,12 @@ const moduleFunction =
 
 		const { readEdfiSource } = makeSourceReader({ readText, readJson });
 
-		const describeSource = ({ parsed, sourceLocation }, callback) => {
+		const describeSource = ({ parsed }, callback) => {
 			callback('', {
 				selfDescribedVersion: parsed.projectVersion,
 				sourceFormat: 'metaed+xml',
 				sourceFiles: standardFacts.logicalSourceFileNameList,
-				sourceUrl: sourceLocation.upstreamUrl,
+				sourceUrl,
 			});
 		};
 
