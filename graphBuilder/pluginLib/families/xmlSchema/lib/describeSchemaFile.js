@@ -11,7 +11,7 @@
 
 const { parseXmlTree } = require('../../../readers/lib/parseXmlTree');
 const { splitName, findNamespaces } = require('./readNames');
-const { schemaNamespace, constructByTag, constructByName } = require('./schemaConstructs.json');
+const { schemaNamespace, valuePatternByAttribute, constructByTag, constructByName } = require('./schemaConstructs.json');
 
 const listAttributes = ({ attributes }) =>
 	Object.entries(attributes).map(([attributeName, attributeValue]) => ({ attributeName, attributeValue }));
@@ -37,10 +37,15 @@ const findNodeFaults = ({ xmlNode, construct, isSchemaTag }) => {
 	const unknownNameList = propertyByAttribute
 		? Object.keys(xmlNode.attributes).filter((attributeName) => !(attributeName in propertyByAttribute))
 		: [];
+	const wrongValueList = Object.entries(xmlNode.attributes).filter(([attributeName, value]) => {
+		const valuePattern = valuePatternByAttribute[attributeName];
+		return valuePattern && !new RegExp(valuePattern).test(value);
+	});
 	const isIncomplete = requiredAttribute && xmlNode.attributes[requiredAttribute] === undefined;
 	return [
 		...(isIncomplete ? [`<${xmlNode.tag}> has no '${requiredAttribute}'`] : []),
 		...unknownNameList.map((attributeName) => `<${xmlNode.tag}> has the unknown attribute '${attributeName}'`),
+		...wrongValueList.map(([attributeName, value]) => `<${xmlNode.tag}>: '${value}' is no value of '${attributeName}'`),
 		...(!holdsText && xmlNode.text.trim() ? [`<${xmlNode.tag}> holds the text '${xmlNode.text.trim().slice(0, 60)}'`] : []),
 		...(holdsText && xmlNode.children.length > 0 ? [`<${xmlNode.tag}> holds tags`] : []),
 	];

@@ -103,6 +103,7 @@ checkRefused(
 );
 checkRefused('an unknown tag', changeNotes('<xsd:sequence>', '<xsd:sequence><xsd:key/>'), 'notes/notes.xsd line 9: <xsd:key>');
 checkRefused('a tag of another namespace', changeNotes('<xsd:sequence>', '<xsd:sequence><web:any/>'), "<web:any> isn't known here");
+checkRefused('a value that means nothing', changeNotes('minOccurs="0"', 'minOccurs="few"'), "'few' is no value of 'minOccurs'");
 checkRefused('an unknown attribute', changeNotes('minOccurs="0"', 'id="x"'), "unknown attribute 'id'");
 checkRefused('a definition without a name', changeNotes(' name="NoteType"', ''), "<xsd:complexType> has no 'name'");
 checkRefused('a field without a name', changeNotes(' name="Shade"', ''), "<xsd:element> has no 'name'");

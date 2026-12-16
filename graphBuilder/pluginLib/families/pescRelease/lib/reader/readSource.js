@@ -6,11 +6,11 @@
 //     donorSchemaFileList   later editions of its libraries, whose documentation it may borrow
 //     releaseManifest       releaseManifestEntry.json: which files make the release, and its dates
 
-const fs = require('fs');
 const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const { runAtMost } = require('../../../../../frameworkLib/runAtMost');
+const { listSchemaFiles } = require('./listSchemaFiles');
 const { readSchemaFile } = require('./readSchemaFile');
 const { listReferences } = require('../references/listReferences');
 const { makeReferenceResolver } = require('../references/makeReferenceResolver');
@@ -32,6 +32,7 @@ const entryFieldList = [
 	'verdict',
 	'pinDecisionsApplied',
 	'librariesNamed',
+	'memberFiles',
 ];
 
 const findMissingFields = ({ releaseEntry, copiedFromManifest }) => [
@@ -39,6 +40,22 @@ const findMissingFields = ({ releaseEntry, copiedFromManifest }) => [
 	...(copiedFromManifest?.manifestFormat === undefined ? ['copiedFromManifest.manifestFormat'] : []),
 	...(copiedFromManifest?.sourceCorpus?.corpusDigest === undefined ? ['copiedFromManifest.sourceCorpus.corpusDigest'] : []),
 ];
+
+// The entry lists the release's files with their checksums. Those read have to be the same ones.
+const findMemberFaults = ({ schemaFileList, releaseManifest }) => {
+	const memberList = releaseManifest.releaseEntry.memberFiles;
+	const checksumByFileName = new Map(memberList.map(({ filename, sha256 }) => [filename, sha256]));
+	const readFileNames = new Set(schemaFileList.map(({ fileName }) => fileName));
+	return [
+		...schemaFileList
+			.filter(({ fileName }) => !checksumByFileName.has(fileName))
+			.map(({ fileName }) => `${fileName} isn't one of its files`),
+		...schemaFileList
+			.filter(({ fileName, sha256 }) => checksumByFileName.has(fileName) && checksumByFileName.get(fileName) !== sha256)
+			.map(({ fileName }) => `${fileName} has another checksum there`),
+		...memberList.filter(({ filename }) => !readFileNames.has(filename)).map(({ filename }) => `${filename} wasn't found`),
+	];
+};
 
 const findReferenceFaults = ({ schemaFileList }) => {
 	const { faultList, resolveReference } = makeReferenceResolver({ schemaFileList });
@@ -59,17 +76,8 @@ const moduleFunction =
 		// THE RELEASE'S SCHEMA FILES
 
 		taskList.push((args, next) => {
-			fs.readdir(args.sourcePath, (readError, fileNameList) => {
-				if (readError) {
-					next(`${moduleName}: ${readError.message}`);
-					return;
-				}
-				const schemaFileNameList = fileNameList.filter((fileName) => fileName.endsWith('.xsd')).sort();
-				if (schemaFileNameList.length === 0) {
-					next(`${moduleName}: no .xsd file in ${args.sourcePath}`);
-					return;
-				}
-				next('', { ...args, schemaFileNameList });
+			listSchemaFiles(args, (err, result) => {
+				next(err ? `${moduleName}: ${err}` : '', { ...args, ...result });
 			});
 		});
 
@@ -144,6 +152,11 @@ const moduleFunction =
 				const missingFieldList = findMissingFields(result.document);
 				if (missingFieldList.length > 0) {
 					next(`${moduleName}: ${manifestPath} lacks ${missingFieldList.join(', ')}`);
+					return;
+				}
+				const memberFaultList = findMemberFaults({ ...args, releaseManifest: result.document });
+				if (memberFaultList.length > 0) {
+					next(`${moduleName}: ${manifestPath}: ${memberFaultList.join(', ')}`);
 					return;
 				}
 				next('', { ...args, releaseManifest: result.document });
