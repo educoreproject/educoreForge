@@ -3,6 +3,7 @@
 // The vectors that base blocks point to.
 
 const { attempt } = require('./attempt');
+const { sha256 } = require('./sha256');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -11,7 +12,7 @@ const moduleFunction =
 	({ database }) => {
 		const getVectorList = ({ vectorIdList }, callback) => {
 			const readRows = () => {
-				const statement = database.prepare('SELECT vectorId, vector AS vectorBuffer FROM vectors WHERE vectorId = ?');
+				const statement = database.prepare('SELECT vectorId, vector AS vectorBuffer, vectorHash FROM vectors WHERE vectorId = ?');
 				return vectorIdList.map((vectorId) => statement.get(vectorId));
 			};
 
@@ -25,7 +26,12 @@ const moduleFunction =
 					callback(`${moduleName}: ${missingList.length} vectors are not there, the first of them ${missingList[0]}`);
 					return;
 				}
-				callback('', vectorList);
+				const damaged = vectorList.find(({ vectorBuffer, vectorHash }) => sha256(vectorBuffer) !== vectorHash);
+				if (damaged) {
+					callback(`${moduleName}: the vector ${damaged.vectorId} does not have the hash ${damaged.vectorHash}`);
+					return;
+				}
+				callback('', vectorList.map(({ vectorId, vectorBuffer }) => ({ vectorId, vectorBuffer })));
 			});
 		};
 

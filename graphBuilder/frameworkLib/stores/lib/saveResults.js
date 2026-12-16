@@ -5,7 +5,13 @@
 
 const { attemptTransaction } = require('./attempt');
 const { boundAsText, refuseTooBig } = require('./bigText');
+const { embeddingFrom } = require('./embeddingFrom');
+const { findFault, requireValid } = require('./requireValid');
 const { sha256 } = require('./sha256');
+const { validateBlock } = require('../../validators/lib/validateBlock');
+const { vectorIdFor } = require('../../validators/lib/vectorId');
+const embeddingValidator = require('../../validators/embedding/embedding');
+const savedDecisionsValidator = require('../../validators/savedDecisions/savedDecisions');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -18,6 +24,43 @@ const moduleFunction =
 			missingList.length > 0
 				? `${missingList.length} ${whatIsMissing} not there, the first of them ${missingList[0]}`
 				: '';
+
+		// --------------------------------------------------
+		// IS IT RIGHT IN ITSELF?
+		// What is saved is never changed, so a wrong one would stay for good. These are asked before the
+		// transaction begins, because a large block takes seconds and other programs may be waiting.
+
+		const questionsAboutBlock = ({ block: { schemaBlockRefId, blockType, subject, blockBuffer } }) => [
+			() => refuseTooBig({ textName: subject, textBuffer: blockBuffer }),
+			() => {
+				const textHash = sha256(blockBuffer);
+				return textHash === schemaBlockRefId ? '' : `${subject} has the ID ${schemaBlockRefId}, and its text gives ${textHash}`;
+			},
+			() => findFault({ what: subject, validate: validateBlock, request: { blockType, blockBuffer } }),
+		];
+
+		const questionsAboutVector = ({ vectorId, embeddingModelVersion, embeddingDims, sourceText, vectorBuffer }) => [
+			() =>
+				findFault({
+					what: `vector ${vectorId}`,
+					validate: embeddingValidator.validate,
+					request: { embedding: embeddingFrom({ embeddingModelVersion, embeddingDims, sourceText, vectorBuffer }) },
+				}),
+			() => {
+				const rightId = vectorIdFor({ embeddingModelVersion, embeddingDims, sourceText });
+				return vectorId === rightId ? '' : `the vector ${vectorId} should have the ID ${rightId}`;
+			},
+		];
+
+		const questionsAboutDecisions = ({ decisions: { pairKey, decisionBuffer } }) => [
+			() => refuseTooBig({ textName: `the decisions of ${pairKey}`, textBuffer: decisionBuffer }),
+			() =>
+				findFault({
+					what: `the decisions of ${pairKey}`,
+					validate: savedDecisionsValidator.validate,
+					request: { decisionBuffer },
+				}),
+		];
 
 		// --------------------------------------------------
 		// DOES IT FIT?
@@ -98,8 +141,6 @@ const moduleFunction =
 				.run(decisionBlockHash, decisions.pairKey, decisions.decisionBuffer);
 		};
 
-		const refuseBigBlock = ({ block }) => refuseTooBig({ textName: block.subject, textBuffer: block.blockBuffer });
-
 		// --------------------------------------------------
 		// WHAT FORGE MADE: THE BASE BLOCK, THEN ITS LAYERS
 		// They go on the shelf with the base block last, so that it is the one used most recently.
@@ -108,7 +149,6 @@ const moduleFunction =
 			const saveAll = () => {
 				const refusal = firstRefusal(
 					blockList.flatMap((block) => [
-						refuseBigBlock({ block }),
 						refuseMissingBase({ block, blockList }),
 						refuseMissingVector({ block, vectorList }),
 					]),
@@ -125,15 +165,25 @@ const moduleFunction =
 			};
 
 			const doing = `${moduleName}: saving ${blockList.map(({ subject }) => subject).join(', ')}`;
-			attemptTransaction({ database, doing, work: saveAll }, (err, outcome) => {
-				if (err) {
-					callback(err);
+			const questionList = [
+				...blockList.flatMap((block) => questionsAboutBlock({ block })),
+				...vectorList.flatMap(questionsAboutVector),
+			];
+			requireValid({ doing, questionList }, (faultErr) => {
+				if (faultErr) {
+					callback(faultErr);
 					return;
 				}
-				[...blockList].reverse().forEach((block) => putOnShelf({ block }));
-				callback('', {
-					schemaBlockRefIdList: blockList.map(({ schemaBlockRefId }) => schemaBlockRefId),
-					alreadySavedList: outcome.alreadySavedList,
+				attemptTransaction({ database, doing, work: saveAll }, (err, outcome) => {
+					if (err) {
+						callback(err);
+						return;
+					}
+					[...blockList].reverse().forEach((block) => putOnShelf({ block }));
+					callback('', {
+						schemaBlockRefIdList: blockList.map(({ schemaBlockRefId }) => schemaBlockRefId),
+						alreadySavedList: outcome.alreadySavedList,
+					});
 				});
 			});
 		};
@@ -147,9 +197,6 @@ const moduleFunction =
 
 			const saveBoth = () => {
 				const refusal = firstRefusal([
-					refuseBigBlock({ block }),
-					decisions &&
-						refuseTooBig({ textName: `the decisions of ${decisions.pairKey}`, textBuffer: decisions.decisionBuffer }),
 					refuseMissingBase({ block, blockList: [] }),
 					refuseMissingDecision({ block, savedHash: decisionBlockHash }),
 				]);
@@ -162,17 +209,25 @@ const moduleFunction =
 				return writeBlock({ block, producedBy });
 			};
 
-			attemptTransaction(
-				{ database, doing: `${moduleName}: saving ${block.subject}`, work: saveBoth },
-				(err, outcome) => {
+			const doing = `${moduleName}: saving ${block.subject}`;
+			const questionList = [
+				...questionsAboutBlock({ block }),
+				...(decisions ? questionsAboutDecisions({ decisions }) : []),
+			];
+			requireValid({ doing, questionList }, (faultErr) => {
+				if (faultErr) {
+					callback(faultErr);
+					return;
+				}
+				attemptTransaction({ database, doing, work: saveBoth }, (err, outcome) => {
 					if (err) {
 						callback(err);
 						return;
 					}
 					const { alreadySaved } = outcome;
 					callback('', { schemaBlockRefId: block.schemaBlockRefId, decisionBlockHash, alreadySaved });
-				},
-			);
+				});
+			});
 		};
 
 		return { saveForgeResult, saveBridgeResult };

@@ -4,22 +4,27 @@
 // The store's calls finish before they return, so the checks stand one after another.
 
 const { checkEqual, checkTrue, checkIncludes, finish } = require('../../../test/testKit');
-const { makeTestStores, makeBaseBlock, makeRelationshipBlock, countRows } = require('./makeTestStores');
+const { makeTestStores, countRows } = require('./makeTestStores');
+const { vectorIdFor } = require('../../validators/lib/vectorId');
+const madeUpThings = require('../../validators/test/madeUpThings');
 const { sha256 } = require('../lib/sha256');
 
+const { embeddingModelVersion, embeddingDims, makeVectorBuffer } = madeUpThings;
+const { makeBaseBlock, makeRelationshipBlock, makeDecisionBuffer } = madeUpThings;
+
 const producedBy = "graphBuilder 'toy'";
-const embeddingRef = 'ab'.repeat(32);
+const firstBase = makeBaseBlock({ standardKey: 'ant', searchText: 'a text' });
+const { embeddingRef } = firstBase.nodeByStableId.get('ant:root');
 const makeVector = () => ({
 	vectorId: embeddingRef,
-	embeddingModelVersion: 'model-a',
-	embeddingDims: 1024,
+	embeddingModelVersion,
+	embeddingDims,
 	sourceText: 'a text',
-	vectorBuffer: Buffer.alloc(4096, 3),
+	vectorBuffer: makeVectorBuffer(3),
 });
 
-const firstBase = makeBaseBlock({ standardKey: 'ant', embeddingRef });
 const secondBase = makeBaseBlock({ standardKey: 'bee' });
-const decisionBuffer = Buffer.from('{"header":{}}');
+const decisionBuffer = makeDecisionBuffer();
 const decisionBlockHash = sha256(decisionBuffer);
 const relationship = makeRelationshipBlock({ firstBase, secondBase, decisionBlockHash });
 const decisions = { decisionBuffer, pairKey: 'bee@1::ant@1::name::inferred' };
@@ -61,14 +66,40 @@ makeTestStores(({ stores, databaseFilePath }) => {
 	stores.getBlock({ schemaBlockRefId: 'nowhere' }, (err) => checkIncludes('no such block', err, 'there is no block nowhere'));
 
 	stores.getVectorList({ vectorIdList: [embeddingRef] }, (err, vectorList) => {
-		checkEqual('the vector', vectorList, [{ vectorId: embeddingRef, vectorBuffer: Buffer.alloc(4096, 3) }]);
+		checkEqual('the vector', vectorList, [{ vectorId: embeddingRef, vectorBuffer: makeVectorBuffer(3) }]);
 	});
 	stores.getVectorList({ vectorIdList: [embeddingRef, 'x1'] }, (err) => {
 		checkIncludes('a vector that is not there', err, '1 vectors are not there, the first of them x1');
 	});
 
 	// --------------------------------------------------
+	// WHAT IS WRONG IN ITSELF IS NOT SAVED
+
+	const tryToSave = (what, request, part) =>
+		stores.saveForgeResult({ blockList: [], vectorList: [], producedBy, ...request }, (err) => {
+			checkIncludes(what, err, part);
+			checkEqual(`${what}: nothing was saved`, [count('blocks'), count('vectors')], [1, 1]);
+		});
+	const otherVector = { ...makeVector(), sourceText: 'other', vectorId: vectorIdFor({ ...makeVector(), sourceText: 'other' }) };
+
+	tryToSave('a block under a wrong ID', { blockList: [{ ...secondBase, schemaBlockRefId: 'ab'.repeat(32) }] }, 'its text gives');
+	const cutBuffer = secondBase.blockBuffer.subarray(0, -1);
+	tryToSave(
+		'a block with a fault',
+		{ blockList: [{ ...secondBase, blockBuffer: cutBuffer, schemaBlockRefId: sha256(cutBuffer) }] },
+		'bee@1_base: textIsWellFormed',
+	);
+	tryToSave('a short vector', { vectorList: [{ ...otherVector, vectorBuffer: Buffer.alloc(3, 1) }] }, 'It has 3 bytes');
+	tryToSave('a list for a vector', { vectorList: [{ ...otherVector, vectorBuffer: new Float32Array(1024).fill(1) }] }, 'vector');
+	tryToSave('a vector under a wrong ID', { vectorList: [{ ...otherVector, vectorId: 'cd'.repeat(32) }] }, 'should have the ID');
+
+	// --------------------------------------------------
 	// A RELATIONSHIP BLOCK AND ITS DECISIONS
+
+	stores.saveBridgeResult(
+		{ block: relationship, decisions: { ...decisions, decisionBuffer: Buffer.from('{"header":{}}') }, producedBy },
+		(err) => checkIncludes('decisions with a fault', err, 'threePartsInOrder'),
+	);
 
 	stores.saveBridgeResult({ block: relationship, decisions, producedBy }, (err) => {
 		checkIncludes('a base is missing: refused', err, secondBase.schemaBlockRefId);
@@ -140,6 +171,10 @@ makeTestStores(({ stores, databaseFilePath }) => {
 	const insert = database.prepare("INSERT INTO blocks (refId, kind, subject, text) VALUES (?, 'standardBase', 's', 'x')");
 	insert.run('abcdef0123');
 	insert.run('abcdef0145');
+	database
+		.prepare("INSERT INTO vectors (vectorId, modelVersion, dims, dtype, inputText, vector, vectorHash) VALUES ('v1', 'm', 1024, 'float32', 't', x'00', 'h')")
+		.run();
+	database.prepare("INSERT INTO decisionBlocks (decisionBlockHash, pairKey, frozenText) VALUES ('d1', 'p', 'x')").run();
 	database.close();
 
 	stores.findId({ kind: 'block', shortId: 'abcdef01' }, (err) =>
@@ -148,7 +183,25 @@ makeTestStores(({ stores, databaseFilePath }) => {
 	stores.getBlock({ schemaBlockRefId: 'abcdef0123' }, (err) =>
 		checkIncludes('a text that does not fit its ID', err, `the text of block abcdef0123 (s) has the hash ${sha256('x')}`),
 	);
+	stores.getVectorList({ vectorIdList: ['v1'] }, (err) => checkIncludes('a damaged vector', err, 'the vector v1 does not have the hash h'));
+	stores.getDecisions({ decisionBlockHash: 'd1' }, (err) => checkIncludes('damaged decisions', err, 'the text of decisions d1 (p) has the hash'));
+	stores.findId({ kind: 'block' }, (err) => checkIncludes('no ID at all', err, 'too short'));
 	stores.close();
+});
+
+// --------------------------------------------------
+// HOW THE DATABASE IS OPENED
+
+const { openDatabase } = require('../lib/openDatabase');
+const { makeTestFolder } = require('./makeTestStores');
+
+openDatabase(makeTestFolder(), (err, database) => {
+	const readSetting = (name) => database.pragma(name, { simple: true });
+	checkEqual('it waits a minute for another writer', readSetting('busy_timeout'), 60000);
+	checkEqual('write-ahead mode', readSetting('journal_mode'), 'wal');
+	checkEqual('each save goes to the drive', [readSetting('synchronous'), readSetting('fullfsync')], [2, 1]);
+	checkEqual('foreign keys', readSetting('foreign_keys'), 1);
+	database.close();
 });
 
 const { openStores } = require('../stores');

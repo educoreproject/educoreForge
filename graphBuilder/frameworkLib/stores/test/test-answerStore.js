@@ -8,8 +8,9 @@ const Database = require('better-sqlite3');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
 const { openStores } = require('../stores');
 const { makeTestStores, countRows } = require('./makeTestStores');
+const { makeVectorBuffer } = require('../../validators/test/madeUpThings');
 
-const address = { promptHash: 'ef'.repeat(32), model: 'm#judgeConfig:1', rendererVersion: 'r' };
+const address = { promptHash: 'ef'.repeat(32), model: `m#judgeConfig:${'12'.repeat(32)}`, rendererVersion: 'r' };
 const paidCall = {
 	callKind: 'judge',
 	provider: 'p',
@@ -54,8 +55,8 @@ makeTestStores(({ stores, databaseFilePath }) => {
 	const model = { embeddingModelVersion: 'model-a', embeddingDims: 1024 };
 	const embeddingCall = { ...paidCall, callKind: 'embedding', requestHash: undefined, itemCount: 2 };
 	const entryList = [
-		{ sourceText: 'one', vectorBuffer: Buffer.alloc(4096, 1) },
-		{ sourceText: 'zwei é', vectorBuffer: Buffer.alloc(4096, 2) },
+		{ sourceText: 'one', vectorBuffer: makeVectorBuffer(1) },
+		{ sourceText: 'zwei é', vectorBuffer: makeVectorBuffer(2) },
 	];
 	stores.saveEmbeddingBatch({ ...model, entryList, paidCall: embeddingCall }, (err, result) =>
 		checkEqual('two embeddings saved', [err, result], ['', { savedCount: 2 }]),
@@ -64,7 +65,7 @@ makeTestStores(({ stores, databaseFilePath }) => {
 		checkEqual('the second is there already', result, { savedCount: 0 }),
 	);
 	stores.getEmbeddingList({ ...model, textList: ['zwei é', 'three', 'one'] }, (err, vectorList) =>
-		checkEqual('in the order of the texts', vectorList, [Buffer.alloc(4096, 2), null, Buffer.alloc(4096, 1)]),
+		checkEqual('in the order of the texts', vectorList, [makeVectorBuffer(2), null, makeVectorBuffer(1)]),
 	);
 	stores.savePaidCall({ paidCall: { ...paidCall, outcome: 'refused', refusedText: 'nonsense' } }, (err) =>
 		checkEqual('a refused answer', err, ''),
@@ -72,6 +73,20 @@ makeTestStores(({ stores, databaseFilePath }) => {
 	stores.savePaidCall({ paidCall: { ...paidCall, dollars: undefined } }, (err) =>
 		checkIncludes('a cost without dollars', err, 'paidCalls.dollars'),
 	);
+
+	// A wrong row would stay for good, and an address with a part missing would look like a question
+	// that nobody has asked yet.
+	const isRefused = (what, part) => (err) => checkIncludes(what, err, part);
+	const wrongEntry = { sourceText: 'short', vectorBuffer: Buffer.alloc(12, 1) };
+	const emptyEntry = { sourceText: 'empty', vectorBuffer: makeVectorBuffer(0) };
+	stores.saveEmbeddingBatch({ ...model, entryList: [wrongEntry], paidCall: embeddingCall }, isRefused('a short vector', 'It has 12 bytes'));
+	stores.saveEmbeddingBatch({ ...model, entryList: [emptyEntry], paidCall: embeddingCall }, isRefused('only zeros', 'vectorIsNotAllZero'));
+	stores.getEmbeddingList({ embeddingDims: 1024, textList: ['one'] }, isRefused('no model', 'embeddingModelVersion is missing'));
+	stores.getEmbeddingList({ ...model, textList: ['one', ''] }, isRefused('an empty text', 'text 2'));
+	const { rendererVersion, ...partOfAddress } = address;
+	stores.getJudgeAnswer(partOfAddress, isRefused('no wording, asked', 'rendererVersion is missing'));
+	stores.saveJudgeAnswer({ ...partOfAddress, judgeAnswer: answerOf('x'), paidCall }, isRefused('no wording, saved', 'rendererVersion is missing'));
+
 	stores.getJudgeAnswer(address, (err, answer) => checkEqual('no answer yet', [err, answer], ['', null]));
 	checkEqual('three calls have a row', countRows({ databaseFilePath, tableName: 'paidCalls' }), 3);
 	stores.close();
