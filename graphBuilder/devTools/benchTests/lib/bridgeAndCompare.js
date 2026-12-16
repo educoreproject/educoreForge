@@ -6,17 +6,11 @@ const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const makeBridge = require('../../../toolLib/bridge/bridge');
 const { openPluginCaller } = require('../../../frameworkLib/pluginCaller/pluginCaller');
+const makeSpendGuard = require('../../../frameworkLib/spendGuard/spendGuard');
 const { openStores } = require('../../../frameworkLib/stores/stores');
 const { readWholeBlock } = require('../../../frameworkLib/validators/lib/blockText/blockText');
 const { blockList: goldBlockList } = require('../../gold/goldAnswerKey.json');
 const { findGoldBase, findGoldRelationshipList } = require('./goldPair');
-
-// A guard with nothing to spend.
-const emptyPurse = {
-	reserve: () => false,
-	settle: () => {},
-	getTotals: () => ({ spendLimit: 0, spentDollars: 0, heldDollars: 0 }),
-};
 
 const prepareToBridge = ({ databaseFilePath }, callback) => {
 	const taskList = new taskListPlus();
@@ -33,7 +27,8 @@ const prepareToBridge = ({ databaseFilePath }, callback) => {
 			return;
 		}
 		const { stores, callPlugin, listPlugins } = args;
-		const bridge = makeBridge({ stores, callPlugin, spendGuard: emptyPurse });
+		const spendGuard = makeSpendGuard({ spendLimit: 0 });
+		const bridge = makeBridge({ stores, callPlugin, spendGuard });
 		callback('', { stores, bridge, callPlugin, listPlugins });
 	});
 };

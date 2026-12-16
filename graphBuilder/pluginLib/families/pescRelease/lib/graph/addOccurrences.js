@@ -2,7 +2,7 @@
 
 // One node for each place an element can stand, below the node of the element it stands in.
 
-const { readablePath } = require('../readablePath');
+const readablePath = require('../../../../names/readablePath');
 const { sectionPathFor } = require('./describePaths');
 
 const addOccurrences = ({ occurrenceList, writer }) => {

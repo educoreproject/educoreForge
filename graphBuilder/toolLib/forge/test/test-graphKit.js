@@ -101,6 +101,8 @@ checkIncludes('ID used before', faultOfNode({ stableId: 's:root' }), 'used befor
 checkIncludes('no path', faultOfNode({ structural: { parentId: 's:root' } }), 'no parentId or no path');
 checkIncludes('empty name', faultOfNode({ name: '' }), 'its name is empty');
 checkIncludes('empty description', faultOfNode({ description: '' }), 'its description is empty');
+checkEqual('a description of two texts', faultOfNode({ description: ['One.', 'Two.'] }), '');
+checkIncludes('one of its texts is empty', faultOfNode({ description: ['One.', ''] }), 'its description is empty');
 checkIncludes('owned name', faultOfNode({ carriedProperties: { sampleId: 'x' } }), 'sampleId has a name the tool owns');
 checkIncludes('a name that is a number', faultOfNode({ name: 7 }), "isn't text");
 [null, ['a', null], ['a', 1], [['a']], NaN, { a: 1 }].forEach((note) => {

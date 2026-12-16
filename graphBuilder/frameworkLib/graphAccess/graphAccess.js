@@ -11,6 +11,7 @@ const { makeConstraints, makeSearchIndexes, dropSearchIndexes } = require('./lib
 const { readStandard } = require('./lib/readStandard');
 const { removeContainer } = require('./lib/removeContainer');
 const { runDocker } = require('./lib/runDocker');
+const { writeRecords } = require('./lib/writeRecords');
 const makeUnfinishedGraphs = require('./lib/unfinishedGraphs');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -54,6 +55,13 @@ const moduleFunction =
 			runOnGraph({ graphName, work }, callback);
 		};
 
+		const stopGraph = ({ graphName }, callback) => {
+			const work = ({ containerId }, workCallback) => {
+				runDocker({ argumentList: ['stop', containerId] }, workCallback);
+			};
+			runOnGraph({ graphName, work }, callback);
+		};
+
 		const keepGraph = ({ graphHandle }, callback) => {
 			unfinishedGraphs.remove({ creationId: graphHandle.creationId });
 			callback('');
@@ -75,6 +83,7 @@ const moduleFunction =
 			openGraph: openGraph({ graphSettings }),
 			loadNodes,
 			loadEdges,
+			writeRecords,
 			makeConstraints,
 			makeSearchIndexes: makeSearchIndexes({ graphSettings }),
 			dropSearchIndexes,
@@ -82,6 +91,7 @@ const moduleFunction =
 			keepGraph,
 			renameGraph,
 			removeGraph,
+			stopGraph,
 			listGraphs,
 		};
 	};

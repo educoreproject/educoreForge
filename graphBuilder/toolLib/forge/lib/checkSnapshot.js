@@ -11,6 +11,10 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const openFileLimit = 4;
 const locationFileName = 'standardSourceLocation';
+const checksumFileName = 'SHA256SUMS';
+
+// What we keep beside a publisher's files
+const ownFileNameList = [checksumFileName, locationFileName, 'README_PROVENANCE.md', 'LICENSE'];
 
 const readChecksums = (checksumText) => {
 	const lineList = checksumText
@@ -31,6 +35,20 @@ const readNamedLines = (locationText) =>
 			.filter(Boolean)
 			.map(([, name, value]) => [name, value.trim()])
 	);
+
+// A folder inside that has checksums of its own answers for itself.
+const findUnlisted = ({ relativePathList, checksumByPath }) => {
+	const ownedFolderList = relativePathList
+		.filter((relativePath) => path.basename(relativePath) === checksumFileName && relativePath !== checksumFileName)
+		.map((relativePath) => `${path.dirname(relativePath)}${path.sep}`);
+	return relativePathList.filter(
+		(relativePath) =>
+			!checksumByPath[relativePath] &&
+			!ownFileNameList.includes(relativePath) &&
+			!path.basename(relativePath).startsWith('.') &&
+			!ownedFolderList.some((folder) => relativePath.startsWith(folder))
+	);
+};
 
 const namedFileList = ({ sourceFileName, extraSourceFileList }) => [
 	sourceFileName,
@@ -53,7 +71,7 @@ const moduleFunction =
 		// READ THE TWO LISTS
 
 		taskList.push((args, next) => {
-			readSnapshotText('SHA256SUMS', (err, checksumText) => {
+			readSnapshotText(checksumFileName, (err, checksumText) => {
 				const { problem, checksumByPath } = err ? { problem: err } : readChecksums(checksumText);
 				next(problem, { ...args, checksumByPath });
 			});
@@ -96,13 +114,29 @@ const moduleFunction =
 			});
 		});
 
+		// --------------------------------------------------
+		// NAME WHAT NOBODY CHECKED
+
+		taskList.push((args, next) => {
+			fs.readdir(snapshotPath, { recursive: true, withFileTypes: true }, (readError, entryList = []) => {
+				const relativePathList = entryList
+					.filter((entry) => !entry.isDirectory())
+					.map((entry) => path.relative(snapshotPath, path.join(entry.parentPath, entry.name)))
+					.sort();
+				const warningList = findUnlisted({ relativePathList, checksumByPath: args.checksumByPath }).map(
+					(relativePath) => `${snapshotPath}: ${relativePath} isn't listed in ${checksumFileName}`
+				);
+				next(readError ? `${moduleName}: ${readError.message}` : '', { ...args, warningList });
+			});
+		});
+
 		pipeRunner(taskList.getList(), {}, (err, args) => {
 			if (err) {
 				callback(err);
 				return;
 			}
-			const { checksumByPath, verifiedFileList, sourceLocation } = args;
-			callback('', { checksumByPath, verifiedFileList, sourceLocation });
+			const { checksumByPath, verifiedFileList, sourceLocation, warningList } = args;
+			callback('', { checksumByPath, verifiedFileList, sourceLocation, warningList });
 		});
 	};
 

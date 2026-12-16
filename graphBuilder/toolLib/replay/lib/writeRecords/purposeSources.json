@@ -1,0 +1,7 @@
+[
+	{ "purposeSource": "mechanical:reused", "purposeTemplateSite": "build.js reused-standardBase description write", "startsWith": "", "includes": "REUSED (not forged) by recipe " },
+	{ "purposeSource": "mechanical:bridged", "purposeTemplateSite": "build.js bridged-relationship description write", "startsWith": "relationship schema block for ", "includes": "bridged by bridge " },
+	{ "purposeSource": "mechanical:forged", "purposeTemplateSite": "build.js forged-standardBase description write", "startsWith": "standardBase schema block for ", "includes": "forged by recipe " },
+	{ "purposeSource": "mechanical:layered", "purposeTemplateSite": "build.js forged-layer description write", "startsWith": "layer schema block for ", "includes": "forged by recipe " },
+	{ "purposeSource": "unrecognized", "purposeTemplateSite": "none", "startsWith": "", "includes": "" }
+]

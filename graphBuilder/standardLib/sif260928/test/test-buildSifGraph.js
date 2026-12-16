@@ -3,6 +3,7 @@
 // Three fields typed by hand, and a graphKit that only writes down what it is asked.
 
 const { buildSifGraph } = require('../lib/graph/buildSifGraph');
+const readablePath = require('../../../pluginLib/names/readablePath');
 const vocabulary = require('../../../pluginLib/vocabulary/vocabulary');
 const { checkEqual, finish } = require('../../../test/testKit');
 
@@ -31,6 +32,7 @@ const result = buildSifGraph({
 	},
 	graphKit,
 	vocabulary,
+	readablePath,
 });
 
 checkEqual('no faults', result, { faultList: [], unresolvedXpathList: [] });

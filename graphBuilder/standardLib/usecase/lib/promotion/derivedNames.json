@@ -1,0 +1,6 @@
+{
+	"fileNote": "What the program adds. The documents don't say it, so they can't be asked for it.",
+	"nodePropertyNameList": ["searchText", "parentId", "path", "depth", "crossRefs", "formatVersion", "formatVersionSource", "sourceFileName"],
+	"referencePropertyNameList": ["name", "citedStableId", "resolutionAnchor", "linkageStatus"],
+	"edgePropertyNameList": ["position", "effectiveKind", "derivedPrerequisiteListJson", "provenanceTier"]
+}
