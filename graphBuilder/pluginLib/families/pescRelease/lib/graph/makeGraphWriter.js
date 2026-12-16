@@ -44,4 +44,4 @@ const makeGraphWriter = ({ standardKey, labelPrefix, graphKit }) => {
 	return { addNode, addEdge, addOrder, sequenceGroups };
 };
 
-module.exports = { makeGraphWriter, rootId, isPresent };
+module.exports = { makeGraphWriter, rootId };
