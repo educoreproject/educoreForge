@@ -16,7 +16,8 @@ const queryList = [
 		factName: 'standardRootList',
 		cypher: `
 			MATCH (r:ForgedNode) WHERE r.role = 'DmeStandardRoot'
-			RETURN r._source AS sourceName, r.standardKey AS standardKey, r.snapshotKey AS snapshotKey
+			RETURN r._source AS sourceName, r.standardKey AS standardKey, r.snapshotKey AS snapshotKey,
+				r.standardName AS standardName, r.standardFamily AS standardFamily, r.version AS version
 			ORDER BY standardKey, r.stableId`,
 	},
 	{

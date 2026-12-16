@@ -86,7 +86,11 @@ const promoteGraph =
 			const promotionCheck = {
 				...{ graphName, newGraphName, replacesGraphName, leftOutList, passed, checkList, noteList },
 				...{ manifestId: manifestRefId, recipeName, recipeHash, judgeIdentityList },
+				graphContractSha256: passport.graphContractSha256,
 				standardNameList: [...new Set(standardRootList.map(({ sourceName }) => sourceName))].sort(),
+				standardList: standardRootList.map(({ standardKey, sourceName, standardName, standardFamily, version, snapshotKey }) => ({
+					...{ standardKey, sourceName, standardName, standardFamily, version, snapshotKey },
+				})),
 				hubNameList,
 				memberList: memberList.map(({ subject, schemaBlockRefId }) => ({ subject, schemaBlockRefId })),
 				...{ changedMemberList, roundTripList, finishedAt: new Date().toISOString() },

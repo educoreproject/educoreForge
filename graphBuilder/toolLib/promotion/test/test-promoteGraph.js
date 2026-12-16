@@ -12,10 +12,11 @@ process.global = { xLog: { status: () => {}, error: () => {} } };
 // --------------------------------------------------
 // A GRAPH THAT IS ONLY ITS ANSWERS
 
-const passport = { graphName: 'DEV_pets', manifestRefId: 'm1', embeddingDims: 3, judgeIdentityList: [] };
+const passport = { graphName: 'DEV_pets', manifestRefId: 'm1', embeddingDims: 3, judgeIdentityList: [], graphContractSha256: 'c0ffee' };
+const petsRoot = { sourceName: 'Pets', standardKey: 'madeUpPets', snapshotKey: '01', standardName: 'Made-up Pets', standardFamily: 'Pets', version: '1.0' };
 const rowListByText = [
 	['GraphProvenance)', [{ passport }]],
-	['DmeStandardRoot', [{ sourceName: 'Pets', standardKey: 'madeUpPets', snapshotKey: '01' }]],
+	['DmeStandardRoot', [petsRoot]],
 	['forgeCensus', [{ verdict: 'pass' }]],
 	['bridge-debug', [{ linkCount: 0, shownLinkList: [] }]],
 ];
@@ -80,6 +81,9 @@ addCase({ request: { newGraphName: 'DEMO_pets' }, setting: { wasStopped: true } 
 		{ graphName: 'DEMO_pets', scratchGraphName: 'DEV_pets', vectorIndexNameList: ['a', 'b'] },
 	]);
 	checkEqual('its folder', result.resultFolderPath, path.join(promotionResultFolder, 'DEMO_pets'));
+	const written = JSON.parse(fs.readFileSync(path.join(promotionResultFolder, 'DEMO_pets', 'promotionCheck.json'), 'utf8'));
+	checkEqual('its file names the graph contract', written.graphContractSha256, 'c0ffee');
+	checkEqual('and each standard with its family and version', written.standardList, [petsRoot]);
 });
 
 addCase({ request: { newGraphName: 'DEMO_bad' }, setting: { problemListInTurn: [aProblem] } }, ({ err, result, doneList }) => {
