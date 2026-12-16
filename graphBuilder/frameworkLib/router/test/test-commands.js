@@ -3,6 +3,7 @@
 // Each command with tools that only note what they were asked.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 process.global = { xLog: { status: () => {}, error: () => {} } };
@@ -172,6 +173,38 @@ checkRefused({
 	plugins: { ...goodPlugins, callPlugin: (request, callback) => callback('', { pairingList: [] }) },
 	expectedPart: `${forgedKey} lists no bridge to ${firstTarget}`,
 });
+
+// --------------------------------------------------
+// A RECIPE THAT NAMES ANOTHER JUDGE
+
+const otherJudge = { judgeName: 'owl', discriminator: 'owl' };
+const owlRecipe = { ...refreshRecipe, bridgeList: [{ ...refreshRecipe.bridgeList[0], ...otherJudge }] };
+const owlPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'test-commands-')), 'owlRecipe.json');
+fs.writeFileSync(owlPath, JSON.stringify({ ...owlRecipe, recipeName: 'owlRecipe' }));
+const pluginsWithJudges = (judgeNameList) => ({
+	...pluginsFor({ recipe: owlRecipe }),
+	listPlugins: ({ pluginKind }) => (pluginKind === 'judge' ? judgeNameList : standardKeyList),
+});
+checkRefused({
+	what: 'a judge that is not there',
+	recipePath: owlPath,
+	plugins: pluginsWithJudges(['crow']),
+	expectedPart: 'there is no judge owl. There are: crow',
+});
+const owlRun = {
+	recipe: owlRecipe,
+	recipePath: owlPath,
+	plugins: pluginsWithJudges(['owl']),
+	answerByToolName: {
+		bridge: () => ({ pairingReportList: [{ pairingName: 'withLinks~owl', schemaBlockRefId: 'new owl', edgeCount: 3 }] }),
+	},
+};
+runRecipe(owlRun, ({ err, result, noteList }) => {
+	checkEqual('a judge that is there', [err, result?.pairingList[0].pairingName], ['', 'withLinks~owl']);
+	const [, request] = noteList.find(([toolName]) => toolName === 'bridge');
+	checkEqual('the bridge is told', [request.judgeName, request.discriminator], ['owl', 'owl']);
+});
+
 checkRefused({ what: 'no such file', recipePath: '/nowhere.json', expectedPart: 'reading /nowhere.json' });
 
 const toolNamesIn = (noteList) => noteList.map(([toolName]) => toolName);

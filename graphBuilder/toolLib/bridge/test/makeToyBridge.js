@@ -13,6 +13,8 @@ const { writeBlockText } = require('../../../frameworkLib/validators/lib/blockTe
 const { vectorIdFor } = require('../../../frameworkLib/validators/lib/vectorId');
 const { makeTestStores, countRows } = require('../../../frameworkLib/stores/test/makeTestStores');
 
+const extraPluginFolderList = [path.join(__dirname, '..', '..', '..', 'test', 'parts')];
+
 const embeddingDims = 1024;
 const embeddingModelVersion = 'model-a';
 
@@ -133,7 +135,6 @@ const makeToyBridge = (callback) => {
 	taskList.push((args, next) => makeTestStores((testStores) => next('', { ...args, ...testStores })));
 
 	taskList.push((args, next) => {
-		const extraPluginFolderList = [path.join(__dirname, '..', '..', '..', 'test', 'parts')];
 		openPluginCaller({ extraPluginFolderList }, (err, pluginCaller) => next(err, { ...args, ...pluginCaller }));
 	});
 
@@ -161,13 +162,21 @@ const makeToyBridge = (callback) => {
 		};
 
 		const runBridge = (
-			{ pairingName, pairingChanges = {}, spendGuard, preferredBlockRefIdList = [], baseBlockRefIdByStandardKey: changedIds },
+			{
+				pairingName,
+				pairingChanges = {},
+				spendGuard,
+				preferredBlockRefIdList = [],
+				baseBlockRefIdByStandardKey: changedIds,
+				...otherJudge
+			},
 			whenRun,
 		) => {
 			const bridge = makeBridge({
 				stores,
 				callPlugin: changePairings({ callPlugin, pairingName, pairingChanges }),
 				spendGuard,
+				settings: { plugins: { extraPluginFolderList } },
 			});
 			const request = {
 				sourceKey: 'toysource',
@@ -175,6 +184,7 @@ const makeToyBridge = (callback) => {
 				baseBlockRefIdByStandardKey: changedIds || baseBlockRefIdByStandardKey,
 				preferredBlockRefIdList,
 				recipeName: 'toy',
+				...otherJudge,
 			};
 			bridge.run(request, whenRun);
 		};

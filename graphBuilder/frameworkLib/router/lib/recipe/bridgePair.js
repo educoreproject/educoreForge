@@ -2,11 +2,12 @@
 
 // Has one pair of a recipe bridged, and tells what the run's result and the manifest say of it.
 
+const { nameForPeople } = require('../../../choosePairings');
 const { memberSentence } = require('../../../memberSentence');
 
 // A family's links have no pairing of their own in the record: there the block says where they came from.
-const bridgeNameOf = ({ pairingName, matchBasis, provenanceSource }) =>
-	matchBasis === 'structural' ? provenanceSource : pairingName;
+const bridgeNameOf = (pairing) =>
+	pairing.matchBasis === 'structural' ? pairing.provenanceSource : nameForPeople(pairing);
 
 // bridgePair({ source, target, pairingList, request, bridge, stores }, callback)
 //     -> { pairingEntryList, memberList: [{ schemaBlockRefId, description }] }
@@ -29,7 +30,7 @@ const bridgePair = ({ source, target, pairingList, request, bridge, stores }, ca
 			callback('', {
 				pairingEntryList: pairingReportList.map((pairingReport) => ({ source, target, ...pairingReport })),
 				memberList: blockRowList.map(({ schemaBlockRefId, blockType, subject }, index) => {
-					const pairing = pairingList.find(({ pairingName }) => pairingName === madeList[index].pairingName);
+					const pairing = pairingList.find((listed) => nameForPeople(listed) === madeList[index].pairingName);
 					return {
 						schemaBlockRefId,
 						description: memberSentence({

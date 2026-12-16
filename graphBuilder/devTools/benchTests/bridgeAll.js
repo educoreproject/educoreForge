@@ -2,7 +2,7 @@
 
 // Makes every bridge of the gold again, as bridgeOne does for one pair of standards.
 //
-//     node devTools/benchTests/bridgeAll.js --databaseFilePath=PATH
+//     node devTools/benchTests/bridgeAll.js --databaseFilePath=PATH [--extraPluginFolder=PATH]
 //
 // A standard that has no bridge.js yet is listed, and its bridges count as not made.
 
@@ -13,6 +13,7 @@ const { bridgeAndCompare, prepareToBridge } = require('./lib/bridgeAndCompare');
 
 const { values } = commandLineParser.getParameters();
 const [databaseFilePath] = values.databaseFilePath;
+const extraPluginFolderList = values.extraPluginFolder || [];
 
 const say = (text) => process.stdout.write(`${text}\n`);
 
@@ -27,7 +28,7 @@ const goldPairList = [
 	),
 ].map((pairText) => pairText.split(' '));
 
-prepareToBridge({ databaseFilePath }, (prepareErr, bridgeParts) => {
+prepareToBridge({ databaseFilePath, extraPluginFolderList }, (prepareErr, bridgeParts) => {
 	if (prepareErr) {
 		process.stderr.write(`${prepareErr}\n`);
 		process.exitCode = 1;

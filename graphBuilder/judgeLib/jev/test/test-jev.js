@@ -41,6 +41,7 @@ const question = {
 	systemPrompt: 'Choose well.',
 	instruction: 'Which one?',
 	noneText: 'None of them.',
+	judgeState: { matchingInstructions: 'Choose well.', sourceElement: { name: 'birthday' } },
 	sourceElement: { name: 'birthday' },
 	owningDefinition: 'A human being.',
 	cardByNumber: { 1: { name: 'Death Date' }, 2: { name: 'Birth Date' } },
@@ -133,12 +134,11 @@ chosen.judge.ask({ question }, (err, { judgeAnswer, callList }) => {
 	});
 });
 
-const owned = makeTestJudge([pickReply, relationReply]);
-owned.judge.ask({ question: { ...question, questionFormName: 'owningConstructDefinitionState' } }, () => {
-	checkEqual('the owner is in the first request', owned.sentList[0].state, {
-		sourceElement: { name: 'birthday', owningConstructDefinition: 'A human being.' },
-	});
-	checkEqual('and not in the second', owned.sentList[1].state.sourceElement, { name: 'birthday' });
+const judgeState = { sourceElement: { name: 'birthday', owner: 'A human being.' }, mood: 'good' };
+const otherWording = makeTestJudge([pickReply, relationReply]);
+otherWording.judge.ask({ question: { ...question, questionFormName: 'anyOther', judgeState } }, () => {
+	checkEqual('a wording it never saw says what it is shown', otherWording.sentList[0].state, judgeState);
+	checkEqual('and not in the second request', otherWording.sentList[1].state.sourceElement, { name: 'birthday' });
 });
 
 // --------------------------------------------------

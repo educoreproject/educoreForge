@@ -64,6 +64,12 @@ checkDamages({ validate, rightRequest: requestWith(rightAnswer), damageList });
 checkEveryRuleIsTried({ ruleList: answerForm.ruleList, damageList });
 checkEqual('none of the cards', findRuleNames({ validate, request: requestWith(noAnswer) }), []);
 
+checkEqual(
+	'a judge that has no numbers',
+	findRuleNames({ validate, request: requestWith({ ...rightAnswer, scores: {} }) }),
+	[],
+);
+
 checkEqual('an address', findRuleNames({ validate: validateAddress, request: { address } }), []);
 const otherModel = { address: { ...address, model: 'm' } };
 checkEqual('a model without its settings', findRuleNames({ validate: validateAddress, request: otherModel }), ['pattern']);

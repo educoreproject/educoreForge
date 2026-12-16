@@ -2,9 +2,32 @@
 
 const { createHash } = require('crypto');
 
-const wording = require('../matchingQuestion.wording.json');
-const writeMatchingQuestion = require('../writeMatchingQuestion');
-const { checkEqual, checkTrue, finish } = require('../../../test/testKit');
+const wording = require('../../../questionLib/shared/matchingQuestion.wording.json');
+const makeMatchingWording = require('../makeMatchingWording');
+const { checkEqual, checkIncludes, checkTrue, finish } = require('../../../test/testKit');
+
+const plainForm = {
+	rendererVersion: 'plain-v1',
+	answerFormName: 'matching',
+	stateFieldNameList: ['matchingInstructions', 'sourceElement'],
+	owningDefinitionFieldName: null,
+	stateIsHashed: false,
+};
+const ownerForm = {
+	...plainForm,
+	rendererVersion: 'owner-v1',
+	stateFieldNameList: ['sourceElement'],
+	owningDefinitionFieldName: 'owner',
+	stateIsHashed: true,
+};
+
+const writeQuestion = ({ questionForm = plainForm, ...request }) => {
+	let written;
+	makeMatchingWording({ questionFormName: 'toy', wording, questionForm }).writeQuestion(request, (err, result) => {
+		written = result.question;
+	});
+	return written;
+};
 
 const subject = {
 	stableId: 'made:Person.birthday',
@@ -32,8 +55,7 @@ const deathCard = {
 // --------------------------------------------------
 // THE WHOLE TEXT
 
-const question = writeMatchingQuestion({
-	questionFormName: 'matchingInstructionsState',
+const question = writeQuestion({
 	subject,
 	candidateList: [birthCard, deathCard],
 	guidanceList: [],
@@ -64,7 +86,7 @@ checkEqual('the cards by number', question.cardByNumber, {
 checkEqual('the IDs by number', question.stableIdListByNumber, { 1: ['card:a'], 2: ['card:b'] });
 
 const addressText = [
-	'bridgeEvidenceRenderer-derivedJudgeSlot-v1',
+	'plain-v1',
 	wording.systemPrompt,
 	typedUserPrompt,
 	'Which candidate element has the same meaning, in the same context, as the source element?',
@@ -75,8 +97,7 @@ checkEqual('the address', question.promptHash, createHash('sha256').update(addre
 // --------------------------------------------------
 // IDENTICAL CARDS ARE SHOWN ONCE
 
-const twinQuestion = writeMatchingQuestion({
-	questionFormName: 'matchingInstructionsState',
+const twinQuestion = writeQuestion({
 	subject,
 	candidateList: [{ ...birthCard, stableId: 'card:z' }, birthCard, deathCard],
 	guidanceList: [],
@@ -90,8 +111,7 @@ checkEqual('the text is the same', twinQuestion.userPrompt, typedUserPrompt);
 // --------------------------------------------------
 // GUIDANCE, AND THE OWNER'S DEFINITION
 
-const guided = writeMatchingQuestion({
-	questionFormName: 'matchingInstructionsState',
+const guided = writeQuestion({
 	subject,
 	candidateList: [birthCard],
 	guidanceList: ['Be kind.', 'Be quick.'],
@@ -102,13 +122,31 @@ checkEqual(
 	`${wording.systemPrompt}\nGUIDANCE (rules you must follow if possible):\n  - Be kind.\n  - Be quick.`,
 );
 
-const hashOwned = (owningDefinition) =>
-	writeMatchingQuestion({
-		questionFormName: 'owningConstructDefinitionState',
+const writeOwned = (owningDefinition) =>
+	writeQuestion({
+		questionForm: ownerForm,
 		subject: { ...subject, owningDefinition },
 		candidateList: [birthCard],
 		guidanceList: [],
-	}).promptHash;
-checkTrue('the owner is part of that address', hashOwned('A human being.') !== hashOwned(null));
+	});
+checkTrue('the owner is part of that address', writeOwned('A human being.').promptHash !== writeOwned(null).promptHash);
+
+// --------------------------------------------------
+// WHAT A JUDGE IS SHOWN BESIDE THE CARDS
+
+const shownFields = { name: 'birthday', exampleList: ['1 May', '2 June'], note: '' };
+checkEqual('the instructions and the element', question.judgeState, {
+	matchingInstructions: wording.systemPrompt,
+	sourceElement: shownFields,
+});
+checkEqual('the element with its owner', writeOwned('A human being.').judgeState, {
+	sourceElement: { ...shownFields, owner: 'A human being.' },
+});
+checkEqual('and without one', writeOwned(null).judgeState, { sourceElement: shownFields });
+
+const wrongForm = { ...plainForm, stateFieldNameList: ['sourceElement', 'weather'] };
+makeMatchingWording({ questionFormName: 'toy', wording, questionForm: wrongForm }).describeQuestion({}, (err) =>
+	checkIncludes('a field nobody can write', err, 'stateFieldNameList has weather'),
+);
 
 finish();

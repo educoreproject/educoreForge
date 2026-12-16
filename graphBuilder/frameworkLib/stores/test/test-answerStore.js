@@ -49,7 +49,7 @@ if (databaseFilePathToFill) {
 }
 
 // --------------------------------------------------
-// EMBEDDINGS, AND AN ANSWER THAT WAS REFUSED
+// EMBEDDINGS, AN ANSWER THAT WAS REFUSED, AND ONE THAT NOBODY WAS CALLED FOR
 
 makeTestStores(({ stores, databaseFilePath }) => {
 	const model = { embeddingModelVersion: 'model-a', embeddingDims: 1024 };
@@ -88,6 +88,13 @@ makeTestStores(({ stores, databaseFilePath }) => {
 	stores.saveJudgeAnswer({ ...partOfAddress, judgeAnswer: answerOf('x'), paidCall }, isRefused('no wording, saved', 'rendererVersion is missing'));
 
 	stores.getJudgeAnswer(address, (err, answer) => checkEqual('no answer yet', [err, answer], ['', null]));
+	const freeAddress = { ...address, promptHash: 'cd'.repeat(32) };
+	const freeAnswer = { ...freeAddress, judgeAnswer: answerOf('free'), generation: 'g', paidCall: null };
+	stores.saveJudgeAnswer(freeAnswer, (err, { judgeAnswer }) =>
+		checkEqual('an answer that nobody was called for', [err, judgeAnswer], ['', answerOf('free')]),
+	);
+	checkEqual('it has no cost', countRows({ databaseFilePath, tableName: 'judgmentFillingSpend' }), 0);
+
 	checkEqual('three calls have a row', countRows({ databaseFilePath, tableName: 'paidCalls' }), 3);
 	stores.close();
 
@@ -98,7 +105,7 @@ makeTestStores(({ stores, databaseFilePath }) => {
 		checkEqual('it saved and was killed', [output, signal], ['first', 'SIGKILL']);
 
 		const database = new Database(databaseFilePath);
-		checkEqual('the answer is there', JSON.parse(database.prepare('SELECT judgmentJson FROM judgmentCacheEntries').pluck().get()), answerOf('first'));
+		checkEqual('the answer is there', JSON.parse(database.prepare('SELECT judgmentJson FROM judgmentCacheEntries WHERE promptHash = ?').pluck().get(address.promptHash)), answerOf('first'));
 		checkEqual(
 			'and its cost, for publishing',
 			database.prepare('SELECT fillingSpendCallListJson FROM judgmentFillingSpend').pluck().get(),

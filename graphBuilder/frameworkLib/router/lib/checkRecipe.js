@@ -3,6 +3,7 @@
 // Asks whether a recipe can be made at all, before anything is forged or bought. These are the
 // questions its validator can't answer: they need the plugins and the starting manifest.
 
+const { choosePairings } = require('../../choosePairings');
 const { runAtMost } = require('../../runAtMost');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -23,24 +24,42 @@ const listMissingBases = ({ recipe, baseBlockRefIdByStandardKey }) => {
 		.map((standardKey) => `${standardKey} is bridged, and is neither in standardList nor in the starting manifest`);
 };
 
+// A misspelled judge or wording is found here, and not after an hour of forging.
+const listUnknownParts = ({ recipe, listPlugins }) =>
+	[
+		{ fieldName: 'judgeName', pluginKind: 'judge' },
+		{ fieldName: 'questionFormName', pluginKind: 'question' },
+	].flatMap(({ fieldName, pluginKind }) => {
+		const knownList = listPlugins({ pluginKind });
+		return recipe.bridgeList
+			.map((bridgeEntry) => bridgeEntry[fieldName])
+			.filter((partName) => partName !== undefined && !knownList.includes(partName))
+			.map((partName) => `there is no ${pluginKind} ${partName}. There are: ${knownList.join(', ')}`);
+	});
+
 // checkRecipe({ recipe, baseBlockRefIdByStandardKey, callPlugin, listPlugins }, callback)
-//     -> for each of the recipe's bridges, the pairings its source lists for its target
+//     -> for each of the recipe's bridges, the pairings that it is made from
 const checkRecipe = ({ recipe, baseBlockRefIdByStandardKey, callPlugin, listPlugins }, callback) => {
 	const faultList = [
 		...listUnknownStandards({ recipe, listPlugins }),
 		...listMissingBases({ recipe, baseBlockRefIdByStandardKey }),
+		...listUnknownParts({ recipe, listPlugins }),
 	];
 	if (faultList.length > 0) {
 		callback(`${moduleName}: ${faultList.join('; ')}`);
 		return;
 	}
 
-	const findPairings = ({ source, target }, done) => {
-		const localCallback = (err, { pairingList = [] } = {}) => {
-			const wantedList = pairingList.filter(({ targetStandardKey }) => targetStandardKey === target);
-			done(err || (wantedList.length === 0 && `${source} lists no bridge to ${target}`) || '', wantedList);
+	const findPairings = (bridgeEntry, done) => {
+		const localCallback = (err, listed) => {
+			if (err) {
+				done(err);
+				return;
+			}
+			const { fault, pairingList } = choosePairings({ ...bridgeEntry, ...listed });
+			done(fault, pairingList);
 		};
-		callPlugin({ pluginKind: 'bridge', pluginName: source, methodName: 'listPairings' }, localCallback);
+		callPlugin({ pluginKind: 'bridge', pluginName: bridgeEntry.source, methodName: 'listPairings' }, localCallback);
 	};
 	runAtMost({ limit: 1, itemList: recipe.bridgeList, worker: findPairings }, (err, pairingListList) =>
 		callback(err && `${moduleName}: ${err}`, pairingListList),

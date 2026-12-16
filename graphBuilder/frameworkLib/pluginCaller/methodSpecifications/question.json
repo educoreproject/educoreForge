@@ -20,6 +20,7 @@
 					{ "fieldName": "userPrompt", "valueType": "string", "required": true },
 					{ "fieldName": "instruction", "valueType": "string", "required": true },
 					{ "fieldName": "noneText", "valueType": "string", "required": true },
+					{ "fieldName": "judgeState", "valueType": "object", "required": true },
 					{ "fieldName": "sourceElement", "valueType": "object", "required": true },
 					{ "fieldName": "owningDefinition", "valueType": "stringOrNull", "required": true },
 					{ "fieldName": "cardByNumber", "valueType": "object", "required": true },
