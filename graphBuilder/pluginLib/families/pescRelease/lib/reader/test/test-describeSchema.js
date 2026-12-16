@@ -1,6 +1,6 @@
 'use strict';
 
-const { parseXmlTree } = require('../parseXmlTree');
+const { parseXmlTree } = require('../../../../../readers/lib/parseXmlTree');
 const { describeSchema } = require('../describeSchema');
 const { checkEqual, checkIncludes, finish } = require('../../../../../../test/testKit');
 

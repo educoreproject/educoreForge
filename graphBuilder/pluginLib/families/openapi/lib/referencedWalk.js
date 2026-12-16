@@ -1,5 +1,6 @@
 'use strict';
 
+const { findShapeFault } = require('./findShapeFault');
 const makeStableIds = require('./stableIds');
 const makeVendorExtension = require('./vendorExtension');
 const makeReadShape = require('./readShape');
@@ -128,8 +129,12 @@ const moduleFunction =
 		};
 
 		const walkSchema = ({ schemaName, schema, graphKit }) => {
+			const shapeFault = findShapeFault({ shape: schema });
+			if (shapeFault) {
+				return [`${schemaName}: ${shapeFault}`];
+			}
 			const findings = readShape({ shape: schema, position: 'schema', locator: '', ownerPointer: schemaName });
-			if (!schema || !schema.properties) {
+			if (!schema.properties) {
 				return [...findings.faultList, `${schemaName}: a schema without properties has no rule`];
 			}
 			const propertyNameList = Object.keys(schema.properties);

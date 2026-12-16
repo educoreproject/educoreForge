@@ -1,0 +1,15 @@
+{
+	"layerKey": "guide",
+	"displayName": "CEDS Ontology Guide Version 14, Appendix A (Conceptual Model)",
+	"layerVersion": "14",
+	"layerLabel": "CedsGuideLayer",
+	"defaultSnapshot": "01",
+	"sourceFileList": [
+		"ontologyGuideV14-conceptualModelConcept.tsv",
+		"ontologyGuideV14-tableA1-classConcept.tsv",
+		"ontologyGuideV14-tableA2-dateEventProperty.tsv",
+		"CEDS_Ontology_Guide_Version_14.pdf"
+	],
+	"roleList": ["DmeConcept"],
+	"edgeTypeList": ["DECLARES_CONCEPT", "HAS_PRIMARY_CONCEPT", "HAS_SECONDARY_CONCEPT", "HAS_EVENT_DATE_CONCEPT"]
+}
