@@ -1,7 +1,7 @@
 'use strict';
 
 const { isDeepStrictEqual } = require('util');
-const { isObject } = require('./contentDigest');
+const { findShapeFault } = require('../findShapeFault');
 
 // The files together hold one data model: a component that is in several of them must be the same in each.
 const uniteComponents = ({ documentList, schemaExclusionList }) => {
@@ -9,8 +9,9 @@ const uniteComponents = ({ documentList, schemaExclusionList }) => {
 	const faultList = [];
 
 	const addComponent = ({ schemaName, shape, sourceFileName }) => {
-		if (!isObject(shape)) {
-			faultList.push(`${schemaName}: in ${sourceFileName} it is not a schema`);
+		const shapeFault = findShapeFault({ shape });
+		if (shapeFault) {
+			faultList.push(`${schemaName}: in ${sourceFileName}, ${shapeFault}`);
 			return;
 		}
 		const known = componentByName.get(schemaName);

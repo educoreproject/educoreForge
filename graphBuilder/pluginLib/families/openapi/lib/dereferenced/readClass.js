@@ -1,7 +1,7 @@
 'use strict';
 
 const joinFindings = require('../joinFindings');
-const escapePointer = require('./escapePointer');
+const escapePointer = require('../escapePointer');
 const { compositionKeywordList } = require('./dereferencedKeywords.json');
 
 // The schemas inside a class that aren't its properties, each with its place and the way the class uses it.
@@ -85,7 +85,7 @@ const makeReadClass = ({ recognizeShape, keywordReader }) => {
 
 	return ({ shape, place }) => {
 		const findings = joinFindings([
-			...readKeywords({ shape, position: 'class', place }),
+			...readKeywords({ shape, position: 'schema', place }),
 			...listParts({ shape }).flatMap((part) => readPart({ part, classPlace: place })),
 			readRequired({ shape, place }),
 		]);

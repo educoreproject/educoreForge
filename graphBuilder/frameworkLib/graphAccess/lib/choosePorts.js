@@ -1,8 +1,10 @@
 'use strict';
 
-// The next two neighbouring ports, for Bolt and browser, that no running container has. Docker has the
-// last word: if it says a port is taken after all, startContainer asks again from the next pair.
+// The next two neighbouring ports, for Bolt and browser, that no running container has, and none
+// of our graphs, which may be stopped for now. Docker has the last word: if it says a port is taken after all, startContainer asks again from the next pair.
 
+const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const { findGraphs } = require('./findGraphs');
 const { runDocker } = require('./runDocker');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -28,12 +30,31 @@ const findFreePair = ({ publishedPortSet, firstPort, lastPort }) => {
 };
 
 const choosePorts = ({ firstPort, lastPort }, callback) => {
-	runDocker({ argumentList: ['ps', '--format', '{{.Ports}}'] }, (err, output) => {
+	const taskList = new taskListPlus();
+
+	taskList.push((args, next) => {
+		runDocker({ argumentList: ['ps', '--format', '{{.Ports}}'] }, (err, output) => {
+			next(err, { ...args, publishedPortSet: err ? undefined : readPublishedPorts(output.stdout) });
+		});
+	});
+
+	taskList.push((args, next) => {
+		findGraphs((err, result) => {
+			if (err) {
+				next(err);
+				return;
+			}
+			result.graphList.forEach(({ boltPort, browserPort }) => args.publishedPortSet.add(boltPort).add(browserPort));
+			next('', args);
+		});
+	});
+
+	pipeRunner(taskList.getList(), {}, (err, args) => {
 		if (err) {
 			callback(`${moduleName}: ${err}`);
 			return;
 		}
-		const pair = findFreePair({ publishedPortSet: readPublishedPorts(output.stdout), firstPort, lastPort });
+		const pair = findFreePair({ publishedPortSet: args.publishedPortSet, firstPort, lastPort });
 		if (!pair) {
 			callback(`${moduleName}: no two free ports from ${firstPort} to ${lastPort}`);
 			return;

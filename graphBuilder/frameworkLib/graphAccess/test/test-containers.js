@@ -49,7 +49,7 @@ const ourContainer = JSON.stringify([
 			Labels: { 'educoreForge.program': 'graphBuilder', 'educoreForge.creationId': 'c1' },
 			Env: ['NEO4J_AUTH=neo4j/none'],
 		},
-		HostConfig: { PortBindings: { '7687/tcp': [{ HostPort: '1' }], '7474/tcp': [{ HostPort: '2' }] } },
+		HostConfig: { PortBindings: { '7687/tcp': [{ HostPort: '7811' }], '7474/tcp': [{ HostPort: '7812' }] } },
 	},
 ]);
 const oneGraphOfOurs = { 'ps.out': `${ourId}\n`, 'inspect.out': ourContainer };
@@ -118,6 +118,19 @@ taskList.push((args, next) => {
 				checkEqual('remove', commandsThatStart('rm'), [`rm --force --volumes ${ourId}`]);
 				next('', args);
 			});
+		});
+	});
+});
+
+taskList.push((args, next) => {
+	answer({ ...oneGraphOfOurs, 'create.err': 'enough' });
+	graphAccess.createGraph(request, () => {
+		checkIncludes("a stopped graph of ours keeps its ports", commandsThatStart('create')[0], ':7813:7687');
+		answer({ ...oneGraphOfOurs, 'inspect.err': 'Error response from daemon: No such container: gone', 'inspect.out': ourContainer });
+		graphAccess.listGraphs({}, (err, result) => {
+			checkEqual('one that has just gone is no error', err, '');
+			checkEqual('and the others are listed', result && result.graphList.map(({ graphName }) => graphName), ['ourGraph']);
+			next('', args);
 		});
 	});
 });
