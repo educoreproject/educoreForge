@@ -1,0 +1,10 @@
+{
+	"recipeName": "caseRefresh",
+	"description": "Forge CASE, bridge it to CEDS and CTDL",
+	"startFromManifestId": "f7532ad5",
+	"standardList": ["case"],
+	"bridgeList": [
+		{ "source": "case", "target": "ceds" },
+		{ "source": "case", "target": "ctdl" }
+	]
+}

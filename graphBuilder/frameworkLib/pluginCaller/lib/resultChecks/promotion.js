@@ -5,10 +5,15 @@
 
 const { findRepeated } = require('./lib/findRepeated');
 
+const isObject = (statement) => statement !== null && typeof statement === 'object';
+
 const checkStatements = ({ statementByKey, findFault }) =>
 	statementByKey instanceof Map
 		? [...statementByKey]
-				.map(([statementKey, statement]) => ({ statementKey, fault: findFault(statement) }))
+				.map(([statementKey, statement]) => ({
+					statementKey,
+					fault: isObject(statement) ? findFault(statement) : 'is not an object',
+				}))
 				.filter(({ fault }) => fault)
 				.map(({ statementKey, fault }) => `statement ${statementKey}: ${fault}`)
 		: ['statementByKey is not a Map'];

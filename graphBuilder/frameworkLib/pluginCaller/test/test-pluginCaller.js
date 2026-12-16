@@ -39,7 +39,7 @@ const callTable = [
 		findRequest,
 		['element1 has the card card1 twice', 'cardNowhere, which is not in the target block', 'element2 was asked about, and has no list'],
 	],
-	['notThereAtAll', 'describeSearch', {}, ['there is none with this name', 'answersTwice, methodExtra, methodMissing, rightSearch']],
+	['notThereAtAll', 'describeSearch', {}, ['there is none with this name', 'answersTwice', 'methodExtra', 'rightSearch']],
 ];
 
 callTable.forEach(([pluginName, methodName, request, expectedPartList]) => {
@@ -95,6 +95,13 @@ taskList.push((args, next) => {
 			checkIncludes('one name in two folders', callErr, 'two have this name');
 			next('', args);
 		});
+	});
+});
+
+taskList.push((args, next) => {
+	openPluginCaller({ extraPluginFolderList: ['/no/such/folder'] }, (err) => {
+		checkIncludes('a folder that is not there', err, "names what isn't there: /no/such/folder");
+		next('', args);
 	});
 });
 

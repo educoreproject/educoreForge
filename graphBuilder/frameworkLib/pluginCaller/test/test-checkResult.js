@@ -106,6 +106,7 @@ const resultTable = [
 		[{ statementByKey: {} }, 'not a Map'],
 		[{ statementByKey: new Map([['s', { omittedKind: 'm' }]]) }, 'statement s: omittedKind m'],
 		[{ statementByKey: new Map([['s', { valueText: 7 }]]) }, 'valueText is not a text'],
+		[{ statementByKey: new Map([['s', null]]) }, 'statement s: is not an object'],
 	]],
 	['promotion', 'readGraphStatements', {}, undefined, { statementByKey: new Map([['s', {}]]), rebuiltFileList: [{ fileName: 'f', text: '' }] }, [
 		[{ statementByKey: new Map([['s', { omittedKind: 'k' }]]) }, 'the graph may not leave a statement out'],
