@@ -14,7 +14,7 @@ const schemaText = (definitionText) =>
 const writeFile = (fileName, content) => fs.writeFileSync(path.join(sourcePath, fileName), content);
 
 writeFile('b.xsd', schemaText(''));
-writeFile('a.xsd', schemaText('<xs:group name="G"/>'));
+writeFile('a.xsd', schemaText('<xs:complexType name="T"/>'));
 writeFile('readMe.md', 'not a schema');
 writeFile('manifest.json', '{"releaseEntry":{"version":"1.0.0"}}');
 fs.mkdirSync(path.join(sourcePath, 'donors'));
@@ -56,6 +56,7 @@ const checkRefused = (what, changedRequest, part) =>
 	});
 
 checkRefused('no such folder', { sourcePath: path.join(sourcePath, 'nowhere') }, 'ENOENT');
+checkRefused('facts without the manifest', { extraSourcePathByName: {} }, 'has no releaseManifestEntry');
 checkRefused(
 	'a manifest that is not JSON',
 	{ extraSourcePathByName: { releaseManifestEntry: path.join(sourcePath, 'readMe.md') } },
