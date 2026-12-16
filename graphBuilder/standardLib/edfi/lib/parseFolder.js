@@ -12,7 +12,11 @@ const fs = require('fs');
 const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
+const { runAtMost } = require('../../../frameworkLib/runAtMost');
+
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
+
+const openFileLimit = 20;
 
 const moduleFunction =
 	({ moduleName } = {}) =>
@@ -24,7 +28,8 @@ const moduleFunction =
 			// LIST THE FILES
 
 			taskList.push((args, next) => {
-				fs.readdir(path.join(sourcePath, inputName), { recursive: true }, (err, entryNameList) => {
+				const folderPath = path.join(sourcePath, inputName);
+				fs.readdir(folderPath, { recursive: true }, (err, entryNameList) => {
 					if (err) {
 						next(`${moduleName}: ${err.message}`);
 						return;
@@ -33,40 +38,34 @@ const moduleFunction =
 						.filter((entryName) => entryName.endsWith(fileExtension))
 						.sort()
 						.map((entryName) => `${inputName}/${entryName}`);
+					// Without this, a release that names its files otherwise would read as an empty model.
+					if (sourceFileNameList.length === 0) {
+						next(`${moduleName}: no ${fileExtension} file in ${folderPath}`);
+						return;
+					}
 					next('', { ...args, sourceFileNameList });
 				});
 			});
 
 			// --------------------------------------------------
-			// READ AND PARSE EACH
+			// READ AND PARSE THEM
+
+			const parseOneFile = (sourceFileName, done) => {
+				readText({ filePath: path.join(sourcePath, sourceFileName) }, (err, result) => {
+					if (err) {
+						done(err);
+						return;
+					}
+					parseFile({ text: result.text, sourceFileName }, (parseError, parsedFile) =>
+						done(parseError, { sourceInputName: inputName, sourceFileRelativePath: sourceFileName, parsedFile }),
+					);
+				});
+			};
 
 			taskList.push((args, next) => {
-				const fileTaskList = new taskListPlus();
-
-				args.sourceFileNameList.forEach((sourceFileName) => {
-					fileTaskList.push((fileArgs, nextFile) => {
-						readText({ filePath: path.join(sourcePath, sourceFileName) }, (err, result) =>
-							nextFile(err, { ...fileArgs, text: result?.text }),
-						);
-					});
-					fileTaskList.push((fileArgs, nextFile) => {
-						parseFile({ text: fileArgs.text, sourceFileName }, (err, parsedFile) => {
-							if (err) {
-								nextFile(err);
-								return;
-							}
-							fileArgs.parsedFileList.push({
-								sourceInputName: inputName,
-								sourceFileRelativePath: sourceFileName,
-								parsedFile,
-							});
-							nextFile('', fileArgs);
-						});
-					});
-				});
-
-				pipeRunner(fileTaskList.getList(), { parsedFileList: [] }, (err, fileArgs) =>
-					next(err, { ...args, parsedFileList: fileArgs?.parsedFileList }),
+				const { sourceFileNameList } = args;
+				runAtMost({ limit: openFileLimit, itemList: sourceFileNameList, worker: parseOneFile }, (err, parsedFileList) =>
+					next(err, { ...args, parsedFileList }),
 				);
 			});
 
