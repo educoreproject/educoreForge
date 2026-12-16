@@ -65,7 +65,7 @@ const makeMadeUpPromotion = ({ promotionResultFolder, graphName, verdictChangeBy
 			...{ inventedTotal: 0, lostTotal: 0, explicitlyOmittedTotal: 0, explicitlyOmittedByKind: {}, roundTripClean: true },
 		}));
 		const promotionCheck = {
-			...{ passed: true, graphName: 'DEV_madeUp', newGraphName: graphName, finishedAt: '2026-12-16T12:00:00.000Z' },
+			...{ passed: true, graphName: 'DEV_madeUp', newGraphName: graphName, finishedAt: '2026-12-16T12:00:00.000Z', manifestId: 'madeUpManifest' },
 			...{ graphContractSha256: 'c0ffee', standardList, roundTripList },
 			...checkChange,
 		};

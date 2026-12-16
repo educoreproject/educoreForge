@@ -1,15 +1,20 @@
 'use strict';
 
-// The downloads of one promoted graph: two zips a standard, and downloads.json, in one new folder.
+// The downloads of one promoted graph: two zips a standard, and downloads.json, in one new folder; and, when the graph's
+// manifest is published, the mapping-layer files, the hub card files and publicationDownloads.json beside them.
 //
-//     makeDownloads({ settings, rulesFilePath, graphName }, callback)
-//       ->  callback(err, { downloadFolderPath, rulesFileSha256, offeredFileCount, withheldList, notInGraphList })
+//     makeDownloads({ settings, stores, rulesFilePath, graphName }, callback)
+//       ->  callback(err, { downloadFolderPath, rulesFileSha256, offeredFileCount, withheldList, notInGraphList, publicLabel, publicationFileCount })
 //
-// It opens no graph and no store: promotion's result folder says what the graph holds. Every standard in the graph must
+// It opens no graph: promotion's result folder says what the graph holds. The store and the record of published addresses
+// are read, never written, and only for the mapping layers and hub cards; an unpublished manifest gets none of those, and
+// one printed line says so. Those files pass the gate (gatePublications) in the writing folder before it is renamed; a red
+// gate makes nothing, and the writing folder is left for a look. Every standard in the graph must
 // have a row in the rules, or nothing is made, so a standard nobody has ruled on is never offered by accident. The files
 // are written in a folder beside the final one and it is renamed once they all are; a folder already there is refused,
 // never written over. The date is the day promotion finished, so the same promotion always gives the same bytes.
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
@@ -21,6 +26,9 @@ const { readSourceUrlRecord } = require('./sourceUrlRecord');
 const { makeSourceZip } = require('./makeSourceZip');
 const { makeGraphZip } = require('./makeGraphZip');
 const { downloadEntryOf, downloadsManifestOf } = require('./downloadEntry');
+const { renderPublications } = require('./publications/renderPublications');
+const { gatePublications } = require('./publications/gatePublications');
+const { publicationListingOf, listingFileName } = require('./publications/publicationListing');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -145,7 +153,45 @@ const makeStandardDownloads = ({ settings, rules, graphFacts, promotionFolderPat
 // --------------------------------------------------
 // THE RUN
 
-const makeDownloads = ({ settings, rulesFilePath, graphName }, callback) => {
+// --------------------------------------------------
+// THE MAPPING LAYERS AND HUB CARDS, FOR A PUBLISHED MANIFEST ONLY
+
+const sha256Of = (contentBuffer) => crypto.createHash('sha256').update(contentBuffer).digest('hex');
+
+const makePublications = ({ stores, rules, graphFacts, manifestId }, callback) => {
+	const { xLog } = process.global;
+	stores.readManifestPublication({ manifestId }, (err, { publicLabel } = {}) => {
+		if (err) {
+			callback(err);
+			return;
+		}
+		if (publicLabel === null) {
+			xLog.status(`${moduleName}: mapping layers, hub cards and ${listingFileName}: not made, because manifest ${manifestId} is not published`);
+			callback('', { publicLabel: null, publicationFileList: [] });
+			return;
+		}
+		renderPublications({ stores, manifestId, downloadRules: rules }, (renderErr, rendered) => {
+			if (renderErr) {
+				callback(renderErr);
+				return;
+			}
+			const publicationFileList = rendered.fileList.map(({ relativePath, contentText }) => ({ fileName: relativePath, contentBuffer: Buffer.from(contentText, 'utf8') }));
+			const fileFactList = publicationFileList.map(({ fileName, contentBuffer }) => ({ relativePath: fileName, byteSize: contentBuffer.length, sha256: sha256Of(contentBuffer) }));
+			const made = publicationListingOf({
+				...{ graphName: graphFacts.graphName, publicLabel, manifestId, generatedAt: graphFacts.generatedDate },
+				...{ fileFactList, layerVersionList: rendered.layerVersionList, hubFileList: rendered.hubFileList },
+			});
+			if (made.error) {
+				callback(`${moduleName}: ${made.error}`);
+				return;
+			}
+			const listingBuffer = Buffer.from(`${JSON.stringify(made.listing, null, '\t')}\n`, 'utf8');
+			callback('', { publicLabel, gatedFileList: rendered.fileList, publicationFileList: [...publicationFileList, { fileName: listingFileName, contentBuffer: listingBuffer }] });
+		});
+	});
+};
+
+const makeDownloads = ({ settings, stores, rulesFilePath, graphName }, callback) => {
 	const { xLog } = process.global;
 	const { downloadFolder } = settings.downloads;
 	const finalPath = path.join(downloadFolder, graphName);
@@ -179,6 +225,10 @@ const makeDownloads = ({ settings, rulesFilePath, graphName }, callback) => {
 
 	taskList.push((args, next) => {
 		const { promotionCheck } = args;
+		if (typeof promotionCheck.manifestId !== 'string' || promotionCheck.manifestId === '') {
+			next(`${moduleName}: ${graphName}: its check file has no manifestId to find the mapping layers by`);
+			return;
+		}
 		if (!datePattern.test(promotionCheck.finishedAt || '')) {
 			next(`${moduleName}: ${graphName}: its check file has no finishedAt to date the downloads by`);
 			return;
@@ -205,13 +255,22 @@ const makeDownloads = ({ settings, rulesFilePath, graphName }, callback) => {
 		pipeRunner(standardTaskList.getList(), { entryList: [], fileList: [] }, (err, made = {}) => next(err, { ...args, ...made }));
 	});
 
+	taskList.push((args, next) => {
+		const { rules, graphFacts, promotionCheck } = args;
+		makePublications({ stores, rules, graphFacts, manifestId: promotionCheck.manifestId }, (err, publications) => next(err, { ...args, publications }));
+	});
+
 	// --------------------------------------------------
 	// THE FOLDER
 
 	taskList.push((args, next) => {
-		const { graphFacts, entryList, fileList } = args;
+		const { graphFacts, entryList, fileList, publications } = args;
 		const manifest = downloadsManifestOf({ ...graphFacts, entryList });
-		const allFileList = [...fileList, { fileName: manifestFileName, contentBuffer: Buffer.from(`${JSON.stringify(manifest, null, '\t')}\n`, 'utf8') }];
+		const allFileList = [
+			...fileList,
+			{ fileName: manifestFileName, contentBuffer: Buffer.from(`${JSON.stringify(manifest, null, '\t')}\n`, 'utf8') },
+			...publications.publicationFileList,
+		];
 		fs.mkdir(writingPath, (mkdirError) => {
 			if (mkdirError) {
 				next(`${moduleName}: ${mkdirError.message}`);
@@ -220,10 +279,39 @@ const makeDownloads = ({ settings, rulesFilePath, graphName }, callback) => {
 			const writeTaskList = new taskListPlus();
 			allFileList.forEach(({ fileName, contentBuffer }) => {
 				writeTaskList.push((writeArgs, writeNext) => {
-					fs.writeFile(path.join(writingPath, fileName), contentBuffer, (err) => writeNext(err ? `${moduleName}: ${err.message}` : '', writeArgs));
+					const filePath = path.join(writingPath, fileName);
+					fs.mkdir(path.dirname(filePath), { recursive: true }, (dirError) => {
+						if (dirError) {
+							writeNext(`${moduleName}: ${dirError.message}`);
+							return;
+						}
+						fs.writeFile(filePath, contentBuffer, (err) => writeNext(err ? `${moduleName}: ${err.message}` : '', writeArgs));
+					});
 				});
 			});
 			pipeRunner(writeTaskList.getList(), {}, (err) => next(err, { ...args, manifest }));
+		});
+	});
+
+	taskList.push((args, next) => {
+		const { gatedFileList } = args.publications;
+		if (!gatedFileList) {
+			next('', args);
+			return;
+		}
+		gatePublications({ folderPath: writingPath, fileList: gatedFileList, gateSettings: settings.downloads }, (err, { allGreen, fileReportList } = {}) => {
+			if (err) {
+				next(err);
+				return;
+			}
+			const redList = fileReportList.filter(({ isGreen }) => !isGreen);
+			xLog.status(`${moduleName}: gate: ${fileReportList.length - redList.length} of ${fileReportList.length} mapping-layer files green`);
+			if (!allGreen) {
+				const redText = redList.map(({ relativePath, check, detail }) => `${relativePath} (${Object.keys(check).filter((name) => !check[name]).join(', ')}: ${String(detail || '').trim().slice(0, 200)})`).join('; ');
+				next(`${moduleName}: the gate is red, so nothing was moved into place; the files are in ${writingPath}: ${redText}`);
+				return;
+			}
+			next('', args);
 		});
 	});
 
@@ -236,10 +324,11 @@ const makeDownloads = ({ settings, rulesFilePath, graphName }, callback) => {
 			callback(err);
 			return;
 		}
-		const { rulesFileSha256, manifest, fileList, rules } = args;
+		const { rulesFileSha256, manifest, fileList, rules, publications } = args;
 		const graphStandardKeyList = manifest.entryList.map(({ standardKey }) => standardKey);
 		callback('', {
 			...{ downloadFolderPath: finalPath, rulesFileSha256, offeredFileCount: fileList.length },
+			...{ publicLabel: publications.publicLabel, publicationFileCount: publications.publicationFileList.length },
 			withheldList: manifest.entryList.filter(({ available }) => !available).map(({ downloadId }) => downloadId),
 			notInGraphList: rules.offeredStandardList.map(({ standardKey }) => standardKey).filter((standardKey) => !graphStandardKeyList.includes(standardKey)),
 		});

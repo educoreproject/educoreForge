@@ -1,8 +1,10 @@
 'use strict';
 
-// The files a person downloads from the website: two zips for each standard of a promoted graph, and downloads.json. It
-// opens no graph and no store; it reads promotion's result folder and the publishers' snapshots, and writes one new folder.
-// The licence rules are data, in lib/downloadRules.json, and each run prints that file's sha256.
+// The files a person downloads from the website: two zips for each standard of a promoted graph, and downloads.json; and,
+// for a published manifest, the mapping-layer sets, contexts and registries, the hub card files, and publicationDownloads.json.
+// It opens no graph. It reads promotion's result folder and the publishers' snapshots, reads (never writes) the store and the
+// record of published addresses for the layers and cards, and writes one new folder. The licence rules are data, in
+// lib/downloadRules.json, and each run prints that file's sha256.
 
 const path = require('path');
 
@@ -14,9 +16,9 @@ const rulesFilePath = path.join(__dirname, 'lib', 'downloadRules.json');
 
 const moduleFunction =
 	({ moduleName } = {}) =>
-	({ settings }) => {
+	({ settings, stores }) => {
 		const actionByName = {
-			makeDownloads: ({ graphName }, callback) => makeDownloads({ settings, rulesFilePath, graphName }, callback),
+			makeDownloads: ({ graphName }, callback) => makeDownloads({ settings, stores, rulesFilePath, graphName }, callback),
 		};
 
 		const run = ({ actionName, ...request }, callback) => {

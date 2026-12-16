@@ -67,9 +67,9 @@ const makeMadeUpPlugins = () => {
 		facetNameList: ['source', 'graph'],
 		graphFacetKindList: ['statementListing', 'rebuiltSource'],
 		offeredStandardList: [
-			{ standardKey: 'madeUpFarms', groupName: 'Farms', graphFacetKind: 'rebuiltSource', layerKeyList: [], descriptionText: 'Made-up farms' },
-			{ standardKey: 'madeUpPets', groupName: 'Pets', graphFacetKind: 'statementListing', layerKeyList: ['fleas'], descriptionText: 'Made-up pets' },
-			{ standardKey: 'madeUpSecrets', groupName: 'Secrets', graphFacetKind: 'statementListing', layerKeyList: [], descriptionText: 'Made-up secrets' },
+			{ standardKey: 'madeUpFarms', groupName: 'Farms', graphFacetKind: 'rebuiltSource', layerKeyList: [], subjectLabelPropertyName: null, descriptionText: 'Made-up farms' },
+			{ standardKey: 'madeUpPets', groupName: 'Pets', graphFacetKind: 'statementListing', layerKeyList: ['fleas'], subjectLabelPropertyName: 'name', descriptionText: 'Made-up pets' },
+			{ standardKey: 'madeUpSecrets', groupName: 'Secrets', graphFacetKind: 'statementListing', layerKeyList: [], subjectLabelPropertyName: null, descriptionText: 'Made-up secrets' },
 		],
 		licenceHoldList: [
 			{ standardKey: 'madeUpSecrets', facetList: ['source', 'graph'], unavailableReason: 'Withheld: made up.', rulingText: 'a test' },

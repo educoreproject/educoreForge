@@ -1,5 +1,5 @@
 {
-	"comment": "What the downloads tool offers, and what it holds back. Every standard in the graph must have a row in offeredStandardList, or the run is refused by name: a standard is never offered, or left out, by accident. A licence hold names the facets withheld and why; a withheld facet gets an entry with available false and no file, and none of its bytes may appear anywhere in the folder. licenceNoticeList: notices that must travel in every zip of that standard (NOTICE.txt at the zip root), with the agreement file and its sha256 when there is one. graphFacetKind: rebuiltSource means the graph zip holds the files promotion rebuilt (rebuiltSource/ in its result folder); statementListing means it holds the statements, one per line. The educore project keeps a copy of this file; each run prints this file's sha256 so a stale copy can be seen.",
+	"comment": "What the downloads tool offers, and what it holds back. Every standard in the graph must have a row in offeredStandardList, or the run is refused by name: a standard is never offered, or left out, by accident. A licence hold names the facets withheld and why; a withheld facet gets an entry with available false and no file, and none of its bytes may appear anywhere in the folder. licenceNoticeList: notices that must travel in every zip of that standard (NOTICE.txt at the zip root), with the agreement file and its sha256 when there is one. graphFacetKind: rebuiltSource means the graph zip holds the files promotion rebuilt (rebuiltSource/ in its result folder); statementListing means it holds the statements, one per line. The educore project keeps a copy of this file; each run prints this file's sha256 so a stale copy can be seen. subjectLabelPropertyName (ML3.1 Q42, table ruled by AMBER_JOURNEY 2026-10-26 O-2; moved here from the old layerPublicationRules.json, WICKED_CHAISE 2026-12-16): the node property, written by the forge, that holds the standard's own name for an element; a mapping set's subject_label is its first value, read verbatim from the base block; null for a standard no layer maps from.",
 	"facetNameList": [
 		"source",
 		"graph"
@@ -14,6 +14,7 @@
 			"groupName": "CASE",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "path",
 			"descriptionText": "CASE 1.1 (1EdTech Competencies and Academic Standards Exchange): the OpenAPI 3.0 data model from the publisher's YAML (components.schemas: schemas, properties, enumerations)"
 		},
 		{
@@ -24,6 +25,7 @@
 				"guide",
 				"textRepair"
 			],
+			"subjectLabelPropertyName": null,
 			"descriptionText": "Common Education Data Standards ontology (RDF/XML), with the Ontology Guide and text-repair layers"
 		},
 		{
@@ -31,6 +33,7 @@
 			"groupName": "CLR",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "path",
 			"descriptionText": "CLR 2.0 (1EdTech Comprehensive Learner Record): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations; 28 of its schemas are CLR's own copies of Open Badges 3.0's)"
 		},
 		{
@@ -38,6 +41,7 @@
 			"groupName": "Credential Transparency Description Language (CTDL)",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": null,
 			"descriptionText": "CTDL: Credential Engine's credential vocabulary (JSON-LD: classes, properties, concept schemes and concepts)"
 		},
 		{
@@ -45,6 +49,7 @@
 			"groupName": "Credential Transparency Description Language (CTDL)",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": null,
 			"descriptionText": "CTDL-ASN: the CTDL Achievement Standards Network profile, for competency frameworks (JSON-LD)"
 		},
 		{
@@ -52,6 +57,7 @@
 			"groupName": "Credential Transparency Description Language (CTDL)",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": null,
 			"descriptionText": "CTDL-QData: the CTDL Quantitative Data vocabulary, for outcome and statistical data (JSON-LD)"
 		},
 		{
@@ -59,6 +65,7 @@
 			"groupName": "DCMI Metadata Terms",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": null,
 			"descriptionText": "DCMI Metadata Terms (dcterms), the RDF vocabulary"
 		},
 		{
@@ -66,6 +73,7 @@
 			"groupName": "Ed-Fi Data Standard",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "path",
 			"descriptionText": "Ed-Fi Data Standard (MetaEd model and descriptor code values)"
 		},
 		{
@@ -73,6 +81,7 @@
 			"groupName": "EduAPI",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "path",
 			"descriptionText": "EduAPI 1.0 (1EdTech Edu-API): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations)"
 		},
 		{
@@ -80,6 +89,7 @@
 			"groupName": "EDUcore DME Ontology",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": null,
 			"descriptionText": "The EDUcore DME ontology and its SHACL shapes (Turtle)"
 		},
 		{
@@ -87,6 +97,7 @@
 			"groupName": "JEDx",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "path",
 			"descriptionText": "JEDx (Jobs and Employment Data Exchange): the JEDx Open API Specification 1.0.0 (HR Open Standards Consortium), its four OpenAPI bundles' components.schemas as one data model (schemas, properties, code lists)"
 		},
 		{
@@ -94,6 +105,7 @@
 			"groupName": "LIF",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "path",
 			"descriptionText": "LIF 2.0 (the LIF Initiative's Learner Information Framework): the OpenAPI 3.0 data model (components.schemas: entities, inline objects, properties, enumerations), Apache License 2.0 (its LICENSE is in the source download)"
 		},
 		{
@@ -101,6 +113,7 @@
 			"groupName": "MedBiquitous",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "name",
 			"descriptionText": "MedBiquitous (AAMC health professions education standards): its XML Schema portfolio as one standard of fifteen schema sets (complex types, fields, enumerations, references), from the publisher repository github.com/medbiq/medbiq at 8f5c74a5. Under the MedBiquitous Standards Public License and Terms of Use (https://www.medbiq.org/license): the schemas' own copyright notices are kept; the graph is a derivative made by educoreForge, not an official MedBiquitous specification (the notices are in LICENSE in the source download)"
 		},
 		{
@@ -108,6 +121,7 @@
 			"groupName": "OneRoster",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "path",
 			"descriptionText": "OneRoster 1.2 Gradebook (1EdTech K-12 gradebook service): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations) of line items, categories, score scales and results"
 		},
 		{
@@ -115,6 +129,7 @@
 			"groupName": "OneRoster",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "path",
 			"descriptionText": "OneRoster 1.2 Resources (1EdTech K-12 resources service): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations) of the learning resources assigned to classes, courses and users"
 		},
 		{
@@ -122,6 +137,7 @@
 			"groupName": "OneRoster",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "path",
 			"descriptionText": "OneRoster 1.2 Rostering (1EdTech K-12 rostering service): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations) of people, organisations, academic sessions, courses, classes, enrollments and demographics"
 		},
 		{
@@ -129,6 +145,7 @@
 			"groupName": "Open Badges",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "path",
 			"descriptionText": "Open Badges 3.0 (1EdTech): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations)"
 		},
 		{
@@ -136,6 +153,7 @@
 			"groupName": "Academic ePortfolio",
 			"graphFacetKind": "rebuiltSource",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "name",
 			"descriptionText": "PESC Academic ePortfolio message schema with the library schemas it imports"
 		},
 		{
@@ -143,6 +161,7 @@
 			"groupName": "College Transcript",
 			"graphFacetKind": "rebuiltSource",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "name",
 			"descriptionText": "PESC College Transcript message schema with the library schemas it imports"
 		},
 		{
@@ -150,6 +169,7 @@
 			"groupName": "College Transcript",
 			"graphFacetKind": "rebuiltSource",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "name",
 			"descriptionText": "PESC College Transcript message schema with the library schemas it imports"
 		},
 		{
@@ -157,6 +177,7 @@
 			"groupName": "Document Request",
 			"graphFacetKind": "rebuiltSource",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "name",
 			"descriptionText": "PESC Document Request message schema with the library schemas it imports"
 		},
 		{
@@ -164,6 +185,7 @@
 			"groupName": "Document Response",
 			"graphFacetKind": "rebuiltSource",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "name",
 			"descriptionText": "PESC Document Response message schema with the library schemas it imports"
 		},
 		{
@@ -171,6 +193,7 @@
 			"groupName": "High School Transcript",
 			"graphFacetKind": "rebuiltSource",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "name",
 			"descriptionText": "PESC High School Transcript message schema with the library schemas it imports"
 		},
 		{
@@ -178,6 +201,7 @@
 			"groupName": "PESC College Transcript in JSON-LD",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "termCurie",
 			"descriptionText": "PESC_LD v0.0.2: the JSON-LD College Transcript application profile (TAP CSVs, with the publisher's SHACL as a second oracle)"
 		},
 		{
@@ -185,6 +209,7 @@
 			"groupName": "Learning Record",
 			"graphFacetKind": "rebuiltSource",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "name",
 			"descriptionText": "PESC Learning Record message schema with the library schemas it imports"
 		},
 		{
@@ -192,6 +217,7 @@
 			"groupName": "Test Score Report",
 			"graphFacetKind": "rebuiltSource",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "name",
 			"descriptionText": "PESC Test Score Report message schema with the library schemas it imports"
 		},
 		{
@@ -199,6 +225,7 @@
 			"groupName": "SCD",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": null,
 			"descriptionText": "IEEE 1484.20.3 Shareable Competency Definitions, the working draft as open-source Markdown (classes, properties and value vocabularies)"
 		},
 		{
@@ -206,6 +233,7 @@
 			"groupName": "SCD",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": null,
 			"descriptionText": "IEEE 1484.20.3-2022 Shareable Competency Definitions, the 2022 edition as open-source Markdown (not the IEEE publication)"
 		},
 		{
@@ -213,6 +241,7 @@
 			"groupName": "SEDM",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "name",
 			"descriptionText": "SEDM (the Special Education Data Model), from the working group's working documents (no published version): the element map sheet's SEDM-flagged elements with their option sets, and the IDEA compliance structures"
 		},
 		{
@@ -220,6 +249,7 @@
 			"groupName": "SIF Implementation Specification",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": "xpath",
 			"descriptionText": "SIF Implementation Specification spreadsheet (159 objects, flattened)"
 		},
 		{
@@ -227,6 +257,7 @@
 			"groupName": "EDUcore Use Cases",
 			"graphFacetKind": "statementListing",
 			"layerKeyList": [],
+			"subjectLabelPropertyName": null,
 			"descriptionText": "The EDUcore Enhanced Cockburn use cases, release 1.0 (format v0.11): seven vetted cases with their shared stories, actors, conditions, events, value drivers and subjects, and every citation of another standard as its author wrote it. TQ's own standard (EDUcore), no licence hold."
 		}
 	],

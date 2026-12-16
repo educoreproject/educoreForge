@@ -42,11 +42,21 @@ const allBytesOf = (folderPath) =>
 		})
 		.join('');
 
+// The manifest of a made-up graph is not published, so the run makes no mapping layers and no hub cards, and says so.
+// They are tested on their own (test-renderPublications.js); here nothing else of the store is opened.
+const askedManifestIdList = [];
+const unpublishedStores = {
+	readManifestPublication: ({ manifestId }, callback) => {
+		askedManifestIdList.push(manifestId);
+		callback('', { publicLabel: null });
+	},
+};
+
 const taskList = new taskListPlus();
 const addRun = ({ downloadFolderName, graphName = 'DEMO_madeUp', caseRulesFilePath = rulesFilePath }, check) => {
 	taskList.push((args, next) => {
 		const settings = settingsFor(downloadFolderName);
-		makeDownloads({ settings, rulesFilePath: caseRulesFilePath, graphName }, (err, made = {}) => {
+		makeDownloads({ settings, stores: unpublishedStores, rulesFilePath: caseRulesFilePath, graphName }, (err, made = {}) => {
 			check(err, made, path.join(settings.downloads.downloadFolder, graphName));
 			next('', args);
 		});
@@ -66,6 +76,9 @@ addRun({ downloadFolderName: 'first' }, (err, made, folderPath) => {
 	checkEqual('nothing left beside it', fs.readdirSync(path.dirname(folderPath)), ['DEMO_madeUp']);
 	checkEqual('the run says what it held', made.withheldList, ['madeUpSecrets-graph', 'madeUpSecrets-source']);
 	checkIncludes('and prints the rules\' sha256', statusList.join('\n'), `sha256 ${made.rulesFileSha256}`);
+	checkEqual('it asks whether the promoted manifest is published', askedManifestIdList, ['madeUpManifest']);
+	checkIncludes('and says the layers and cards were not made', statusList.join('\n'), 'not made, because manifest madeUpManifest is not published');
+	checkEqual('and counts none', [made.publicLabel, made.publicationFileCount], [null, 0]);
 	const manifest = JSON.parse(fs.readFileSync(path.join(folderPath, 'downloads.json'), 'utf8'));
 	checkEqual('the old format\'s head', { ...manifest, entryList: manifest.entryList.length }, {
 		...{ manifestFormat: 'educoreStandardDownloads/2', graphName: 'DEMO_madeUp', graphContractSha256: 'c0ffee' },

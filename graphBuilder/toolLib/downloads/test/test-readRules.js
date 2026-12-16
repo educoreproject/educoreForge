@@ -64,6 +64,9 @@ addCase({ caseName: 'oddKind', change: (rules) => (rules.offeredStandardList[0].
 addCase({ caseName: 'offeredTwice', change: (rules) => rules.offeredStandardList.push(rules.offeredStandardList[0]) }, (err) =>
 	checkIncludes('a standard offered twice', err, 'is offered twice')
 );
+addCase({ caseName: 'noLabelProperty', change: (rules) => delete rules.offeredStandardList[0].subjectLabelPropertyName }, (err) =>
+	checkIncludes('a standard with no subject label property, not even null', err, 'has no subjectLabelPropertyName')
+);
 addCase({ caseName: 'noSum', change: (rules) => (rules.licenceNoticeList.find(({ agreementRelativePath }) => agreementRelativePath).agreementSha256 = '') }, (err) =>
 	checkIncludes('an agreement without its sum', err, 'has no sha256')
 );

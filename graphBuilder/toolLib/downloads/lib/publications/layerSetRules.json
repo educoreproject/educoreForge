@@ -1,0 +1,175 @@
+{
+	"comment": "What a mapping-layer set, its contexts and its registries say, as data. Ported from the old lib/layer-registry/layerPublicationRules.json and the constants of layerPublication.js and sssomExporter.js; every value here is a spelling already published, so change none without telling the website. renderedBy names the program that rendered a set; it stands in the set's rendering_of line and is the one value that differs from the old renderer's files. A machine layer renders judge blocks only (machineProducerKindList). The subject label of an element comes from the downloads rules (offeredStandardList subjectLabelPropertyName), never from here. Every layer's rows are published whole, a held standard's included: mapping is not distribution (TQ Q38), so every set says public_filter \"none\"; a held hub's cards are refused, which is distribution. registrationStatusList is the ISO/IEC 11179 list the address file's layerStatusChanges CHECK holds; linkml lets any text stand as mapping_set_group, so the registry renderer and the gate check it against this list.",
+	"renderedBy": "educoreForge graphBuilder toolLib/downloads/lib/publications (mappingLayers step 4)",
+	"sssomVersion": "1.1",
+	"sssomSchemaReleaseText": "sssom-schema 1.1.0a5; validated with sssom-py 0.4.21",
+	"statusNoteText": "the registration status is in the registry document, never in a set (a status change must not change a set's bytes)",
+	"machineProducerKindList": [
+		"inferred"
+	],
+	"resolutionByProducerKind": {
+		"authored": "specified",
+		"inferred": "judged"
+	},
+	"methodByResolution": {
+		"specified": "semapv:ManualMappingCuration",
+		"judged": "semapv:CompositeMatching"
+	},
+	"justificationList": [
+		"semapv:ManualMappingCuration",
+		"semapv:CompositeMatching",
+		"semapv:MappingReview",
+		"semapv:SemanticSimilarityThresholdMatching"
+	],
+	"machineColumnList": [
+		"subject_id",
+		"predicate_id",
+		"object_id",
+		"mapping_justification",
+		"object_label",
+		"confidence",
+		"subject_source",
+		"subject_source_version",
+		"object_source",
+		"object_source_version",
+		"mapping_tool",
+		"mapping_tool_version",
+		"predicate_asserted_by",
+		"source_label"
+	],
+	"subjectLabelColumn": "subject_label",
+	"subjectLabelFollowsColumn": "subject_id",
+	"recordIdColumn": "record_id",
+	"judgedSubjectColumn": "judged_subject_id",
+	"judgeSummaryColumnByName": {
+		"judgePickConfidence": "judge_pick_confidence",
+		"judgeTopProbability": "judge_top_probability",
+		"judgeRunnerUpMargin": "judge_runner_up_margin"
+	},
+	"rationaleColumn": "mapping_rationale",
+	"noTermFound": {
+		"columnList": [
+			"mapping_cardinality",
+			"comment"
+		],
+		"objectId": "sssom:NoTermFound",
+		"objectIri": "https://w3id.org/sssom/NoTermFound",
+		"predicateId": "skos:mappingRelation",
+		"cardinality": "1:0",
+		"abstainedCommentText": "abstained: the producer judged that no offered card answers this subject",
+		"noCardCommentStart": "no card: ",
+		"unclassifiedText": "unclassified"
+	},
+	"setExtensionSlotNameList": [
+		"sssom_schema_release",
+		"legacy_curie_map",
+		"rendering_of"
+	],
+	"machineLeadingExtensionSlotNameList": [
+		"source_label",
+		"predicate_asserted_by"
+	],
+	"machineOnlyExtensionSlotNameList": [
+		"member_block_list"
+	],
+	"publicFilterSlotName": "public_filter",
+	"publicFilterNoneText": "none",
+	"extensionPropertyStart": "https://w3id.org/EDUcore/sssom/extension#",
+	"extensionTypeHint": "xsd:string",
+	"mappingSetIdUrnStart": "urn:educore:decisionBlock:",
+	"urnPrefix": "urn",
+	"legacySubjectExpansionPattern": "urn:educore:{standardKey}:",
+	"legacyHubSourcePattern": "urn:educore:hub:{hubName}:",
+	"authorIdSeparator": "|",
+	"carriedCuratedSlotNameList": [
+		"mapping_provider",
+		"object_source",
+		"object_source_version",
+		"comment"
+	],
+	"contextTermColonEscape": "%3A",
+	"setFileName": "set.sssom.tsv",
+	"contextFolderName": "context",
+	"registryFileName": "registry.sssom.yml",
+	"siteRegistryRelativePath": "registry/layers.sssom.yml",
+	"layerFolderName": "layer",
+	"registryDescriptionText": "EDUcore mapping-layer registry. Each mapping_set_reference is one frozen layer version: mapping_set_id is its pinned tag URI; mirror_from is its content-addressed URI (layer/<layerKey>/sha256/<contentId>); mapping_set_group is its EFFECTIVE ISO/IEC 11179 registration status (the latest statusChangeList entry, else the status it was published with); last_updated is the date of that status; local_name is the rendered set beside this document. No URI resolves publicly yet (no w3id registration).",
+	"siteRegistryTitleText": "EDUcore mapping layers",
+	"siteRegistryDescriptionText": "Every EDUcore mapping layer; each import is one layer's registry, whose id is the layer's floating URI (layer/<layerKey>) and which lists its versions.",
+	"addressStart": "https://w3id.org/EDUcore/",
+	"edcPrefix": "edc",
+	"literalCharacterText": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:",
+	"forbiddenPieceTextList": [
+		"",
+		".",
+		".."
+	],
+	"absoluteAddressStartList": [
+		"https://",
+		"http://"
+	],
+	"predicateAddressStartByPrefix": {
+		"skos": "http://www.w3.org/2004/02/skos/core#",
+		"owl": "http://www.w3.org/2002/07/owl#",
+		"edc": "https://w3id.org/EDUcore/"
+	},
+	"builtInAddressStartByPrefix": {
+		"skos": "http://www.w3.org/2004/02/skos/core#",
+		"owl": "http://www.w3.org/2002/07/owl#",
+		"semapv": "https://w3id.org/semapv/vocab/",
+		"sssom": "https://w3id.org/sssom/",
+		"rdfs": "http://www.w3.org/2000/01/rdf-schema#"
+	},
+	"elementSpellingList": [
+		{
+			"comment": "A standard whose stableIds are absolute addresses is spelled <curiePrefix>:<the rest> in an element address (cedsElementUri-110326, TQ 2026-11-03).",
+			"standardName": "CEDS",
+			"curiePrefix": "ceds",
+			"stableIdStart": "https://w3id.org/CEDStandards/terms/"
+		}
+	],
+	"registrationStatusList": [
+		"Incomplete",
+		"Candidate",
+		"Recorded",
+		"Qualified",
+		"Standard",
+		"Preferred Standard",
+		"Superseded",
+		"Retired"
+	],
+	"listingFileName": "publicationDownloads.json",
+	"listingFormat": "educorePublicationDownloads/1",
+	"publicationFileKindList": [
+		{
+			"kind": "mappingSet",
+			"format": "text/tab-separated-values (SSSOM/TSV)",
+			"relativePathPattern": "^mappingLayers/layer/(?<layerKey>[^/]+)/(?<versionTag>[^/]+)/set\\.sssom\\.tsv$"
+		},
+		{
+			"kind": "mappingContext",
+			"format": "application/ld+json",
+			"relativePathPattern": "^mappingLayers/layer/(?<layerKey>[^/]+)/(?<versionTag>[^/]+)/context/(?<standardKey>[^/]+)\\.jsonld$"
+		},
+		{
+			"kind": "layerRegistry",
+			"format": "application/yaml (SSSOM mapping registry)",
+			"relativePathPattern": "^mappingLayers/layer/(?<layerKey>[^/]+)/registry\\.sssom\\.yml$"
+		},
+		{
+			"kind": "siteRegistry",
+			"format": "application/yaml (SSSOM mapping registry)",
+			"relativePathPattern": "^mappingLayers/registry/layers\\.sssom\\.yml$"
+		},
+		{
+			"kind": "hubCardsCsv",
+			"format": "text/csv",
+			"relativePathPattern": "^hubCards/(?<hubSegment>[^/]+)/(?<hubReleaseSegment>[^/]+)/cards\\.csv$"
+		},
+		{
+			"kind": "hubCardsJsonLd",
+			"format": "application/ld+json",
+			"relativePathPattern": "^hubCards/(?<hubSegment>[^/]+)/(?<hubReleaseSegment>[^/]+)/cards\\.jsonld$"
+		}
+	]
+}

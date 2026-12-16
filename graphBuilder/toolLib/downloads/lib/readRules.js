@@ -30,8 +30,11 @@ const findFaults = (rules) => {
 
 	return [
 		...twiceList(offeredKeyList).map((standardKey) => `${standardKey} is offered twice`),
-		...offeredStandardList.flatMap(({ standardKey, groupName, descriptionText, graphFacetKind, layerKeyList }) => [
+		...offeredStandardList.flatMap(({ standardKey, groupName, descriptionText, graphFacetKind, layerKeyList, subjectLabelPropertyName }) => [
 			...(!standardKey || !groupName || !descriptionText ? [`an offered row lacks standardKey, groupName or descriptionText: ${standardKey}`] : []),
+			...(subjectLabelPropertyName !== null && !(typeof subjectLabelPropertyName === 'string' && subjectLabelPropertyName.length > 0)
+				? [`${standardKey} has no subjectLabelPropertyName (a property name, or null for a standard no layer maps from)`]
+				: []),
 			...(!graphFacetKindList.includes(graphFacetKind) ? [`${standardKey} has graphFacetKind '${graphFacetKind}'; the kinds are ${graphFacetKindList.join(', ')}`] : []),
 			...(!Array.isArray(layerKeyList) ? [`${standardKey} has no layerKeyList`] : []),
 		]),

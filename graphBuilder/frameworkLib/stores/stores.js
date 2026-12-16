@@ -11,6 +11,7 @@ const makeDecisionStore = require('./lib/decisionStore');
 const makeManifestStore = require('./lib/manifestStore');
 const makeAnswerStore = require('./lib/answerStore');
 const makePublishedCheck = require('./lib/publishedCheck');
+const makePublishedLayers = require('./lib/publishedLayers');
 const makeFindId = require('./lib/findId');
 const makeBlockShelf = require('./lib/blockShelf');
 
@@ -37,6 +38,7 @@ const openStores = ({ databaseFilePath, publishedAddressFilePath }, callback) =>
 			...makeManifestStore({ database, isManifestPublished: publishedCheck.isManifestPublished }),
 			...makeAnswerStore({ database }),
 			...publishedCheck,
+			...makePublishedLayers({ publishedAddressFilePath }),
 			...makeFindId({ database }),
 			blockShelf,
 			close,

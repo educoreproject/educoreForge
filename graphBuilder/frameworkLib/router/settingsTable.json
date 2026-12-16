@@ -16,6 +16,9 @@
 		{ "sectionName": "embedder", "settingName": "apiKeyEnvironmentName", "settingType": "text" },
 		{ "sectionName": "promotion", "settingName": "promotionResultFolder", "settingType": "text" },
 		{ "sectionName": "downloads", "settingName": "downloadFolder", "settingType": "text" },
+		{ "sectionName": "downloads", "settingName": "sssomProgram", "settingType": "text" },
+		{ "sectionName": "downloads", "settingName": "linkmlValidateProgram", "settingType": "text" },
+		{ "sectionName": "downloads", "settingName": "sssomSchemaFile", "settingType": "text" },
 		{ "sectionName": "plugins", "settingName": "extraPluginFolderList", "settingType": "textList" }
 	]
 }
