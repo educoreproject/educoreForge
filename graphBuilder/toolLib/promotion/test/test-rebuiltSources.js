@@ -25,14 +25,21 @@ makeSnapshot('madeUpPets', checksum);
 makeSnapshot('madeUpPets/layers/notes', checksum);
 makeSnapshot('madeUpFarms', 'f'.repeat(64));
 
+// what each was given as the nodes of its standard
+const baseByFolder = {};
+
 // The plugin says what it was given: the source's side from the folder, the graph's from the nodes.
 const callPlugin = ({ pluginName, methodName, request }, callback) => {
+	if (methodName === 'readSourceStatements') {
+		const { sourceFolder, baseNodeList } = request;
+		baseByFolder[path.relative(madeUpFolder, sourceFolder)] = baseNodeList;
+	}
 	const answerByMethod = {
 		describeComparison: () => ({ omittedKindList: ['outside'], omissionText: 'What is outside.' }),
-		readSourceStatements: ({ sourceFolder, baseNodeList }) => ({
+		readSourceStatements: ({ sourceFolder }) => ({
 			statementByKey: new Map([
 				[path.relative(madeUpFolder, sourceFolder), {}],
-				[`base ${baseNodeList && baseNodeList.length}`, { omittedKind: 'outside' }],
+				['service', { omittedKind: 'outside' }],
 			]),
 		}),
 		readGraphStatements: ({ nodeList }) => ({
@@ -81,6 +88,10 @@ const addCase = (request, check) => {
 const layerRootList = [{ sourceName: 'Pets', layerKey: 'notes', snapshotKey: '01' }];
 addCase({ standardRootList: [pets], layerRootList }, ({ reasonList, roundTripList }) => {
 	checkEqual('a standard and its layer', reasonList, []);
+	checkEqual('a layer is given its standard', baseByFolder, {
+		[petsFolder]: undefined,
+		[layerFolder]: [{ stableId: petsFolder }],
+	});
 	checkEqual('both are written', writtenList, ['madeUpPets', 'madeUpPets:notes']);
 	checkEqual('their numbers', roundTripList[1], {
 		...{ subjectKey: 'madeUpPets:notes', snapshotKey: '01', isLayer: true, omissionText: 'What is outside.' },

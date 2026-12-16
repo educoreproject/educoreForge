@@ -45,8 +45,8 @@ const compareStatements = ({ sourceStatementByKey, graphStatementByKey }) => {
 	});
 
 	return {
-		// Nothing compared with nothing isn't clean.
-		roundTripClean: countByClass.invented === 0 && countByClass.lost === 0 && sourceStatementByKey.size > 0,
+		// A comparison in which nothing was the same on both sides has shown nothing.
+		roundTripClean: countByClass.invented === 0 && countByClass.lost === 0 && countByClass.matched > 0,
 		sourceStatementCount: sourceStatementByKey.size,
 		graphStatementCount: graphStatementByKey.size,
 		matchedTotal: countByClass.matched,

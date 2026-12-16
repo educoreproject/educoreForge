@@ -42,6 +42,7 @@ checkEqual('all the same is clean', compare({ a: {} }, { a: {} }).roundTripClean
 checkEqual('something lost is not', compare({ a: {}, b: {} }, { a: {} }).roundTripClean, false);
 checkEqual('something invented is not', compare({ a: {} }, { a: {}, b: {} }).roundTripClean, false);
 checkEqual('nothing against nothing is not', compare({}, {}).roundTripClean, false);
+checkEqual('nor is a source that is all left out', compare({ a: { omittedKind: 'outside' } }, {}).roundTripClean, false);
 
 const many = Object.fromEntries(Array.from({ length: 150 }, (nothing, index) => [`k${index}`, {}]));
 const { inventedTotal, inventedList } = compare({ a: {} }, many);

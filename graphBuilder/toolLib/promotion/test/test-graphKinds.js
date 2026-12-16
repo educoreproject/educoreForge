@@ -29,6 +29,7 @@ checkEqual('a scratch graph goes', answerFor('DEV_a'), { allowed: true, reason: 
 checkEqual('a demo goes', answerFor('DEMO_a').allowed, true);
 checkEqual('a gold stays', answerFor('GOLD_a').allowed, false);
 checkIncludes('and one under evaluation', answerFor('GOLD_EVAL_a').reason, 'GOLD_EVAL_ is never torn down');
-checkIncludes('a name of no kind stays', answerFor('neoBrain').reason, 'starts with none of');
+checkEqual('a name of no kind stays', answerFor('neoBrain').allowed, false);
+checkIncludes('and says why', answerFor('neoBrain').reason, 'starts with none of');
 
 finish();
