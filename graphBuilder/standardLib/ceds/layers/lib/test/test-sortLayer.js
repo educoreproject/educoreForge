@@ -20,7 +20,10 @@ const sort = (changed) => {
 };
 
 checkEqual('a layer', sort(), [[], [], 1, ['HAS']]);
-checkEqual('an item that the root does not declare', sort({ edgeList: graph.edgeList.slice(2) })[1], ['unread|item|DmeItem|of another role, or not declared once']);
+checkEqual('an item that the root does not declare', sort({ edgeList: [graph.edgeList[0], graph.edgeList[2]] })[1], ['unread|item|DmeItem|of another role, or not declared once']);
+checkEqual('a layer that the standard does not hold', sort({ edgeList: graph.edgeList.slice(1) })[1], [
+	'unread|layer|HAS_LAYER|not held by the standard once',
+]);
 checkEqual('no root', sort({ nodeList: graph.nodeList.slice(1), edgeList: [] }), [['the layer has no root'], [], 0, []]);
 checkEqual('two roots', sort({ nodeList: [...graph.nodeList, graph.nodeList[0]] })[0], ['the layer has several roots']);
 checkEqual('an edge to nothing', sort({ edgeList: [makeEdge('item HAS gone')] })[0], ['the edge HAS item gone leads nowhere']);

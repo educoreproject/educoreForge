@@ -13,7 +13,9 @@ const sourceProfile = {
 		{ columnName: 'valueConstraint', carriage: 'byConstraintType' },
 		{ columnName: 'valueClass', carriage: 'crossRefLines' },
 	],
-	knownConflictList: [{ shapeID: 'Person', propertyID: 'x:name', columnName: 'mandatory', resolvedCellText: 'TRUE' }],
+	knownConflictList: [
+		{ shapeID: 'Person', propertyID: 'x:name', columnName: 'mandatory', cellTextList: ['FALSE', 'TRUE'], resolvedCellText: 'TRUE' },
+	],
 };
 const makeRow = (sourceFileName, changed) => ({
 	sourceFileName,
@@ -57,6 +59,9 @@ checkEqual('a constraint is a list or one text', [constraintOf('picklist'), cons
 
 checkEqual('a conflict nobody knows', merge(makeRow('a.csv', { severity: 'low' }), makeRow('b.csv', { severity: 'high' })).faultList, [
 	'a.csv line 2, b.csv line 2: Person x:name has different texts in severity: low | high',
+]);
+checkEqual('a known conflict, with other texts', merge(makeRow('a.csv', { mandatory: 'FALSE' }), makeRow('b.csv', { mandatory: '' })).faultList, [
+	'a.csv line 2, b.csv line 2: Person x:name has different texts in mandatory: FALSE | ',
 ]);
 checkEqual('an empty line', merge(makeRow('a.csv', { valueClass: 'A\n\nB' })).faultList, ['a.csv line 2: an empty line in the list valueClass']);
 
