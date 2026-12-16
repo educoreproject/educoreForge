@@ -1,0 +1,375 @@
+{
+	"comment": "What the downloads tool offers, and what it holds back. Every standard in the graph must have a row in offeredStandardList, or the run is refused by name: a standard is never offered, or left out, by accident. A licence hold names the facets withheld and why; a withheld facet gets an entry with available false and no file, and none of its bytes may appear anywhere in the folder. licenceNoticeList: notices that must travel in every zip of that standard (NOTICE.txt at the zip root), with the agreement file and its sha256 when there is one. graphFacetKind: rebuiltSource means the graph zip holds the files promotion rebuilt (rebuiltSource/ in its result folder); statementListing means it holds the statements, one per line. The educore project keeps a copy of this file; each run prints this file's sha256 so a stale copy can be seen.",
+	"offeredStandardList": [
+		{
+			"standardKey": "case",
+			"groupName": "CASE",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "CASE 1.1 (1EdTech Competencies and Academic Standards Exchange): the OpenAPI 3.0 data model from the publisher's YAML (components.schemas: schemas, properties, enumerations)"
+		},
+		{
+			"standardKey": "ceds",
+			"groupName": "CEDS Ontology",
+			"graphFacetKind": "rebuiltSource",
+			"layerKeyList": [
+				"guide",
+				"textRepair"
+			],
+			"descriptionText": "Common Education Data Standards ontology (RDF/XML), with the Ontology Guide and text-repair layers"
+		},
+		{
+			"standardKey": "clr",
+			"groupName": "CLR",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "CLR 2.0 (1EdTech Comprehensive Learner Record): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations; 28 of its schemas are CLR's own copies of Open Badges 3.0's)"
+		},
+		{
+			"standardKey": "ctdl",
+			"groupName": "Credential Transparency Description Language (CTDL)",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "CTDL: Credential Engine's credential vocabulary (JSON-LD: classes, properties, concept schemes and concepts)"
+		},
+		{
+			"standardKey": "ctdlasn",
+			"groupName": "Credential Transparency Description Language (CTDL)",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "CTDL-ASN: the CTDL Achievement Standards Network profile, for competency frameworks (JSON-LD)"
+		},
+		{
+			"standardKey": "ctdlqdata",
+			"groupName": "Credential Transparency Description Language (CTDL)",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "CTDL-QData: the CTDL Quantitative Data vocabulary, for outcome and statistical data (JSON-LD)"
+		},
+		{
+			"standardKey": "dcterms",
+			"groupName": "DCMI Metadata Terms",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "DCMI Metadata Terms (dcterms), the RDF vocabulary"
+		},
+		{
+			"standardKey": "edfi",
+			"groupName": "Ed-Fi Data Standard",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "Ed-Fi Data Standard (MetaEd model and descriptor code values)"
+		},
+		{
+			"standardKey": "eduapi",
+			"groupName": "EduAPI",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "EduAPI 1.0 (1EdTech Edu-API): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations)"
+		},
+		{
+			"standardKey": "educoredmeontology",
+			"groupName": "EDUcore DME Ontology",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "The EDUcore DME ontology and its SHACL shapes (Turtle)"
+		},
+		{
+			"standardKey": "jedx",
+			"groupName": "JEDx",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "JEDx (Jobs and Employment Data Exchange): the JEDx Open API Specification 1.0.0 (HR Open Standards Consortium), its four OpenAPI bundles' components.schemas as one data model (schemas, properties, code lists)"
+		},
+		{
+			"standardKey": "lif",
+			"groupName": "LIF",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "LIF 2.0 (the LIF Initiative's Learner Information Framework): the OpenAPI 3.0 data model (components.schemas: entities, inline objects, properties, enumerations), Apache License 2.0 (its LICENSE is in the source download)"
+		},
+		{
+			"standardKey": "medbiq",
+			"groupName": "MedBiquitous",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "MedBiquitous (AAMC health professions education standards): its XML Schema portfolio as one standard of fifteen schema sets (complex types, fields, enumerations, references), from the publisher repository github.com/medbiq/medbiq at 8f5c74a5. Under the MedBiquitous Standards Public License and Terms of Use (https://www.medbiq.org/license): the schemas' own copyright notices are kept; the graph is a derivative made by educoreForge, not an official MedBiquitous specification (the notices are in LICENSE in the source download)"
+		},
+		{
+			"standardKey": "onerostergradebook",
+			"groupName": "OneRoster",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "OneRoster 1.2 Gradebook (1EdTech K-12 gradebook service): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations) of line items, categories, score scales and results"
+		},
+		{
+			"standardKey": "onerosterresources",
+			"groupName": "OneRoster",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "OneRoster 1.2 Resources (1EdTech K-12 resources service): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations) of the learning resources assigned to classes, courses and users"
+		},
+		{
+			"standardKey": "onerosterrostering",
+			"groupName": "OneRoster",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "OneRoster 1.2 Rostering (1EdTech K-12 rostering service): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations) of people, organisations, academic sessions, courses, classes, enrollments and demographics"
+		},
+		{
+			"standardKey": "openbadges",
+			"groupName": "Open Badges",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "Open Badges 3.0 (1EdTech): the OpenAPI 3.0 data model (components.schemas: schemas, properties, enumerations)"
+		},
+		{
+			"standardKey": "pescacademiceportfolio1v0v0",
+			"groupName": "Academic ePortfolio",
+			"graphFacetKind": "rebuiltSource",
+			"layerKeyList": [],
+			"descriptionText": "PESC Academic ePortfolio message schema with the library schemas it imports"
+		},
+		{
+			"standardKey": "pesccollegetranscript1v7v0",
+			"groupName": "College Transcript",
+			"graphFacetKind": "rebuiltSource",
+			"layerKeyList": [],
+			"descriptionText": "PESC College Transcript message schema with the library schemas it imports"
+		},
+		{
+			"standardKey": "pesccollegetranscript1v8v0",
+			"groupName": "College Transcript",
+			"graphFacetKind": "rebuiltSource",
+			"layerKeyList": [],
+			"descriptionText": "PESC College Transcript message schema with the library schemas it imports"
+		},
+		{
+			"standardKey": "pescdocumentrequest1v0v0",
+			"groupName": "Document Request",
+			"graphFacetKind": "rebuiltSource",
+			"layerKeyList": [],
+			"descriptionText": "PESC Document Request message schema with the library schemas it imports"
+		},
+		{
+			"standardKey": "pescdocumentresponse1v0v0",
+			"groupName": "Document Response",
+			"graphFacetKind": "rebuiltSource",
+			"layerKeyList": [],
+			"descriptionText": "PESC Document Response message schema with the library schemas it imports"
+		},
+		{
+			"standardKey": "peschighschooltranscript1v6v0",
+			"groupName": "High School Transcript",
+			"graphFacetKind": "rebuiltSource",
+			"layerKeyList": [],
+			"descriptionText": "PESC High School Transcript message schema with the library schemas it imports"
+		},
+		{
+			"standardKey": "pescld",
+			"groupName": "PESC College Transcript in JSON-LD",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "PESC_LD v0.0.2: the JSON-LD College Transcript application profile (TAP CSVs, with the publisher's SHACL as a second oracle)"
+		},
+		{
+			"standardKey": "pesclearningrecord1v0v0",
+			"groupName": "Learning Record",
+			"graphFacetKind": "rebuiltSource",
+			"layerKeyList": [],
+			"descriptionText": "PESC Learning Record message schema with the library schemas it imports"
+		},
+		{
+			"standardKey": "pesctestscorereport1v1v0",
+			"groupName": "Test Score Report",
+			"graphFacetKind": "rebuiltSource",
+			"layerKeyList": [],
+			"descriptionText": "PESC Test Score Report message schema with the library schemas it imports"
+		},
+		{
+			"standardKey": "scd",
+			"groupName": "SCD",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "IEEE 1484.20.3 Shareable Competency Definitions, the working draft as open-source Markdown (classes, properties and value vocabularies)"
+		},
+		{
+			"standardKey": "scd2022",
+			"groupName": "SCD",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "IEEE 1484.20.3-2022 Shareable Competency Definitions, the 2022 edition as open-source Markdown (not the IEEE publication)"
+		},
+		{
+			"standardKey": "sedm",
+			"groupName": "SEDM",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "SEDM (the Special Education Data Model), from the working group's working documents (no published version): the element map sheet's SEDM-flagged elements with their option sets, and the IDEA compliance structures"
+		},
+		{
+			"standardKey": "sif260928",
+			"groupName": "SIF Implementation Specification",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "SIF Implementation Specification spreadsheet (159 objects, flattened)"
+		},
+		{
+			"standardKey": "usecase",
+			"groupName": "EDUcore Use Cases",
+			"graphFacetKind": "statementListing",
+			"layerKeyList": [],
+			"descriptionText": "The EDUcore Enhanced Cockburn use cases, release 1.0 (format v0.11): seven vetted cases with their shared stories, actors, conditions, events, value drivers and subjects, and every citation of another standard as its author wrote it. TQ's own standard (EDUcore), no licence hold."
+		}
+	],
+	"licenceHoldList": [
+		{
+			"standardKey": "case",
+			"facetList": [
+				"source",
+				"graph"
+			],
+			"unavailableReason": "Withheld under the 1EdTech Specification Document License (https://www.imsglobal.org/license.html; the CASE YAML's own header: 'Use of this specification to develop products or services is governed by the license with 1EdTech'): its §4 licenses using the Specification to develop and distribute PRODUCTS that implement it, and §5 grants no right to create modifications or derivatives of 1EdTech documents, so neither the specification's bytes nor a graph derived from them is redistributed here. The round trip was still run against this graph; its totals are shown.",
+			"rulingText": "TQ 2026-10-23 (plan nextStandards-102326 Q-N1, via BRONZE_CROWN; wave-2 work order 2026-10-24): 1EdTech standards are treated like Ed-Fi, forged and bridged with both download facets withheld"
+		},
+		{
+			"standardKey": "clr",
+			"facetList": [
+				"source",
+				"graph"
+			],
+			"unavailableReason": "Withheld under the 1EdTech Specification Document License (https://www.imsglobal.org/license.html; the CLR OpenAPI document's own info.license names it 'IMS Global Specification Document License'): its §4 licenses using the Specification to develop and distribute PRODUCTS that implement it, and §5 grants no right to create modifications or derivatives of 1EdTech documents, so neither the specification's bytes nor a graph derived from them is redistributed here. The round trip was still run against this graph; its totals are shown.",
+			"rulingText": "TQ 2026-10-23 (plan nextStandards-102326 Q-N1, via BRONZE_CROWN; wave-2 work order 2026-10-24): 1EdTech standards are treated like Ed-Fi, forged and bridged with both download facets withheld"
+		},
+		{
+			"standardKey": "edfi",
+			"facetList": [
+				"source",
+				"graph"
+			],
+			"unavailableReason": "Withheld under the Ed-Fi Alliance License Agreement: its §3.1(a) and §3.5 do not permit redistributing the Ed-Fi model or works derived from it without the Ed-Fi Alliance's written consent. The round trip was still run against this graph; its totals are shown.",
+			"rulingText": "IVORY_QUEST 2026-10-15, approving CORAL_BEACON's proposal: both Ed-Fi entries unavailable until TQ rules otherwise"
+		},
+		{
+			"standardKey": "eduapi",
+			"facetList": [
+				"source",
+				"graph"
+			],
+			"unavailableReason": "Withheld under the 1EdTech Specification Document License (https://www.imsglobal.org/license.html; the document's own info.license, 'IMS Global Specification Document License'): its §4 licenses using the Specification to develop and distribute PRODUCTS that implement it, and §5 grants no right to create modifications or derivatives of 1EdTech documents, so neither the specification's bytes nor a graph derived from them is redistributed here. The round trip was still run against this graph; its totals are shown.",
+			"rulingText": "TQ 2026-10-23 (plan nextStandards-102326 Q-N1, via BRONZE_CROWN; wave-2 work order 2026-10-24): 1EdTech standards are treated like Ed-Fi, forged and bridged with both download facets withheld"
+		},
+		{
+			"standardKey": "onerostergradebook",
+			"facetList": [
+				"source",
+				"graph"
+			],
+			"unavailableReason": "Withheld under the 1EdTech Specification Document License (https://www.imsglobal.org/license.html; the OneRoster 1.2 Gradebook OpenAPI document's own info.license names it 'IMS Global Specification Document License', and its publisher package's SKILL.md says 'license: proprietary'): its §4 licenses using the Specification to develop and distribute PRODUCTS that implement it, and §5 grants no right to create modifications or derivatives of 1EdTech documents, so neither the specification's bytes nor a graph derived from them is redistributed here. The round trip was still run against this graph; its totals are shown.",
+			"rulingText": "TQ 2026-10-23 (plan nextStandards-102326 Q-N1, via BRONZE_CROWN; wave-3 work order 2026-10-24): 1EdTech standards are treated like Ed-Fi, forged and bridged with both download facets withheld"
+		},
+		{
+			"standardKey": "onerosterresources",
+			"facetList": [
+				"source",
+				"graph"
+			],
+			"unavailableReason": "Withheld under the 1EdTech Specification Document License (https://www.imsglobal.org/license.html; the OneRoster 1.2 Resources OpenAPI document's own info.license names it 'IMS Global Specification Document License', and its publisher package's SKILL.md says 'license: proprietary'): its §4 licenses using the Specification to develop and distribute PRODUCTS that implement it, and §5 grants no right to create modifications or derivatives of 1EdTech documents, so neither the specification's bytes nor a graph derived from them is redistributed here. The round trip was still run against this graph; its totals are shown.",
+			"rulingText": "TQ 2026-10-23 (plan nextStandards-102326 Q-N1, via BRONZE_CROWN; wave-3 work order 2026-10-24): 1EdTech standards are treated like Ed-Fi, forged and bridged with both download facets withheld"
+		},
+		{
+			"standardKey": "onerosterrostering",
+			"facetList": [
+				"source",
+				"graph"
+			],
+			"unavailableReason": "Withheld under the 1EdTech Specification Document License (https://www.imsglobal.org/license.html; the OneRoster 1.2 Rostering OpenAPI document's own info.license names it 'IMS Global Specification Document License', and its publisher package's SKILL.md says 'license: proprietary'): its §4 licenses using the Specification to develop and distribute PRODUCTS that implement it, and §5 grants no right to create modifications or derivatives of 1EdTech documents, so neither the specification's bytes nor a graph derived from them is redistributed here. The round trip was still run against this graph; its totals are shown.",
+			"rulingText": "TQ 2026-10-23 (plan nextStandards-102326 Q-N1, via BRONZE_CROWN; wave-3 work order 2026-10-24): 1EdTech standards are treated like Ed-Fi, forged and bridged with both download facets withheld"
+		},
+		{
+			"standardKey": "openbadges",
+			"facetList": [
+				"source",
+				"graph"
+			],
+			"unavailableReason": "Withheld under the 1EdTech Specification Document License (https://www.imsglobal.org/license.html): its §4 licenses using the Specification to develop and distribute PRODUCTS that implement it, and §5 grants no right to create modifications or derivatives of 1EdTech documents, so neither the specification's bytes nor a graph derived from them is redistributed here. The round trip was still run against this graph; its totals are shown.",
+			"rulingText": "TQ 2026-10-23 (plan nextStandards-102326 Q-N1, via BRONZE_CROWN): 1EdTech standards are treated like Ed-Fi, forged and bridged with both download facets withheld"
+		},
+		{
+			"standardKey": "sedm",
+			"facetList": [
+				"source",
+				"graph"
+			],
+			"unavailableReason": "Withheld: the held SEDM files are WORKING DOCUMENTS of the SEDM working group, not a published release, and they carry no licence line (forges/sedm/assets/standardSourceData/01/README_PROVENANCE.md). The A4L decks mark SEDM artefacts CC BY 4.0, but no published SEDM artefact exists to which that licence attaches. The round trip was still run against this graph; its totals are shown.",
+			"rulingText": "TQ 2026-10-23 (PLAN-nextStandards-102326 section 12, via BRONZE_CROWN): SEDM forged from the attic working documents, downloads held because the held files carry no licence line"
+		}
+	],
+	"downloadRulingList": [
+		{
+			"standardKey": "scd",
+			"rulingText": "TQ, 2026-12-16 (relayed by ARDENT_SPECTACLES): downloadable, with its own LICENSE. The snapshot's provenance note had left open whether the Apache 2.0 grant covers the standard's own text; this ruling settles it for the downloads."
+		},
+		{
+			"standardKey": "scd2022",
+			"rulingText": "TQ, 2026-12-16 (relayed by ARDENT_SPECTACLES): downloadable, with its own LICENSE. The snapshot's provenance note had left open whether the Apache 2.0 grant covers the standard's own text; this ruling settles it for the downloads."
+		},
+		{
+			"standardKey": "dcterms",
+			"rulingText": "TQ, 2026-12-16 (relayed by ARDENT_SPECTACLES): downloadable, with its own NOTICE (the snapshot's NOTICE file)."
+		},
+		{
+			"standardKey": "educoredmeontology",
+			"rulingText": "TQ, 2026-12-16 (relayed by ARDENT_SPECTACLES): downloadable, with a NOTICE written from licenceNoticeList."
+		}
+	],
+	"licenceNoticeList": [
+		{
+			"standardKey": "educoredmeontology",
+			"licenceName": "MIT License",
+			"requiredNoticeTextList": [
+				"The EDUcore DME ontology and its shapes are released under the MIT License (https://opensource.org/license/mit), as each file states in its own dcterms:license line."
+			],
+			"permissionRecordText": "TQ, 2026-12-16 (relayed by ARDENT_SPECTACLES): SCD, SCD 2022, DC Terms and the EDUcore ontology may be downloaded, each with its own licence file or NOTICE. The snapshot holds no licence file of its own, so this notice is written from the rules.",
+			"agreementRelativePath": "",
+			"agreementSha256": ""
+		},
+		{
+			"standardKey": "jedx",
+			"licenceName": "HR Open Standards Consortium License Agreement (May 1, 2014)",
+			"requiredNoticeTextList": [
+				"Copyright © The HR Open Standards Consortium. All Rights Reserved. http://www.hropenstandards.org (agreement §2.d)",
+				"This product implements and complies with the JEDx Open API Specification Version 1.0.0 (HR Open Standards schema types 4.3.0 and 4.5.0) as published by the HR Open Standards Consortium at http://www.hropenstandards.org (agreement §2.e)"
+			],
+			"permissionRecordText": "TQ, 2026-10-26 (D-JEDX-HOLD, recorded in DECISIONS-mappingLayers-102326.md): \"JEDx comes off the license-held list. I have gotten explicit permission from them to download.\" This lifts the hold BRONZE_CROWN placed on 2026-10-24 under §2.f. A copy of the agreement rides in every download (§2.c).",
+			"agreementRelativePath": "licence/HR_Open_Standards_License_Agreement-cf2ff5d3.pdf",
+			"agreementSha256": "9f3f111089cf90f3197e4d4f43f80bb1178d717820692ed43770be9d1047d771"
+		}
+	],
+	"snapshotCompanionFileNameList": [
+		"README_PROVENANCE.md",
+		"SHA256SUMS",
+		"standardSourceLocation",
+		"layerSourceLocation",
+		"LICENSE",
+		"manifest.json"
+	],
+	"snapshotExcludedPathList": [
+		{
+			"relativePath": ".gitkeep",
+			"reasonText": "an empty marker file that keeps the directory in git; not source"
+		},
+		{
+			"relativePath": "cedsAuthoredCrosswalk_DO_NOT_USE",
+			"reasonText": "the retired Ed-Fi crosswalk, excluded from the forge's input since 2026-10-02 (known to be wrong); never ingested"
+		},
+		{
+			"relativePath": "transportObjects",
+			"reasonText": "JEDx snapshot 02: the publisher's newer, partial transport-objects JSON schemas, committed as a peer with their own SHA256SUMS for the record and never forged (standardLib/jedx/sourceFiles/02/README_PROVENANCE.md)"
+		},
+		{
+			"relativePath": "licence",
+			"reasonText": "JEDx snapshot 02: the HR Open License Agreement PDF, committed as a peer with its own SHA256SUMS; its required notices travel in README_PROVENANCE.md, which every source zip ships"
+		}
+	]
+}
