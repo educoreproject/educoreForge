@@ -2,16 +2,14 @@
 
 // The judge rounds each probability, so their sum may miss 1 by a little.
 
-const { numbersAt } = require('../numbersAt');
+const { readPlace } = require('../readPlace');
 
 const rule = ({ structure, settings: { placeList, largestDifference } }) =>
-	placeList.flatMap((place) => {
-		const numberList = numbersAt({ structure, place }).map(({ number }) => number);
-		const sum = numberList.reduce((total, number) => total + number, 0);
-		const wasAsked = place.split('.').reduce((value, fieldName) => value[fieldName], structure) !== null;
-		return !wasAsked || Math.abs(sum - 1) <= largestDifference
-			? []
-			: [{ detail: `${place} adds up to ${sum}.`, where: place }];
-	});
+	placeList
+		.map((place) => ({ place, found: readPlace({ structure, place }) }))
+		.filter(({ found }) => found !== null)
+		.map(({ place, found }) => ({ place, sum: Object.values(found).reduce((total, number) => total + number, 0) }))
+		.filter(({ sum }) => !(Math.abs(sum - 1) <= largestDifference))
+		.map(({ place, sum }) => ({ detail: `${place} adds up to ${sum}.`, where: place }));
 
 module.exports = rule;
