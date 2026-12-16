@@ -45,6 +45,18 @@ const openMatchingParts = ({ callPlugin, pairing }, callback) => {
 		makeRequest: () => ({ searchSettings }),
 	});
 
+	taskList.push((args, next) => {
+		const { answerFormName } = args.questionFacts;
+		const { answerFormNameList } = args.judgeFacts;
+		const canAnswer = answerFormNameList.includes(answerFormName);
+		next(
+			canAnswer
+				? ''
+				: `the judge ${judgeName} can't answer the wording ${questionFormName}, whose answer form is ${answerFormName}. It answers ${answerFormNameList.join(', ')}`,
+			args,
+		);
+	});
+
 	pipeRunner(taskList.getList(), {}, callback);
 };
 

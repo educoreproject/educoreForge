@@ -7,6 +7,7 @@ const neo4j = require('neo4j-driver');
 const { readPublishedPorts, findFreePair } = require('../lib/choosePorts');
 const { toGraphValues } = require('../lib/toGraphValues');
 const { toNumberList } = require('../lib/loadNodes');
+const { writeInBatches } = require('../lib/writeInBatches');
 
 // --------------------------------------------------
 // PORTS
@@ -38,4 +39,36 @@ assert.match(toGraphValues({ name: ['a', null] }).problem, /name has a null/);
 
 assert.deepStrictEqual(toNumberList(Buffer.from('0000803f000020c0', 'hex')), [1, -2.5]);
 
-console.log('test-graphAccess: right');
+// --------------------------------------------------
+// BATCHES: the first answers last, and the rows still come in order
+
+let openCount = 0;
+let mostOpen = 0;
+const slowGraph = {
+	runQuery: ({ parameters: { batch } }, callback) => {
+		openCount += 1;
+		mostOpen = Math.max(mostOpen, openCount);
+		setTimeout(() => {
+			openCount -= 1;
+			callback(batch[0] === 1500 ? 'the fourth fails' : '', { rowList: [batch[0]] });
+		}, batch[0] === 0 ? 40 : 5);
+	},
+};
+const numberList = (length) => Array.from({ length }, (unused, index) => index);
+const request = { graphHandle: slowGraph, cypher: '', makeRow: (item) => ({ row: item }), batchesAtOnce: 2 };
+
+writeInBatches({ ...request, itemList: numberList(1200) }, (err, result) => {
+	assert.ok(!err, err);
+	assert.deepStrictEqual(result.returnedRowList, [0, 500, 1000]);
+	assert.strictEqual(mostOpen, 2);
+
+	mostOpen = 0;
+	writeInBatches({ ...request, batchesAtOnce: undefined, itemList: numberList(1200) }, () => {
+		assert.strictEqual(mostOpen, 1);
+
+		writeInBatches({ ...request, itemList: numberList(2600) }, (failure) => {
+			assert.strictEqual(failure, 'the fourth fails');
+			console.log('test-graphAccess: right');
+		});
+	});
+});

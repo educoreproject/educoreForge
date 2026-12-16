@@ -85,6 +85,19 @@ const moduleFunction =
 			});
 		};
 
+		const saveSpend = ({ promptHash, model, rendererVersion, paidCall }) => {
+			const { provider, model: paidModel, inputTokens, outputTokens } = paidCall;
+			const callListText = JSON.stringify([{ provider, model: paidModel, inputTokens, outputTokens }]);
+			database
+				.prepare(
+					`INSERT INTO judgmentFillingSpend (promptHash, model, rendererVersion, fillingSpendCallListJson)
+					VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+				)
+				.run(promptHash, model, rendererVersion, callListText);
+			writePaidCall({ paidCall });
+		};
+
+		// paidCall is null when the judge called nobody.
 		const saveJudgeAnswer = (
 			{ promptHash, model, rendererVersion, judgeAnswer, generation, paidCall },
 			callback,
@@ -97,19 +110,9 @@ const moduleFunction =
 					)
 					.run(promptHash, model, rendererVersion, JSON.stringify(judgeAnswer), generation);
 
-				const { provider, model: paidModel, inputTokens, outputTokens } = paidCall;
-				database
-					.prepare(
-						`INSERT INTO judgmentFillingSpend (promptHash, model, rendererVersion, fillingSpendCallListJson)
-						VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-					)
-					.run(
-						promptHash,
-						model,
-						rendererVersion,
-						JSON.stringify([{ provider, model: paidModel, inputTokens, outputTokens }]),
-					);
-				writePaidCall({ paidCall });
+				if (paidCall) {
+					saveSpend({ promptHash, model, rendererVersion, paidCall });
+				}
 
 				return {
 					judgeAnswer: JSON.parse(readAnswerText({ promptHash, model, rendererVersion })),

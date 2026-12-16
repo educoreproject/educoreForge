@@ -12,6 +12,7 @@ const lostCall = { provider: 'table', model: 'table', inputTokens: 10, outputTok
 
 const makeTableJudge = ({ settings }) => {
 	const { dollarsPerQuestion, answerByElementName, losesFirstCall } = settings;
+	const { answerFormNameList = ['matching'], callsNobody, hasNoNumbers } = settings;
 	const tableHash = sha256(JSON.stringify(answerByElementName));
 	const judgeKind = `tableJudge:1:cfg-${tableHash.slice(0, 12)}`;
 
@@ -26,7 +27,7 @@ const makeTableJudge = ({ settings }) => {
 				judgeToolSchemaSha256: tableHash,
 			},
 			mappingSource: 'bridge-debug',
-			answerFormNameList: ['matching'],
+			answerFormNameList,
 			maxConcurrency: 1,
 		});
 	};
@@ -40,36 +41,40 @@ const makeTableJudge = ({ settings }) => {
 		return choice ? { ...answer, choice } : { choice: 'NONE', category: 'none', predicate: 'none' };
 	};
 
+	const makeSummary = ({ choice, predicate }) => {
+		const isNone = choice === 'NONE';
+		return {
+			judgePickConfidence: 1,
+			judgeTopProbability: 1,
+			judgeRunnerUpMargin: 1,
+			judgeProbabilityByChoice: { [choice]: 1 },
+			judgeRelationConfidence: isNone ? null : 1,
+			judgeRelationProbabilityByPredicate: isNone ? null : { [predicate]: 1 },
+		};
+	};
+
+	const answeredCall = {
+		provider: 'table',
+		model: 'table',
+		inputTokens: 10,
+		outputTokens: 1,
+		dollars: dollarsPerQuestion,
+		outcome: 'answered',
+	};
+	const callList = callsNobody ? [] : [...(losesFirstCall ? [lostCall] : []), answeredCall];
+
 	const ask = ({ question }, callback) => {
 		const { choice, category, predicate } = findAnswer(question);
-		const isNone = choice === 'NONE';
 		callback('', {
 			judgeAnswer: {
 				choice,
 				category,
 				predicate,
 				rationale: `The table says ${choice}.`,
-				chosenStableId: isNone ? null : question.stableIdListByNumber[choice][0],
-				judgeSummary: {
-					judgePickConfidence: 1,
-					judgeTopProbability: 1,
-					judgeRunnerUpMargin: 1,
-					judgeProbabilityByChoice: { [choice]: 1 },
-					judgeRelationConfidence: isNone ? null : 1,
-					judgeRelationProbabilityByPredicate: isNone ? null : { [predicate]: 1 },
-				},
+				chosenStableId: choice === 'NONE' ? null : question.stableIdListByNumber[choice][0],
+				judgeSummary: hasNoNumbers ? {} : makeSummary({ choice, predicate }),
 			},
-			callList: [
-				...(losesFirstCall ? [lostCall] : []),
-				{
-					provider: 'table',
-					model: 'table',
-					inputTokens: 10,
-					outputTokens: 1,
-					dollars: dollarsPerQuestion,
-					outcome: 'answered',
-				},
-			],
+			callList,
 		});
 	};
 

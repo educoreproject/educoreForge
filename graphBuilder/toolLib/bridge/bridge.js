@@ -5,6 +5,7 @@
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
+const { nameForPeople } = require('../../frameworkLib/choosePairings');
 const { runAtMost } = require('../../frameworkLib/runAtMost');
 const { openPair } = require('./lib/openPair');
 const findLinksByMatchBasis = require('./lib/linkMakers');
@@ -15,7 +16,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const moduleFunction =
 	({ moduleName } = {}) =>
-	({ stores, callPlugin, spendGuard }) => {
+	({ stores, callPlugin, spendGuard, settings }) => {
 		// --------------------------------------------------
 		// ONE PAIRING
 
@@ -24,7 +25,7 @@ const moduleFunction =
 
 			taskList.push((args, next) => {
 				const findLinks = findLinksByMatchBasis[pairing.matchBasis];
-				const request = { stores, callPlugin, spendGuard, pairing, pair, recipeName };
+				const request = { stores, callPlugin, spendGuard, settings, pairing, pair, recipeName };
 				findLinks(request, (err, found) => next(err, { ...args, found }));
 			});
 
@@ -53,12 +54,12 @@ const moduleFunction =
 
 			pipeRunner(taskList.getList(), {}, (err, args) => {
 				if (err) {
-					callback(`${moduleName}: ${pairing.pairingName}: ${err}`);
+					callback(`${moduleName}: ${nameForPeople(pairing)}: ${err}`);
 					return;
 				}
 				const { found, linkCounts, made, alreadySaved } = args;
 				callback('', {
-					pairingName: pairing.pairingName,
+					pairingName: nameForPeople(pairing),
 					schemaBlockRefId: made.block ? made.block.schemaBlockRefId : null,
 					alreadySaved,
 					keptOlderBlock: made.keptOlderBlock,
@@ -71,13 +72,21 @@ const moduleFunction =
 
 		// --------------------------------------------------
 		// EVERY PAIRING OF THE TWO STANDARDS, ONE AFTER ANOTHER
+		// A request may name another judge or wording than the pairings do, with a discriminator.
 
 		const run = (request, callback) => {
 			const { sourceKey, targetKey, baseBlockRefIdByStandardKey } = request;
-			const { preferredBlockRefIdList, recipeName } = request;
+			const { preferredBlockRefIdList, recipeName, judgeName, questionFormName, discriminator } = request;
 
 			openPair(
-				{ stores, callPlugin, sourceKey, targetKey, baseBlockRefIdByStandardKey },
+				{
+					stores,
+					callPlugin,
+					sourceKey,
+					targetKey,
+					baseBlockRefIdByStandardKey,
+					otherJudge: { judgeName, questionFormName, discriminator },
+				},
 				(openErr, opened) => {
 					if (openErr) {
 						callback(`${moduleName}: ${sourceKey} to ${targetKey}: ${openErr}`);

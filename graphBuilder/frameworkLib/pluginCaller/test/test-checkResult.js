@@ -128,7 +128,7 @@ const resultTable = [
 	['question', 'writeQuestion', { candidateList: [{ stableId: 'a' }, { stableId: 'b' }] }, undefined, {
 		question: {
 			questionFormName: 'q', rendererVersion: 'r', promptHash: hash, systemPrompt: 's', userPrompt: 'u', instruction: 'i',
-			noneText: 'n', sourceElement: {}, owningDefinition: null, cardByNumber: { 1: {} }, stableIdListByNumber: { 1: ['a', 'b'] },
+			noneText: 'n', judgeState: {}, sourceElement: {}, owningDefinition: null, cardByNumber: { 1: {} }, stableIdListByNumber: { 1: ['a', 'b'] },
 		},
 	}, []],
 	['search', 'findCandidates', { elementStableIdList: ['e'], targetBlock: block }, undefined, { candidateListByStableId: { e: ['a'] } }, [

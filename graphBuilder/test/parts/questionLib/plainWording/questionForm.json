@@ -1,0 +1,9 @@
+{
+	"rendererVersion": "plainWording-v1",
+	"answerFormName": "plainMatching",
+	"stateFieldNameList": [
+		"sourceElement"
+	],
+	"owningDefinitionFieldName": null,
+	"stateIsHashed": true
+}

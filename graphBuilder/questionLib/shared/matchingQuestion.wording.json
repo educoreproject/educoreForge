@@ -20,24 +20,6 @@
   "answerLineTemplate": "Answer with one of: {numberList}, or NONE, as well as a RATIONALE.",
   "choiceInstruction": "Which candidate element has the same meaning, in the same context, as the source element?",
   "noneText": "None of the candidate elements has the same meaning as the source element.",
-  "questionFormTable": {
-    "matchingInstructionsState": {
-      "rendererVersion": "bridgeEvidenceRenderer-derivedJudgeSlot-v1",
-      "stateFieldNameList": [
-        "matchingInstructions",
-        "sourceElement"
-      ],
-      "stateIsHashed": false
-    },
-    "owningConstructDefinitionState": {
-      "rendererVersion": "bridgeEvidenceRenderer-derivedJudgeSlotOwningDefinition-v1",
-      "stateFieldNameList": [
-        "sourceElement"
-      ],
-      "owningDefinitionFieldName": "owningConstructDefinition",
-      "stateIsHashed": true
-    }
-  },
   "nameIdeaNoiseWordList": [
     "a",
     "an",

@@ -6,16 +6,17 @@ const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const makeBridge = require('../../../toolLib/bridge/bridge');
 const { openPluginCaller } = require('../../../frameworkLib/pluginCaller/pluginCaller');
+const { choosePairings, nameForPeople } = require('../../../frameworkLib/choosePairings');
 const makeSpendGuard = require('../../../frameworkLib/spendGuard/spendGuard');
 const { openStores } = require('../../../frameworkLib/stores/stores');
 const { readWholeBlock } = require('../../../frameworkLib/validators/lib/blockText/blockText');
 const { blockList: goldBlockList } = require('../../gold/goldAnswerKey.json');
 const { findGoldBase, findGoldRelationshipList } = require('./goldPair');
 
-const prepareToBridge = ({ databaseFilePath }, callback) => {
+const prepareToBridge = ({ databaseFilePath, extraPluginFolderList }, callback) => {
 	const taskList = new taskListPlus();
 	taskList.push((args, next) => {
-		openPluginCaller({ extraPluginFolderList: [] }, (err, pluginCaller) => next(err, { ...args, ...pluginCaller }));
+		openPluginCaller({ extraPluginFolderList }, (err, pluginCaller) => next(err, { ...args, ...pluginCaller }));
 	});
 	taskList.push((args, next) => {
 		const publishedAddressFilePath = '';
@@ -28,7 +29,8 @@ const prepareToBridge = ({ databaseFilePath }, callback) => {
 		}
 		const { stores, callPlugin, listPlugins } = args;
 		const spendGuard = makeSpendGuard({ spendLimit: 0 });
-		const bridge = makeBridge({ stores, callPlugin, spendGuard });
+		const settings = { plugins: { extraPluginFolderList } };
+		const bridge = makeBridge({ stores, callPlugin, spendGuard, settings });
 		callback('', { stores, bridge, callPlugin, listPlugins });
 	});
 };
@@ -82,7 +84,8 @@ const describeReport = (report) =>
 		report.schemaBlockRefId ? report.schemaBlockRefId.slice(0, 12) : 'no block',
 	].join(', ');
 
-const compareReport = ({ stores, report, goldEntry, say }, callback) => {
+// Another judge may well choose other links. They are counted, and are no fault.
+const compareReport = ({ stores, report, goldEntry, hasOtherJudge, say }, callback) => {
 	const { schemaBlockRefId } = report;
 	if (!goldEntry) {
 		say(`${describeReport(report)}. The gold has no such bridge`);
@@ -96,7 +99,7 @@ const compareReport = ({ stores, report, goldEntry, say }, callback) => {
 	}
 	if (schemaBlockRefId === null) {
 		say(`${describeReport(report)}. The gold has ${goldEntry.schemaBlockRefId.slice(0, 12)}`);
-		callback('', false);
+		callback('', hasOtherJudge);
 		return;
 	}
 	compareLinks({ stores, schemaBlockRefId, goldBlockRefId: goldEntry.schemaBlockRefId }, (err, result) => {
@@ -105,18 +108,22 @@ const compareReport = ({ stores, report, goldEntry, say }, callback) => {
 			return;
 		}
 		const { extraList, lackingList } = result;
-		say(`${describeReport(report)}. NOT THE GOLD'S ${goldEntry.schemaBlockRefId.slice(0, 12)}`);
+		const goldText = goldEntry.schemaBlockRefId.slice(0, 12);
+		say(`${describeReport(report)}. ${hasOtherJudge ? 'Compared with the gold' : "NOT THE GOLD'S"} ${goldText}`);
 		say(`  ${extraList.length} links more than the gold, ${lackingList.length} less`);
 		extraList.slice(0, 2).forEach((link) => say(`  more: ${link}`));
 		lackingList.slice(0, 2).forEach((link) => say(`  less: ${link}`));
-		callback('', false);
+		callback('', hasOtherJudge);
 	});
 };
 
 // --------------------------------------------------
 // ONE PAIR OF STANDARDS
 
-const bridgeAndCompare = ({ stores, bridge, callPlugin, sourceKey, targetKey, say }, callback) => {
+// otherJudge may hold judgeName, questionFormName and discriminator, as a recipe's bridge entry does.
+
+const bridgeAndCompare = ({ stores, bridge, callPlugin, sourceKey, targetKey, otherJudge = {}, say }, callback) => {
+	const hasOtherJudge = Boolean(otherJudge.discriminator);
 	const goldRelationshipList = findGoldRelationshipList({ sourceKey, targetKey });
 	const taskList = new taskListPlus();
 
@@ -135,18 +142,22 @@ const bridgeAndCompare = ({ stores, bridge, callPlugin, sourceKey, targetKey, sa
 			},
 			preferredBlockRefIdList: goldBlockList.map(({ schemaBlockRefId }) => schemaBlockRefId),
 			recipeName: 'bench test',
+			...otherJudge,
 		};
 		bridge.run(request, (err, result) => next(err, { ...args, ...result }));
 	});
 
 	taskList.push((args, next) => {
 		const { pairingList, pairingReportList } = args;
+		const chosenList = choosePairings({ pairingList, source: sourceKey, target: targetKey, ...otherJudge }).pairingList;
 		const compareList = new taskListPlus();
 		pairingReportList.forEach((report) => {
-			const pairing = pairingList.find(({ pairingName }) => pairingName === report.pairingName);
+			const isReported = (pairing) => nameForPeople(pairing) === report.pairingName;
+			const { pairingName } = chosenList.find(isReported);
+			const pairing = pairingList.find((listed) => listed.pairingName === pairingName);
 			const goldEntry = goldRelationshipList.find(({ subject }) => subject.endsWith(nameGoldEnding(pairing)));
 			compareList.push((isRightList, nextReport) => {
-				compareReport({ stores, report, goldEntry, say }, (err, isRight) =>
+				compareReport({ stores, report, goldEntry, hasOtherJudge, say }, (err, isRight) =>
 					nextReport(err, [...isRightList, isRight]),
 				);
 			});
@@ -161,10 +172,10 @@ const bridgeAndCompare = ({ stores, bridge, callPlugin, sourceKey, targetKey, sa
 		}
 		const { isRightList } = args;
 		const missingCount = goldRelationshipList.length - isRightList.length;
-		if (missingCount > 0) {
+		if (missingCount > 0 && !hasOtherJudge) {
 			say(`${missingCount} of the gold's bridges between these two were not made`);
 		}
-		callback('', missingCount <= 0 && isRightList.every(Boolean));
+		callback('', (missingCount <= 0 || hasOtherJudge) && isRightList.every(Boolean));
 	});
 };
 

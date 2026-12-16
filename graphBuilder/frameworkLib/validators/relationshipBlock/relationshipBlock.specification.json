@@ -327,9 +327,6 @@
         "attestationChannelList",
         "decisionBlockHash",
         "judgeIdentity",
-        "judgePickConfidence",
-        "judgeRunnerUpMargin",
-        "judgeTopProbability",
         "mappingConfidence",
         "mappingKind",
         "mappingMethod",
@@ -348,6 +345,9 @@
         "subjectVersion"
       ],
       "optionalEdgePropertyNameList": [
+        "judgePickConfidence",
+        "judgeRunnerUpMargin",
+        "judgeTopProbability",
         "judgedSubjectStableId"
       ],
       "fixedEdgePropertyValueTable": {

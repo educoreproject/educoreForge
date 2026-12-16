@@ -14,7 +14,7 @@ const { readAnswerForm } = require('../judged/readAnswerForm');
 const { askMissing } = require('../judged/askMissing');
 const { makeJudgedRecord, makeRecordWithoutCandidate } = require('../judged/makeJudgedRecord');
 
-const findJudgedLinks = ({ stores, callPlugin, spendGuard, pairing, pair, recipeName }, callback) => {
+const findJudgedLinks = ({ stores, callPlugin, spendGuard, settings, pairing, pair, recipeName }, callback) => {
 	const { source, target } = pair;
 	const taskList = new taskListPlus();
 
@@ -23,7 +23,11 @@ const findJudgedLinks = ({ stores, callPlugin, spendGuard, pairing, pair, recipe
 
 	taskList.push((args, next) => openMatchingParts({ callPlugin, pairing }, addResult(args, next)));
 
-	taskList.push((args, next) => readAnswerForm(args.questionFacts, addResult(args, next)));
+	taskList.push((args, next) => {
+		const { answerFormName } = args.questionFacts;
+		const { extraPluginFolderList } = settings.plugins;
+		readAnswerForm({ answerFormName, extraPluginFolderList }, addResult(args, next));
+	});
 
 	taskList.push((args, next) => {
 		const request = { pairing, sourceBlock: source.block };
