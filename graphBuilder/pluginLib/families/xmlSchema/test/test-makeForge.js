@@ -190,6 +190,9 @@ checkRefused(
 checkRefused('an unknown tag', changeNotes('<xsd:sequence>', '<xsd:sequence><xsd:key/>'), 'notes/notes.xsd line 9: <xsd:key>');
 checkRefused('a tag of another namespace', changeNotes('<xsd:sequence>', '<xsd:sequence><web:any/>'), "<web:any> isn't known here");
 checkRefused('an unknown attribute', changeNotes('minOccurs="0"', 'id="x"'), "unknown attribute 'id'");
+checkRefused('a definition without a name', changeNotes(' name="NoteType"', ''), "<xsd:complexType> has no 'name'");
+checkRefused('a field without a name', changeNotes(' name="Shade"', ''), "<xsd:element> has no 'name'");
+checkRefused('a code without a value', changeNotes(' value="A4"', ''), "<xsd:enumeration> has no 'value'");
 checkRefused('stray text', changeNotes('<xsd:sequence>', '<xsd:sequence>stray'), "holds the text 'stray'");
 checkRefused('tags in a text', changeNotes('A short', '<xsd:any/>A short'), '<xsd:documentation> holds tags');
 checkRefused('no namespace of its own', changeNotes(/targetNamespace="[^"]*"/, ''), 'has no targetNamespace');

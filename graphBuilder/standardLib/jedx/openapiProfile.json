@@ -15,5 +15,7 @@
 		"DmeOptionValue": "JedxEnumValue"
 	},
 	"schemaExclusionList": [],
+	"listValuedVendorExtensionNameList": [],
+	"enumMemberTextDeclarationList": [],
 	"statementOmissionDeclaration": { "emptyValueKeywordList": [], "enumMemberRepeatList": [] }
 }
