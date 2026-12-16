@@ -3,6 +3,7 @@
 // Makes a graph from a saved manifest. If any step fails, there is no graph.
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const { requireValidBlocks } = require('./requireValidBlocks');
 const { loadBlocks } = require('./loadBlocks');
 const { writeRecords } = require('./writeRecords/writeRecords');
 const { validate } = require('../../../frameworkLib/validators/graph/graph');
@@ -46,6 +47,10 @@ const replayManifest = ({ stores, callPlugin, graphAccess, settings }) => ({ man
 
 	addStep('read the manifest', (args, next) => {
 		stores.getManifest({ manifestId }, (err, manifest) => next(err, { manifest }));
+	});
+
+	addStep('validate the blocks', ({ manifest }, next) => {
+		requireValidBlocks({ stores, memberList: manifest.memberList }, next);
 	});
 
 	addStep('make an empty graph', ({ manifest }, next) => {
@@ -93,8 +98,13 @@ const replayManifest = ({ stores, callPlugin, graphAccess, settings }) => ({ man
 
 	addStep('validate the graph', ({ graphHandle }, next) => {
 		validate({ graphHandle }, (err, result) => {
-			const isWrong = !err && result.problemList.length > 0;
-			next(err || (isWrong ? `the graph is wrong:${describeProblems(result)}` : ''));
+			if (err) {
+				next(err);
+				return;
+			}
+			result.skippedList.forEach(({ message }) => xLog.status(`${moduleName}: a rule couldn't be tried: ${message}`));
+			const isWrong = result.problemList.length > 0;
+			next(isWrong ? `the graph is wrong:${describeProblems(result)}` : '');
 		});
 	});
 
@@ -127,7 +137,7 @@ const replayManifest = ({ stores, callPlugin, graphAccess, settings }) => ({ man
 		const { graphName, boltUrl, browserUrl } = graphHandle;
 		graphHandle.close((closeErr) => {
 			if (closeErr) {
-				callback(`${moduleName}: ${closeErr}`);
+				callback(`${moduleName}: the graph ${graphName} is there, but: ${closeErr}`);
 				return;
 			}
 			const counts = { nodeCount, edgeCount, leftOutCount, leftOutList };
