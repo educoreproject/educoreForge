@@ -134,6 +134,9 @@ const compareEdges = ({ knownNodeList, definitionList, ownStableIds, rootStableI
 		faultList: [
 			...faultList,
 			...[...expectedEdges].filter((edgeText) => !foundEdges.has(edgeText)).map((edgeText) => `the edge ${edgeText} is missing`),
+			...[...Map.groupBy(releaseEdgeList, describeEdge)]
+				.filter(([, sameEdgeList]) => sameEdgeList.length > 1)
+				.map(([edgeText]) => `the edge ${edgeText} is there more than once`),
 			...definitionList.flatMap(findParentFault),
 		],
 	};

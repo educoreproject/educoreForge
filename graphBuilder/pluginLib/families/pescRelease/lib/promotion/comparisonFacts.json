@@ -1,6 +1,6 @@
 {
 	"comparisonVersion": "pesc-release-1",
-	"comparisonLimitText": "The graph is written as XSD files again, and those are read as the publisher's are: every tag at its place, with its attributes, every documentation text, every comment and what it stands before, and the order of a file's definitions. Names of types and groups are compared by their namespace, so a prefix isn't compared. The order of facets isn't compared either. Also checked: descriptions, and every edge. Not compared: the release's manifest entry, the borrowed texts, and what the program derives, such as digests, paths and what each occurrence says.",
+	"comparisonLimitText": "The graph is written as XSD files again, and those are read as the publisher's are: every tag at its place, with its attributes, every documentation text, every comment and what it stands before, and the order of a file's definitions. Names of types and groups are compared by their namespace, so a prefix isn't compared. The order of facets isn't compared either. Also checked: descriptions, and every edge. Not compared: the release's manifest entry, the borrowed texts, and what the program derives, such as digests, paths, what each occurrence says, the names of a node's type, owner and code list, typeAsWritten and effectiveDocumentation.",
 	"omittedKindList": ["whitespace", "processingInstruction"],
 	"omissionText": "whitespace: each run of white space outside a documentation text. processingInstruction: each XML declaration. Neither says anything of the standard."
 }
