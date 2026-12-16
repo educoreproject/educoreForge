@@ -5,16 +5,18 @@ const os = require('os');
 const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
-const readSource = require('../readSource');
+const readJson = require('../../../../../readers/readJson');
+const makeReadSource = require('../readSource');
 const { checkEqual, checkIncludes, finish } = require('../../../../../../test/testKit');
 
+const readSource = makeReadSource({ pluginLib: { readJson } });
 const sourcePath = fs.mkdtempSync(path.join(os.tmpdir(), 'readSource-'));
-const schemaText = (definitionText) =>
-	`<xs:schema targetNamespace="urn:org:pesc:core:Main:v1.0.0">${definitionText}</xs:schema>`;
+const schemaText = (definitionText, name = 'core:Main') =>
+	`<xs:schema targetNamespace="urn:org:pesc:${name}:v1.0.0">${definitionText}</xs:schema>`;
 const writeFile = (fileName, content) => fs.writeFileSync(path.join(sourcePath, fileName), content);
 
 writeFile('b.xsd', schemaText(''));
-writeFile('a.xsd', schemaText('<xs:complexType name="T"/>'));
+writeFile('a.xsd', schemaText('<xs:complexType name="T"/>', 'message:Main'));
 writeFile('readMe.md', 'not a schema');
 writeFile('manifest.json', '{"releaseEntry":{"version":"1.0.0"}}');
 fs.mkdirSync(path.join(sourcePath, 'donors'));
@@ -62,6 +64,12 @@ checkRefused(
 	{ extraSourcePathByName: { releaseManifestEntry: path.join(sourcePath, 'readMe.md') } },
 	'readMe.md',
 );
+
+taskList.push((args, next) => {
+	writeFile('b.xsd', schemaText('', 'message:Other'));
+	next('', args);
+});
+checkRefused('two message files', {}, 'a release has one message file. These are: a.xsd, b.xsd');
 
 taskList.push((args, next) => {
 	writeFile('b.xsd', schemaText('<xs:element name="E" type="T"/>'));
