@@ -1,0 +1,68 @@
+{
+	"tagByNodeKind": {
+		"type": "complexType",
+		"anonymousType": "complexType",
+		"codeList": "simpleType",
+		"dataType": "simpleType",
+		"group": "group",
+		"element": "element",
+		"localElement": "element",
+		"attribute": "attribute",
+		"code": "enumeration"
+	},
+	"propertyByAttributeByNodeKind": {
+		"type": { "name": "name", "abstract": "abstractAsWritten" },
+		"anonymousType": {},
+		"codeList": { "name": "name" },
+		"dataType": { "name": "name" },
+		"group": { "name": "name" },
+		"element": {
+			"name": "name",
+			"abstract": "abstractAsWritten",
+			"nillable": "nillableAsWritten"
+		},
+		"localElement": {
+			"name": "name",
+			"minOccurs": "minOccursAsWritten",
+			"maxOccurs": "maxOccursAsWritten",
+			"nillable": "nillableAsWritten",
+			"form": "formAsWritten",
+			"default": "defaultAsWritten",
+			"fixed": "fixedAsWritten"
+		},
+		"attribute": { "name": "name", "use": "useAsWritten" },
+		"code": { "value": "value" }
+	},
+	"qualifiedPropertyByAttributeByNodeKind": {
+		"element": { "type": "typeQName", "substitutionGroup": "substitutionGroupQName" },
+		"localElement": { "type": "typeQName" },
+		"attribute": { "type": "typeQName" }
+	},
+	"otherReadPropertiesByNodeKind": {
+		"release": [],
+		"file": ["sourceFileName", "schemaAttributeList", "importList", "fileAnnotationList", "fileCommentList", "fileDocumentation", "targetNamespace"],
+		"type": ["documentPosition", "contentModelShape", "baseTypeQName", "derivationVariety", "facets", "derivationDocumentationValueList", "contentStyle", "sourceFileName", "targetNamespace"],
+		"anonymousType": ["contentModelShape", "baseTypeQName", "derivationVariety", "facets", "derivationDocumentationValueList", "contentStyle"],
+		"codeList": ["documentPosition", "baseTypeQName", "derivationVariety", "facets", "derivationDocumentationValueList", "codeCount", "sourceFileName", "targetNamespace"],
+		"dataType": ["documentPosition", "baseTypeQName", "derivationVariety", "facets", "derivationDocumentationValueList", "sourceFileName", "targetNamespace"],
+		"group": ["documentPosition", "contentModelShape", "sourceFileName", "targetNamespace"],
+		"element": ["documentPosition", "sourceFileName", "targetNamespace"],
+		"localElement": ["sequencePosition", "precedingCommentList"],
+		"attribute": ["sequencePosition"],
+		"code": ["codePosition", "name", "valueIsEmptyString"],
+		"occurrence": []
+	},
+	"readOnEveryNode": ["parentId", "description", "documentation", "documentationValueList"],
+	"derivedOnEveryNode": ["path", "depth", "searchText", "crossRefs", "sequenceOrdinal", "siblingCount", "orderSemantics", "releaseIndependentId", "definitionDigest", "reachableFromRoot", "sourceFileName"],
+	"derivedPropertiesByNodeKind": {
+		"release": ["name", "releaseName", "standard", "version", "closureDigest", "closureDate", "closureDatePrecision", "closureDateEvidence", "verdict", "pinDecisionsApplied", "librariesNamed", "rootChangeLogLineList", "expanderManifestFormat", "sourceCorpusDigest"],
+		"file": ["name", "sha256", "byteCount", "layer"],
+		"anonymousType": ["owningName", "targetNamespace"],
+		"codeList": ["owningName"],
+		"dataType": ["owningName"],
+		"element": ["typeAsWritten", "typeName", "contextText"],
+		"localElement": ["typeAsWritten", "typeName", "owningTypeName", "effectiveDocumentation", "documentationSource", "borrowedDocumentation", "borrowedFrom", "codeListName", "codeListDocumentation", "contextText", "contextPathSampleList", "contextPathCount", "occurrenceSectionList", "reachableVia"],
+		"attribute": ["typeAsWritten", "typeName", "owningTypeName", "effectiveDocumentation", "documentationSource"],
+		"occurrence": ["name", "contextPath", "contextText", "sectionPath", "documentDepth", "reachableVia", "xsiTypeName"]
+	}
+}

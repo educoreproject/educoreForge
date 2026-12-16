@@ -30,6 +30,10 @@ checkEqual('nothing in it', faultsOf('<xs:group name="G"/><xs:complexType name="
 checkEqual('the same tag, known by where it stands', faultsOf('<xs:element name="E" minOccurs="0"/>'), [
 	"line 2, xs:element: attribute 'minOccurs' is unknown here",
 ]);
+checkEqual('values that mean nothing', faultsOf(inSequence('<xs:element name="E" minOccurs="few" maxOccurs="unbounded" nillable="yes"/>')), [
+	"line 3, xs:element: 'few' is no value of 'minOccurs'",
+	"line 3, xs:element: 'yes' is no value of 'nillable'",
+]);
 checkEqual('text', faultsOf(inSequence('stray')), ["line 2, xs:sequence: text 'stray' is unknown here"]);
 checkEqual('a comment that precedes no element', faultsOf(inSequence('<xs:any/><!-- lost -->')), [
 	"line 2, xs:sequence: comment 'lost' stands where none is read",

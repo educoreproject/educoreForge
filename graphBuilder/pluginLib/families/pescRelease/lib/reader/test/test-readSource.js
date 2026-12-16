@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -13,6 +14,7 @@ const readSource = makeReadSource({ pluginLib: { readJson } });
 const sourcePath = fs.mkdtempSync(path.join(os.tmpdir(), 'readSource-'));
 const schemaText = (definitionText, name = 'core:Main') =>
 	`<xs:schema targetNamespace="urn:org:pesc:${name}:v1.0.0">${definitionText}</xs:schema>`;
+const sha256Of = (text) => crypto.createHash('sha256').update(text).digest('hex');
 const writeFile = (fileName, content) => fs.writeFileSync(path.join(sourcePath, fileName), content);
 
 writeFile('b.xsd', schemaText(''));
@@ -32,11 +34,22 @@ const releaseManifest = {
 		verdict: 'clean',
 		pinDecisionsApplied: [],
 		librariesNamed: [],
+		memberFiles: [
+			{ filename: 'a.xsd', sha256: sha256Of(messageText(rootElementText)) },
+			{ filename: 'b.xsd', sha256: sha256Of(schemaText('')) },
+		],
 	},
 };
 writeFile('manifest.json', JSON.stringify(releaseManifest));
-writeFile('poorManifest.json', JSON.stringify({ ...releaseManifest, releaseEntry: { ...releaseManifest.releaseEntry, version: undefined } }));
+const writeManifestWith = (fileName, changedFields) =>
+	writeFile(fileName, JSON.stringify({ ...releaseManifest, releaseEntry: { ...releaseManifest.releaseEntry, ...changedFields } }));
+const [memberA, memberB] = releaseManifest.releaseEntry.memberFiles;
+writeManifestWith('poorManifest.json', { version: undefined });
+writeManifestWith('oneMember.json', { memberFiles: [memberA] });
+writeManifestWith('threeMembers.json', { memberFiles: [memberA, memberB, { filename: 'c.xsd', sha256: 'x' }] });
+writeManifestWith('otherMember.json', { memberFiles: [memberA, { ...memberB, sha256: 'x' }] });
 fs.mkdirSync(path.join(sourcePath, 'donors'));
+fs.mkdirSync(path.join(sourcePath, 'empty'));
 writeFile('donors/later.xsd', schemaText(''));
 
 const extraSourcePathByName = {
@@ -75,6 +88,7 @@ const checkRefused = (what, changedRequest, part) =>
 	});
 
 checkRefused('no such folder', { sourcePath: path.join(sourcePath, 'nowhere') }, 'ENOENT');
+checkRefused('a folder without a schema', { sourcePath: path.join(sourcePath, 'empty') }, 'no .xsd file in');
 checkRefused('facts without the manifest', { extraSourcePathByName: {} }, 'has no releaseManifestEntry');
 checkRefused(
 	'a manifest that is not JSON',
@@ -87,6 +101,12 @@ checkRefused(
 	{ extraSourcePathByName: { releaseManifestEntry: path.join(sourcePath, 'poorManifest.json') } },
 	'lacks releaseEntry.version',
 );
+
+const checkManifestRefused = (what, manifestName, part) =>
+	checkRefused(what, { extraSourcePathByName: { releaseManifestEntry: path.join(sourcePath, manifestName) } }, part);
+checkManifestRefused('a file that the manifest lacks', 'oneMember.json', "oneMember.json: b.xsd isn't one of its files");
+checkManifestRefused('a file that the folder lacks', 'threeMembers.json', "c.xsd wasn't found");
+checkManifestRefused('another checksum', 'otherMember.json', 'b.xsd has another checksum there');
 
 taskList.push((args, next) => {
 	writeFile('a.xsd', messageText(rootElementText + rootElementText.replace('Note', 'Letter')));
