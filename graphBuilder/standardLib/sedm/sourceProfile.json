@@ -1,6 +1,9 @@
 {
 	"elementFileName": "SEDM Logical Model and Maps - 6. CEDS Map.csv",
 	"structuresFileName": "sedm-domain-structures.json",
+	"usedTemplateMark": "Y",
+	"noOptionSetText": "None",
+	"optionLinePattern": "^(.+?)\\s+-\\s+(.+)$",
 	"columnList": [
 		{
 			"columnName": "Domain",
