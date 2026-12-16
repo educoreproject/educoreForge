@@ -55,6 +55,7 @@ const house = {
 		{ edgeType: 'HAS_PROPERTY', fromStableId: 'toy:Door', toStableId: 'toy:Door.colour' },
 	],
 };
+const withNode = (changes) => ({ ...house, nodeList: house.nodeList.map((node) => (node.stableId === 'toy:Roof' ? { ...node, ...changes } : node)) });
 const locationText = ['publishedVersion: 1.2', 'publishedVersionEvidence: none', 'upstreamUrl: https://example.org/', 'upstreamCommit: abc', 'licence: free'].join('\n');
 const writeHouse = (changedHouse) => writeSnapshot({ folder: '', textByFileName: { 'house.json': JSON.stringify(changedHouse), standardSourceLocation: 'publishedVersion: 2.0\n' } });
 const notesFiles = { 'notes.json': '"Opening"', standardSourceLocation: locationText };
@@ -106,6 +107,23 @@ taskList.push((args, next) => {
 		checkIncludes('which they are', err, "'Door | Colour'");
 		checkEqual('nothing is saved', countEverything(args.databaseFilePath), [0, 0, 0]);
 		next('', args);
+	});
+});
+
+// Whatever can go wrong for nothing is found before the vectors are looked for.
+const earlierFaultList = [
+	['a layer with a changed file', () => writeNotes({ checkedTextByFileName: { 'notes.json': '' } }), 'notes: checkSnapshot'],
+	['a block that the validator refuses', () => writeNotes({ textByFileName: { ...notesFiles, 'notes.json': '["a", 1]' } }), 'name mixes types'],
+];
+earlierFaultList.forEach(([what, writeFault, expectedText]) => {
+	taskList.push((args, next) => {
+		writeFault();
+		args.run((err) => {
+			checkIncludes(what, err, expectedText);
+			writeHouse(house);
+			writeNotes();
+			next('', args);
+		});
 	});
 });
 
@@ -235,7 +253,6 @@ taskList.push((args, next) => {
 // --------------------------------------------------
 // ONE FAULT AT A TIME: each is named, and nothing is added
 
-const withNode = (changes) => ({ ...house, nodeList: house.nodeList.map((node) => (node.stableId === 'toy:Roof' ? { ...node, ...changes } : node)) });
 const faultCaseList = [
 	['two nodes with one ID', () => writeHouse(withNode({ stableId: 'toy:Door' })), 'toy:Door'],
 	['an edge to nothing', () => writeHouse({ ...house, edgeList: [...house.edgeList, { edgeType: 'HAS_CLASS', fromStableId: 'toy:root', toStableId: 'toy:Cellar' }] }), 'toy:Cellar'],

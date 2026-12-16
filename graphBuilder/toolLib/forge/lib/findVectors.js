@@ -72,7 +72,6 @@ const moduleFunction =
 						return;
 					}
 					// It was paid for and nothing of it is saved, so at least its cost must be.
-					xLog.error(`${moduleName}: ${refusal}`);
 					saveCost({ paidCall: { ...paidCall, outcome: 'refused', refusedText: refusal }, problem: refusal }, batchCallback);
 				});
 			};
