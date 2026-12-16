@@ -1,8 +1,14 @@
 'use strict';
 
-// Makes and starts the container of a new graph. Gives its ports and password; it isn't ready yet.
+// Makes and starts the container of a new graph. Gives its ID, ports and password; it isn't ready yet.
+//
+// Docker is told to make the container, and then to start it. When making fails, nothing was made and there
+// is nothing to remove. When starting fails, what is removed is the ID that was just made. A name is never
+// enough: it may belong to somebody else's container.
 
 const crypto = require('crypto');
+const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const { removeContainer } = require('./removeContainer');
 const { runDocker } = require('./runDocker');
 const { choosePorts } = require('./choosePorts');
 const containerSettings = require('../containerSettings.json');
@@ -20,21 +26,21 @@ const saysPortTaken = (dockerError) => /port is already allocated|address alread
 // --------------------------------------------------
 // THE COMMAND
 
-const makeRunArguments = ({ graphName, manifestId, createdAt, boltPort, browserPort, neo4jImage }) => {
+const makeCreateArguments = ({ graphName, manifestId, createdAt, creationId, boltPort, browserPort, neo4jImage }) => {
 	const { hostAddress, boltPortInContainer, browserPortInContainer, environmentByName } = containerSettings;
 
 	const labelList = [
 		`${containerSettings.programLabel}=${containerSettings.programLabelValue}`,
 		`${containerSettings.manifestIdLabel}=${manifestId}`,
 		`${containerSettings.createdAtLabel}=${createdAt}`,
+		`${containerSettings.creationIdLabel}=${creationId}`,
 	];
 	const mountList = containerSettings.volumePathList.map(
 		(onePath) => `type=volume,destination=${onePath},volume-label=${containerSettings.volumeGraphNameLabel}=${graphName}`,
 	);
 
 	return [
-		'run',
-		'--detach',
+		'create',
 		...['--name', graphName],
 		...['--publish', `${hostAddress}:${boltPort}:${boltPortInContainer}`],
 		...['--publish', `${hostAddress}:${browserPort}:${browserPortInContainer}`],
@@ -48,40 +54,61 @@ const makeRunArguments = ({ graphName, manifestId, createdAt, boltPort, browserP
 };
 
 // --------------------------------------------------
-// START, WITH THE NEXT PORTS IF THESE ARE TAKEN
+// MAKE AND START, WITH THE NEXT PORTS IF THESE ARE TAKEN
 
-const startContainer = ({ graphName, manifestId, createdAt, graphSettings }, callback) => {
+const startContainer = ({ graphName, manifestId, createdAt, creationId, graphSettings }, callback) => {
 	const { neo4jImage, portSearchStart, portSearchSpan } = graphSettings;
 	// hexadecimal: a password that starts with `-` stops Neo4j
 	const password = crypto.randomBytes(18).toString('hex');
 	const environment = { NEO4J_AUTH: `${containerSettings.userName}/${password}` };
 
 	const tryFrom = (firstPort) => {
-		choosePorts({ firstPort, lastPort: portSearchStart + portSearchSpan - 1 }, (portErr, pair) => {
-			if (portErr) {
-				callback(`${moduleName}: ${portErr}`);
-				return;
-			}
-			const argumentList = makeRunArguments({ graphName, manifestId, createdAt, ...pair, neo4jImage });
+		const taskList = new taskListPlus();
 
-			runDocker({ argumentList, environment }, (err) => {
+		taskList.push((args, next) => {
+			choosePorts({ firstPort, lastPort: portSearchStart + portSearchSpan - 1 }, (err, pair) => {
+				next(err && `${moduleName}: ${err}`, { ...args, pair });
+			});
+		});
+
+		taskList.push((args, next) => {
+			const argumentList = makeCreateArguments({ graphName, manifestId, createdAt, creationId, ...args.pair, neo4jImage });
+			runDocker({ argumentList, environment }, (err, output) => {
+				if (err) {
+					next(saysNameInUse(err) ? nameInUse : `${moduleName}: ${err}`);
+					return;
+				}
+				next('', { ...args, containerId: output.stdout.trim() });
+			});
+		});
+
+		taskList.push((args, next) => {
+			const { containerId, pair } = args;
+			runDocker({ argumentList: ['start', containerId] }, (err) => {
 				if (!err) {
-					callback('', { ...pair, password });
+					next('', { ...args, isStarted: true });
 					return;
 				}
-				if (saysNameInUse(err)) {
-					callback(nameInUse);
-					return;
-				}
-				// docker made the container before it found that it couldn't start it
-				runDocker({ argumentList: ['rm', '--force', '--volumes', graphName] }, () => {
-					if (saysPortTaken(err)) {
-						tryFrom(pair.boltPort + 2);
+				removeContainer({ containerId }, (removeErr) => {
+					if (removeErr || !saysPortTaken(err)) {
+						next(`${moduleName}: ${err}${removeErr ? `. And it couldn't be removed: ${removeErr}` : ''}`);
 						return;
 					}
-					callback(`${moduleName}: ${err}`);
+					next('', { ...args, isStarted: false, nextPort: pair.boltPort + 2 });
 				});
 			});
+		});
+
+		pipeRunner(taskList.getList(), {}, (err, args) => {
+			if (err) {
+				callback(err);
+				return;
+			}
+			if (!args.isStarted) {
+				tryFrom(args.nextPort);
+				return;
+			}
+			callback('', { containerId: args.containerId, ...args.pair, password });
 		});
 	};
 	tryFrom(portSearchStart);
