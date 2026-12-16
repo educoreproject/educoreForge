@@ -235,8 +235,7 @@
           "fromRef.id",
           "type",
           "toRef.id"
-        ],
-        "tiesAreAcceptedInAnyOrder": true
+        ]
       },
       "failureMessage": "Edges are out of order."
     },

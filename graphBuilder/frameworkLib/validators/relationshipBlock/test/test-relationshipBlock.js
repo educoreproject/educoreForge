@@ -33,6 +33,7 @@ const damageList = [
 	['writtenVectorHasTheRightLength', 'not a number', (lines) => void (lines[1].embedding = notFinite)],
 	['producerRulesHold', 'type', (lines) => void (lines[3].type = 'REFERENCES')],
 	['producerRulesHold', 'a property is missing', (lines) => void delete lines[3].properties.predicate],
+	['producerRulesHold', 'a property is an empty list', (lines) => void (lines[3].properties.predicate = [])],
 	['producerRulesHold', 'an unknown property', (lines) => void (lines[3].properties.zest = ['x'])],
 	['producerRulesHold', 'a fixed value', (lines) => void (lines[3].properties.mappingKind = ['authored'])],
 	['producerRulesHold', 'the label of the pair', (lines) => void (lines[1].labels = ['ForgedNode', 'StandardBase'])],
