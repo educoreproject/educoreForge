@@ -105,6 +105,10 @@ const moduleFunction =
 
 		taskList.push((args, next) => {
 			const { releaseManifestEntry: manifestPath } = args.extraSourcePathByName;
+			if (!manifestPath) {
+				next(`${moduleName}: extraSourceFileList in standardFacts.json has no releaseManifestEntry`);
+				return;
+			}
 			fs.readFile(manifestPath, 'utf8', (readError, jsonText) => {
 				if (readError) {
 					next(`${moduleName}: ${readError.message}`);

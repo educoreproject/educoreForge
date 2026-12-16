@@ -33,6 +33,13 @@ const readDecisions = ({ databaseFilePath, decisionBlockHash }) => {
 	return JSON.parse(row.textBuffer.toString('utf8'));
 };
 
+const makeVectorReader = ({ databaseFilePath }) => {
+	const database = new Database(databaseFilePath, { readonly: true });
+	const readVector = database.prepare('SELECT vectorId, vector AS vectorBuffer FROM vectors WHERE vectorId = ?');
+	return ({ vectorIdList }, callback) =>
+		callback('', vectorIdList.map((vectorId) => readVector.get(vectorId)).filter(Boolean));
+};
+
 const openGoldPair = ({ databaseFilePath, sourceKey, targetKey }, callback) => {
 	const taskList = new taskListPlus();
 
@@ -79,4 +86,4 @@ const openGoldPair = ({ databaseFilePath, sourceKey, targetKey }, callback) => {
 	});
 };
 
-module.exports = { openGoldPair, findGoldBase, findGoldRelationshipList };
+module.exports = { openGoldPair, makeVectorReader, findGoldBase, findGoldRelationshipList };

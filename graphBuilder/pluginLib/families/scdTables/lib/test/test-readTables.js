@@ -52,6 +52,7 @@ const faultTable = [
 	['a table nobody expects', [classTable, propertyTable, change(classTable, 'Table 1', 'Table 3')], ["Table 3 isn't in the profile"]],
 	['a table twice', [classTable, propertyTable, classTable], ['Table 1 is there twice']],
 	['an unknown column', [change(classTable, '>Class<', '>Kind<'), propertyTable], ['line 3: Table 1 has an unknown column: Kind']],
+	['two columns for one property', [change(classTable, '>Ref<', '>Property<'), propertyTable], ['line 3: Table 1 has two columns for alias']],
 	['one note number twice', [classTable, propertyTable, '> **NOTE 1**—Again.'], ['line 9: Table 2 has two notes 1']],
 	['a known mistake whose row is gone', [classTable, change(propertyTable, '5.1.1', '5.1.9')], ['known mistake without its row (mistake, table, row): D1 2 5.1.1']],
 ];
