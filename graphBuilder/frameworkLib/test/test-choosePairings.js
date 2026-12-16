@@ -1,7 +1,7 @@
 'use strict';
 
 const { choosePairings, nameForPeople } = require('../choosePairings');
-const { checkEqual, finish } = require('../../test/testKit');
+const { checkEqual, checkIncludes, finish } = require('../../test/testKit');
 
 const judged = {
 	pairingName: 'antBee',
@@ -31,6 +31,23 @@ checkEqual(
 	'nothing here is judged',
 	choose({ target: 'cat', ...otherJudge }).fault,
 	'no judge decides the links of ant to cat',
+);
+
+const faultOf = (request) => choose(request).fault;
+checkIncludes('another judge and no discriminator', faultOf({ judgeName: 'crow' }), 'named, and no discriminator');
+checkIncludes('a discriminator alone', faultOf({ discriminator: 'crow' }), 'the discriminator crow is named, and no other');
+const withOwnName = (discriminator) => [{ ...judged, discriminator }];
+const longFault = faultOf({ pairingList: withOwnName('thirteenChars'), judgeName: 'crow', discriminator: 'a'.repeat(20) });
+checkIncludes('33 characters with its own', longFault, 'the discriminator of antBee would be thirteenCharsAaaa');
+checkEqual(
+	'32 characters',
+	faultOf({ pairingList: withOwnName('thirteenChars'), judgeName: 'crow', discriminator: 'a'.repeat(19) }),
+	'',
+);
+checkIncludes(
+	'one that the standard uses itself',
+	faultOf({ pairingList: [judged, { ...stated, discriminator: 'crow' }], ...otherJudge }),
+	'would be crow',
 );
 
 const twoJudgedList = [

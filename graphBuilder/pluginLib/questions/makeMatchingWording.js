@@ -66,11 +66,19 @@ const writeJudgeState = ({ questionForm, ...parts }) =>
 		]),
 	);
 
-const findFormFault = ({ stateFieldNameList }) => {
+// A state that the judge sees and the hash doesn't would give two questions one saved answer.
+const findFormFault = ({ questionFormName, questionForm }) => {
+	const { stateFieldNameList, stateIsHashed, owningDefinitionFieldName } = questionForm;
 	const unknownList = stateFieldNameList.filter((fieldName) => !stateFieldWriterByName[fieldName]);
-	return unknownList.length === 0
-		? ''
-		: `${moduleName}: stateFieldNameList has ${unknownList.join(', ')}. There are: ${Object.keys(stateFieldWriterByName).join(', ')}`;
+	const knownText = Object.keys(stateFieldWriterByName).join(', ');
+	const faultList = [
+		...(unknownList.length > 0 ? [`stateFieldNameList has ${unknownList.join(', ')}. There are: ${knownText}`] : []),
+		...(typeof stateIsHashed === 'boolean' ? [] : ['stateIsHashed must be true or false']),
+		...(stateIsHashed === false && owningDefinitionFieldName
+			? ['stateIsHashed is false, but the owning definition is only in the state']
+			: []),
+	];
+	return faultList.length === 0 ? '' : `${moduleName}: ${questionFormName}: ${faultList.join('; ')}`;
 };
 
 // --------------------------------------------------
@@ -78,13 +86,17 @@ const findFormFault = ({ stateFieldNameList }) => {
 
 const makeMatchingWording = ({ questionFormName, wording, questionForm }) => {
 	const { rendererVersion, answerFormName, stateIsHashed } = questionForm;
+	const formFault = findFormFault({ questionFormName, questionForm });
 
 	const describeQuestion = (request, callback) => {
-		const fault = findFormFault(questionForm);
-		callback(fault, fault ? undefined : { rendererVersion, answerFormName, purpose: wording.purpose });
+		callback(formFault, formFault ? undefined : { rendererVersion, answerFormName, purpose: wording.purpose });
 	};
 
 	const writeQuestion = ({ subject, candidateList, guidanceList }, callback) => {
+		if (formFault) {
+			callback(formFault);
+			return;
+		}
 		const cards = numberCards({ candidateList, indent: wording.candidateFieldIndent });
 		const { numberedCardList, cardByNumber, stableIdListByNumber } = cards;
 		const systemPrompt = writeSystemPrompt({ wording, guidanceList });

@@ -33,11 +33,6 @@ const endWith = (err, isRight) => {
 	process.exitCode = err || !isRight ? 1 : 0;
 };
 
-if (Boolean(otherJudge.judgeName || otherJudge.questionFormName) !== Boolean(otherJudge.discriminator)) {
-	process.stderr.write('another judge or wording needs a --discriminator, and a --discriminator needs one of them\n');
-	process.exit(1);
-}
-
 prepareToBridge({ databaseFilePath, extraPluginFolderList }, (prepareErr, bridgeParts) => {
 	if (prepareErr) {
 		endWith(prepareErr);

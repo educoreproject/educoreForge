@@ -144,9 +144,23 @@ checkEqual('the element with its owner', writeOwned('A human being.').judgeState
 });
 checkEqual('and without one', writeOwned(null).judgeState, { sourceElement: shownFields });
 
-const wrongForm = { ...plainForm, stateFieldNameList: ['sourceElement', 'weather'] };
-makeMatchingWording({ questionFormName: 'toy', wording, questionForm: wrongForm }).describeQuestion({}, (err) =>
-	checkIncludes('a field nobody can write', err, 'stateFieldNameList has weather'),
+const askWording = ({ methodName, questionForm }) => {
+	let outcome;
+	const methods = makeMatchingWording({ questionFormName: 'toy', wording, questionForm });
+	methods[methodName]({ subject, candidateList: [birthCard], guidanceList: [] }, (err) => {
+		outcome = err;
+	});
+	return outcome;
+};
+const { stateIsHashed, ...formThatForgot } = ownerForm;
+[
+	['a field nobody can write', { ...plainForm, stateFieldNameList: ['sourceElement', 'weather'] }, 'stateFieldNameList has weather'],
+	['nothing said of the hash', formThatForgot, 'toy: stateIsHashed must be true or false'],
+	['an owner that is not hashed', { ...ownerForm, stateIsHashed: false }, 'the owning definition is only in the state'],
+].forEach(([what, questionForm, expectedPart]) =>
+	['describeQuestion', 'writeQuestion'].forEach((methodName) =>
+		checkIncludes(`${what}: ${methodName}`, askWording({ methodName, questionForm }), expectedPart),
+	),
 );
 
 finish();
