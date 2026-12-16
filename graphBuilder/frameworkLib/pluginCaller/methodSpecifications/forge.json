@@ -1,0 +1,139 @@
+{
+	"pluginKind": "forge",
+	"methodList": [
+		{
+			"methodName": "describeStandard",
+			"resultFieldList": [
+				{ "fieldName": "standardKey", "valueType": "string", "required": true, "pattern": "^[a-z][a-z0-9]*$" },
+				{ "fieldName": "standardSource", "valueType": "string", "required": true },
+				{ "fieldName": "standardDisplayName", "valueType": "string", "required": true },
+				{ "fieldName": "standardKind", "valueType": "string", "required": true },
+				{ "fieldName": "standardFamily", "valueType": "string", "required": true },
+				{ "fieldName": "releaseLabel", "valueType": "string", "required": true },
+				{ "fieldName": "standardUsageTips", "valueType": "stringOrNull", "required": true },
+				{ "fieldName": "descriptionSource", "valueType": "string", "required": true },
+				{ "fieldName": "nativeIdentifierPropertyName", "valueType": "stringOrNull", "required": true },
+				{ "fieldName": "stableUriPropertyName", "valueType": "string", "required": true },
+				{ "fieldName": "stableIdPattern", "valueType": "object", "required": true, "fieldList": [
+					{ "fieldName": "pattern", "valueType": "string", "required": true },
+					{ "fieldName": "trimmed", "valueType": "boolean", "required": true }
+				] },
+				{ "fieldName": "rootStableIdFrom", "valueType": "string", "required": true, "allowedValueList": ["declared","sourceUrl"] },
+				{ "fieldName": "rootStableId", "valueType": "string", "required": false },
+				{ "fieldName": "rootLabel", "valueType": "string", "required": true },
+				{ "fieldName": "parserVersion", "valueType": "string", "required": true },
+				{ "fieldName": "nonEmbeddableRoleList", "valueType": "stringList", "required": true },
+				{ "fieldName": "embedTextFacts", "valueType": "objectOrNull", "required": true, "fieldList": [
+					{ "fieldName": "embedTextLabel", "valueType": "string", "required": true },
+					{ "fieldName": "textPropertyListByRole", "valueType": "object", "required": true }
+				] },
+				{ "fieldName": "defaultSnapshot", "valueType": "string", "required": true },
+				{ "fieldName": "sourceFileName", "valueType": "stringOrNull", "required": true },
+				{ "fieldName": "extraSourceFileList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "inputName", "valueType": "string", "required": true },
+					{ "fieldName": "relativePath", "valueType": "string", "required": true }
+				] },
+				{ "fieldName": "logicalSourceFileNameList", "valueType": "stringList", "required": true },
+				{ "fieldName": "rootExtraPropertyNameList", "valueType": "stringList", "required": true },
+				{ "fieldName": "unknownVersionAllowed", "valueType": "boolean", "required": true },
+				{ "fieldName": "layerNamespace", "valueType": "stringOrNull", "required": true, "pattern": "/$" }
+			]
+		},
+		{
+			"methodName": "readSource",
+			"resultFieldList": [
+				{ "fieldName": "parsed", "valueType": "any", "required": true }
+			]
+		},
+		{
+			"methodName": "describeSource",
+			"resultFieldList": [
+				{ "fieldName": "selfDescribedVersion", "valueType": "stringOrNull", "required": true },
+				{ "fieldName": "sourceFormat", "valueType": "string", "required": true },
+				{ "fieldName": "sourceFiles", "valueType": "stringList", "required": true },
+				{ "fieldName": "sourceUrl", "valueType": "stringOrNull", "required": true }
+			]
+		},
+		{
+			"methodName": "describeRoot",
+			"checkedAgainst": "describeStandard",
+			"resultFieldList": [
+				{ "fieldName": "description", "valueType": "string", "required": false },
+				{ "fieldName": "extraProperties", "valueType": "object", "required": false }
+			]
+		},
+		{
+			"methodName": "buildGraph",
+			"resultFieldList": [
+				{ "fieldName": "stats", "valueType": "object", "required": false },
+				{ "fieldName": "sequenceGroups", "valueType": "object", "required": false },
+				{ "fieldName": "reports", "valueType": "object", "required": false }
+			]
+		},
+		{
+			"methodName": "describeHub",
+			"checkedAgainst": "describeStandard",
+			"resultFieldList": [
+				{ "fieldName": "hubFacts", "valueType": "objectOrNull", "required": true, "fieldList": [
+					{ "fieldName": "hubName", "valueType": "string", "required": true },
+					{ "fieldName": "hubNamespace", "valueType": "string", "required": true, "pattern": "/$" },
+					{ "fieldName": "hubDisplayName", "valueType": "string", "required": true },
+					{ "fieldName": "canonicalKeyName", "valueType": "string", "required": true },
+					{ "fieldName": "canonicalKeyMinted", "valueType": "boolean", "required": true },
+					{ "fieldName": "sourceIdFieldName", "valueType": "string", "required": true },
+					{ "fieldName": "baseFieldNames", "valueType": "object", "required": true },
+					{ "fieldName": "tierList", "valueType": "stringList", "required": true },
+					{ "fieldName": "rangeAddressing", "valueType": "string", "required": true },
+					{ "fieldName": "domainAddressing", "valueType": "string", "required": true },
+					{ "fieldName": "hubVersionSegment", "valueType": "string", "required": true },
+					{ "fieldName": "rootFieldNames", "valueType": "object", "required": true },
+					{ "fieldName": "embedTextTemplateByTier", "valueType": "object", "required": true },
+					{ "fieldName": "qualifiedReference", "valueType": "object", "required": false },
+					{ "fieldName": "provenanceLabel", "valueType": "object", "required": true, "fieldList": [
+						{ "fieldName": "forgeModule", "valueType": "string", "required": true },
+						{ "fieldName": "forgeModuleVersion", "valueType": "string", "required": true }
+					] },
+					{ "fieldName": "edgeDefinitionBySlot", "valueType": "object", "required": false }
+				] }
+			]
+		},
+		{
+			"methodName": "listLayers",
+			"resultFieldList": [
+				{ "fieldName": "layerList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "layerKey", "valueType": "string", "required": true, "pattern": "^[a-z][A-Za-z0-9]*$" },
+					{ "fieldName": "displayName", "valueType": "string", "required": true },
+					{ "fieldName": "layerVersion", "valueType": "string", "required": true },
+					{ "fieldName": "layerLabel", "valueType": "string", "required": true },
+					{ "fieldName": "defaultSnapshot", "valueType": "string", "required": true },
+					{ "fieldName": "sourceFileList", "valueType": "stringList", "required": true },
+					{ "fieldName": "roleList", "valueType": "stringList", "required": true },
+					{ "fieldName": "edgeTypeList", "valueType": "stringList", "required": true }
+				] }
+			]
+		},
+		{
+			"methodName": "buildLayer",
+			"checkedAgainst": "listLayers",
+			"resultFieldList": [
+				{ "fieldName": "nodeList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "stableId", "valueType": "string", "required": true },
+					{ "fieldName": "sourceName", "valueType": "string", "required": false },
+					{ "fieldName": "role", "valueType": "string", "required": true },
+					{ "fieldName": "labels", "valueType": "stringList", "required": true },
+					{ "fieldName": "propertyByName", "valueType": "object", "required": true }
+				] },
+				{ "fieldName": "edgeList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "edgeType", "valueType": "string", "required": true },
+					{ "fieldName": "fromStableId", "valueType": "string", "required": true },
+					{ "fieldName": "toStableId", "valueType": "string", "required": true },
+					{ "fieldName": "fromSourceName", "valueType": "string", "required": false },
+					{ "fieldName": "toSourceName", "valueType": "string", "required": false },
+					{ "fieldName": "propertyByName", "valueType": "object", "required": true }
+				] },
+				{ "fieldName": "rootPropertyByName", "valueType": "object", "required": true },
+				{ "fieldName": "layerReport", "valueType": "object", "required": true }
+			]
+		}
+	]
+}

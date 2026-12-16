@@ -5,5 +5,19 @@
 		"C\\d{6}",
 		"NI\\d+"
 	],
+	"cardFacts": {
+		"shownFieldNameList": [
+			"name",
+			"propertyDefinition",
+			"domainName",
+			"domainDefinition",
+			"rangeOptionSetName",
+			"rangeOptionSetDefinition",
+			"rangeClassName",
+			"rangeClassDefinition",
+			"componentIdeaList"
+		],
+		"hiddenPrefixList": []
+	},
 	"pairingList": []
 }
