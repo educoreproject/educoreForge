@@ -15,23 +15,63 @@ const subjectOfLine = (line) => {
 
 const hashLine = (lineText) => crypto.createHash('sha1').update(lineText).digest('base64');
 
-const hashesOf = (textBuffer) => {
-	const hashSet = new Set();
-	forEachLine({ textBuffer, onLine: ({ lineText }) => hashSet.add(hashLine(lineText)) });
-	return hashSet;
+const countLines = (textBuffer) => {
+	const countByHash = new Map();
+	forEachLine({
+		textBuffer,
+		onLine: ({ lineText }) => {
+			const lineHash = hashLine(lineText);
+			countByHash.set(lineHash, (countByHash.get(lineHash) || 0) + 1);
+		},
+	});
+	return countByHash;
 };
 
-const linesMissingFrom = ({ textBuffer, hashSet }) => {
+// Takes one off the count for each line met, so that a line is missing as often as it is there too many times.
+const linesMissingFrom = ({ textBuffer, otherBuffer }) => {
+	const countByHash = countLines(otherBuffer);
 	const lineList = [];
 	forEachLine({
 		textBuffer,
 		onLine: ({ lineText }) => {
-			if (!hashSet.has(hashLine(lineText))) {
+			const lineHash = hashLine(lineText);
+			const leftCount = countByHash.get(lineHash) || 0;
+			if (leftCount === 0) {
 				lineList.push(JSON.parse(lineText));
+				return;
 			}
+			countByHash.set(lineHash, leftCount - 1);
 		},
 	});
 	return lineList;
+};
+
+const lineHashesOf = (textBuffer) => {
+	const hashList = [];
+	forEachLine({ textBuffer, onLine: ({ lineText }) => hashList.push(hashLine(lineText)) });
+	return hashList;
+};
+
+const lineTextAt = ({ textBuffer, wantedNumber }) => {
+	let wantedText;
+	forEachLine({
+		textBuffer,
+		onLine: ({ lineText, lineNumber }) => {
+			wantedText = lineNumber === wantedNumber ? lineText : wantedText;
+		},
+	});
+	return wantedText;
+};
+
+const findFirstMovedLine = ({ firstBuffer, secondBuffer }) => {
+	const secondHashList = lineHashesOf(secondBuffer);
+	const lineIndex = lineHashesOf(firstBuffer).findIndex((lineHash, index) => lineHash !== secondHashList[index]);
+	const wantedNumber = lineIndex + 1;
+	return {
+		lineNumber: wantedNumber,
+		first: lineTextAt({ textBuffer: firstBuffer, wantedNumber }),
+		second: lineTextAt({ textBuffer: secondBuffer, wantedNumber }),
+	};
 };
 
 // The fields of a line that differ, a property by its own name.
@@ -56,8 +96,8 @@ const groupBySubject = (lineList) => {
 
 // The lines that only one of two blocks has. Two lines about the same thing are one change, with the fields that differ.
 const findDifference = ({ firstBuffer, secondBuffer }) => {
-	const firstBySubject = groupBySubject(linesMissingFrom({ textBuffer: firstBuffer, hashSet: hashesOf(secondBuffer) }));
-	const secondBySubject = groupBySubject(linesMissingFrom({ textBuffer: secondBuffer, hashSet: hashesOf(firstBuffer) }));
+	const firstBySubject = groupBySubject(linesMissingFrom({ textBuffer: firstBuffer, otherBuffer: secondBuffer }));
+	const secondBySubject = groupBySubject(linesMissingFrom({ textBuffer: secondBuffer, otherBuffer: firstBuffer }));
 	const isPaired = (subject) =>
 		firstBySubject.has(subject) &&
 		secondBySubject.has(subject) &&
@@ -67,7 +107,12 @@ const findDifference = ({ firstBuffer, secondBuffer }) => {
 	const unpairedLines = (linesBySubject) =>
 		[...linesBySubject].filter(([subject]) => !isPaired(subject)).flatMap(([, lineList]) => lineList);
 
+	const isSame = firstBuffer.equals(secondBuffer);
+	const isOnlyOrder = !isSame && firstBySubject.size + secondBySubject.size === 0;
+
 	return {
+		isSame,
+		movedLine: isOnlyOrder ? findFirstMovedLine({ firstBuffer, secondBuffer }) : null,
 		changedList: [...firstBySubject.keys()].filter(isPaired).map((subject) => {
 			const [firstLine] = firstBySubject.get(subject);
 			const [secondLine] = secondBySubject.get(subject);
