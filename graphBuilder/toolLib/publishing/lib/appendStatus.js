@@ -6,6 +6,7 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { openAddressFile } = require('../../../frameworkLib/stores/stores');
 const { checkStatusRequest } = require('./checkRequest');
+const { confirmReadable } = require('./confirmReadable');
 const rules = require('../publishingRules.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -63,6 +64,16 @@ const appendStatus =
 			);
 		});
 
+		taskList.push((args, next) => {
+			addressFile.close();
+			addressFile = undefined;
+			const readBack = ({ addressFile: readFile }, done) =>
+				readFile.findLatestStatus({ manifestId }, (err, latestRow) =>
+					done(err || (latestRow && latestRow.registrationStatus === registrationStatus ? '' : `the newest status of ${manifestId} is not '${registrationStatus}'`)),
+				);
+			confirmReadable({ addressFilePath, readBack }, (err, confirmed) => next(err, { ...args, confirmed }));
+		});
+
 		pipeRunner(taskList.getList(), {}, (err, args) => {
 			if (addressFile) {
 				addressFile.close();
@@ -71,7 +82,7 @@ const appendStatus =
 				callback(`${moduleName}: ${err}`);
 				return;
 			}
-			callback('', { manifestId, formerStatus: args.formerStatus, registrationStatus, changedAt: args.changedAt });
+			callback('', { manifestId, formerStatus: args.formerStatus, registrationStatus, changedAt: args.changedAt, ...args.confirmed });
 		});
 	};
 

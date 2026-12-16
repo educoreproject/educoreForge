@@ -16,6 +16,7 @@ const { makeGraphCount } = require('./countGraph');
 const { makeAnswerConflictFinder } = require('./findAnswerConflicts');
 const { checkPublishRequest } = require('./checkRequest');
 const { readLicenceHoldRulesHash } = require('./readLicenceHoldRulesHash');
+const { confirmReadable } = require('./confirmReadable');
 const rules = require('../publishingRules.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -421,6 +422,17 @@ const publishManifest =
 			publishInOneTransaction({ stores, addressFile, request, manifest, record }, (err, published) => next(err, { ...args, published }));
 		});
 
+		// the file is closed before it is read back, as the website would find it
+		taskList.push((args, next) => {
+			addressFile.close();
+			addressFile = undefined;
+			const readBack = ({ addressFile: readFile }, done) =>
+				readFile.findPublishedManifest({ manifestId, publicLabel }, (err, heldRow) =>
+					done(err || (heldRow && heldRow.manifestRefId === manifestId && heldRow.publicLabel === publicLabel ? '' : `manifest ${manifestId} is not there under '${publicLabel}'`)),
+				);
+			confirmReadable({ addressFilePath, readBack }, (err, confirmed) => next(err, { ...args, confirmed }));
+		});
+
 		pipeRunner(taskList.getList(), {}, (err, args) => {
 			if (addressFile) {
 				addressFile.close();
@@ -429,7 +441,7 @@ const publishManifest =
 				callback(`${moduleName}: ${err}`);
 				return;
 			}
-			callback('', { manifestId, publicLabel, ...args.published, licenceHoldRules: args.licenceHoldRules });
+			callback('', { manifestId, publicLabel, ...args.published, ...args.confirmed, licenceHoldRules: args.licenceHoldRules });
 		});
 	};
 

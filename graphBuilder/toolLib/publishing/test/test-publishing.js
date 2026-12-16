@@ -5,6 +5,7 @@
 
 const path = require('path');
 const fs = require('fs');
+const childProcess = require('child_process');
 const Database = require('better-sqlite3');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { checkEqual, checkTrue, checkIncludes, finish } = require('../../../test/testKit');
@@ -12,6 +13,7 @@ const { makeTestStores } = require('../../../frameworkLib/stores/test/makeTestSt
 const madeUpThings = require('../../../frameworkLib/validators/test/madeUpThings');
 const { sha256 } = require('../../../frameworkLib/stores/lib/sha256');
 const { makeEmptyAddressFile } = require('../../../frameworkLib/stores/stores');
+const { attempt } = require('../../../frameworkLib/stores/lib/attempt');
 const makePublishing = require('../publishing');
 const rules = require('../publishingRules.json');
 
@@ -162,7 +164,7 @@ makeTestStores(({ stores, databaseFilePath }) => {
 
 	taskList.push((args, next) => {
 		const request = { actionName: 'publishManifest', manifestId: ids.whole, publicLabel: 'two', registrationStatus: 'Candidate', note: 'first' };
-		publishing.run(request, (err, { licenceHoldRules, ...result } = {}) => {
+		publishing.run(request, (err, { licenceHoldRules, readableReadOnly, ...result } = {}) => {
 			checkEqual('published', [err, result], [
 				'',
 				{
@@ -180,6 +182,7 @@ makeTestStores(({ stores, databaseFilePath }) => {
 				},
 			]);
 			checkTrue('it names the licence-hold rules it was made beside, or says there are none', licenceHoldRules && licenceHoldRules.rulesFilePath);
+			checkEqual('it read the file back as the website reads it', readableReadOnly, true);
 			checkEqual('every row is there', countAll({ filePath: addressFilePath }), [3, 1, 1, 6, 2, 1, 1, 1]);
 			next('', args);
 		});
@@ -256,6 +259,35 @@ makeTestStores(({ stores, databaseFilePath }) => {
 				{ registrationStatus: 'Standard', note: 'endorsed' },
 			]);
 			next('', args);
+		});
+	});
+
+	// --------------------------------------------------
+	// THE TRAP OF P9: A WRITE KILLED HALFWAY
+	// The file is unreadable to a read-only reader, as the website is, until a writer opens it. Publishing's
+	// last step is a read-only read; it refuses such a file by name, and the next write undoes the killed one.
+
+	taskList.push((args, next) => {
+		const agentCount = countRows({ filePath: addressFilePath, tableName: 'agents' });
+		const killed = childProcess.spawnSync(process.execPath, [path.join(__dirname, 'lib', 'killMidWrite.js'), addressFilePath]);
+		checkEqual('the writer was killed', killed.signal, 'SIGKILL');
+		checkTrue('and left its journal', fs.existsSync(`${addressFilePath}-journal`));
+		const websiteLikeReader = new Database(addressFilePath, { readonly: true, fileMustExist: true });
+		const readWork = () => websiteLikeReader.prepare('SELECT count(*) FROM agents').pluck().get();
+		attempt({ doing: 'a read-only read', work: readWork }, (readError) => {
+			checkIncludes('a read-only reader can read nothing', readError, 'attempt to write a readonly database');
+		});
+		websiteLikeReader.close();
+		const { confirmReadable } = require('../lib/confirmReadable');
+		confirmReadable({ addressFilePath, readBack: (readArgs, done) => done('') }, (err) => {
+			checkIncludes('the read-back refuses it by name', err, 'cannot be read as the website reads it');
+			checkIncludes('and says why', err, 'has a journal beside it');
+			publishing.run({ actionName: 'appendStatus', manifestId: ids.whole, registrationStatus: 'Qualified' }, (statusErr, result = {}) => {
+				checkEqual('the next write undoes the killed one and is read back', [statusErr, result.readableReadOnly], ['', true]);
+				checkEqual('the killed write left nothing', countRows({ filePath: addressFilePath, tableName: 'agents' }), agentCount);
+				checkTrue('and no journal', !fs.existsSync(`${addressFilePath}-journal`));
+				next('', args);
+			});
 		});
 	});
 

@@ -200,6 +200,19 @@ taskList.push((args, next) => {
 	makeEmptyAddressFile({ addressFilePath: agentsFilePath, agentsFromFilePath: args.writtenFilePath }, (err) => {
 		checkEqual('an empty file can take the agents of another', [err, countRows({ filePath: agentsFilePath, tableName: 'agents' })], ['', 1]);
 		checkEqual('and nothing else', countRows({ filePath: agentsFilePath, tableName: 'schemaBlocks' }), 0);
+		changeFile({ filePath: args.writtenFilePath, statementText: "INSERT INTO agents (agentIri, agentKind, displayName) VALUES ('https://example.org/b', 'person', 'B')" });
+		const namedFilePath = inFolder('namedAgents.sqlite');
+		makeEmptyAddressFile({ addressFilePath: namedFilePath, agentsFromFilePath: args.writtenFilePath, agentIriList: ['https://example.org/a'] }, (namedErr) => {
+			checkEqual('or only the agents named', [namedErr, countRows({ filePath: namedFilePath, tableName: 'agents' })], ['', 1]);
+		});
+		const missingFilePath = inFolder('missingAgent.sqlite');
+		makeEmptyAddressFile({ addressFilePath: missingFilePath, agentsFromFilePath: args.writtenFilePath, agentIriList: ['https://example.org/a', 'https://example.org/nobody'] }, (missingErr) => {
+			checkIncludes('an agent named that is not there is refused', missingErr, 'only 1 of the 2 agents named');
+			checkEqual('and no file is left', fs.existsSync(missingFilePath), false);
+		});
+		makeEmptyAddressFile({ addressFilePath: inFolder('noSource.sqlite'), agentIriList: ['https://example.org/a'] }, (noSourceErr) => {
+			checkIncludes('agents named with nowhere to take them from', noSourceErr, 'needs both');
+		});
 		next('', args);
 	});
 });
