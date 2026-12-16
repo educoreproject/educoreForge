@@ -6,6 +6,7 @@ const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
 const { firstMemberRuleList } = require('../../../frameworkLib/validators/manifest/manifest.specification.json');
 const { findPlace } = require('../lib/findPlace');
 const { placeBlocks } = require('../lib/placeBlocks');
+const { findSharedPlaces } = require('../lib/findSharedPlaces');
 const { sortBlocks } = require('../lib/sortBlocks');
 const { findIncomplete } = require('../lib/findIncomplete');
 
@@ -45,6 +46,14 @@ const make = ({ starting = [], listed, additive = false }) => {
 	const { problem, ...placed } = placeBlocks({ startingMemberList: starting, newBlockList: listed, additive });
 	return problem ? { problem } : { ...placed, order: idsOf(sortBlocks(placed)) };
 };
+
+// --------------------------------------------------
+// TWO BLOCKS WITH ONE PLACE
+
+const sharedIds = (memberList) => idsOf(findSharedPlaces({ memberList }));
+checkEqual('two releases of one standard', sharedIds([A1, LA, B1, A3]), 'A1 A3');
+checkEqual('two bridges of one pair', sharedIds([A1, B1, R1, makeRelationship('R2', A3, B1)]), 'R1 R2');
+checkEqual('each has its own place', sharedIds([A1, B1, LA, LA2, R1, makeRelationship('R3', A1, B1, 'exact')]), '');
 
 // --------------------------------------------------
 // PLACES

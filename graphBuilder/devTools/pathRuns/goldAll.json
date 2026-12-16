@@ -3,8 +3,8 @@
 	"stepList": [
 		{
 			"what": "forge every standard, make every bridge, and make the graph",
-			"request": { "switches": { "replay": true }, "fileList": ["test/samples/recipes/goldAll.json"] },
-			"goldRecipe": "test/samples/recipes/goldAll.json",
+			"request": { "switches": { "replay": true }, "fileList": ["recipes/goldAll.json"] },
+			"goldRecipe": "recipes/goldAll.json",
 			"otherIdPlaceList": ["base educoredmeontology"],
 			"expected": {
 				"memberCount": 98,

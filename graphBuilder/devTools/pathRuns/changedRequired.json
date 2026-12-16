@@ -3,7 +3,7 @@
 	"stepList": [
 		{
 			"what": "a changed source gives another block, and it is saved",
-			"request": { "fileList": ["test/samples/recipes/caseOnly.json"] },
+			"request": { "fileList": ["recipes/case.json"] },
 			"expected": {
 				"standardList": [
 					{
@@ -18,7 +18,7 @@
 		},
 		{
 			"what": "the same once more finds it saved",
-			"request": { "fileList": ["test/samples/recipes/caseOnly.json"] },
+			"request": { "fileList": ["recipes/case.json"] },
 			"changesNothing": true,
 			"expected": { "alreadySaved": true, "standardList": [{ "alreadySaved": true }] }
 		}

@@ -91,7 +91,7 @@ check('three are bought, in two batches', { spendLimit: 6, savedTextList: ['aa',
 // NOT WITHIN IT
 
 check('the limit is 0', { spendLimit: 0, savedTextList: ['aa'] }, (what, err, { askedList }) => {
-	checkIncludes(what, err, "4 texts have no saved vector. They would cost at most $8.000000. The spend limit is $0, and $0.000000 is spent. The first are 'bb', 'cc', 'dd'");
+	checkIncludes(what, err, "4 texts have no saved vector of the model made-up. They would cost at most $8.000000. The spend limit is $0, and $0.000000 is spent. The first are 'bb', 'cc', 'dd'");
 	checkEqual('nothing is asked', askedList.length, 0);
 });
 check('the limit is a little too low', { spendLimit: 7.9, savedTextList: ['aa'] }, (what, err, { askedList }) => {
