@@ -68,6 +68,12 @@ const describeSchema = ({ root, commentBeforeRootList, commentAfterRootList }) =
 		return { err: `targetNamespace '${targetNamespace}' is not urn:org:pesc:<layer>:<name>:v<version>` };
 	}
 
+	const { namespaceByPrefix, schemaAttributes } = describeSchemaAttributes({ root });
+	const unboundName = Object.keys(schemaAttributes).find((name) => name.includes(':') && !namespaceByPrefix[name.split(':')[0]]);
+	if (unboundName) {
+		return { err: `the file doesn't bind the prefix of the attribute '${unboundName}'` };
+	}
+
 	const imports = [];
 	const definitions = [];
 	const annotationList = [];
@@ -92,7 +98,8 @@ const describeSchema = ({ root, commentBeforeRootList, commentAfterRootList }) =
 		schema: {
 			targetNamespace,
 			layer,
-			...describeSchemaAttributes({ root }),
+			namespaceByPrefix,
+			schemaAttributes,
 			annotationList,
 			commentList: [
 				...commentBeforeRootList.map((text) => ({ placement: 'prolog', text })),

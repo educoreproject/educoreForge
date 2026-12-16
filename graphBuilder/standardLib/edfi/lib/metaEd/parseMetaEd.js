@@ -16,54 +16,48 @@ const { makeTokenReader } = require('./makeTokenReader');
 const propertyListClauses = require('./parseProperties');
 const { splitTokens } = require('./splitTokens');
 
-const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
+const clauseByName = { ...sharedClauses, ...constructClauses, ...propertyListClauses };
 
-const moduleFunction = ({ moduleName } = {}) => {
-	const clauseByName = { ...sharedClauses, ...constructClauses, ...propertyListClauses };
-
-	// Only additions may name a construct of another namespace: the one they add to.
-	const readNameFields = ({ name, form, tokenReader }) => {
-		if (form.markedBy === 'ADDITIONS') {
-			return { extendeeName: name.localName, ...(name.namespaceName ? { extendeeNamespace: name.namespaceName } : {}) };
-		}
-		if (name.namespaceName) {
-			tokenReader.noteFault(`expected additions after ${name.namespaceName}.${name.localName}`);
-		}
-		return {};
-	};
-
-	const readConstruct = (tokenReader) => {
-		const found = tokenReader.takeFromTable(constructFormsByKeyword);
-		if (!found) {
-			tokenReader.noteFault('expected the start of a construct, such as Domain Entity');
-			return undefined;
-		}
-		const name = readNamespacedName(tokenReader);
-		const form = found.entry.find(({ markedBy }) => !markedBy || tokenReader.take(markedBy));
-		return {
-			constructType: form.constructType,
-			constructName: name.localName,
-			sourceLineNumber: found.token.lineNumber,
-			...readNameFields({ name, form, tokenReader }),
-			...runClauses({ clauseList: form.clauseList, clauseByName, tokenReader }),
-		};
-	};
-
-	const parseMetaEd = ({ text, sourceFileName }) => {
-		const { fault, tokenList } = splitTokens({ text, sourceFileName });
-		if (fault) {
-			return { fault };
-		}
-		const tokenReader = makeTokenReader({ tokenList, sourceFileName });
-		const constructList = [];
-		do {
-			constructList.push(readConstruct(tokenReader));
-		} while (!tokenReader.isAtEnd());
-
-		return tokenReader.getFault() ? { fault: tokenReader.getFault() } : { fault: '', constructList };
-	};
-
-	return { parseMetaEd };
+// Only additions may name a construct of another namespace: the one they add to.
+const readNameFields = ({ name, form, tokenReader }) => {
+	if (form.markedBy === 'ADDITIONS') {
+		return { extendeeName: name.localName, ...(name.namespaceName ? { extendeeNamespace: name.namespaceName } : {}) };
+	}
+	if (name.namespaceName) {
+		tokenReader.noteFault(`expected additions after ${name.namespaceName}.${name.localName}`);
+	}
+	return {};
 };
 
-module.exports = moduleFunction({ moduleName });
+const readConstruct = (tokenReader) => {
+	const found = tokenReader.takeFromTable(constructFormsByKeyword);
+	if (!found) {
+		tokenReader.noteFault('expected the start of a construct, such as Domain Entity');
+		return undefined;
+	}
+	const name = readNamespacedName(tokenReader);
+	const form = found.entry.find(({ markedBy }) => !markedBy || tokenReader.take(markedBy));
+	return {
+		constructType: form.constructType,
+		constructName: name.localName,
+		sourceLineNumber: found.token.lineNumber,
+		...readNameFields({ name, form, tokenReader }),
+		...runClauses({ clauseList: form.clauseList, clauseByName, tokenReader }),
+	};
+};
+
+const parseMetaEd = ({ text, sourceFileName }) => {
+	const { fault, tokenList } = splitTokens({ text, sourceFileName });
+	if (fault) {
+		return { fault };
+	}
+	const tokenReader = makeTokenReader({ tokenList, sourceFileName });
+	const constructList = [];
+	do {
+		constructList.push(readConstruct(tokenReader));
+	} while (!tokenReader.isAtEnd());
+
+	return tokenReader.getFault() ? { fault: tokenReader.getFault() } : { fault: '', constructList };
+};
+
+module.exports = { parseMetaEd };

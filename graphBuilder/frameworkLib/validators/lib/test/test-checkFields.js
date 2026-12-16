@@ -96,6 +96,14 @@ checkEqual('a wrong property is named', problemsIn('propertyObject', { name: ['x
 checkEqual('a wrong member is named', problemsIn('stringList', ['a', 7, '']), [
 	['thing[1] is 7, and must be text that is not empty', 2],
 ]);
+checkEqual(
+	'200,000 faults are all counted',
+	checkFields({
+		fieldList: [{ fieldName: 'thing', valueType: 'objectList', fieldList: [{ fieldName: 'name', valueType: 'string', required: true }] }],
+		value: { thing: Array.from({ length: 200000 }, () => ({})) },
+	}).length,
+	200000,
+);
 checkEqual('not an object', ruleNamesFor([], null), ['valueType']);
 checkIncludes('long text is cut', checkFields({ fieldList: [text('a', { pattern: '^x$' })], value: { a: 'y'.repeat(500) } })[0].message, 'y…, and must fit');
 

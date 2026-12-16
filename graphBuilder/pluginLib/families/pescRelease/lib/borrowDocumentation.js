@@ -4,8 +4,6 @@
 // later edition has a type of the same name and the same structure, with that element documented.
 // The latest such edition is the donor.
 
-const crypto = require('crypto');
-
 const localName = (writtenName) => writtenName.replace(/^[^:]*:/, '');
 
 // --------------------------------------------------
@@ -24,7 +22,8 @@ const compareVersions = (left, right) => {
 
 // --------------------------------------------------
 // STRUCTURE
-// Everything of a type but its documentation. Prefixes are left out, because editions bind their own.
+// Its elements with their types and bounds, the names of its attributes, and what it derives from.
+// Nothing else is compared. Prefixes are left out, because editions bind their own.
 
 const describeElementType = ({ typeAsWritten, anonymousType }) => {
 	if (typeAsWritten !== null) {
