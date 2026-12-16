@@ -33,33 +33,42 @@ const isAskedFor =
 
 const countNameListByType = { standardBase: ['nodeCount', 'edgeCount'], layer: [], relationship: ['edgeCount'] };
 
+const findOtherId = ({ goldBlock, entry }) =>
+	entry && entry.schemaBlockRefId !== goldBlock.schemaBlockRefId
+		? [`its ID is ${entry.schemaBlockRefId}, and the gold's is ${goldBlock.schemaBlockRefId}`]
+		: [];
+
 const listFaults = ({ goldBlock, entry }) => {
 	if (!entry) {
 		return ['the run does not say that it made or kept it'];
 	}
-	const { schemaBlockRefId, alreadySaved, askedCount } = entry;
+	const { alreadySaved, askedCount } = entry;
 	return [
 		...(typeof alreadySaved === 'boolean' ? [] : ['the run does not say whether it was saved already']),
 		...countNameListByType[goldBlock.blockType]
 			.filter((countName) => entry[countName] !== goldBlock[countName])
 			.map((countName) => `${countName} is ${entry[countName]}, and the gold's is ${goldBlock[countName]}`),
 		...(askedCount ? [`${askedCount} questions had no saved answer and were asked`] : []),
-		...(schemaBlockRefId === goldBlock.schemaBlockRefId
-			? []
-			: [`its ID is ${schemaBlockRefId}, and the gold's is ${goldBlock.schemaBlockRefId}`]),
 	];
 };
 
 // --------------------------------------------------
-// compareResultWithGold({ result, recipe, goldBlockList })
-//     -> { comparedList: [{ place, faultList }], extraPlaceList, goldCount }
+// compareResultWithGold({ result, recipe, goldBlockList, otherIdPlaceList })
+//     -> { comparedList: [{ place, faultList, knownList }], extraPlaceList, goldCount }
+//
+// otherIdPlaceList names the blocks that are known to get another ID. Their counts must still fit.
 
-const compareResultWithGold = ({ result, recipe, goldBlockList }) => {
+const compareResultWithGold = ({ result, recipe, goldBlockList, otherIdPlaceList }) => {
 	const entryByPlace = new Map(listEntries(result).map((entry) => [entry.place, entry]));
 
 	const comparedList = goldBlockList.filter(isAskedFor(recipe)).map((goldBlock) => {
 		const place = placeText(goldBlock);
-		return { place, faultList: listFaults({ goldBlock, entry: entryByPlace.get(place) }) };
+		const entry = entryByPlace.get(place);
+		const faultList = listFaults({ goldBlock, entry });
+		const otherIdList = findOtherId({ goldBlock, entry });
+		return otherIdPlaceList.includes(place)
+			? { place, faultList, knownList: otherIdList }
+			: { place, faultList: [...faultList, ...otherIdList], knownList: [] };
 	});
 
 	const goldPlaces = new Set(goldBlockList.map(placeText));
