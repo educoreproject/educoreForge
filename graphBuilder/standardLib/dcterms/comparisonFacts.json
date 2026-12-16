@@ -1,0 +1,6 @@
+{
+	"comparisonVersion": "dcterms-1",
+	"comparisonLimitText": "Every statement about a term, word for word as the N-Triples file has it. Each term is also compared as a node: its kind, what holds it, its name and its path. The order of statements isn't compared, nor is what the program derives: depths, search texts, what the root says. The .ttl and .rdf files, which say the same, aren't read.",
+	"omittedKindList": ["namespaceStatement", "knownMistake"],
+	"omissionText": "namespaceStatement: what DCMI says of the namespace itself (its title, its publisher and its date). The root stands for the namespace and has no place for them. knownMistake: a statement that the profile lists as a mistake of the publisher. No edge can be made of it, because the release doesn't define the term it names. The node is marked."
+}

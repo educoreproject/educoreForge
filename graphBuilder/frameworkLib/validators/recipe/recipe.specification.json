@@ -1,0 +1,106 @@
+{
+  "structureName": "recipe",
+  "structureVersion": "1",
+  "fieldList": [
+    {
+      "fieldName": "recipeName",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[A-Za-z][A-Za-z0-9]{0,63}$"
+    },
+    {
+      "fieldName": "description",
+      "valueType": "string",
+      "required": true,
+      "pattern": "\\S"
+    },
+    {
+      "fieldName": "startFromManifestId",
+      "valueType": "string",
+      "required": false,
+      "pattern": "^[0-9a-f]{8,64}$"
+    },
+    {
+      "fieldName": "standardList",
+      "valueType": "stringList",
+      "required": true,
+      "memberPattern": "^[a-z][a-z0-9]*$"
+    },
+    {
+      "fieldName": "bridgeList",
+      "valueType": "objectList",
+      "required": true,
+      "fieldList": [
+        {
+          "fieldName": "source",
+          "valueType": "string",
+          "required": true,
+          "pattern": "^[a-z][a-z0-9]*$"
+        },
+        {
+          "fieldName": "target",
+          "valueType": "string",
+          "required": true,
+          "pattern": "^[a-z][a-z0-9]*$"
+        },
+        {
+          "fieldName": "judgeName",
+          "valueType": "string",
+          "required": false,
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        {
+          "fieldName": "questionFormName",
+          "valueType": "string",
+          "required": false,
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        {
+          "fieldName": "discriminator",
+          "valueType": "string",
+          "required": false,
+          "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
+        }
+      ]
+    }
+  ],
+  "ruleList": [
+    {
+      "ruleName": "noUnknownField",
+      "settings": {},
+      "failureMessage": "The recipe has a field this program does not know."
+    },
+    {
+      "ruleName": "somethingIsAsked",
+      "settings": {},
+      "failureMessage": "standardList and bridgeList are both empty, so there is nothing to make."
+    },
+    {
+      "ruleName": "noStandardIsRepeated",
+      "settings": {},
+      "failureMessage": "A standard is named twice in standardList."
+    },
+    {
+      "ruleName": "bridgeJoinsTwoStandards",
+      "settings": {},
+      "failureMessage": "A bridge's source and target must be different standards."
+    },
+    {
+      "ruleName": "noBridgeIsRepeated",
+      "settings": {},
+      "failureMessage": "The same pair is in bridgeList twice, with the same discriminator or with none."
+    },
+    {
+      "ruleName": "anotherJudgeHasADiscriminator",
+      "settings": {},
+      "failureMessage": "A bridge that names a judge or a wording needs a discriminator, to keep its links apart from those of the standard's own judge. Any other bridge has none."
+    },
+    {
+      "ruleName": "bridgedStandardsAreSupplied",
+      "settings": {
+        "appliesWhenFieldIsAbsent": "startFromManifestId"
+      },
+      "failureMessage": "Without startFromManifestId, every standard in bridgeList must also be in standardList."
+    }
+  ]
+}

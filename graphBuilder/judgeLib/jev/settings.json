@@ -1,0 +1,59 @@
+{
+	"judgeName": "jev",
+	"provider": "jev",
+	"dollarsPerMillionInputTokens": 0.042,
+	"dollarsPerMillionOutputTokens": 0,
+	"connection": {
+		"endpointHostName": "api.typesafe.ai",
+		"endpointPath": "/v1/systemone",
+		"apiKeyEnvironmentVariableName": "JEV_API_KEY",
+		"maxConcurrency": 4,
+		"requestTimeoutMs": 30000,
+		"maxAttempts": 3,
+		"retryStatusCodeList": [
+			429,
+			499,
+			500,
+			502,
+			503,
+			504,
+			520,
+			521,
+			522,
+			523,
+			524,
+			529
+		]
+	},
+	"identity": {
+		"wireModel": "jev-1.13.0",
+		"requestForm": "data",
+		"strongMinConfidence": 0.8,
+		"moderateMinConfidence": 0.5,
+		"relationInstructionText": "How does the chosenCandidate relate in meaning to the sourceElement?",
+		"relationDescriptionByPredicate": {
+			"exactMatch": "The chosenCandidate means the same thing as the sourceElement; either could be used in place of the other.",
+			"closeMatch": "The chosenCandidate means nearly the same thing as the sourceElement, differing slightly in scope or detail.",
+			"broadMatch": "The chosenCandidate is broader: it covers everything the sourceElement covers, and more.",
+			"narrowMatch": "The chosenCandidate is narrower: it covers only part of what the sourceElement covers."
+		}
+	},
+	"identityPairAddedByQuestionForm": {
+		"owningConstructDefinitionState": [
+			"choiceQuestionFormName",
+			"owningConstructDefinitionState"
+		]
+	},
+	"judgeSettings": {
+		"judgeTemperaturePolicy": "notOffered",
+		"judgeMaxTokens": null,
+		"judgeCategoryFloorByCategory": {
+			"moderate": 0.5,
+			"strong": 0.8
+		}
+	},
+	"judgeToolSchemaSha256ByCandidateNoun": {
+		"CEDS candidate": "51ebb2629d3f2856e1c8c31779056225b641ab71dd91258a5eb4d2f36b8ac208",
+		"CTDL candidate": "0200a33e90c09bee8cae0abe091beeb4bd43a2abc2370905347e58b1c4be4571"
+	}
+}

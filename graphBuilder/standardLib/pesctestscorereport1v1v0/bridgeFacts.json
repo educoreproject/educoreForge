@@ -1,0 +1,84 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "pescTestScoreReport1v1v0CedsDerivedPlugin",
+			"sourceStandardKey": "pesctestscorereport1v1v0",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "owningConstructDefinitionState",
+			"judgeName": "jev",
+			"subjectLabel": "PescTestScoreReport1v1v0Element",
+			"shownFieldNameList": [
+				"documentSection",
+				"name",
+				"effectiveDocumentation",
+				"owningTypeName",
+				"typeName",
+				"contextPathSampleList",
+				"minOccursAsWritten",
+				"maxOccursAsWritten",
+				"codeListName",
+				"codeListDocumentation"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"cedsId",
+				"crossRefs",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"sectionFile": "bridgeData/pescTestScoreReport1v1v0SectionPartition.json",
+			"edgesGoTo": "each instance, by HAS_INSTANCE",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "pescTestScoreReport1v1v0CtdlDerivedPlugin",
+			"sourceStandardKey": "pesctestscorereport1v1v0",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "owningConstructDefinitionState",
+			"judgeName": "jev",
+			"subjectLabel": "PescTestScoreReport1v1v0Element",
+			"shownFieldNameList": [
+				"documentSection",
+				"name",
+				"effectiveDocumentation",
+				"owningTypeName",
+				"typeName",
+				"contextPathSampleList",
+				"minOccursAsWritten",
+				"maxOccursAsWritten",
+				"codeListName",
+				"codeListDocumentation"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"sectionFile": "bridgeData/pescTestScoreReport1v1v0SectionPartition.json",
+			"edgesGoTo": "each instance, by HAS_INSTANCE",
+			"discriminator": ""
+		}
+	]
+}

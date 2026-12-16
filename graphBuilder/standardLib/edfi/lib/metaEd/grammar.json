@@ -1,0 +1,113 @@
+{
+	"constructFormsByKeyword": {
+		"ABSTRACT_ENTITY": [
+			{ "constructType": "abstractEntity", "clauseList": ["metaEdId", "deprecated", "documentation", "properties"] }
+		],
+		"ASSOCIATION": [
+			{ "markedBy": "ADDITIONS", "constructType": "associationExtension", "clauseList": ["metaEdId", "deprecated", "properties"] },
+			{ "markedBy": "BASED_ON", "constructType": "associationSubclass", "clauseList": ["baseName", "metaEdId", "deprecated", "documentation", "properties"] },
+			{ "constructType": "association", "clauseList": ["metaEdId", "deprecated", "documentation", "cascadeUpdate", "associationProperties"] }
+		],
+		"CHOICE": [
+			{ "constructType": "choice", "clauseList": ["metaEdId", "deprecated", "documentation", "properties"] }
+		],
+		"COMMON": [
+			{ "markedBy": "ADDITIONS", "constructType": "commonExtension", "clauseList": ["metaEdId", "deprecated", "properties"] },
+			{ "markedBy": "BASED_ON", "constructType": "commonSubclass", "clauseList": ["baseName", "metaEdId", "deprecated", "documentation", "properties"] },
+			{ "constructType": "common", "clauseList": ["metaEdId", "deprecated", "documentation", "properties"] }
+		],
+		"DESCRIPTOR": [
+			{ "constructType": "descriptor", "clauseList": ["metaEdId", "deprecated", "documentation", "optionalProperties", "mapType"] }
+		],
+		"DOMAIN": [
+			{ "constructType": "domain", "clauseList": ["metaEdId", "deprecated", "documentation", "domainItems", "footerDocumentation"] }
+		],
+		"DOMAIN_ENTITY": [
+			{ "markedBy": "ADDITIONS", "constructType": "domainEntityExtension", "clauseList": ["metaEdId", "deprecated", "properties"] },
+			{ "markedBy": "BASED_ON", "constructType": "domainEntitySubclass", "clauseList": ["baseName", "metaEdId", "deprecated", "documentation", "properties"] },
+			{ "constructType": "domainEntity", "clauseList": ["metaEdId", "deprecated", "documentation", "cascadeUpdate", "properties"] }
+		],
+		"ENUMERATION": [
+			{ "constructType": "enumeration", "clauseList": ["metaEdId", "deprecated", "documentation", "optionItems"] }
+		],
+		"INLINE_COMMON": [
+			{ "constructType": "inlineCommon", "clauseList": ["metaEdId", "deprecated", "documentation", "properties"] }
+		],
+		"INTERCHANGE": [
+			{ "markedBy": "ADDITIONS", "constructType": "interchangeExtension", "clauseList": ["metaEdId", "deprecated", "interchangeItems"] },
+			{ "constructType": "interchange", "clauseList": ["metaEdId", "deprecated", "documentation", "extendedDocumentation", "useCaseDocumentation", "interchangeItems"] }
+		],
+		"SHARED_DECIMAL": [
+			{ "constructType": "sharedDecimal", "clauseList": ["metaEdId", "deprecated", "documentation", "totalDigits", "decimalPlaces", "minValueDecimal", "maxValueDecimal"] }
+		],
+		"SHARED_INTEGER": [
+			{ "constructType": "sharedInteger", "clauseList": ["metaEdId", "deprecated", "documentation", "minValue", "maxValue"] }
+		],
+		"SHARED_SHORT": [
+			{ "constructType": "sharedShort", "clauseList": ["metaEdId", "deprecated", "documentation", "minValue", "maxValue"] }
+		],
+		"SHARED_STRING": [
+			{ "constructType": "sharedString", "clauseList": ["metaEdId", "deprecated", "documentation", "minLength", "maxLength"] }
+		],
+		"SUBDOMAIN": [
+			{ "constructType": "subdomain", "clauseList": ["parentDomainName", "metaEdId", "deprecated", "documentation", "domainItems", "subdomainPosition"] }
+		]
+	},
+
+	"propertyDetailClauseList": ["metaEdId", "deprecated", "propertyDocumentation", "annotation", "roleName", "queryableField"],
+
+	"propertyFormByKeyword": {
+		"ASSOCIATION_KEYWORD": { "propertyType": "association", "nameClause": "namespacedPropertyName", "endingClauseList": ["potentiallyLogical", "weakReference", "mergeDirectives"] },
+		"BOOLEAN": { "propertyType": "boolean", "nameClause": "propertyName", "endingClauseList": [] },
+		"CHOICE_KEYWORD": { "propertyType": "choice", "nameClause": "namespacedPropertyName", "endingClauseList": ["mergeDirectives"] },
+		"COMMON_EXTENSION": { "propertyType": "common", "nameClause": "extendedCommonName", "endingClauseList": ["mergeDirectives"] },
+		"COMMON_KEYWORD": { "propertyType": "common", "nameClause": "namespacedPropertyName", "endingClauseList": ["mergeDirectives"] },
+		"CURRENCY": { "propertyType": "currency", "nameClause": "propertyName", "endingClauseList": [] },
+		"DATE": { "propertyType": "date", "nameClause": "propertyName", "endingClauseList": [] },
+		"DATETIME": { "propertyType": "datetime", "nameClause": "propertyName", "endingClauseList": [] },
+		"DECIMAL": { "propertyType": "decimal", "nameClause": "propertyName", "endingClauseList": ["totalDigits", "decimalPlaces", "minValueDecimal", "maxValueDecimal"] },
+		"DESCRIPTOR_KEYWORD": { "propertyType": "descriptor", "nameClause": "namespacedPropertyName", "endingClauseList": [] },
+		"DOMAIN_ENTITY_KEYWORD": { "propertyType": "domainEntity", "nameClause": "namespacedPropertyName", "endingClauseList": ["potentiallyLogical", "weakReference", "mergeDirectives"] },
+		"DURATION": { "propertyType": "duration", "nameClause": "propertyName", "endingClauseList": [] },
+		"ENUMERATION_KEYWORD": { "propertyType": "enumeration", "nameClause": "namespacedPropertyName", "endingClauseList": [] },
+		"INLINE_COMMON_KEYWORD": { "propertyType": "inlineCommon", "nameClause": "namespacedPropertyName", "endingClauseList": ["mergeDirectives"] },
+		"INTEGER": { "propertyType": "integer", "nameClause": "propertyName", "endingClauseList": ["minValue", "maxValue"] },
+		"PERCENT": { "propertyType": "percent", "nameClause": "propertyName", "endingClauseList": [] },
+		"SHARED_DECIMAL_KEYWORD": { "propertyType": "sharedDecimal", "nameClause": "sharedTypeName", "endingClauseList": ["mergeDirectives"] },
+		"SHARED_INTEGER_KEYWORD": { "propertyType": "sharedInteger", "nameClause": "sharedTypeName", "endingClauseList": ["mergeDirectives"] },
+		"SHARED_SHORT_KEYWORD": { "propertyType": "sharedShort", "nameClause": "sharedTypeName", "endingClauseList": ["mergeDirectives"] },
+		"SHARED_STRING_KEYWORD": { "propertyType": "sharedString", "nameClause": "sharedTypeName", "endingClauseList": ["mergeDirectives"] },
+		"SHORT": { "propertyType": "short", "nameClause": "propertyName", "endingClauseList": ["minValue", "maxValue"] },
+		"STRING": { "propertyType": "string", "nameClause": "propertyName", "endingClauseList": ["minLength", "maxLength"] },
+		"TIME": { "propertyType": "time", "nameClause": "propertyName", "endingClauseList": [] },
+		"YEAR": { "propertyType": "year", "nameClause": "propertyName", "endingClauseList": [] }
+	},
+
+	"definingDomainEntityClauseList": ["namespacedPropertyName", "metaEdId", "deprecated", "propertyDocumentation", "roleName", "mergeDirectives"],
+
+	"annotationKindByKeyword": {
+		"IDENTITY": "identity",
+		"IDENTITY_RENAME": "identityRename",
+		"IS_QUERYABLE_ONLY": "queryableOnly",
+		"OPTIONAL": "optional",
+		"OPTIONAL_COLLECTION": "optionalCollection",
+		"REQUIRED": "required",
+		"REQUIRED_COLLECTION": "requiredCollection"
+	},
+
+	"domainItemByKeyword": {
+		"ASSOCIATION_KEYWORD": { "referenceType": "association" },
+		"COMMON_KEYWORD": { "referenceType": "common" },
+		"DESCRIPTOR_KEYWORD": { "referenceType": "descriptor" },
+		"DOMAIN_ENTITY_KEYWORD": { "referenceType": "domainEntity" },
+		"INLINE_COMMON_KEYWORD": { "referenceType": "inlineCommon" }
+	},
+
+	"interchangeItemByKeyword": {
+		"ASSOCIATION_IDENTITY": { "componentKind": "identityTemplate", "referenceType": "association" },
+		"ASSOCIATION_KEYWORD": { "componentKind": "element", "referenceType": "association" },
+		"DESCRIPTOR_KEYWORD": { "componentKind": "element", "referenceType": "descriptor" },
+		"DOMAIN_ENTITY_IDENTITY": { "componentKind": "identityTemplate", "referenceType": "domainEntity" },
+		"DOMAIN_ENTITY_KEYWORD": { "componentKind": "element", "referenceType": "domainEntity" }
+	}
+}

@@ -1,0 +1,29 @@
+{
+	"standardKey": "scd2022",
+	"standardSource": "SCD-2022",
+	"standardDisplayName": "IEEE 1484.20.3-2022 Shareable Competency Definitions (SCD), 2022 edition",
+	"standardKind": "dataStandard",
+	"standardFamily": "SCD",
+	"releaseLabel": "SCD-2022",
+	"standardUsageTips": "SCD-2022 is IEEE 1484.20.3-2022 Shareable Competency Definitions, the 2022 edition, forged from the community's open-source Markdown of it (scd-staging fbf2a0f6), not the IEEE PDF. The later working draft is the separate standard SCD (prefix scd:); each 2022 class, property, option set and option value is joined to the draft node it was revised as by a declared edc:revisedAs edge, and the draft properties with no 2022 counterpart are the draft's additions. A DmeClass is one of the six Clause 5 classes; a DmeProperty is one row of its class's property table, identified by class and alias, with the Definition as description and Range, Ord. and Card. verbatim. This edition states no term IRIs. A definition that says 'See NOTE n' carries that NOTE verbatim as referencedNotes. The two DmeOptionSets are the ResourceAssociation associationType vocabulary and the Rubric method concept scheme.",
+	"descriptionSource": "the Clause 5 Definition cell (Tables 1 to 9). This edition has no Clause 8, so no term carries an IRI or a second description.",
+	"nativeIdentifierPropertyName": null,
+	"stableUriPropertyName": "scd2022StableId",
+	"stableIdPattern": {
+		"pattern": "^scd2022:(root|[A-Za-z][A-Za-z0-9]*(/[A-Za-z][A-Za-z0-9]*(/vocab(/[A-Za-z][A-Za-z0-9]*)?)?)?)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "scd2022:root",
+	"rootLabel": "Scd2022Root",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": null,
+	"defaultSnapshot": "01",
+	"sourceFileName": "1484.20.3-2022.md",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

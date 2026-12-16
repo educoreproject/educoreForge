@@ -1,0 +1,67 @@
+{
+	"fileNote": "Everything at once, on a copy that has the gold's blocks. Run it with 14 GB for the program and 6 GiB for the graph.",
+	"stepList": [
+		{
+			"what": "a manifest of the gold's 20 blocks of six standards",
+			"request": {
+				"switches": {
+					"manifest": true
+				},
+				"values": {
+					"schemaBlockList": [
+						"fa44bccf",
+						"6c1cf504",
+						"1a3db84b",
+						"a7ca7aa2",
+						"884b10e6",
+						"58d2e392",
+						"6e15c658",
+						"b04c0d3b",
+						"3afb47bb",
+						"e3bf380c",
+						"0c5b3820",
+						"8c8997cd",
+						"a06fee16",
+						"d8df0a05",
+						"f330d4d4",
+						"8018ab23",
+						"34003b2c",
+						"822fa8dd",
+						"df31e0d6",
+						"b7935f03"
+					]
+				}
+			},
+			"expected": {
+				"manifestId": "deed03e50d425ff16ceff8282a6f8513c93db0bd8eb1f9ca8424925065833b66",
+				"memberCount": 20,
+				"missingBaseList": [],
+				"changedBaseList": []
+			}
+		},
+		{
+			"what": "forge the six, make their bridges, and make the graph",
+			"request": {
+				"switches": {
+					"replay": true
+				},
+				"fileList": [
+					"recipes/sixStandards.json"
+				]
+			},
+			"goldRecipe": "recipes/sixStandards.json",
+			"expected": {
+				"manifestId": "deed03e50d425ff16ceff8282a6f8513c93db0bd8eb1f9ca8424925065833b66",
+				"alreadySaved": true,
+				"spend": {
+					"spentDollars": 0,
+					"heldDollars": 0
+				},
+				"graph": {
+					"nodeCount": 185975,
+					"edgeCount": 736252
+				}
+			}
+		}
+	]
+}

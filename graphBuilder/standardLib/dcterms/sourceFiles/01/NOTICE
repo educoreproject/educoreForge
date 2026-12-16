@@ -1,0 +1,13 @@
+DCMI Metadata Terms (dublin_core_terms.nt, dublin_core_terms.ttl, dublin_core_terms.rdf)
+
+Title:      DCMI Metadata Terms, issued 2020-01-20
+            https://www.dublincore.org/specifications/dublin-core/dcmi-terms/
+Creator:    Dublin Core Metadata Initiative (DCMI), DCMI Usage Board
+Licence:    Creative Commons Attribution 4.0 International (CC BY 4.0)
+            https://creativecommons.org/licenses/by/4.0/
+            ("Unless indicated otherwise, DCMI documents are licensed under a Creative Commons
+            Attribution 4.0 International License", dublincore.org site footer, read 2026-11-30)
+
+The three files in this directory are copied UNMODIFIED from DCMI's publication, byte for byte
+(see SHA256SUMS). EDUcore's forge reads dublin_core_terms.nt and records its statements in a graph;
+it does not alter the source files.

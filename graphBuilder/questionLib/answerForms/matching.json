@@ -1,0 +1,144 @@
+{
+	"structureName": "answerForm.matching",
+	"structureVersion": "1",
+	"fieldList": [
+		{
+			"fieldName": "choice",
+			"valueType": "string",
+			"required": true,
+			"pattern": "^([1-9][0-9]*|NONE)$"
+		},
+		{
+			"fieldName": "category",
+			"valueType": "string",
+			"required": true,
+			"allowedValueList": [
+				"strong",
+				"moderate",
+				"weakButReal",
+				"none"
+			]
+		},
+		{
+			"fieldName": "rationale",
+			"valueType": "string",
+			"required": true,
+			"pattern": "\\S"
+		},
+		{
+			"fieldName": "chosenStableId",
+			"valueType": "stringOrNull",
+			"required": true
+		},
+		{
+			"fieldName": "judgeSummary",
+			"valueType": "object",
+			"required": true,
+			"fieldList": [
+				{
+					"fieldName": "judgePickConfidence",
+					"valueType": "number",
+					"required": false
+				},
+				{
+					"fieldName": "judgeTopProbability",
+					"valueType": "number",
+					"required": false
+				},
+				{
+					"fieldName": "judgeRunnerUpMargin",
+					"valueType": "number",
+					"required": false
+				},
+				{
+					"fieldName": "judgeProbabilityByChoice",
+					"valueType": "object",
+					"required": false
+				},
+				{
+					"fieldName": "judgeRelationConfidence",
+					"valueType": "numberOrNull",
+					"required": false
+				},
+				{
+					"fieldName": "judgeRelationProbabilityByPredicate",
+					"valueType": "objectOrNull",
+					"required": false
+				}
+			]
+		},
+		{
+			"fieldName": "predicate",
+			"valueType": "string",
+			"required": true,
+			"allowedValueList": [
+				"exactMatch",
+				"closeMatch",
+				"broadMatch",
+				"narrowMatch",
+				"none"
+			]
+		}
+	],
+	"ruleList": [
+		{
+			"ruleName": "noneMeansNone",
+			"settings": {},
+			"failureMessage": "When choice is NONE, category and predicate are none and chosenStableId is null. Otherwise none of them is."
+		},
+		{
+			"ruleName": "numbersAreInRange",
+			"settings": {
+				"rangeList": [
+					{
+						"place": "judgeSummary.judgePickConfidence",
+						"smallest": 0,
+						"largest": 1
+					},
+					{
+						"place": "judgeSummary.judgeTopProbability",
+						"smallest": 0,
+						"largest": 1
+					},
+					{
+						"place": "judgeSummary.judgeRunnerUpMargin",
+						"smallest": -1,
+						"largest": 1
+					},
+					{
+						"place": "judgeSummary.judgeProbabilityByChoice",
+						"smallest": 0,
+						"largest": 1
+					},
+					{
+						"place": "judgeSummary.judgeRelationConfidence",
+						"smallest": 0,
+						"largest": 1
+					},
+					{
+						"place": "judgeSummary.judgeRelationProbabilityByPredicate",
+						"smallest": 0,
+						"largest": 1
+					}
+				]
+			},
+			"failureMessage": "A number of the judge's is out of range."
+		},
+		{
+			"ruleName": "probabilitiesAddUpToOne",
+			"settings": {
+				"placeList": [
+					"judgeSummary.judgeProbabilityByChoice",
+					"judgeSummary.judgeRelationProbabilityByPredicate"
+				],
+				"largestDifference": 0.05
+			},
+			"failureMessage": "The probabilities must add up to 1, apart from rounding."
+		},
+		{
+			"ruleName": "noUnknownField",
+			"settings": {},
+			"failureMessage": "The answer has a field this form does not know."
+		}
+	]
+}

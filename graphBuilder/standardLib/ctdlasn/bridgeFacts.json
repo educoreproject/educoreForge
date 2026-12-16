@@ -1,0 +1,49 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "ctdlasnCtdlDeclaredCorrespondence",
+			"sourceStandardKey": "ctdlasn",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "declared",
+			"statedTargetStart": "ceterms:",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "ctdlasnCtdlFamilyStructure",
+			"sourceStandardKey": "ctdlasn",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "structural",
+			"provenanceSource": "ctdlFamilyStructure",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "ctdlasnJudgedCtdlDerivedPlugin",
+			"sourceStandardKey": "ctdlasn",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "cosineTopK-v1",
+			"searchSettings": {
+				"k": 40,
+				"minScore": 0.3
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "CtdlasnProperty",
+			"subjectListFile": "bridgeData/ctdlasnJudgedSubjectIdList.json",
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"rdfsComment",
+				"rangeDatatypeList"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs"
+			],
+			"discriminator": ""
+		}
+	]
+}

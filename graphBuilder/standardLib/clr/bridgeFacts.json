@@ -1,0 +1,78 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "clrCedsDerivedPlugin",
+			"sourceStandardKey": "clr",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "ClrProperty",
+			"subjectListFile": null,
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"dataType",
+				"itemsDataType",
+				"dataFormat",
+				"isRequired",
+				"referencedSchemaNames"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		},
+		{
+			"pairingName": "clrCtdlDerivedPlugin",
+			"sourceStandardKey": "clr",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "ClrProperty",
+			"subjectListFile": null,
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"dataType",
+				"itemsDataType",
+				"dataFormat",
+				"isRequired",
+				"referencedSchemaNames"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		}
+	]
+}

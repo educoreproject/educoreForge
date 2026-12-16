@@ -1,0 +1,29 @@
+{
+	"standardKey": "dcterms",
+	"standardSource": "DCTERMS",
+	"standardDisplayName": "DCMI Metadata Terms (dcterms)",
+	"standardKind": "dataStandard",
+	"standardFamily": "DCTERMS",
+	"releaseLabel": "DCTERMS",
+	"standardUsageTips": "DCTERMS is the DCMI Metadata Terms namespace http://purl.org/dc/terms/ (release 2020-01-20), forged from DCMI's own N-Triples. Every node's stableId and termIri IS the term's IRI (for example http://purl.org/dc/terms/title); name is the local name (title), label is DCMI's rdfs:label (Title), description is the Definition and usageNote the Comment. DmeClass: an rdfs:Class (22; Agent is also an AgentClass, kept in rdfTypeList). DmeProperty: an rdf:Property (55). DmeSupport: a syntax encoding scheme (rdfs:Datatype, 12, label DctermsSyntaxEncodingScheme) or a vocabulary encoding scheme (dcam:VocabularyEncodingScheme, 9, label DctermsVocabularyEncodingScheme). Every term hangs from the root. SUBPROPERTY_OF and SUBCLASS_OF join dcterms terms; REFERENCES carries dcam:rangeIncludes and dcam:domainIncludes (locator = the predicate IRI). A statement whose object is another vocabulary's IRI (the legacy /elements/1.1/ terms, rdfs:Literal, dcmitype, foaf, RFC and ISO pages) rides verbatim in crossRefs { raw, locator }. Other standards that reuse a dcterms term (SCD) link to these nodes by DECLARED_CORRESPONDENCE owl:sameAs.",
+	"descriptionSource": "rdfs:comment @en, DCMI's 'Definition'. DCMI's 'Comment' (dcterms:description @en) is carried separately as usageNote, never merged.",
+	"nativeIdentifierPropertyName": "termIri",
+	"stableUriPropertyName": "termIri",
+	"stableIdPattern": {
+		"pattern": "^http://purl\\.org/dc/terms/([A-Za-z][A-Za-z0-9-]*)?$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "http://purl.org/dc/terms/",
+	"rootLabel": "DctermsRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": null,
+	"defaultSnapshot": "01",
+	"sourceFileName": "dublin_core_terms.nt",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

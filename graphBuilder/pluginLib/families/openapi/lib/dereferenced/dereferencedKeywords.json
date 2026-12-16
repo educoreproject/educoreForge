@@ -1,0 +1,81 @@
+{
+	"fileNote": "Which keyword of a document without $ref is carried at which position, and how. A keyword that isn't in its position's table stops the forge and is named. 'schema' is a component or an object that stands in the middle of another schema; 'codeList' a component that is only an enum; 'property' a property's own shape; 'items' what a list holds; 'branch' one member of a oneOf, anyOf or allOf. 'jsonText' carries any value as JSON. 'readElsewhere' is read by readClass.js, readProperty.js or readOptionList.js.",
+	"compositionKeywordList": ["oneOf", "anyOf", "allOf"],
+	"objectKeywordList": ["properties", "allOf", "anyOf", "oneOf", "definitions"],
+	"keywordTableByPosition": {
+		"schema": {
+			"$schema": { "carriage": "nodeProperty", "propertyName": "jsonSchemaDialect", "valueKindList": ["string"] },
+			"version": { "carriage": "nodeProperty", "propertyName": "schemaVersion", "valueKindList": ["string"] },
+			"title": { "carriage": "nodeProperty", "propertyName": "schemaTitle", "valueKindList": ["string"] },
+			"description": { "carriage": "nodeProperty", "propertyName": "description", "valueKindList": ["string"] },
+			"type": { "carriage": "nodeProperty", "propertyName": "dataType", "valueKindList": ["string"] },
+			"format": { "carriage": "nodeProperty", "propertyName": "dataFormat", "valueKindList": ["string"] },
+			"pattern": { "carriage": "nodeProperty", "propertyName": "valuePattern", "valueKindList": ["string"] },
+			"minimum": { "carriage": "nodeProperty", "propertyName": "minimum", "valueKindList": ["number"] },
+			"maximum": { "carriage": "nodeProperty", "propertyName": "maximum", "valueKindList": ["number"] },
+			"exclusiveMinimum": { "carriage": "nodeProperty", "propertyName": "exclusiveMinimum", "valueKindList": ["boolean", "number"] },
+			"minProperties": { "carriage": "nodeProperty", "propertyName": "minProperties", "valueKindList": ["number"] },
+			"hropenFormat": { "carriage": "nodeProperty", "propertyName": "hropenFormat", "valueKindList": ["string"] },
+			"use_recommendations": { "carriage": "nodeProperty", "propertyName": "useRecommendations", "valueKindList": ["string"] },
+			"links": { "carriage": "jsonText", "propertyName": "linkDescriptions" },
+			"additionalProperties": { "carriage": "nodeProperty", "propertyName": "additionalPropertiesAllowed", "valueKindList": ["boolean"] },
+			"required": { "carriage": "readElsewhere" },
+			"properties": { "carriage": "readElsewhere" },
+			"definitions": { "carriage": "readElsewhere" },
+			"items": { "carriage": "readElsewhere" },
+			"allOf": { "carriage": "readElsewhere" },
+			"anyOf": { "carriage": "readElsewhere" },
+			"oneOf": { "carriage": "readElsewhere" }
+		},
+		"codeList": {
+			"$schema": { "carriage": "nodeProperty", "propertyName": "jsonSchemaDialect", "valueKindList": ["string"] },
+			"version": { "carriage": "nodeProperty", "propertyName": "schemaVersion", "valueKindList": ["string"] },
+			"title": { "carriage": "nodeProperty", "propertyName": "schemaTitle", "valueKindList": ["string"] },
+			"description": { "carriage": "nodeProperty", "propertyName": "description", "valueKindList": ["string"] },
+			"type": { "carriage": "nodeProperty", "propertyName": "dataType", "valueKindList": ["string"] },
+			"links": { "carriage": "jsonText", "propertyName": "linkDescriptions" },
+			"enum": { "carriage": "readElsewhere" },
+			"enumNames": { "carriage": "readElsewhere" }
+		},
+		"property": {
+			"$schema": { "carriage": "nodeProperty", "propertyName": "jsonSchemaDialect", "valueKindList": ["string"] },
+			"version": { "carriage": "nodeProperty", "propertyName": "schemaVersion", "valueKindList": ["string"] },
+			"title": { "carriage": "nodeProperty", "propertyName": "schemaTitle", "valueKindList": ["string"] },
+			"description": { "carriage": "nodeProperty", "propertyName": "description", "valueKindList": ["string"] },
+			"type": { "carriage": "nodeProperty", "propertyName": "dataType", "valueKindList": ["string"] },
+			"format": { "carriage": "nodeProperty", "propertyName": "dataFormat", "valueKindList": ["string"] },
+			"pattern": { "carriage": "nodeProperty", "propertyName": "valuePattern", "valueKindList": ["string"] },
+			"minimum": { "carriage": "nodeProperty", "propertyName": "minimum", "valueKindList": ["number"] },
+			"maximum": { "carriage": "nodeProperty", "propertyName": "maximum", "valueKindList": ["number"] },
+			"exclusiveMinimum": { "carriage": "nodeProperty", "propertyName": "exclusiveMinimum", "valueKindList": ["boolean", "number"] },
+			"minItems": { "carriage": "nodeProperty", "propertyName": "minItems", "valueKindList": ["number"] },
+			"hropenFormat": { "carriage": "nodeProperty", "propertyName": "hropenFormat", "valueKindList": ["string"] },
+			"use_recommendations": { "carriage": "nodeProperty", "propertyName": "useRecommendations", "valueKindList": ["string"] },
+			"example": { "carriage": "nodeProperty", "propertyName": "exampleValue", "valueKindList": ["string"] },
+			"links": { "carriage": "jsonText", "propertyName": "linkDescriptions" },
+			"items": { "carriage": "readElsewhere" },
+			"enum": { "carriage": "readElsewhere" },
+			"enumNames": { "carriage": "readElsewhere" }
+		},
+		"items": {
+			"$schema": { "carriage": "nodeProperty", "propertyName": "itemsJsonSchemaDialect", "valueKindList": ["string"] },
+			"version": { "carriage": "nodeProperty", "propertyName": "itemsSchemaVersion", "valueKindList": ["string"] },
+			"title": { "carriage": "nodeProperty", "propertyName": "itemsSchemaTitle", "valueKindList": ["string"] },
+			"description": { "carriage": "nodeProperty", "propertyName": "itemsDescription", "valueKindList": ["string"] },
+			"type": { "carriage": "nodeProperty", "propertyName": "itemsDataType", "valueKindList": ["string"] },
+			"format": { "carriage": "nodeProperty", "propertyName": "itemsDataFormat", "valueKindList": ["string"] },
+			"pattern": { "carriage": "nodeProperty", "propertyName": "itemsValuePattern", "valueKindList": ["string"] },
+			"enum": { "carriage": "readElsewhere" },
+			"enumNames": { "carriage": "readElsewhere" }
+		},
+		"branch": {
+			"$schema": { "carriage": "nodeProperty", "propertyName": "jsonSchemaDialect", "valueKindList": ["string"] },
+			"version": { "carriage": "nodeProperty", "propertyName": "schemaVersion", "valueKindList": ["string"] },
+			"title": { "carriage": "nodeProperty", "propertyName": "schemaTitle", "valueKindList": ["string"] },
+			"description": { "carriage": "nodeProperty", "propertyName": "description", "valueKindList": ["string"] },
+			"type": { "carriage": "nodeProperty", "propertyName": "dataType", "valueKindList": ["string"] },
+			"format": { "carriage": "nodeProperty", "propertyName": "dataFormat", "valueKindList": ["string"] },
+			"pattern": { "carriage": "nodeProperty", "propertyName": "valuePattern", "valueKindList": ["string"] }
+		}
+	}
+}

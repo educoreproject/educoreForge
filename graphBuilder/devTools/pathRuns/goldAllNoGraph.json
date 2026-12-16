@@ -1,0 +1,25 @@
+{
+	"fileNote": "goldAll.json without the graph.",
+	"stepList": [
+		{
+			"what": "forge every standard and make every bridge",
+			"request": {
+				"fileList": [
+					"recipes/goldAll.json"
+				]
+			},
+			"goldRecipe": "recipes/goldAll.json",
+			"otherIdPlaceList": [
+				"base educoredmeontology"
+			],
+			"expected": {
+				"memberCount": 98,
+				"missingBaseList": [],
+				"spend": {
+					"spentDollars": 0,
+					"heldDollars": 0
+				}
+			}
+		}
+	]
+}

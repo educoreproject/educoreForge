@@ -1,0 +1,104 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "edfiCedsDerivedPlugin",
+			"sourceStandardKey": "edfi",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 20,
+				"k": 15,
+				"minScore": 0.3,
+				"neighbourVote": {
+					"earnRule": "topShare",
+					"method": "neighbourVote-v1",
+					"owner": {
+						"kind": "propertyValue",
+						"property": "parentId"
+					},
+					"referencedObject": {
+						"edgeTypeList": [
+							"REFERENCES"
+						],
+						"kind": "edgeTarget"
+					},
+					"siblings": {
+						"kind": "sameOwner"
+					}
+				}
+			},
+			"questionFormName": "owningConstructDefinitionState",
+			"judgeName": "jev",
+			"subjectLabel": "EdfiProperty",
+			"subjectListFile": null,
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"propertyType",
+				"owningConstructName",
+				"owningConstructType",
+				"componentIdeaList"
+			],
+			"guidanceList": [
+				"Person, student, school are FUNDAMENTAL IDEAS. If any of the CANDIDATE ELEMENTS have COMPONENT IDEAS that share one or more FUNDAMENTAL IDEAS with the SOURCE ELEMENT, one of those must be chosen unless there is a very important reason not to.",
+				"Judge by MEANING, not by wording. Two elements correspond when they assert the same fact about the world, even when their names share no words and their phrasing is nothing alike.",
+				"Answer NONE only when no CANDIDATE ELEMENT *means* the same thing as the SOURCE ELEMENT.",
+				"When evaluating two elements, consider the COMPONENT IDEAS of one against the totality of the other. The number of COMPONENT IDEAS that match are not dispositive but should enhance the potential for the two elements to be considered a match.",
+				"If a FUNDAMENTAL IDEA matches a COMPONENT IDEA in the *domain* of a CANDIDATE ELEMENT, it is mandatory that it be chosen over those that do not."
+			],
+			"hiddenNameList": [
+				"cedsId",
+				"crossRefs",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		},
+		{
+			"pairingName": "edfiCtdlDerivedPlugin",
+			"sourceStandardKey": "edfi",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 20,
+				"k": 15,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "owningConstructDefinitionState",
+			"judgeName": "jev",
+			"subjectLabel": "EdfiProperty",
+			"subjectListFile": null,
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"propertyType",
+				"owningConstructName",
+				"owningConstructType",
+				"componentIdeaList"
+			],
+			"guidanceList": [
+				"Person, student, school are FUNDAMENTAL IDEAS. If any of the CANDIDATE ELEMENTS have COMPONENT IDEAS that share one or more FUNDAMENTAL IDEAS with the SOURCE ELEMENT, one of those must be chosen unless there is a very important reason not to.",
+				"Judge by MEANING, not by wording. Two elements correspond when they assert the same fact about the world, even when their names share no words and their phrasing is nothing alike.",
+				"Answer NONE only when no CANDIDATE ELEMENT *means* the same thing as the SOURCE ELEMENT.",
+				"When evaluating two elements, consider the COMPONENT IDEAS of one against the totality of the other. The number of COMPONENT IDEAS that match are not dispositive but should enhance the potential for the two elements to be considered a match.",
+				"If a FUNDAMENTAL IDEA matches a COMPONENT IDEA in the *domain* of a CANDIDATE ELEMENT, it is mandatory that it be chosen over those that do not."
+			],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		}
+	]
+}

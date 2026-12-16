@@ -1,0 +1,84 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "medbiqCedsDerivedPlugin",
+			"sourceStandardKey": "medbiq",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "MedbiqField",
+			"subjectListFile": "bridgeData/medbiqJudgedSubjects.json",
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"schemaFile",
+				"description",
+				"typeQName",
+				"refQName",
+				"minOccurs",
+				"maxOccurs",
+				"use",
+				"optionValueNameList",
+				"owningTypeDescription"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		},
+		{
+			"pairingName": "medbiqCtdlDerivedPlugin",
+			"sourceStandardKey": "medbiq",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "MedbiqField",
+			"subjectListFile": "bridgeData/medbiqJudgedSubjects.json",
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"schemaFile",
+				"description",
+				"typeQName",
+				"refQName",
+				"minOccurs",
+				"maxOccurs",
+				"use",
+				"optionValueNameList",
+				"owningTypeDescription"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		}
+	]
+}

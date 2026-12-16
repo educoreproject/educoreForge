@@ -1,0 +1,6 @@
+standard: forge-usecase
+publishedVersion: 1.1
+publishedVersionEvidence: DECOROUS_INKWELL ruling Q-B on odite P4 step 0 (2026-12-02), under TQ Q16 and Q31: release 1.1 of the EDUcore use-case standard as this forge carries it is release 1.0's seven cases unchanged plus the ODITE case (vetted 2026-12-02 under Q31) and three draft registry entries (CTDLASN, CASE, SCD); a new release number so 1.0's frozen base block is never rewritten under its own name. The cases are still written to FORMAT v0.11 (v011-schema.json $id), a different number
+upstreamUrl: https://genericwhite.com/26/educore/useCaseV11/
+copiedFrom: forges/usecase/assets/standardSourceData/01 (the seven cases, the schema and the registry before their widening) and system/management/zNotesPlansDocs/odite/useCase/ (oditePayloadTranslation-faithful-120226.json, resolutionRegistry-additions.json), on 2026-12-02
+copiedDate: 2026-12-02

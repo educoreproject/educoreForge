@@ -1,0 +1,436 @@
+{
+	"fileNote": "What the gold of December 13 holds, for the first gold made by this program to be compared with. It goes to <promotionResultFolder>/GOLD_261213/promotionCheck.json. Later golds leave their own.",
+	"graphName": "GOLD_261213",
+	"manifestId": "f7532ad56927b82318204f5c869289fa3163c00fd3a2aac18ad04ab36edf1b94",
+	"standardNameList": [
+		"CASE",
+		"CEDS",
+		"CLR",
+		"CTDL",
+		"CTDLASN",
+		"CTDLQData",
+		"DCTERMS",
+		"EDUcoreDmeOntology",
+		"EdFi",
+		"EduAPI",
+		"JEDx",
+		"LIF",
+		"MedBiquitous",
+		"OneRoster-Gradebook-1.2",
+		"OneRoster-Resources-1.2",
+		"OneRoster-Rostering-1.2",
+		"OpenBadges",
+		"PESC-AcademicEportfolio-1.0.0",
+		"PESC-CollegeTranscript-1.7.0",
+		"PESC-CollegeTranscript-1.8.0",
+		"PESC-DocumentRequest-1.0.0",
+		"PESC-DocumentResponse-1.0.0",
+		"PESC-HighSchoolTranscript-1.6.0",
+		"PESC-LearningRecord-1.0.0",
+		"PESC-TestScoreReport-1.1.0",
+		"PESCLD",
+		"SCD",
+		"SCD-2022",
+		"SEDM",
+		"SIF260928",
+		"UseCase"
+	],
+	"hubNameList": [
+		"CEDS",
+		"CTDL"
+	],
+	"memberList": [
+		{
+			"subject": "educoredmeontology@0_4_base",
+			"schemaBlockRefId": "c3f024e99846b34835441299a2f1d98c813eb381172fb1b93c98197b2e435ca7"
+		},
+		{
+			"subject": "ceds@14_0_0_0_base",
+			"schemaBlockRefId": "fa44bccf2a36c7da27775d97f4de75e6f2b8867f7df4f1ea7ac0b874ec3853fa"
+		},
+		{
+			"subject": "ceds@14_0_0_0_layer_guide@14",
+			"schemaBlockRefId": "6c1cf50410baaaac371709bcc00702584e89eaee37c67a5a9236a6925d15f15f"
+		},
+		{
+			"subject": "ceds@14_0_0_0_layer_textRepair@14_0_0_0",
+			"schemaBlockRefId": "1a3db84b3a54a118618cbcb6833f449397db32fe16e6cbdb695b34f707ce11e3"
+		},
+		{
+			"subject": "edfi@5_2_0_base",
+			"schemaBlockRefId": "a7ca7aa2b8ec1b310d72e5239be6d1edfc8d93eca3f17dc23f5567083695126b"
+		},
+		{
+			"subject": "sif260928@4_3_base",
+			"schemaBlockRefId": "4002ade8ba2d8c3297bf17ec8008a622c6bd46d35205302d1beddd4c242afed3"
+		},
+		{
+			"subject": "pesccollegetranscript1v8v0@1_8_0_base",
+			"schemaBlockRefId": "884b10e60fd05db48588449ce57dbc5d13387ca8fa18dfb60ab0ac78e9351d2d"
+		},
+		{
+			"subject": "pesccollegetranscript1v7v0@1_7_0_base",
+			"schemaBlockRefId": "5fb3b9f82b898dcbeab09a66e3a8413661c5982c9c638c98769c3b75a801a8d6"
+		},
+		{
+			"subject": "peschighschooltranscript1v6v0@1_6_0_base",
+			"schemaBlockRefId": "fd5c9c32411285efe4757e48c47dfd022c27838d3c5545500a5923170edca8a2"
+		},
+		{
+			"subject": "pesctestscorereport1v1v0@1_1_0_base",
+			"schemaBlockRefId": "5292134d9d44f1fddedcc0501c9de885f28ae25112ea8a73ee12a89b1525de9b"
+		},
+		{
+			"subject": "pesclearningrecord1v0v0@1_0_0_base",
+			"schemaBlockRefId": "9e2abde6740907647ced0d921d1436d14b314059aa94eb3a9014199c5b0c68fa"
+		},
+		{
+			"subject": "pescdocumentrequest1v0v0@1_0_0_base",
+			"schemaBlockRefId": "e714eb5b01b1aa116158c75a24660f2a1c220f27709a737380950da9dd41b809"
+		},
+		{
+			"subject": "pescdocumentresponse1v0v0@1_0_0_base",
+			"schemaBlockRefId": "33b362b74db3283bc043a506c17a5cea5fa89dc9cc5afca6cf80e93314ec7107"
+		},
+		{
+			"subject": "pescacademiceportfolio1v0v0@1_0_0_base",
+			"schemaBlockRefId": "ed83679387b613cb8a380147237918d37ea1fbb55571e8eb7b0c1c39cc9100a4"
+		},
+		{
+			"subject": "ctdl@Release_20260927_base",
+			"schemaBlockRefId": "58d2e3928feffab62911126f55c287c5d04991827344eb15821d96c651732d3c"
+		},
+		{
+			"subject": "ctdlasn@20260626_base",
+			"schemaBlockRefId": "6f310264d6300b70ef92328a36d3352d8089b9858d8a958187b408d3e0b5f46b"
+		},
+		{
+			"subject": "ctdlqdata@20260626_base",
+			"schemaBlockRefId": "93f37122e6d3ebb3db307d161144cc218c161a298485447a2d60c18d598fc503"
+		},
+		{
+			"subject": "pescld@0_0_2_base",
+			"schemaBlockRefId": "6643bf77ef75338595245893b55dbbe15914986d4fb4f000404e5c04c76382f7"
+		},
+		{
+			"subject": "openbadges@3_0_base",
+			"schemaBlockRefId": "f56cb031a373407e6183b08947392fedca01791e284f3b93b84d39e0ddcd8804"
+		},
+		{
+			"subject": "jedx@1_0_0_base",
+			"schemaBlockRefId": "004d803ebfcc3b9466fc7b9075b18efd377825aed74777edb0b21598afdc0a73"
+		},
+		{
+			"subject": "lif@2_0_base",
+			"schemaBlockRefId": "4e3b7f5707cc6231b7b7db7e5b491d7e39f325f7c90e4cea70a1f8a6c5163cc2"
+		},
+		{
+			"subject": "clr@2_0_base",
+			"schemaBlockRefId": "df5e3d79c7839608f0c5a5161d9e7cc533a54be35fce3298271c6ed66687170a"
+		},
+		{
+			"subject": "case@1_1_base",
+			"schemaBlockRefId": "6e15c658b9ff5033ada796bbfc9db4a479f45e1d96eb8af16fb12adee880aa36"
+		},
+		{
+			"subject": "eduapi@1_0_base",
+			"schemaBlockRefId": "96afca5592a11826113dd1b868a1454a919b1c966dfee08c9019d460a5dd4d82"
+		},
+		{
+			"subject": "sedm@unknown_01_base",
+			"schemaBlockRefId": "2d03411a4ce7b184d39bbfa4c5c058a517ca54b0cb193a6a7485ae90bcb916e0"
+		},
+		{
+			"subject": "onerosterrostering@1_2_base",
+			"schemaBlockRefId": "69bd72a013d7e778b8ee897ae47700d344bc601661246313c1f688df5e9fda16"
+		},
+		{
+			"subject": "onerostergradebook@1_2_base",
+			"schemaBlockRefId": "a08c87e721e25e87ff2aa599d4c430c474acd35633aef20c389c0a66a8a1f1df"
+		},
+		{
+			"subject": "onerosterresources@1_2_base",
+			"schemaBlockRefId": "011282d77908569a7fb95a634d9b51ec5388b44961b3736533f8b50fed20c069"
+		},
+		{
+			"subject": "medbiq@unknown_02_base",
+			"schemaBlockRefId": "25988d58fc05010d884b5af3284e7e40454e39ea99c75aa76e3eddcc0395d102"
+		},
+		{
+			"subject": "usecase@1_1_base",
+			"schemaBlockRefId": "daf0ab3f928f4f8c81e08f0a8af0b81f04455d47937361e76deb121f3ec393a1"
+		},
+		{
+			"subject": "scd@1484_20_3_working_draft_2026_11_05_439f092f_base",
+			"schemaBlockRefId": "b04c0d3bcd0c04c57195e14792e009ebb820bc6bc36a2e23729a766f123f2a2f"
+		},
+		{
+			"subject": "dcterms@DCMI_Metadata_Terms_2020_01_20_base",
+			"schemaBlockRefId": "b7154e35a772f825ad54260b2eff9c20c03c85dac996ae909f783d306f4734ad"
+		},
+		{
+			"subject": "scd2022@1484_20_3_2022_open_source_Markdown_scd_staging_fbf2a0f6_base",
+			"schemaBlockRefId": "c0689797c87049929acc330b4be10171f03aa526059d73f0b820f5634165f68a"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_edfi@5_2_0_close",
+			"schemaBlockRefId": "3afb47bb3c85e531e28fd44fcf7e65c8fd6255cd2b28782845563559793569ba"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_edfi@5_2_0_close",
+			"schemaBlockRefId": "e3bf380c12cdb29a70e02810e3531ec2c87281b3d22ddb85b08fe56e8c9f0b05"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_sif260928@4_3_close",
+			"schemaBlockRefId": "1330dd9fe617969f22aa1ada022cac072ea38f16132417db99fa219dfb2d5da7"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_sif260928@4_3_close",
+			"schemaBlockRefId": "bfc951c08bda3b521fddc403e7353585d0f568b5be81016d015ad27e7f0d77af"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_pesccollegetranscript1v8v0@1_8_0_close",
+			"schemaBlockRefId": "0c5b38200a47372f63341a43ef4a24faf6e44d9e7e69a6ddea1aac199ff219c2"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_pesccollegetranscript1v8v0@1_8_0_close",
+			"schemaBlockRefId": "8c8997cdea387496eb9af99669fde0549d7c6c2b328bf930b50f3d2e5fac3569"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_pesccollegetranscript1v7v0@1_7_0_close",
+			"schemaBlockRefId": "d401be64aba1351a745cb05143401d8503ee209a3419c672d4b7c13698bea01d"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_pesccollegetranscript1v7v0@1_7_0_close",
+			"schemaBlockRefId": "fec384643fef85fc18230825776f3610f49bea1eb038d7e4529c55d957af90e0"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_peschighschooltranscript1v6v0@1_6_0_close",
+			"schemaBlockRefId": "55907f4548704c52ebdb20b05088d2e458430a2fc3f33225bf229f3837f1d14b"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_peschighschooltranscript1v6v0@1_6_0_close",
+			"schemaBlockRefId": "85f3ccd3e4e6c46ab42645487273a528f29abe3951837d019da49891aca67ebc"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_pesctestscorereport1v1v0@1_1_0_close",
+			"schemaBlockRefId": "5d248e7388a2ec701451ddd788d5fa930859051ac7d633f321d588e54567f6d3"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_pesctestscorereport1v1v0@1_1_0_close",
+			"schemaBlockRefId": "2a9161c3dc9272ebb522d5f39dec968eeb39927c7e173a44a28df0ccba0ee9e2"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_pesclearningrecord1v0v0@1_0_0_close",
+			"schemaBlockRefId": "e14ce090625cf2d194c3efd9e97b1492ab55a29bff42dc147fb1a4b7568522f8"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_pesclearningrecord1v0v0@1_0_0_close",
+			"schemaBlockRefId": "7e61e63d47d688aa767e3f401dbb9108dde7aecf8fac0fd59d34e9d2ae442aa5"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_pescdocumentrequest1v0v0@1_0_0_close",
+			"schemaBlockRefId": "89c125a93755d83d48beb1db9803bf787df2ae74eff67d051ea6586fa60d7fe6"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_pescdocumentrequest1v0v0@1_0_0_close",
+			"schemaBlockRefId": "0b21319bdde67f9461da4bb3055b437924323fe1aae6263e53b45c33af49ab46"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_pescdocumentresponse1v0v0@1_0_0_close",
+			"schemaBlockRefId": "9aecc00d668447ff26185f4749a9370950c0d66c8ee41a1f8b550623a702ba12"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_pescdocumentresponse1v0v0@1_0_0_close",
+			"schemaBlockRefId": "3013689027ec34c0e559be34269ed6314ab17250de1f33d6bfcf6cd0ebb3c117"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_pescacademiceportfolio1v0v0@1_0_0_close",
+			"schemaBlockRefId": "5154e3ca730cbcc79828a2e60bf56d97f220d1cd17cdc4717a55919ee4a43b61"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_pescacademiceportfolio1v0v0@1_0_0_close",
+			"schemaBlockRefId": "2596478b631308424831322b671e6c85b323a9c7e43114bac16fde681bebb8ab"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_ctdl@Release_20260927_exact",
+			"schemaBlockRefId": "a06fee1640b9d00c7c9e54080d68be8edc3017c8eccfa42bad1db941288b078c"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_ctdlasn@20260626_exact",
+			"schemaBlockRefId": "f5e566e79c43c428891375e035e60534fe97db3bb43607e4406a5a721ee9b344"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_ctdlasn@20260626_struct",
+			"schemaBlockRefId": "90b27cba151f6439a728e9d49fb1eb63a6c68ad4b3a1c6b4679f8bbe9498d44c"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_ctdlqdata@20260626_struct",
+			"schemaBlockRefId": "10f2334f0d46d2a8ddec52c5b52273d676e4c3db8e837c9c317479f5170b3d74"
+		},
+		{
+			"subject": "ctdlasn@20260626_rel_ctdlqdata@20260626_struct",
+			"schemaBlockRefId": "6d9da54ab425042a4d4eaf0ba483c138de84ece3e7c4cf14cfd2441e0c3e0c61"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_pescld@0_0_2_exact",
+			"schemaBlockRefId": "a38a5bb0d1ed7c450e86d2c82b2ebb1616c870f7981320d4a9cfd1bd594d5fed"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_pescld@0_0_2_exact",
+			"schemaBlockRefId": "c6fba09ee541a258ef7c96151492c5328d2b5daac32d64b00888397a058f6e3f"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_pescld@0_0_2_close~pescTermRow",
+			"schemaBlockRefId": "e6f6f95c580eed35856b6b5a35e68e53d307fbd6f559fd41e06f4422f4f58e9a"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_pescld@0_0_2_close~pescTermRow",
+			"schemaBlockRefId": "ca84aed341644d5b7d3d3f0e12f7cf8ba8ac968191e404a904ba12cc1030adaf"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_pescld@0_0_2_close~pescTermShape",
+			"schemaBlockRefId": "0f64fba881c76873cc10ab8aaa48e09bc5942d65caf22697ce0be712c1cb7e1c"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_pescld@0_0_2_close~pescTermShape",
+			"schemaBlockRefId": "5a4295fc0573c9a671796f9e26353745eddb640c328ed7b34b8c2b29a31118c8"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_openbadges@3_0_close",
+			"schemaBlockRefId": "0e7ea7be45df46ada13befd0adb391dc877a3d86a1f35b4f91ea1495c5bf3a0a"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_openbadges@3_0_close",
+			"schemaBlockRefId": "921f1291d93eb1d0b86d39b31c2dd6574bd8306d1401b3b6e9f8a240cd083070"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_jedx@1_0_0_close",
+			"schemaBlockRefId": "e95daaa0455cac1fff441de8006663440df840c8570da32bc910a35880222889"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_jedx@1_0_0_close",
+			"schemaBlockRefId": "a96d580b88120a458db7a4a6ef09347ac077a5b822b36b49d1b2f52411b1e952"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_lif@2_0_close",
+			"schemaBlockRefId": "bf348a5449e207c9b227353c2f0eee3377ad411d28186240105cc0c44de83e65"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_lif@2_0_close",
+			"schemaBlockRefId": "16c8e6bac9ea9b06577ce75bfdd18e2fc517251a6584e6a16f14d81328f8c2aa"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_clr@2_0_close",
+			"schemaBlockRefId": "46911ee8a2e38cb3317c3d92fc7228420ee5c7dd75b5f7715a195f011b5f51a0"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_clr@2_0_close",
+			"schemaBlockRefId": "60323a1ec33a469a7396cec7e1b75d768705f373d958b5e9ddb767a369f6a2f3"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_case@1_1_close",
+			"schemaBlockRefId": "d8df0a05ad991f89a598c18908097620ad97cf8f59cdaeca1ebb33e9ebdfd233"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_case@1_1_close",
+			"schemaBlockRefId": "f330d4d48b4dfb40eec43902f1d13bed10402876da3b05d2134704d211737072"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_eduapi@1_0_close",
+			"schemaBlockRefId": "8c21595fc958cf5013d6fee21ffa0f8a1ea30d79ac72d9dad53bc32097e8572c"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_eduapi@1_0_close",
+			"schemaBlockRefId": "cc40efed6240256ce988fa1fe7b4a7456d62af3c917ca2750b68b100ff383b56"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_sedm@unknown_01_exact",
+			"schemaBlockRefId": "824a8d591c34ea84a353f2f1df13e2a717377713e269ad04d7faaeaa5699c362"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_sedm@unknown_01_close",
+			"schemaBlockRefId": "8e5deb091cfa6a84c849ea040a9cdf46e0ba1cd34a6cf010280cc6e4825d7fea"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_onerosterrostering@1_2_close",
+			"schemaBlockRefId": "dc041c6683748ec08b1da99652a75f0525d7ce0d3b0f6940c0641c10274336d2"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_onerosterrostering@1_2_close",
+			"schemaBlockRefId": "fa9112de21a7470c7e8db7ef5081e63f19e9997ddfc3b29e1512261bb33e53a1"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_onerostergradebook@1_2_close",
+			"schemaBlockRefId": "ae6f4d3cfd5135496f74ca92671c9f45ffe547d4266583db1e5e59108a14d9e1"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_onerostergradebook@1_2_close",
+			"schemaBlockRefId": "ca5c32bb7d1684cc7efe498f1b2a10cdb2ca821cf66840258e2f9fc94b471912"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_onerosterresources@1_2_close",
+			"schemaBlockRefId": "3e997ef34511d3347d706c6d9e775a4929381b4e368d4dbd03b6796a69ee3ef6"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_onerosterresources@1_2_close",
+			"schemaBlockRefId": "a95a4217f6d986433105883af53f412f1fc52bc5f08c22f40bef80c1f8c3d24a"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_medbiq@unknown_02_close",
+			"schemaBlockRefId": "d1ee848dca550062d95409d4cc6a955bf420532f9e6ad18a68f1b53677dd03e1"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_medbiq@unknown_02_close",
+			"schemaBlockRefId": "785d78cdc414a40c0c5b6aba8c1594c9a3a7d4d97d162df64b19eb80118a0d8a"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_usecase@1_1_exact",
+			"schemaBlockRefId": "dbcb97522c2cf926e1dfd178b1e009a64cf4dc611e2931057c4a79b7ba267e92"
+		},
+		{
+			"subject": "ctdlasn@20260626_rel_usecase@1_1_exact",
+			"schemaBlockRefId": "7063cd29c417dd2c3288857f3fe94b22603cd0c399c541a79e6ad13b1502ff8b"
+		},
+		{
+			"subject": "case@1_1_rel_usecase@1_1_exact",
+			"schemaBlockRefId": "8a590b72211ba447aaa313946871818ef22b77b81118c26ba9fa963e4814f620"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_close",
+			"schemaBlockRefId": "8018ab23f622ae4b446aaa4d8af325b65d4a480890bd50ca1cd4945d932c8aaa"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_close",
+			"schemaBlockRefId": "34003b2c9b4c355ce38e758758e97ae6379923b34fe26c39e00a40cdea58af95"
+		},
+		{
+			"subject": "ceds@14_0_0_0_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_exact",
+			"schemaBlockRefId": "822fa8dd26dfb72ba4d5fb2b4b421c3ae2f164b9319710fee0d403edda9e968c"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_exact",
+			"schemaBlockRefId": "df31e0d69e620ec8db2a8917f9105a53335cc2a3588b0d4a76bee24d903408c9"
+		},
+		{
+			"subject": "ctdlasn@20260626_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_exact",
+			"schemaBlockRefId": "a7c7e866a795503942ef00210a2fbd0c4fe4b7ee045f2ebd9331c573e2bbc8d7"
+		},
+		{
+			"subject": "dcterms@DCMI_Metadata_Terms_2020_01_20_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_exact",
+			"schemaBlockRefId": "9e09e6b9b0b6ae2a7002d0d1db8a7ea64720a60d42d69eafc847303e1445b9dd"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_scd@1484_20_3_working_draft_2026_11_05_439f092f_close~borrowed",
+			"schemaBlockRefId": "b7935f032876bf8111fb6eb8657032370702fa2b564189ffed94b61243c8252a"
+		},
+		{
+			"subject": "ctdl@Release_20260927_rel_ctdlasn@20260626_close",
+			"schemaBlockRefId": "fa19cd262eead74ab14d01da6e3798858147d8be90739569c87f751d939eb33f"
+		},
+		{
+			"subject": "scd@1484_20_3_working_draft_2026_11_05_439f092f_rel_scd2022@1484_20_3_2022_open_source_Markdown_scd_staging_fbf2a0f6_exact",
+			"schemaBlockRefId": "b26295ae774918f773b3ab9697a0ec9d9a065ba1335d12472e77b581c358eb85"
+		}
+	]
+}

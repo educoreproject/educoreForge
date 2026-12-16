@@ -1,0 +1,22 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "ctdlqdataCtdlFamilyStructure",
+			"sourceStandardKey": "ctdlqdata",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "structural",
+			"provenanceSource": "ctdlFamilyStructure",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "ctdlqdataCtdlasnFamilyStructure",
+			"sourceStandardKey": "ctdlqdata",
+			"targetStandardKey": "ctdlasn",
+			"matchBasis": "structural",
+			"provenanceSource": "ctdlFamilyStructure",
+			"discriminator": ""
+		}
+	]
+}

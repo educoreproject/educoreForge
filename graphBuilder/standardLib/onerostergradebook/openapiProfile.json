@@ -1,0 +1,15 @@
+{
+	"sourceLayout": "referencedSingleFile",
+	"sourceFormat": "json",
+	"stableIdPrefix": "onerostergradebook:",
+	"perStandardLabelByRole": {
+		"DmeClass": "OnerosterGradebookSchema",
+		"DmeProperty": "OnerosterGradebookProperty",
+		"DmeOptionSet": "OnerosterGradebookEnum",
+		"DmeOptionValue": "OnerosterGradebookEnumValue"
+	},
+	"schemaExclusionList": [],
+	"statementOmissionDeclaration": { "emptyValueKeywordList": [], "enumMemberRepeatList": [] },
+	"listValuedVendorExtensionNameList": [],
+	"enumMemberTextDeclarationList": []
+}

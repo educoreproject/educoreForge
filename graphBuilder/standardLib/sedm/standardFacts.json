@@ -1,0 +1,47 @@
+{
+	"standardKey": "sedm",
+	"standardSource": "SEDM",
+	"standardDisplayName": "SEDM (Special Education Data Model), working documents",
+	"standardKind": "dataStandard",
+	"standardFamily": "SEDM",
+	"releaseLabel": "SEDM",
+	"standardUsageTips": "SEDM is the Special Education Data Model, an IDEA-compliance model layered over another standard's elements, forged from its working group's WORKING DOCUMENTS (no published version). A DmeClass is an ENTITY of the element map sheet (K12 Student, LEA, Parent/Guardian ...); a DmeProperty is one ELEMENT of that sheet flagged SEDM (its SEDM column non-empty), identified by entity, category and name, with the sheet's definition as description; the identifier the sheet gives for the element it annotates is carried verbatim as globalIdText. The DmeSupport nodes are the SEDM structures extracted from the Conceptual Model: ontology classes, the 16 IDEA compliance categories, the IDEA indicators, the standard event milestones, the IEP components, the entity hierarchy, the use cases, and the Generate ETL templates (an element REFERENCES each template that uses it).",
+	"descriptionSource": "an element's 'Definition' column of the element map CSV (sheet 6 of the SEDM Logical Model and Maps), carried verbatim as description; a structure's own definition, description or note field of the domain structures JSON. An entity, an option set and an option value carry none: the documents state none.",
+	"nativeIdentifierPropertyName": null,
+	"stableUriPropertyName": "sedmStableId",
+	"stableIdPattern": {
+		"pattern": "^(sedm:root(/embedText/[0-9a-f]{64})?|sedm:entity/[A-Za-z0-9@_$.:%-]+((/category/[A-Za-z0-9@_$.:%-]+)?/element/[A-Za-z0-9@_$.:%-]+(/optionSet(/[A-Za-z0-9@_$.:%-]+)?)?)?|sedm:declaredOptionSet/[A-Za-z0-9@_$.:%-]+(/[A-Za-z0-9@_$.:%-]+)?|sedm:(ontologyClass|complianceCategory|ideaIndicator|eventMilestone|iepComponent|etlTemplate|useCase|entityHierarchy)/[A-Za-z0-9@_$.:%-]+(/[A-Za-z0-9@_$.:%-]+)?)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "sedm:root",
+	"rootLabel": "SedmRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": {
+		"embedTextLabel": "SedmEmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name"
+			],
+			"DmeProperty": [
+				"name",
+				"description"
+			],
+			"DmeOptionSet": [
+				"name"
+			],
+			"DmeSupport": [
+				"name",
+				"description"
+			]
+		}
+	},
+	"defaultSnapshot": "01",
+	"sourceFileName": null,
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": true,
+	"layerNamespace": null
+}

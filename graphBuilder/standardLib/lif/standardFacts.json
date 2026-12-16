@@ -1,0 +1,43 @@
+{
+	"standardKey": "lif",
+	"standardSource": "LIF",
+	"standardDisplayName": "LIF 2.0 (LIF)",
+	"standardKind": "dataStandard",
+	"standardFamily": "LIF",
+	"releaseLabel": "LIF",
+	"standardUsageTips": "LIF (the LIF Initiative's Learner Information Framework) 2.0 is an OpenAPI 3.0 data model of eight entities (Assessment, CompetencyFramework, Course, Credential, Organization, Person, Position, Program) whose objects nest INLINE, up to four deep, with no titles and no $ref. A DmeClass is an entity, or an inline object at a property (its stableId ends '/inline'; its name is derived '<Owner>.<property>.inline', since LIF names none); a DmeProperty is one property of one class, reached from it by HAS_PROPERTY, and an object-valued property has a REFERENCES edge (referenceConstruct inlineObject) to its inline class. LIF types its entities and many nested objects 'array' while giving them properties: read that as 'a list of these'. An enum is a DmeOptionSet owned by its property (23, e.g. Person.Demographics.tribalNationName with 577 members). Properties named '...Ref<Entity>' (e.g. awardedByRefOrganization, InstanceOfRefCredential) are LIF's by-name references: each holds the target's identifier fields; no edge links them to the entity they name. Every entity repeats an identifier envelope (identifier, informationSourceId, informationSourceOrganization, ...). useRecommendations is LIF's usage guidance; isRequired is the object's required list.",
+	"descriptionSource": "each property's OpenAPI 'description', carried verbatim: LIF states one on 1,261 of its 1,393 properties, 179 of them the empty string (declared omitted, so 1,082 properties carry text); the 132 properties whose value is an object state none. LIF's entities and nested objects publish no description, and option sets and values none. LIF's use_recommendations (usage and bias guidance: 554 non-empty, 549 on properties and 5 on objects) is carried as useRecommendations and is NOT a description.",
+	"nativeIdentifierPropertyName": null,
+	"stableUriPropertyName": "lifStableId",
+	"stableIdPattern": {
+		"pattern": "^(lif:root(/embedText/[0-9a-f]{64})?|lif:codeList/[A-Za-z@_$][A-Za-z0-9@_$.-]*(/[A-Za-z0-9@_$.:%-]+)?|lif:[A-Za-z@_$][A-Za-z0-9@_$.-]*(/[A-Za-z0-9@_$.-]+)*(/enum(/[A-Za-z0-9@_$.:%-]+)?)?)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "lif:root",
+	"rootLabel": "LifRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": {
+		"embedTextLabel": "LifEmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name"
+			],
+			"DmeProperty": [
+				"name",
+				"description"
+			],
+			"DmeOptionSet": [
+				"name"
+			]
+		}
+	},
+	"defaultSnapshot": "02",
+	"sourceFileName": "lif-schema.json",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

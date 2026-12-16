@@ -1,0 +1,158 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "pescldCedsDeclaredIdentity",
+			"sourceStandardKey": "pescld",
+			"targetStandardKey": "ceds",
+			"matchBasis": "declaredNodeIdentity",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "pescldCtdlDeclaredIdentity",
+			"sourceStandardKey": "pescld",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "declaredNodeIdentity",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "pescldPescTermRowCedsDerivedPlugin",
+			"sourceStandardKey": "pescld",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "PescLdProperty",
+			"subjectListFile": "bridgeData/pescldPescTermRowSubjects.json",
+			"shownFieldNameList": [
+				"name",
+				"termCurie",
+				"path",
+				"usageNote",
+				"valueNodeType",
+				"valueDataType",
+				"valueConstraintType",
+				"mandatory",
+				"repeatable"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": "pescTermRow"
+		},
+		{
+			"pairingName": "pescldPescTermRowCtdlDerivedPlugin",
+			"sourceStandardKey": "pescld",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "PescLdProperty",
+			"subjectListFile": "bridgeData/pescldPescTermRowSubjects.json",
+			"shownFieldNameList": [
+				"name",
+				"termCurie",
+				"path",
+				"usageNote",
+				"valueNodeType",
+				"valueDataType",
+				"valueConstraintType",
+				"mandatory",
+				"repeatable"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": "pescTermRow"
+		},
+		{
+			"pairingName": "pescldPescTermShapeCedsDerivedPlugin",
+			"sourceStandardKey": "pescld",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "PescLdShape",
+			"subjectListFile": "bridgeData/pescldPescTermShapeSubjects.json",
+			"shownFieldNameList": [
+				"name",
+				"termCurie",
+				"path",
+				"targetType"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": "pescTermShape"
+		},
+		{
+			"pairingName": "pescldPescTermShapeCtdlDerivedPlugin",
+			"sourceStandardKey": "pescld",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "PescLdShape",
+			"subjectListFile": "bridgeData/pescldPescTermShapeSubjects.json",
+			"shownFieldNameList": [
+				"name",
+				"termCurie",
+				"path",
+				"targetType"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": "pescTermShape"
+		}
+	]
+}

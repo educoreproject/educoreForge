@@ -1,0 +1,81 @@
+NAME
+    graphBuilder - make standards graphs
+
+SYNOPSIS
+    graphBuilder recipePath [-replay] [--spendLimit=N]
+    graphBuilder -manifest --schemaBlockList=ID,ID [--manifestId=ID]
+                 [-additive] [-replay]
+    graphBuilder -replay --manifestId=ID
+    graphBuilder -promote --graphName=NAME --newGraphName=NAME
+                 [--replacesGraphName=NAME|none] [--leftOutList=NAME,NAME]
+    graphBuilder -tearDownGraph --graphName=NAME
+    graphBuilder -list [--manifestId=ID]
+    graphBuilder -deleteManifest --manifestId=ID
+    graphBuilder -help
+
+DESCRIPTION
+    recipePath
+        Forge, hub and bridge what the recipe names. Save the blocks and
+        a manifest. Return the manifest ID.
+
+    -manifest
+        Make a manifest from saved blocks, sorted into the right order.
+        With --manifestId, start from that manifest, and each new block
+        takes the place of the old one for that standard or pair. With
+        -additive, nothing is replaced: SIF 5 and SIF 6 can both be in.
+        A manifest need not be complete. The result names any block
+        whose base is missing or has changed.
+
+    -replay
+        Make a graph. Return its name and port. Add it to a recipe or to
+        -manifest, or use it alone with --manifestId. Any valid manifest
+        will do. Links with a missing end are reported and left out, and
+        the graph is still made.
+
+    -promote
+        Check a graph and, if it passes, give it its new name. The name
+        starts with GOLD_EVAL_, GOLD_ or DEMO_. A gold must say which
+        gold it replaces, or "none". --leftOutList names standards in
+        the old gold that are left out on purpose.
+
+    -tearDownGraph
+        Remove a graph this program made. Never a gold one.
+
+    -list
+        Show saved blocks, manifests and graphs, with their IDs. With
+        --manifestId, show everything about that manifest.
+
+    -deleteManifest
+        Delete a manifest. Never a published one. Its blocks stay.
+
+    --spendLimit=N
+        The most dollars this run may spend on the judge and embeddings.
+        Default 0. Every paid answer is saved as it arrives. A run that
+        reaches the limit stops. Run it again and the saved answers are
+        free, so the new limit goes entirely to new questions.
+
+RECIPE
+    {
+        "recipeName": "caseCtdl",
+        "description": "CASE, and its links to CTDL",
+        "standardList": ["case", "ctdl"],
+        "bridgeList": [{ "source": "case", "target": "ctdl" }]
+    }
+    Add "startFromManifestId" to take what isn't in standardList from a
+    manifest. There are more in the folder recipes.
+
+SETTINGS
+    graphBuilderSettings.ini says where the database is, among others.
+    The environment variable GRAPHBUILDER_SETTINGS names the file. Copy
+    graphBuilderSettings.sample.ini to begin.
+
+RESULT
+    Results go to standard output, progress to standard error.
+    Exit 0 means it worked.
+    Ctrl-C stops a run. What is saved stays, and the same command goes
+    on from there.
+
+EXAMPLES
+    graphBuilder recipes/case.json -replay --spendLimit=2
+    graphBuilder -manifest --manifestId=f7532ad5 --schemaBlockList=a1b2c3d4 -replay
+    graphBuilder -promote --graphName=DEV_case --newGraphName=DEMO_case

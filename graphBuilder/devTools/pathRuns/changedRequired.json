@@ -1,0 +1,26 @@
+{
+	"fileNote": "Run it with --programFolder, a copy made by copyWithChangedSource with caseRequired.json. Its first step saves a block, so it is right only once in each copy of the database. compareBlocks then shows isRequired of one property.",
+	"stepList": [
+		{
+			"what": "a changed source gives another block, and it is saved",
+			"request": { "fileList": ["recipes/case.json"] },
+			"expected": {
+				"standardList": [
+					{
+						"schemaBlockRefId": "bf638254a53e33bb47164436ac481ecc7a5594815b88f1381e1aefd6a4ae51b3",
+						"alreadySaved": false,
+						"nodeCount": 547,
+						"edgeCount": 796
+					}
+				],
+				"spend": { "spentDollars": 0 }
+			}
+		},
+		{
+			"what": "the same once more finds it saved",
+			"request": { "fileList": ["recipes/case.json"] },
+			"changesNothing": true,
+			"expected": { "alreadySaved": true, "standardList": [{ "alreadySaved": true }] }
+		}
+	]
+}

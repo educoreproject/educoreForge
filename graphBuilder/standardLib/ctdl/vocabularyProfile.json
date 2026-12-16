@@ -1,0 +1,53 @@
+{
+	"descriptionSubject": "Credential Transparency Description Language (Credential Engine)",
+	"nativePrefixList": [
+		"ceterms",
+		"accommodation",
+		"actionStat",
+		"agentSector",
+		"agreementCat",
+		"alignment",
+		"array",
+		"assessMethod",
+		"assessUse",
+		"audLevel",
+		"audience",
+		"claimType",
+		"collectionCategory",
+		"compare",
+		"costType",
+		"credentialStat",
+		"creditUnit",
+		"deliveryType",
+		"financialAid",
+		"format",
+		"inputType",
+		"learnMethod",
+		"lifeCycle",
+		"logic",
+		"lrEvidence",
+		"lrMethod",
+		"lrOutcome",
+		"lrSource",
+		"orgType",
+		"pathwayType",
+		"residency",
+		"scheduleFrequency",
+		"scheduleTiming",
+		"score",
+		"serviceType",
+		"statementCat",
+		"support"
+	],
+	"nativeTermIdList": [],
+	"correspondencePrefixList": [
+		"ceds"
+	],
+	"statedInverseNameList": ["meta:domainFor", "meta:hasConcept", "skos:narrower", "skos:hasTopConcept"],
+	"perStandardLabelByRole": {
+		"DmeClass": "CtdlClass",
+		"DmeProperty": "CtdlProperty",
+		"DmeOptionSet": "CtdlConceptScheme",
+		"DmeOptionValue": "CtdlConcept"
+	}
+}

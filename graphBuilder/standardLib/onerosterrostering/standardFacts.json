@@ -1,0 +1,44 @@
+{
+	"standardKey": "onerosterrostering",
+	"standardSource": "OneRoster-Rostering-1.2",
+	"standardDisplayName": "OneRoster 1.2 Rostering (OneRoster)",
+	"standardKind": "dataStandard",
+	"standardFamily": "OneRoster",
+	"releaseLabel": "Rostering",
+	"standardUsageTips": "OneRoster 1.2 Rostering is the OpenAPI 3.0 data model of 1EdTech's K-12 rostering service: the people, organisations, academic sessions, courses, classes, enrollments and demographics a Student Information System sends to learning systems. A DmeClass is a schema of components.schemas (40, including 17 API-plumbing schemas: the Single* and *Set response wrappers and imsx_*); a DmeProperty is one property of one schema, so 'sourcedId' or 'status' appears once per schema that has it. The *GUIDRef classes (UserGUIDRef, OrgGUIDRef, ...) are typed references by sourcedId and href; the Metadata* classes are empty, extensible containers for proprietary extensions. OneRoster 1.2 is three standards in this graph (Rostering, Gradebook, Resources; family OneRoster): a class of the same name in two of them (OrgGUIDRef, imsx_StatusInfo) is each service's own copy, related by no edge. A property whose value is another schema has a REFERENCES edge to that schema's class: referenceConstruct says how ($ref for a single value, items for an array of them) and locator is the exact JSON pointer. An enum is a DmeOptionSet owned by its property; six are EXTENSIBLE (anyOf an enum and a pattern '(ext:)...', e.g. Role.role), and the property's compositionBranches says so. xClassPid is the 1EdTech persistent id of a schema; xSrcpropPid on a property is the persistent id of its VALUE TYPE, not of the property. isRequired is the schema's required list.",
+	"descriptionSource": "each schema's and each property's OpenAPI 'description', carried verbatim: OneRoster 1.2 Rostering publishes one for all 40 schemas and for 132 of 158 properties; the 26 properties that are a bare $ref carry none, because OpenAPI 3.0 allows no sibling of $ref. Option sets and their values publish no description.",
+	"nativeIdentifierPropertyName": null,
+	"stableUriPropertyName": "onerosterrosteringStableId",
+	"stableIdPattern": {
+		"pattern": "^(onerosterrostering:root(/embedText/[0-9a-f]{64})?|onerosterrostering:[A-Za-z@_$][A-Za-z0-9@_$.-]*(/[A-Za-z@_$][A-Za-z0-9@_$.-]*(/enum(/[A-Za-z0-9@_$.:%-]+)?)?)?)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "onerosterrostering:root",
+	"rootLabel": "OnerosterRosteringRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": {
+		"embedTextLabel": "OnerosterRosteringEmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name",
+				"description"
+			],
+			"DmeProperty": [
+				"name",
+				"description"
+			],
+			"DmeOptionSet": [
+				"name"
+			]
+		}
+	},
+	"defaultSnapshot": "01",
+	"sourceFileName": "orrostering_v1p2_openapi3.json",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

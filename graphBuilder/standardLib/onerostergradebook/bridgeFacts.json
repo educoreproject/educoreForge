@@ -1,0 +1,78 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "onerostergradebookCedsDerivedPlugin",
+			"sourceStandardKey": "onerostergradebook",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "OnerosterGradebookProperty",
+			"subjectListFile": null,
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"dataType",
+				"itemsDataType",
+				"dataFormat",
+				"isRequired",
+				"referencedSchemaNames"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		},
+		{
+			"pairingName": "onerostergradebookCtdlDerivedPlugin",
+			"sourceStandardKey": "onerostergradebook",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "OnerosterGradebookProperty",
+			"subjectListFile": null,
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"dataType",
+				"itemsDataType",
+				"dataFormat",
+				"isRequired",
+				"referencedSchemaNames"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		}
+	]
+}

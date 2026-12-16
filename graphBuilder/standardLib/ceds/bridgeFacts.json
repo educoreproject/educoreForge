@@ -1,0 +1,23 @@
+{
+	"candidateNoun": "CEDS candidate",
+	"forbiddenPatternList": [
+		"P\\d{6}",
+		"C\\d{6}",
+		"NI\\d+"
+	],
+	"cardFacts": {
+		"shownFieldNameList": [
+			"name",
+			"propertyDefinition",
+			"domainName",
+			"domainDefinition",
+			"rangeOptionSetName",
+			"rangeOptionSetDefinition",
+			"rangeClassName",
+			"rangeClassDefinition",
+			"componentIdeaList"
+		],
+		"hiddenPrefixList": []
+	},
+	"pairingList": []
+}

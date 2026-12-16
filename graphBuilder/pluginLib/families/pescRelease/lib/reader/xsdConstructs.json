@@ -1,0 +1,302 @@
+{
+	"valuePatternByAttribute": {
+		"minOccurs": "^[0-9]+$",
+		"maxOccurs": "^([0-9]+|unbounded)$",
+		"use": "^(optional|required|prohibited)$",
+		"form": "^(qualified|unqualified)$",
+		"nillable": "^(true|false|1|0)$",
+		"abstract": "^(true|false|1|0)$",
+		"processContents": "^(strict|lax|skip)$"
+	},
+	"constructByName": {
+		"schema": {
+			"requiredAttributeList": ["targetNamespace"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": "any",
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:import": "import",
+				"xs:element": "globalElement",
+				"xs:complexType": "namedComplexType",
+				"xs:simpleType": "namedSimpleType",
+				"xs:group": "namedGroup"
+			},
+			"needsOneOfList": [],
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": "any",
+			"holdsText": false
+		},
+		"import": {
+			"requiredAttributeList": ["namespace"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": ["schemaLocation"],
+			"constructByChildTag": {},
+			"needsOneOfList": [],
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"annotation": {
+			"requiredAttributeList": [],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": { "xs:documentation": "documentation" },
+			"needsOneOfList": [],
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"documentation": {
+			"requiredAttributeList": [],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {},
+			"needsOneOfList": [],
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": true
+		},
+		"globalElement": {
+			"requiredAttributeList": ["name"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": ["type", "substitutionGroup", "abstract", "nillable"],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:complexType": "inlineComplexType",
+				"xs:simpleType": "inlineSimpleType"
+			},
+			"needsOneOfList": [],
+			"atMostOneOfList": [["xs:annotation"], ["xs:complexType", "xs:simpleType"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"localElement": {
+			"requiredAttributeList": ["name"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": ["type", "minOccurs", "maxOccurs", "nillable", "fixed", "default", "form"],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:complexType": "inlineComplexType",
+				"xs:simpleType": "inlineSimpleType"
+			},
+			"needsOneOfList": [],
+			"atMostOneOfList": [["xs:annotation"], ["xs:complexType", "xs:simpleType"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"attribute": {
+			"requiredAttributeList": ["name"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": ["type", "use"],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:simpleType": "inlineSimpleType"
+			},
+			"needsOneOfList": [],
+			"atMostOneOfList": [["xs:annotation"], ["xs:simpleType"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"namedComplexType": {
+			"requiredAttributeList": ["name"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": ["abstract"],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:sequence": "compositor",
+				"xs:choice": "compositor",
+				"xs:simpleContent": "contentWrapper",
+				"xs:complexContent": "contentWrapper",
+				"xs:attribute": "attribute"
+			},
+			"needsOneOfList": [],
+			"atMostOneOfList": [
+				["xs:annotation"],
+				["xs:sequence", "xs:choice", "xs:simpleContent", "xs:complexContent"]
+			],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"inlineComplexType": {
+			"requiredAttributeList": [],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:sequence": "compositor",
+				"xs:choice": "compositor",
+				"xs:simpleContent": "contentWrapper",
+				"xs:complexContent": "contentWrapper",
+				"xs:attribute": "attribute"
+			},
+			"needsOneOfList": [],
+			"atMostOneOfList": [
+				["xs:annotation"],
+				["xs:sequence", "xs:choice", "xs:simpleContent", "xs:complexContent"]
+			],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"namedSimpleType": {
+			"requiredAttributeList": ["name"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:restriction": "simpleDerivation"
+			},
+			"needsOneOfList": ["xs:restriction"],
+			"atMostOneOfList": [["xs:annotation"], ["xs:restriction"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"inlineSimpleType": {
+			"requiredAttributeList": [],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:restriction": "simpleDerivation"
+			},
+			"needsOneOfList": ["xs:restriction"],
+			"atMostOneOfList": [["xs:annotation"], ["xs:restriction"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"namedGroup": {
+			"requiredAttributeList": ["name"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:sequence": "compositor",
+				"xs:choice": "compositor"
+			},
+			"needsOneOfList": ["xs:sequence", "xs:choice"],
+			"atMostOneOfList": [["xs:annotation"], ["xs:sequence", "xs:choice"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"contentWrapper": {
+			"requiredAttributeList": [],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:restriction": "contentDerivation",
+				"xs:extension": "contentDerivation"
+			},
+			"needsOneOfList": ["xs:restriction", "xs:extension"],
+			"atMostOneOfList": [["xs:restriction", "xs:extension"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"simpleDerivation": {
+			"requiredAttributeList": ["base"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:enumeration": "enumeration",
+				"xs:pattern": "facet",
+				"xs:minLength": "facet",
+				"xs:maxLength": "facet",
+				"xs:length": "facet",
+				"xs:totalDigits": "facet",
+				"xs:fractionDigits": "facet",
+				"xs:minInclusive": "facet",
+				"xs:maxInclusive": "facet",
+				"xs:minExclusive": "facet",
+				"xs:maxExclusive": "facet",
+				"xs:whiteSpace": "facet"
+			},
+			"needsOneOfList": [],
+			"atMostOneOfList": [
+				["xs:annotation"],
+				["xs:pattern"],
+				["xs:minLength"],
+				["xs:maxLength"],
+				["xs:length"],
+				["xs:totalDigits"],
+				["xs:fractionDigits"],
+				["xs:minInclusive"],
+				["xs:maxInclusive"],
+				["xs:minExclusive"],
+				["xs:maxExclusive"],
+				["xs:whiteSpace"]
+			],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"contentDerivation": {
+			"requiredAttributeList": ["base"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:sequence": "compositor",
+				"xs:choice": "compositor",
+				"xs:attribute": "attribute"
+			},
+			"needsOneOfList": [],
+			"atMostOneOfList": [["xs:annotation"], ["xs:sequence", "xs:choice"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"enumeration": {
+			"requiredAttributeList": ["value"],
+			"mayBeEmptyList": ["value"],
+			"optionalAttributeList": [],
+			"constructByChildTag": { "xs:annotation": "annotation" },
+			"needsOneOfList": [],
+			"atMostOneOfList": [["xs:annotation"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"facet": {
+			"requiredAttributeList": ["value"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {},
+			"needsOneOfList": [],
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"compositor": {
+			"requiredAttributeList": [],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": ["minOccurs", "maxOccurs"],
+			"constructByChildTag": {
+				"xs:element": "localElement",
+				"xs:sequence": "compositor",
+				"xs:choice": "compositor",
+				"xs:group": "groupReference",
+				"xs:any": "wildcard"
+			},
+			"needsOneOfList": [],
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": ["xs:element"],
+			"holdsText": false
+		},
+		"groupReference": {
+			"requiredAttributeList": ["ref"],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": ["minOccurs", "maxOccurs"],
+			"constructByChildTag": {},
+			"needsOneOfList": [],
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"wildcard": {
+			"requiredAttributeList": [],
+			"mayBeEmptyList": [],
+			"optionalAttributeList": ["namespace", "processContents", "minOccurs", "maxOccurs"],
+			"constructByChildTag": {},
+			"needsOneOfList": [],
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		}
+	}
+}

@@ -1,0 +1,32 @@
+{
+	"pluginKind": "question",
+	"methodList": [
+		{
+			"methodName": "describeQuestion",
+			"resultFieldList": [
+				{ "fieldName": "rendererVersion", "valueType": "string", "required": true },
+				{ "fieldName": "answerFormName", "valueType": "string", "required": true },
+				{ "fieldName": "purpose", "valueType": "string", "required": true }
+			]
+		},
+		{
+			"methodName": "writeQuestion",
+			"resultFieldList": [
+				{ "fieldName": "question", "valueType": "object", "required": true, "fieldList": [
+					{ "fieldName": "questionFormName", "valueType": "string", "required": true },
+					{ "fieldName": "rendererVersion", "valueType": "string", "required": true },
+					{ "fieldName": "promptHash", "valueType": "string", "required": true, "pattern": "^[0-9a-f]{64}$" },
+					{ "fieldName": "systemPrompt", "valueType": "string", "required": true },
+					{ "fieldName": "userPrompt", "valueType": "string", "required": true },
+					{ "fieldName": "instruction", "valueType": "string", "required": true },
+					{ "fieldName": "noneText", "valueType": "string", "required": true },
+					{ "fieldName": "judgeState", "valueType": "object", "required": true },
+					{ "fieldName": "sourceElement", "valueType": "object", "required": true },
+					{ "fieldName": "owningDefinition", "valueType": "stringOrNull", "required": true },
+					{ "fieldName": "cardByNumber", "valueType": "object", "required": true },
+					{ "fieldName": "stableIdListByNumber", "valueType": "object", "required": true }
+				] }
+			]
+		}
+	]
+}

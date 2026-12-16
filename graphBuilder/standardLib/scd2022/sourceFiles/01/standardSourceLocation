@@ -1,0 +1,8 @@
+standard: IEEE 1484.20.3-2022 Shareable Competency Definitions (SCD), the 2022 edition as the community's open-source Markdown (Clause 5 logical model; this edition has no Clause 8 term-identifier tables)
+publishedVersion: 1484.20.3-2022, open-source Markdown (scd-staging fbf2a0f6)
+publishedVersionEvidence: scd-staging commit fbf2a0f674c9d027264b3e4aef44865db586d8db, 2026-03-23 13:32:00 -0400, "Added marrkdown of 1484.20.3-2022 standard contents" (the commit message names the edition). Line 3 of the Markdown: "This opensource markdown file is not the consensus standard document." It is the community's transcription of the 2022 edition, not the IEEE PDF; the label says so (DECOROUS_INKWELL, odite P1c GO, 2026-12-05).
+upstreamUrl: https://opensource.ieee.org/ltsc/scd-staging/-/tree/fbf2a0f674c9d027264b3e4aef44865db586d8db
+licence: Apache License 2.0 (LICENSE, copied verbatim; README.md SPDX-License-Identifier: Apache-2.0)
+copiedFrom: git clone https://opensource.ieee.org/ltsc/scd-staging.git; git checkout fbf2a0f6 (odite P1c, INGENIOUS_SNUFFBOX)
+copiedDate: 2026-12-04
+note: EDITING WARNING. deriveVersionStamp takes the ENTIRE rest of the publishedVersion line as the version; keep it as written.

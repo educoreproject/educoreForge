@@ -1,0 +1,16 @@
+{
+	"fileNote": "The things that use cases share. One use case says what the thing is, with an identifier, and the others refer to it. nameFieldName is the field that becomes the node's name.",
+	"story": {
+		"role": "DmeUserStory",
+		"nameFieldName": "action",
+		"fieldNameByPropertyName": { "intention": "intention", "benefit": "benefit", "actorToken": "actor" }
+	},
+	"condition": { "role": "DmeCondition", "nameFieldName": "statement", "fieldNameByPropertyName": {} },
+	"event": { "role": "DmeEvent", "nameFieldName": "name", "fieldNameByPropertyName": {} },
+	"valueDriver": {
+		"role": "DmeValueDriver",
+		"nameFieldName": "title",
+		"fieldNameByPropertyName": { "motivation": "motivation" }
+	},
+	"subject": { "role": "DmeSubject", "nameFieldName": "name", "fieldNameByPropertyName": {} }
+}

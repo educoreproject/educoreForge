@@ -1,0 +1,8 @@
+{
+	"fileNote": "The one list of block kinds, in the order they stand in a new manifest. A new kind is a new row, with its validator folder, its specification and its maker.",
+	"blockKindList": [
+		{ "blockType": "standardBase", "validatorName": "baseBlock", "subjectForm": "base", "givesNodesToGraph": true },
+		{ "blockType": "layer", "validatorName": "layerBlock", "subjectForm": "layer", "givesNodesToGraph": true },
+		{ "blockType": "relationship", "validatorName": "relationshipBlock", "subjectForm": "relationship", "givesNodesToGraph": false }
+	]
+}

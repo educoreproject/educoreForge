@@ -1,0 +1,164 @@
+{
+	"shapeFileName": "shapes.csv",
+	"profileFileNameList": [
+		"tap.csv",
+		"person-tap.csv",
+		"organization-tap.csv",
+		"contact-tap.csv",
+		"course-related-tap.csv",
+		"achieve-related-tap.csv",
+		"summary-related-tap.csv"
+	],
+	"namespaceFileName": "namespaces.csv",
+	"metadataFileName": "about.csv",
+	"shapeColumnList": [
+		{
+			"columnName": "shapeID",
+			"carriage": "identity"
+		},
+		{
+			"columnName": "label",
+			"carriage": "name"
+		},
+		{
+			"columnName": "comment",
+			"carriage": "text",
+			"propertyName": "shapeComment"
+		},
+		{
+			"columnName": "target",
+			"carriage": "termCurie"
+		},
+		{
+			"columnName": "targetType",
+			"carriage": "text",
+			"propertyName": "targetType"
+		},
+		{
+			"columnName": "Closed",
+			"carriage": "boolean",
+			"propertyName": "shapeClosed"
+		},
+		{
+			"columnName": "mandatory",
+			"carriage": "boolean",
+			"propertyName": "shapeMandatory"
+		},
+		{
+			"columnName": "severity",
+			"carriage": "text",
+			"propertyName": "shapeSeverity"
+		},
+		{
+			"columnName": "Note",
+			"carriage": "text",
+			"propertyName": "shapeNote"
+		}
+	],
+	"profileColumnList": [
+		{
+			"columnName": "0",
+			"carriage": "notCarried"
+		},
+		{
+			"columnName": "shapeID",
+			"carriage": "ownerIdentity"
+		},
+		{
+			"columnName": "propertyID",
+			"carriage": "identityAndTermCurie"
+		},
+		{
+			"columnName": "propertyLabel",
+			"carriage": "name"
+		},
+		{
+			"columnName": "mandatory",
+			"carriage": "boolean",
+			"propertyName": "mandatory"
+		},
+		{
+			"columnName": "repeatable",
+			"carriage": "boolean",
+			"propertyName": "repeatable"
+		},
+		{
+			"columnName": "valueNodeType",
+			"carriage": "text",
+			"propertyName": "valueNodeType"
+		},
+		{
+			"columnName": "valueDataType",
+			"carriage": "text",
+			"propertyName": "valueDataType"
+		},
+		{
+			"columnName": "valueConstraint",
+			"carriage": "byConstraintType"
+		},
+		{
+			"columnName": "valueConstraintType",
+			"carriage": "text",
+			"propertyName": "valueConstraintType"
+		},
+		{
+			"columnName": "valueShape",
+			"carriage": "shapeReference"
+		},
+		{
+			"columnName": "valueClass",
+			"carriage": "crossRefLines"
+		},
+		{
+			"columnName": "Severity",
+			"carriage": "text",
+			"propertyName": "severity",
+			"isOptionalColumn": true
+		},
+		{
+			"columnName": "Rec Usage",
+			"carriage": "text",
+			"propertyName": "recUsage"
+		},
+		{
+			"columnName": "note",
+			"carriage": "text",
+			"propertyName": "usageNote",
+			"dmeTextPropertyName": "description"
+		}
+	],
+	"namespaceColumnList": [
+		{
+			"columnName": "prefix"
+		},
+		{
+			"columnName": "URI"
+		},
+		{
+			"columnName": "Note"
+		}
+	],
+	"booleanByCellText": {
+		"TRUE": true,
+		"FALSE": false
+	},
+	"curiePattern": "^([A-Za-z][A-Za-z0-9]*):([A-Za-z0-9_.-]+)$",
+	"listConstraintType": "picklist",
+	"constraintTypeList": [
+		"",
+		"maxLength",
+		"lengthRange",
+		"pattern",
+		"picklist"
+	],
+	"knownConflictList": [
+		{
+			"shapeID": "PersonShape",
+			"propertyID": "pesc:hasSummary",
+			"columnName": "mandatory",
+			"cellTextList": ["FALSE", "TRUE"],
+			"resolvedCellText": "TRUE",
+			"why": "One file says FALSE, another TRUE. The publisher's own merged file takes TRUE. The node carries both."
+		}
+	]
+}

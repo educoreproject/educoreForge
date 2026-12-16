@@ -1,0 +1,8 @@
+standard: EDUcoreDmeOntology (EDUcore's own DME ontology: classes and relations in OWL, rules in SHACL)
+publishedVersion: 0.4
+publishedVersionEvidence: educoreOntology.ttl owl:versionIRI <https://w3id.org/EDUcore/ontologies/dme/0.4> (the last segment); both files state owl:versionInfo "0.4 draft". The forge reads the version from the source itself (versionSource spec); this line only records it.
+upstreamUrl: none (not published; the document address https://w3id.org/EDUcore/ontologies/dme, ruled by TQ 2026-12-12, does not resolve)
+licence: MIT (both files state dcterms:license <https://opensource.org/license/mit>; TQ 2026-12-12)
+copiedFrom: /Users/tqwhite/Documents/webdev/educore/system/management/zNotesPlansDocs/educoreOntology-v0.4/
+copiedDate: 2026-12-12
+note: EDITING WARNING. deriveVersionStamp takes the ENTIRE rest of the publishedVersion line as the version; keep it as written.

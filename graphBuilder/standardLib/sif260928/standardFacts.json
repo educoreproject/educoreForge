@@ -1,0 +1,51 @@
+{
+	"standardKey": "sif260928",
+	"standardSource": "SIF260928",
+	"standardDisplayName": "SIF Implementation Specification (sif260928 rebuild)",
+	"standardKind": "dataStandard",
+	"standardFamily": "SIF",
+	"releaseLabel": "sif260928",
+	"standardUsageTips": "SIF keeps its mappings on INSTANCE nodes. A SIF Question (DmeProperty, the node search finds) carries no match edge; it has one Field (DmeInstance) per object it appears in, reached by HAS_INSTANCE, and the Fields carry the mappings. They arrive as dme_find_mappings rows with direction 'outgoingViaInstance' (or rows carrying instanceGroupList / instanceCount / viaInstanceGroupList), and in dme_graph_retriever as instanceView.mappingsViaInstances. Group them by the owning object, (object)-[:HAS_FIELD]->(field), e.g. StudentPersonal, StaffPersonal: present each hub concept ONCE with the objects that hold it and the instance count, never one repeated line per instance. If different objects carry different hub concepts for the same Question, say so plainly — the meaning differs by context; it is not an error. Structure: HAS_FIELD reads 'object has field', HAS_CHILD 'element contains element' (Object -> Container -> Container|Field).",
+	"descriptionSource": "the 'Description' column of the SIF 4.3 specification's element tables (one cell per field row)",
+	"nativeIdentifierPropertyName": "xpath",
+	"stableUriPropertyName": "sif260928StableId",
+	"stableIdPattern": {
+		"pattern": "^sif260928:[A-Za-z]+(/.+)?$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "sif260928:root",
+	"rootLabel": "Sif260928Root",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [
+		"DmeSupport",
+		"DmeInstance",
+		"DmeOptionSet",
+		"DmeOptionValue"
+	],
+	"embedTextFacts": {
+		"embedTextLabel": "Sif260928EmbedText",
+		"textPropertyListByRole": {
+			"DmeProperty": [
+				"name",
+				"description",
+				"contextText"
+			],
+			"DmeClass": [
+				"name"
+			]
+		}
+	},
+	"defaultSnapshot": "01",
+	"sourceFileName": "ImplementationSpecification_031326.tsv",
+	"extraSourceFileList": [
+		{
+			"inputName": "refIdResolutionMap",
+			"relativePath": "refIdResolutionMap.tsv"
+		}
+	],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

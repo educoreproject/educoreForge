@@ -1,0 +1,31 @@
+{
+	"standardKey": "ctdlqdata",
+	"standardSource": "CTDLQData",
+	"standardDisplayName": "Credential Transparency Description Language — Quantitative Data (CTDL-QData)",
+	"standardKind": "dataStandard",
+	"standardFamily": "CTDLQData",
+	"releaseLabel": "CTDLQData",
+	"standardUsageTips": null,
+	"descriptionSource": "each term's dct:description, else rdfs:comment, else skos:definition (en-US) in the CTDL-QData JSON-LD schema",
+	"nativeIdentifierPropertyName": "uri",
+	"stableUriPropertyName": "uri",
+	"stableIdPattern": {
+		"pattern": "^(ctdlqdata:root|(qdata|metricCat|adminRecord|collectionMethod|dataWithholding|demoCat|incomeDetermination|sourceCoverage|subjectCategory|skos|schema|schema|schema|schema|schema|schema|schema|schema|schema|schema):[A-Za-z0-9_]+)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "ctdlqdata:root",
+	"rootLabel": "CtdlqdataRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": null,
+	"defaultSnapshot": "02",
+	"sourceFileName": "qdata.json",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [
+		"foreignTermEntryList"
+	],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

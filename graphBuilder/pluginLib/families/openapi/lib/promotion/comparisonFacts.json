@@ -1,0 +1,17 @@
+{
+	"fileNote": "What the comparison says of itself, by sourceLayout. omissionText goes on the graph.",
+	"comparisonFactsBySourceLayout": {
+		"referencedSingleFile": {
+			"comparisonVersion": "openapi-referenced-1",
+			"comparisonLimitText": "Every schema and property of components.schemas, and every single value in a schema at its JSON pointer: types, descriptions, formats, patterns, vendor extensions, references, and the branches of a composition. The members of required and enum are compared as sets. The order of members isn't compared, nor is what the program derives: paths, depths, search texts. Nor is the root node, nor the referenceConstruct of a reference, which its locator already tells.",
+			"omittedKindList": ["outOfScopeByDeclaration", "excludedSchema", "declaredMemberText"],
+			"omissionText": "outOfScopeByDeclaration: each member of the document beside components.schemas, such as paths, info and security schemes. They describe the service, not the data. excludedSchema: each schema that the profile leaves out, as one statement. declaredMemberText: an enum member that the source writes as a number; the profile says which text is meant, and that text is compared."
+		},
+		"dereferencedMultiFile": {
+			"comparisonVersion": "openapi-dereferenced-1",
+			"comparisonLimitText": "Every component of every file, each once, and every single value in it at its JSON pointer. A copy of a component, by its content without the top description, is compared as a reference to it, with the description it has in that place. The members of required and enum are compared as sets, and enumNames by the member each names. The order of members isn't compared, nor is what the program derives: names of untitled objects, paths, depths, search texts. Nor is the root node, nor the referenceConstruct of a reference, which its locator already tells.",
+			"omittedKindList": ["outOfScopeByDeclaration", "excludedSchema", "emptyValueStatement", "repeatedEnumMember"],
+			"omissionText": "outOfScopeByDeclaration: in each file, each member beside components.schemas, such as paths, info and responses. They describe the service, not the data. excludedSchema: each component that the profile leaves out, as one statement. emptyValueStatement: an empty value of a keyword that the profile lists; it says nothing. repeatedEnumMember: the second time of an enum member that the profile lists; it is carried once."
+		}
+	}
+}

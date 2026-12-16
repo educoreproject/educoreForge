@@ -1,0 +1,15 @@
+{
+	"sourceLayout": "referencedSingleFile",
+	"sourceFormat": "json",
+	"stableIdPrefix": "clr:",
+	"perStandardLabelByRole": {
+		"DmeClass": "ClrSchema",
+		"DmeProperty": "ClrProperty",
+		"DmeOptionSet": "ClrEnum",
+		"DmeOptionValue": "ClrEnumValue"
+	},
+	"schemaExclusionList": [],
+	"statementOmissionDeclaration": { "emptyValueKeywordList": [], "enumMemberRepeatList": [] },
+	"listValuedVendorExtensionNameList": [],
+	"enumMemberTextDeclarationList": []
+}

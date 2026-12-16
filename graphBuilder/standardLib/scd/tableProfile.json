@@ -1,0 +1,430 @@
+{
+	"stableIdPrefix": "scd:",
+	"perStandardLabelByRole": {
+		"DmeClass": "ScdClass",
+		"DmeProperty": "ScdProperty",
+		"DmeOptionSet": "ScdOptionSet",
+		"DmeOptionValue": "ScdOptionValue",
+		"DmeSupport": "ScdNamespace"
+	},
+	"classTable": {
+		"definitionTableNumber": 1,
+		"termTableNumber": 12
+	},
+	"propertyTableList": [
+		{
+			"owningClass": "CompetencyDefinition",
+			"definitionTableNumber": 2,
+			"termTableNumber": 13
+		},
+		{
+			"owningClass": "CompetencyFramework",
+			"definitionTableNumber": 3,
+			"termTableNumber": 14
+		},
+		{
+			"owningClass": "ResourceAssociation",
+			"definitionTableNumber": 4,
+			"termTableNumber": 15
+		},
+		{
+			"owningClass": "Rubric",
+			"definitionTableNumber": 6,
+			"termTableNumber": 17
+		},
+		{
+			"owningClass": "RubricCriterion",
+			"definitionTableNumber": 8,
+			"termTableNumber": 19
+		},
+		{
+			"owningClass": "RubricCriterionLevel",
+			"definitionTableNumber": 9,
+			"termTableNumber": 20
+		}
+	],
+	"optionSetList": [
+		{
+			"owningClass": "ResourceAssociation",
+			"propertyAlias": "associationType",
+			"definitionTableNumber": 5,
+			"termTableNumber": 16
+		},
+		{
+			"owningClass": "Rubric",
+			"propertyAlias": "method",
+			"definitionTableNumber": 7,
+			"termTableNumber": 18
+		}
+	],
+	"namespaceTable": {
+		"tableNumber": 11,
+		"noIriCellText": "—",
+		"noteNumberListByPrefix": {
+			"dcterms": [
+				"1"
+			],
+			"schema": [
+				"1"
+			],
+			"ceds": [
+				"2"
+			]
+		}
+	},
+	"notCarriedTableList": [
+		{
+			"tableNumber": 10,
+			"why": "public namespaces that an application profile may use; the namespaces of the terms are in Table 11"
+		}
+	],
+	"columnNameByHeader": {
+		"Ref": "clauseRef",
+		"Class (type)": "alias",
+		"Property": "alias",
+		"Concept/Property": "alias",
+		"Concept": "alias",
+		"Definition": "description",
+		"Range Includes": "rangeIncludes",
+		"Ord.": "ordinality",
+		"Card.": "cardinality",
+		"Domain": "domain",
+		"Alias": "alias",
+		"IRI": "termIri",
+		"Namespace": "termNamespace",
+		"Description": "termDescription",
+		"SCD annotation": "scdAnnotation",
+		"Namespace IRI": "namespaceIri",
+		"Standard": "namespaceStandard",
+		"Prefix": "namespacePrefix",
+		"Namespace schema": "namespaceSchema",
+		"Use in this standard": "useInThisStandard"
+	},
+	"mistakeTextById": {
+		"D1": "The row has no Range Includes cell. Its other five cells are read by their own columns; nothing is filled in.",
+		"D2": "The row has no Domain and no Range Includes cell, though the table has both columns.",
+		"D3": "Card. is 0.1*, which is not UML notation. Kept as printed.",
+		"D4": "A normative cell is empty. Kept as empty text.",
+		"D5": "Ord. says M (mandatory) and Card. says 0..1 (optional). Kept as printed.",
+		"D6": "Ord. says O (optional) and Card. starts at 1. Kept as printed.",
+		"D8": "Clause 8.1 says that this Description is the Clause 5 definition, but the two differ. Both are kept."
+	},
+	"knownMistakeList": [
+		{
+			"mistakeId": "D1",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.7",
+			"missingHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D2",
+			"tableNumber": 7,
+			"rowFirstCell": "automated",
+			"missingHeaderList": [
+				"Domain",
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D2",
+			"tableNumber": 7,
+			"rowFirstCell": "manual",
+			"missingHeaderList": [
+				"Domain",
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D3",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.8"
+		},
+		{
+			"mistakeId": "D5",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.2"
+		},
+		{
+			"mistakeId": "D5",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.2"
+		},
+		{
+			"mistakeId": "D6",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.3"
+		},
+		{
+			"mistakeId": "D6",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.6"
+		},
+		{
+			"mistakeId": "D6",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.12"
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.18",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 2,
+			"rowFirstCell": "5.1.19",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 3,
+			"rowFirstCell": "5.2.9",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 3,
+			"rowFirstCell": "5.2.10",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 3,
+			"rowFirstCell": "5.2.13",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 3,
+			"rowFirstCell": "5.2.14",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 4,
+			"rowFirstCell": "5.3.8",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 4,
+			"rowFirstCell": "5.3.9",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.6",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.8",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.9",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.10",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.11",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.12",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.9",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.10",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.11",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.13",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.14",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 8,
+			"rowFirstCell": "5.5.15",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.8",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.10",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 9,
+			"rowFirstCell": "5.6.11",
+			"emptyHeaderList": [
+				"Range Includes"
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 3,
+			"rowFirstCell": "5.2.11",
+			"emptyHeaderList": [
+				"Ord."
+			]
+		},
+		{
+			"mistakeId": "D4",
+			"tableNumber": 6,
+			"rowFirstCell": "5.4.7",
+			"emptyHeaderList": [
+				"Ord."
+			]
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 13,
+			"rowFirstCell": "isSupportedBy"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 13,
+			"rowFirstCell": "hasMember"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 13,
+			"rowFirstCell": "grantableBy"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 14,
+			"rowFirstCell": "hasRubric"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 14,
+			"rowFirstCell": "resourceAssociation"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 14,
+			"rowFirstCell": "isSupportedBy"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 14,
+			"rowFirstCell": "hasSubframework"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 17,
+			"rowFirstCell": "isSupportedBy"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 19,
+			"rowFirstCell": "isSupportedBy"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 19,
+			"rowFirstCell": "hasMember"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 20,
+			"rowFirstCell": "isCompetencyDefinition"
+		},
+		{
+			"mistakeId": "D8",
+			"tableNumber": 20,
+			"rowFirstCell": "isSupportedBy"
+		}
+	]
+}

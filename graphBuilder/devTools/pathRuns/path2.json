@@ -1,0 +1,81 @@
+{
+	"fileNote": "All from nothing, on a copy made with -withoutBlocks: whatever is there afterwards, the run made. Use a fresh copy each time. No older block is there to keep, so the bridge's ID is not the gold's. The graph is asked the four questions. Three must pass, and nothingMissing must refuse: only a graph of every standard may be a gold that replaces none. The second step must find every block and the manifest saved.",
+	"stepList": [
+		{
+			"what": "forge two standards, bridge them and make the graph, from an empty database",
+			"request": {
+				"switches": {
+					"replay": true
+				},
+				"fileList": [
+					"recipes/caseCtdl.json"
+				]
+			},
+			"askGraph": [
+				"devTools/benchTests/askFourQuestions.js",
+				"--expectRefused=nothingMissing"
+			],
+			"expected": {
+				"alreadySaved": false,
+				"memberCount": 3,
+				"standardList": [
+					{
+						"schemaBlockRefId": "6e15c658b9ff5033ada796bbfc9db4a479f45e1d96eb8af16fb12adee880aa36",
+						"alreadySaved": false,
+						"nodeCount": 547,
+						"edgeCount": 796
+					},
+					{
+						"standardKey": "ctdl",
+						"alreadySaved": false,
+						"nodeCount": 16127,
+						"edgeCount": 150777
+					}
+				],
+				"pairingList": [
+					{
+						"alreadySaved": false,
+						"keptOlderBlock": false,
+						"savedAnswerCount": 201,
+						"askedCount": 0,
+						"edgeCount": 30
+					}
+				],
+				"spend": {
+					"spentDollars": 0,
+					"heldDollars": 0
+				},
+				"graph": {
+					"nodeCount": 16674,
+					"edgeCount": 151603
+				}
+			}
+		},
+		{
+			"what": "the same once more makes the same, and saves nothing",
+			"request": {
+				"fileList": [
+					"recipes/caseCtdl.json"
+				]
+			},
+			"changesNothing": true,
+			"expected": {
+				"alreadySaved": true,
+				"standardList": [
+					{
+						"alreadySaved": true
+					},
+					{
+						"alreadySaved": true
+					}
+				],
+				"pairingList": [
+					{
+						"alreadySaved": true,
+						"edgeCount": 30
+					}
+				]
+			}
+		}
+	]
+}

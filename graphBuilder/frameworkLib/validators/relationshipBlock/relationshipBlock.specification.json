@@ -1,0 +1,438 @@
+{
+  "structureName": "relationshipBlock",
+  "structureVersion": "1",
+  "headerFieldList": [
+    {
+      "fieldName": "kind",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "header"
+      ]
+    },
+    {
+      "fieldName": "blockType",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "relationship"
+      ]
+    },
+    {
+      "fieldName": "serializerVersion",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "2"
+      ]
+    },
+    {
+      "fieldName": "pairA",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[a-z][a-z0-9]*$"
+    },
+    {
+      "fieldName": "pairAVersion",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "pairB",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[a-z][a-z0-9]*$"
+    },
+    {
+      "fieldName": "pairBVersion",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "producer",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "inferred",
+        "authored",
+        "structural"
+      ]
+    },
+    {
+      "fieldName": "discriminator",
+      "valueType": "string",
+      "required": false,
+      "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
+    },
+    {
+      "fieldName": "embeddingModelVersion",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "embeddingEncoding",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "base64"
+      ]
+    },
+    {
+      "fieldName": "embeddingDtype",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "float32"
+      ]
+    },
+    {
+      "fieldName": "embeddingByteOrder",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "little-endian"
+      ]
+    },
+    {
+      "fieldName": "embeddingDims",
+      "valueType": "wholeNumber",
+      "required": true,
+      "allowedValueList": [
+        1024
+      ]
+    }
+  ],
+  "nodeLineFieldList": [
+    {
+      "fieldName": "kind",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "node"
+      ]
+    },
+    {
+      "fieldName": "ref",
+      "valueType": "object",
+      "required": true,
+      "fieldList": [
+        {
+          "fieldName": "source",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        },
+        {
+          "fieldName": "id",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        }
+      ]
+    },
+    {
+      "fieldName": "labels",
+      "valueType": "stringList",
+      "required": true
+    },
+    {
+      "fieldName": "stableId",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "properties",
+      "valueType": "propertyObject",
+      "required": true
+    },
+    {
+      "fieldName": "embedding",
+      "valueType": "string",
+      "required": false,
+      "pattern": "^[A-Za-z0-9+/]+=*$"
+    },
+    {
+      "fieldName": "embeddingModelVersion",
+      "valueType": "string",
+      "required": false,
+      "requiredWithFieldName": "embedding"
+    }
+  ],
+  "edgeLineFieldList": [
+    {
+      "fieldName": "kind",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "edge"
+      ]
+    },
+    {
+      "fieldName": "type",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    {
+      "fieldName": "fromRef",
+      "valueType": "object",
+      "required": true,
+      "fieldList": [
+        {
+          "fieldName": "source",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        },
+        {
+          "fieldName": "id",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        }
+      ]
+    },
+    {
+      "fieldName": "toRef",
+      "valueType": "object",
+      "required": true,
+      "fieldList": [
+        {
+          "fieldName": "source",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        },
+        {
+          "fieldName": "id",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        }
+      ]
+    },
+    {
+      "fieldName": "properties",
+      "valueType": "propertyObject",
+      "required": true
+    }
+  ],
+  "ruleList": [
+    {
+      "ruleName": "textIsWellFormed",
+      "settings": {},
+      "failureMessage": "The text must be UTF-8, end with exactly one line feed, and hold no blank line and no carriage return."
+    },
+    {
+      "ruleName": "linesAreInOrder",
+      "settings": {},
+      "failureMessage": "Line 1 is the header, then every node, then every edge."
+    },
+    {
+      "ruleName": "everyLineRewritesToItself",
+      "settings": {},
+      "failureMessage": "Writing the line again from its parsed values must give the same characters."
+    },
+    {
+      "ruleName": "stableIdIsUnique",
+      "settings": {},
+      "failureMessage": "stableId must equal ref.id and appear once in the block."
+    },
+    {
+      "ruleName": "requiredLabelsArePresent",
+      "settings": {
+        "requiredLabelList": [
+          "ForgedNode"
+        ]
+      },
+      "failureMessage": "The node lacks a required label."
+    },
+    {
+      "ruleName": "propertyValuesAreLists",
+      "settings": {
+        "emptyListIsAllowed": true
+      },
+      "failureMessage": "Every property value is a list of one type: strings, finite numbers, or true/false."
+    },
+    {
+      "ruleName": "forbiddenPropertyNames",
+      "settings": {
+        "forbiddenPropertyNameList": [
+          "_source",
+          "_id",
+          "stableId",
+          "embedding"
+        ],
+        "forbiddenNameHeldByPropertyName": "vectorPropertyName"
+      },
+      "failureMessage": "This name is held elsewhere in the line and must not be a property."
+    },
+    {
+      "ruleName": "nodesAreSorted",
+      "settings": {
+        "sortKeyList": [
+          "stableId"
+        ]
+      },
+      "failureMessage": "Nodes are sorted by stableId."
+    },
+    {
+      "ruleName": "edgesAreSorted",
+      "settings": {},
+      "failureMessage": "Edges are out of order."
+    },
+    {
+      "ruleName": "noEdgeIsRepeated",
+      "settings": {},
+      "failureMessage": "The same edge, with the same properties, appears twice."
+    },
+    {
+      "ruleName": "vectorModelIsConsistent",
+      "settings": {},
+      "failureMessage": "A node with a vector names the header's model in embeddingModelVersion, both on the line and in properties. A node without one names it in neither."
+    },
+    {
+      "ruleName": "twoSourcesInTheBlock",
+      "settings": {},
+      "failureMessage": "A relationship block joins exactly two sources, and every edge goes from one to the other."
+    },
+    {
+      "ruleName": "writtenVectorHasTheRightLength",
+      "settings": {},
+      "failureMessage": "The written-out vector must decode to exactly embeddingDims numbers, every one finite."
+    },
+    {
+      "ruleName": "producerRulesHold",
+      "settings": {},
+      "failureMessage": "The block does not fit its producer's rules."
+    }
+  ],
+  "producerRuleTable": {
+    "inferred": {
+      "subjectSuffix": "_close",
+      "nodeCopiesAreRequired": true,
+      "pairLabelPrefix": "BridgedRelation_",
+      "allowedEdgeTypeList": [
+        "EXACT_MATCH",
+        "CLOSE_MATCH",
+        "BROAD_MATCH",
+        "NARROW_MATCH"
+      ],
+      "requiredEdgePropertyNameList": [
+        "assertionId",
+        "attestationChannelList",
+        "decisionBlockHash",
+        "judgeIdentity",
+        "mappingConfidence",
+        "mappingKind",
+        "mappingMethod",
+        "mappingRationale",
+        "mappingSource",
+        "matchBasis",
+        "matchId",
+        "objectMatchField",
+        "objectSource",
+        "objectVersion",
+        "predicate",
+        "predicateAssertedBy",
+        "rendererVersion",
+        "resolution",
+        "subjectSource",
+        "subjectVersion"
+      ],
+      "optionalEdgePropertyNameList": [
+        "judgePickConfidence",
+        "judgeRunnerUpMargin",
+        "judgeTopProbability",
+        "judgedSubjectStableId"
+      ],
+      "fixedEdgePropertyValueTable": {
+        "mappingKind": [
+          "inferred"
+        ]
+      },
+      "edgeSortKeyList": [
+        "fromRef.id",
+        "type",
+        "toRef.id"
+      ]
+    },
+    "authored": {
+      "subjectSuffix": "_exact",
+      "nodeCopiesAreRequired": true,
+      "pairLabelPrefix": "BridgedRelation_",
+      "allowedEdgeTypeList": [
+        "DECLARED_CORRESPONDENCE"
+      ],
+      "requiredEdgePropertyNameList": [
+        "assertionId",
+        "attestationChannelList",
+        "decisionBlockHash",
+        "declaredBy",
+        "mappingKind",
+        "mappingMethod",
+        "mappingSource",
+        "matchBasis",
+        "matchId",
+        "objectSource",
+        "objectVersion",
+        "provenanceTier",
+        "resolution",
+        "sourcePredicate",
+        "subjectSource",
+        "subjectVersion"
+      ],
+      "optionalEdgePropertyNameList": [],
+      "fixedEdgePropertyValueTable": {
+        "mappingKind": [
+          "authored"
+        ],
+        "provenanceTier": [
+          "spec-authoritative"
+        ]
+      },
+      "edgeSortKeyList": [
+        "fromRef.id",
+        "type",
+        "toRef.id"
+      ]
+    },
+    "structural": {
+      "subjectSuffix": "_struct",
+      "nodeCopiesAreRequired": false,
+      "pairLabelPrefix": null,
+      "allowedEdgeTypeList": [
+        "HAS_OPTION_SET",
+        "HAS_PROPERTY",
+        "REFERENCES",
+        "SUBCLASS_OF"
+      ],
+      "requiredEdgePropertyNameList": [
+        "bridgeAuthored",
+        "crossRefLocator",
+        "provenanceSource",
+        "provenanceTier"
+      ],
+      "optionalEdgePropertyNameList": [],
+      "fixedEdgePropertyValueTable": {
+        "bridgeAuthored": [
+          true
+        ],
+        "provenanceTier": [
+          "structural"
+        ]
+      },
+      "edgeSortKeyList": [
+        "fromRef.source",
+        "fromRef.id",
+        "type",
+        "toRef.source",
+        "toRef.id"
+      ]
+    }
+  }
+}

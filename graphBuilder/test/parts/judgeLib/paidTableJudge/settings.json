@@ -1,0 +1,9 @@
+{
+	"dollarsPerQuestion": 1,
+	"losesFirstCall": true,
+	"answerByElementName": {
+		"Lamp": { "cardName": "Lamp Name", "category": "strong", "predicate": "exactMatch" },
+		"Door": { "cardName": "Door Size", "category": "moderate", "predicate": "broadMatch" },
+		"Sky": { "cardName": "Sky Colour", "category": "weakButReal", "predicate": "closeMatch" }
+	}
+}

@@ -1,0 +1,40 @@
+{
+	"standardKey": "pescld",
+	"standardSource": "PESCLD",
+	"standardDisplayName": "PESC College Transcript in JSON-LD (PESC_LD)",
+	"standardKind": "dataStandard",
+	"standardFamily": "PESCLD",
+	"releaseLabel": "PESCLD",
+	"standardUsageTips": "PESC_LD is a SHACL application profile, not a vocabulary: a DmeClass is a SHAPE (a node shape that targets a class) and a DmeProperty is one ROW of the profile (one property as constrained on one shape). Most rows borrow their term from another standard; the borrowed term is on the node as termCurie (as the source writes it, e.g. ceterms:name) and termIri (expanded from the package's own namespaces.csv). The same borrowed term can appear on several shapes, so search by termCurie returns one row per shape. Picklists are DmeOptionSet nodes owned by their row.",
+	"descriptionSource": "a TAP row's 'note' column, its usage note, carried verbatim as description (and as usageNote): it is not a definition; the package publishes labels and usage notes only, no definitions, so a row without a note and every shape carry no description",
+	"nativeIdentifierPropertyName": null,
+	"stableUriPropertyName": "pescldStableId",
+	"stableIdPattern": {
+		"pattern": "^(pescld:root(/embedText/[0-9a-f]{64})?|pescld:shape/[A-Za-z][A-Za-z0-9]*(/[A-Za-z][A-Za-z0-9]*:[A-Za-z0-9_.-]+)?|pescld:picklist/[A-Za-z][A-Za-z0-9]*/[A-Za-z][A-Za-z0-9]*:[A-Za-z0-9_.-]+(/[A-Za-z0-9_.:-]+)?)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "pescld:root",
+	"rootLabel": "PescLdRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": {
+		"embedTextLabel": "PescLdEmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name"
+			],
+			"DmeProperty": [
+				"name",
+				"usageNote"
+			]
+		}
+	},
+	"defaultSnapshot": "01",
+	"sourceFileName": null,
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

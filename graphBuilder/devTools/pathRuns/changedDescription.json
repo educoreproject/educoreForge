@@ -1,0 +1,11 @@
+{
+	"fileNote": "Run it with --programFolder, a copy made by copyWithChangedSource with caseDescription.json. Nobody has paid for an embedding of the new text, and the spend limit is 0.",
+	"stepList": [
+		{
+			"what": "a text without an embedding stops the forge, and nothing is saved",
+			"request": { "fileList": ["recipes/case.json"] },
+			"changesNothing": true,
+			"expectedErrorList": ["container for particulars about"]
+		}
+	]
+}

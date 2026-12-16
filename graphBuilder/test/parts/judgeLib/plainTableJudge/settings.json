@@ -1,0 +1,16 @@
+{
+	"dollarsPerQuestion": 0,
+	"callsNobody": true,
+	"hasNoNumbers": true,
+	"answerFormNameList": [
+		"matching",
+		"plainMatching"
+	],
+	"answerByElementName": {
+		"Sky": {
+			"cardName": "Sky Colour",
+			"category": "strong",
+			"predicate": "closeMatch"
+		}
+	}
+}

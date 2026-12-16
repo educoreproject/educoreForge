@@ -1,0 +1,53 @@
+{
+	"standardKey": "educoredmeontology",
+	"standardSource": "EDUcoreDmeOntology",
+	"standardDisplayName": "EDUcore DME Ontology",
+	"standardKind": "ontology",
+	"standardFamily": "EDUcoreDmeOntology",
+	"releaseLabel": "EDUcoreDmeOntology",
+	"standardUsageTips": "EDUcoreDmeOntology is EDUcore's own ontology of the DME graph (https://w3id.org/EDUcore/), forged from its two Turtle files: the ontology (classes, properties, concept schemes) and its SHACL shapes. An own term's stableId is its CURIE as written (edc:Meaning, edc:MeaningShape-inHub); a borrowed term's is educoredmeontology:borrowed/<its CURIE> (educoredmeontology:borrowed/skos:Concept), with the bare CURIE as termCurie; termIri is the full IRI; name is the local name; label is rdfs:label and description skos:definition. DmeClass: an owl:Class. DmeProperty: an OWL object, datatype or annotation property. DmeOptionSet: a skos:ConceptScheme, with its concepts as DmeOptionValue under it. DmeSupport: the two document headers, the SHACL shapes and SPARQL constraints, the prefix declaration, and the borrowed terms (skos:, owl:, sh: and other vocabularies' IRIs the files describe), which hang from their file's header. SUBCLASS_OF, SUBPROPERTY_OF and INVERSE_OF join terms; every other term-to-term statement is REFERENCES with locator = the predicate IRI. A statement to an IRI the files do not define rides verbatim in crossRefs { raw, locator }. graphLabelJson, graphPropertyJson, graphEdgeTypeJson and graphRoleValueJson (JSON arrays) say which graph labels, properties, edge types and role values a term stands for.",
+	"descriptionSource": "skos:definition @en, the term's own definition. rdfs:comment @en is carried separately as comment, never merged.",
+	"nativeIdentifierPropertyName": "termIri",
+	"stableUriPropertyName": "educoredmeontologyStableId",
+	"stableIdPattern": {
+		"pattern": "^(educoredmeontology:root|educoredmeontology:root/embedText/[0-9a-f]{64}|edc:[A-Za-z][A-Za-z0-9_.-]*(/[A-Za-z][A-Za-z0-9_.-]*)*|educoredmeontology:borrowed/(?!edc:)(?![Hh][Tt][Tt][Pp][Ss]?:)[A-Za-z][A-Za-z0-9_-]*:[A-Za-z][A-Za-z0-9_.-]*(/[A-Za-z][A-Za-z0-9_.-]*)*)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "educoredmeontology:root",
+	"rootLabel": "EducoredmeontologyRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": {
+		"embedTextLabel": "EducoredmeontologyEmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"description",
+				"comment"
+			],
+			"DmeProperty": [
+				"description",
+				"comment"
+			],
+			"DmeOptionSet": [
+				"comment"
+			],
+			"DmeOptionValue": [
+				"description",
+				"scopeNote"
+			],
+			"DmeSupport": [
+				"comment",
+				"shapeMessage",
+				"documentDescription"
+			]
+		}
+	},
+	"defaultSnapshot": "02",
+	"sourceFileName": null,
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

@@ -1,0 +1,100 @@
+{
+	"hubName": "CEDS",
+	"hubNamespace": "https://w3id.org/EDUcore/CEDStandards/hub/",
+	"hubDisplayName": "Common Education Data Standards",
+	"canonicalKeyName": "CEDS Global ID",
+	"canonicalKeyMinted": false,
+	"sourceIdFieldName": "cedsId",
+	"baseFieldNames": {
+		"allDomainIds": "allDomainIds",
+		"rangeOptionSetId": "rangeOptionSetId",
+		"rangeClassId": "rangeClassId",
+		"rangeDatatype": "rangeDatatype",
+		"textFormat": "textFormat",
+		"prefLabel": "prefLabel",
+		"notation": "notation",
+		"dataType": "dataType",
+		"uri": "uri",
+		"name": "name",
+		"definition": "definition",
+		"description": "description",
+		"canonicalKey": "canonicalKey",
+		"domainId": "domainId"
+	},
+	"tierList": [
+		"term",
+		"property",
+		"value"
+	],
+	"rangeAddressing": "singleRangeSlot",
+	"domainAddressing": "domainFields",
+	"hubVersionSegment": "verbatim",
+	"rootFieldNames": {
+		"standardKey": "standardKey",
+		"snapshotKey": "snapshotKey",
+		"publishedVersion": "publishedVersion",
+		"version": "version",
+		"sourceUrl": "sourceUrl"
+	},
+	"embedTextTemplateByTier": {
+		"term": [
+			[
+				"termName"
+			],
+			[
+				"termDefinition"
+			]
+		],
+		"property": [
+			[
+				"domainName"
+			],
+			[
+				"propertyName"
+			],
+			[
+				"propertyDefinition"
+			],
+			[
+				"domainDefinition"
+			],
+			[
+				"qualifierNames"
+			]
+		],
+		"value": [
+			[
+				"domainName",
+				"propertyName",
+				"rangeOptionSetName"
+			],
+			[
+				"valueName"
+			],
+			[
+				"valueDefinition"
+			],
+			[
+				"rangeOptionSetDefinition"
+			]
+		]
+	},
+	"qualifiedReference": {
+		"typePropertyPattern": "^Has (.+) Identifier Type$",
+		"tokenNamesForStem": [
+			"{stem} Identifier",
+			"Has {stem} Identifier"
+		]
+	},
+	"provenanceLabel": {
+		"forgeModule": "hub-framework",
+		"forgeModuleVersion": "1.1.0"
+	},
+	"edgeDefinitionBySlot": {
+		"DOMAIN": "CEDS instantiation of the domain decomposition slot: HubReference to the CEDS class it addresses.",
+		"PROPERTY": "CEDS instantiation of the property decomposition slot: HubReference to the CEDS property it addresses.",
+		"RANGE": "CEDS instantiation of the range decomposition slot: HubReference to the CEDS option set or class forming its range.",
+		"VALUE": "CEDS instantiation of the value decomposition slot: HubReference to the CEDS option value it addresses (value tier).",
+		"QUALIFIER": "CEDS instantiation of the qualifier decomposition slot."
+	}
+}
