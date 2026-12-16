@@ -211,6 +211,28 @@ taskList.push((args, next) => {
 });
 
 // --------------------------------------------------
+// FILES THAT NOBODY CHECKED: they are named, and the run goes on
+
+taskList.push((args, next) => {
+	const withExtra = (textByFileName) => ({ ...textByFileName, 'README_PROVENANCE.md': 'ours', 'stray.txt': 'whose?' });
+	const houseFiles = { 'house.json': JSON.stringify(house), standardSourceLocation: 'publishedVersion: 2.0\n' };
+	const inside = path.join(standardFolder, 'sourceFiles', '01', 'inside');
+	writeSnapshot({ folder: '', textByFileName: withExtra(houseFiles), checkedTextByFileName: houseFiles });
+	writeNotes({ textByFileName: withExtra(notesFiles), checkedTextByFileName: notesFiles });
+	fs.mkdirSync(inside);
+	['SHA256SUMS', 'other.txt'].forEach((fileName) => fs.writeFileSync(path.join(inside, fileName), ''));
+	args.run((err, { report, baseBlockRefId } = {}) => {
+		const shownList = report.warningList.map((warning) => path.relative(standardFolder, warning));
+		checkEqual('files that are not listed', shownList, [
+			"sourceFiles/01: stray.txt isn't listed in SHA256SUMS",
+			"layers/notes/sourceFiles/01: stray.txt isn't listed in SHA256SUMS",
+		]);
+		checkEqual('they change nothing', [err, baseBlockRefId], ['', args.made.baseBlockRefId]);
+		next('', args);
+	});
+});
+
+// --------------------------------------------------
 // ONE FAULT AT A TIME: each is named, and nothing is added
 
 const withNode = (changes) => ({ ...house, nodeList: house.nodeList.map((node) => (node.stableId === 'toy:Roof' ? { ...node, ...changes } : node)) });

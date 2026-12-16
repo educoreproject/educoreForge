@@ -1,0 +1,18 @@
+{
+	"comparisonVersion": "sedm-sheet-and-structures-1",
+	"comparisonLimitText": "Every filled cell of the elements that SEDM claims, each line of their option sets, and every item, part, field and reference of the domain structures. The order of rows, lines and items isn't compared, nor the spaces around the dash of an option, nor which rows were one element, nor what the program derives: the names of option sets, paths, depths and search texts.",
+	"omittedKindList": [
+		"outOfScopeRecord",
+		"restatedMetadataColumn",
+		"vendorExtractColumn",
+		"derivedColumn",
+		"noOptionSetText",
+		"listTerminator",
+		"whitespaceTrimmed",
+		"restatedOptionSet",
+		"restatedElement",
+		"extractionMetadata",
+		"groupDescription"
+	],
+	"omissionText": "outOfScopeRecord: a row with an empty SEDM column, an element of another model. restatedMetadataColumn: a cell that says something of the other standard's element, such as its change notes or its web address. vendorExtractColumn: a cell of the columns that describe two vendors' student files. derivedColumn: In any ETL template?, where it agrees with the fourteen columns it sums up. noOptionSetText: the word None, which means that there is no option set. listTerminator: the line feed after the last option. whitespaceTrimmed: the same text with the spaces around it. restatedOptionSet: an option set of the structures that equals the one in the sheet. restatedElement: a proposed element of the structures that the sheet has too. extractionMetadata: what the structures file says about its own making. groupDescription: the headings of two of its sections."
+}

@@ -25,6 +25,7 @@
 		"schema:value"
 	],
 	"correspondencePrefixList": [],
+	"statedInverseNameList": ["skos:narrower", "skos:hasTopConcept"],
 	"perStandardLabelByRole": {
 		"DmeClass": "CtdlqdataClass",
 		"DmeProperty": "CtdlqdataProperty",

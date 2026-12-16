@@ -41,8 +41,15 @@ const moduleFunction =
 				}
 				const baseIndex = indexBaseBlock(baseBlock);
 				const worker = (layer, done) => makeLayer({ standardFacts, snapshotPath, rootStableId, baseBlock, baseIndex, layer }, done);
-				runAtMost({ limit: 1, itemList: listed.layerList, worker }, (err, layerBlockList) => {
-					callback(err && `${moduleName}: ${err}`, { layerBlockList });
+				runAtMost({ limit: 1, itemList: listed.layerList, worker }, (err, madeList) => {
+					if (err) {
+						callback(`${moduleName}: ${err}`);
+						return;
+					}
+					callback('', {
+						layerBlockList: madeList.map(({ layerBlock }) => layerBlock),
+						warningList: madeList.flatMap(({ warningList }) => warningList),
+					});
 				});
 			});
 		};

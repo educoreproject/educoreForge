@@ -135,7 +135,8 @@ const moduleFunction =
 				callback(`${moduleName}: ${layerKey}: ${err}`);
 				return;
 			}
-			callback('', makeLayerBlock({ standardFacts, rootStableId, baseBlock, layer, layerIdentity, ...args }));
+			const layerBlock = makeLayerBlock({ standardFacts, rootStableId, baseBlock, layer, layerIdentity, ...args });
+			callback('', { layerBlock, warningList: args.warningList });
 		});
 	};
 
