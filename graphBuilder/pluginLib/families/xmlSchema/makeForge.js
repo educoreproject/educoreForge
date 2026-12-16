@@ -10,14 +10,13 @@
 //     labelByNodeKind        the label of each kind of node
 
 const makeReadSource = require('./lib/readSource');
+const { describeFaults } = require('./lib/describeFaults');
 const { listRecords } = require('./lib/listRecords');
 const { makeNameResolver } = require('./lib/makeNameResolver');
 const { addNodes } = require('./lib/addNodes');
 const { addReferences } = require('./lib/addReferences');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-
-const shownFaultCount = 10;
 
 const moduleFunction =
 	({ moduleName } = {}) =>
@@ -50,12 +49,8 @@ const moduleFunction =
 			addNodes({ recordList, resolveName, labelByNodeKind, graphKit });
 			const { faultList: referenceFaultList } = addReferences({ referenceList, resolveName, graphKit });
 
-			const faultList = [...placeFaultList, ...nameFaultList, ...referenceFaultList];
-			if (faultList.length > 0) {
-				callback(`${moduleName}: ${faultList.length} faults\n${faultList.slice(0, shownFaultCount).join('\n')}`);
-				return;
-			}
-			callback('', {});
+			const faultText = describeFaults({ faultList: [...placeFaultList, ...nameFaultList, ...referenceFaultList] });
+			callback(faultText && `${moduleName}: ${faultText}`, {});
 		};
 
 		return pluginLib.completeForge({ standardFacts, readSource, describeSource, describeRoot, buildGraph });

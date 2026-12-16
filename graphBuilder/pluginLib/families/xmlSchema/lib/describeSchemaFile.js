@@ -10,10 +10,8 @@
 // nothing a publisher wrote is lost.
 
 const { parseXmlTree } = require('../../../readers/lib/parseXmlTree');
-const { splitName } = require('./readNames');
-const { schemaNamespace, namespaceByPrefixAlways, constructByTag, constructByName } = require('./schemaConstructs.json');
-
-const prefixPattern = /^xmlns(?::(.+))?$/;
+const { splitName, findNamespaces } = require('./readNames');
+const { schemaNamespace, constructByTag, constructByName } = require('./schemaConstructs.json');
 
 const listAttributes = ({ attributes }) =>
 	Object.entries(attributes).map(([attributeName, attributeValue]) => ({ attributeName, attributeValue }));
@@ -92,15 +90,8 @@ const describeSchemaFile = ({ xmlText }) => {
 		return { faultList: [err] };
 	}
 
-	const namespaceByPrefix = { ...namespaceByPrefixAlways };
-	Object.entries(root.attributes).forEach(([attributeName, namespace]) => {
-		const prefixMatch = prefixPattern.exec(attributeName);
-		if (prefixMatch) {
-			// the default namespace has the empty prefix
-			namespaceByPrefix[prefixMatch[1] || ''] = namespace;
-		}
-	});
-
+	const schemaAttributeList = listAttributes(root);
+	const namespaceByPrefix = findNamespaces({ schemaAttributeList });
 	const faultList = [];
 	const { describeNode } = makeNodeDescriber({ namespaceByPrefix, faultList });
 	const rootNode = describeNode({ xmlNode: root, locator: '/schema' });
@@ -113,7 +104,7 @@ const describeSchemaFile = ({ xmlText }) => {
 		schema: {
 			targetNamespace,
 			namespaceByPrefix,
-			schemaAttributeList: listAttributes(root),
+			schemaAttributeList,
 			rootNode,
 			prologCommentList: commentBeforeRootList,
 			epilogCommentList: commentAfterRootList,
