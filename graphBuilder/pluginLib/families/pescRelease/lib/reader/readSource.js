@@ -12,10 +12,13 @@ const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const { runAtMost } = require('../../../../../frameworkLib/runAtMost');
 const { readSchemaFile } = require('./readSchemaFile');
+const { listReferences } = require('../references/listReferences');
+const { makeReferenceResolver } = require('../references/makeReferenceResolver');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const openFileLimit = 4;
+const shownFaultCount = 10;
 const donorInputNamePrefix = 'documentationDonor:';
 
 const parseJson = ({ jsonText }) => {
@@ -24,6 +27,15 @@ const parseJson = ({ jsonText }) => {
 	} catch (parseError) {
 		return { err: parseError.message };
 	}
+};
+
+const findReferenceFaults = ({ schemaFileList }) => {
+	const { faultList, resolveReference } = makeReferenceResolver({ schemaFileList });
+	const unresolvedFaultList = schemaFileList
+		.flatMap((schemaFile) => listReferences({ schemaFile }))
+		.map((reference) => resolveReference(reference).err)
+		.filter((err) => err);
+	return [...faultList, ...unresolvedFaultList];
 };
 
 const moduleFunction =
@@ -61,6 +73,15 @@ const moduleFunction =
 			runAtMost({ limit: openFileLimit, itemList, worker: readSchemaFile }, localCallback);
 		});
 
+		taskList.push((args, next) => {
+			const faultList = findReferenceFaults(args);
+			if (faultList.length) {
+				next(`${moduleName}: ${faultList.length} names without one meaning\n${faultList.slice(0, shownFaultCount).join('\n')}`);
+				return;
+			}
+			next('', args);
+		});
+
 		// --------------------------------------------------
 		// THE DONORS, IF IT HAS ANY
 
@@ -84,6 +105,10 @@ const moduleFunction =
 
 		taskList.push((args, next) => {
 			const { releaseManifestEntry: manifestPath } = args.extraSourcePathByName;
+			if (!manifestPath) {
+				next(`${moduleName}: extraSourceFileList in standardFacts.json has no releaseManifestEntry`);
+				return;
+			}
 			fs.readFile(manifestPath, 'utf8', (readError, jsonText) => {
 				if (readError) {
 					next(`${moduleName}: ${readError.message}`);

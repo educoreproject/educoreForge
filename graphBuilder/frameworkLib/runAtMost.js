@@ -11,50 +11,48 @@
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
-//START OF moduleFunction() ============================================================
+const runAtMost = ({ limit, itemList, worker }, callback) => {
+	// The limit comes from settings. A missing one would start nothing and look like success.
+	if (!Number.isInteger(limit) || limit < 1) {
+		callback(`${moduleName}: limit must be a whole number, 1 or more, and is ${limit}`);
+		return;
+	}
 
-const moduleFunction = ({ moduleName } = {}) => {
-	const runAtMost = ({ limit, itemList, worker }, callback) => {
-		const resultList = new Array(itemList.length);
-		let nextIndex = 0;
-		let openCount = 0;
-		let firstError = '';
-		let isStarting = false;
+	const resultList = new Array(itemList.length);
+	let nextIndex = 0;
+	let openCount = 0;
+	let firstError = '';
+	let isStarting = false;
 
-		const startMore = () => {
-			// A worker that answers at once comes back here while the loop is still running.
-			// The loop goes on by itself, so a long list doesn't fill the call stack.
-			if (isStarting) {
-				return;
-			}
-			isStarting = true;
-			while (!firstError && openCount < limit && nextIndex < itemList.length) {
-				startOne(nextIndex);
-				nextIndex += 1;
-			}
-			isStarting = false;
+	const startMore = () => {
+		// A worker that answers at once comes back here while the loop is still running.
+		// The loop goes on by itself, so a long list doesn't fill the call stack.
+		if (isStarting) {
+			return;
+		}
+		isStarting = true;
+		while (!firstError && openCount < limit && nextIndex < itemList.length) {
+			startOne(nextIndex);
+			nextIndex += 1;
+		}
+		isStarting = false;
 
-			if (openCount === 0) {
-				callback(firstError, resultList);
-			}
-		};
-
-		const startOne = (index) => {
-			openCount += 1;
-			worker(itemList[index], (err, result) => {
-				openCount -= 1;
-				firstError = firstError || err || '';
-				resultList[index] = result;
-				startMore();
-			});
-		};
-
-		startMore();
+		if (openCount === 0) {
+			callback(firstError, resultList);
+		}
 	};
 
-	return { runAtMost };
+	const startOne = (index) => {
+		openCount += 1;
+		worker(itemList[index], (err, result) => {
+			openCount -= 1;
+			firstError = firstError || err || '';
+			resultList[index] = result;
+			startMore();
+		});
+	};
+
+	startMore();
 };
 
-//END OF moduleFunction() ============================================================
-
-module.exports = moduleFunction({ moduleName });
+module.exports = { runAtMost };

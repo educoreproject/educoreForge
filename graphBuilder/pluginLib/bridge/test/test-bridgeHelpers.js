@@ -26,7 +26,7 @@ const block = {
 			makeNode('card', 'HubReference', 'MadeCard', {
 				name: 'made:startDate',
 				domainName: 'made:Stay',
-				qualifierNames: 'Long',
+				qualifierNames: 'made:Long',
 				kinds: ['made:A', '12:B'],
 			}),
 		].map((node) => [node.stableId, node]),
@@ -146,6 +146,10 @@ checkEqual('every element with the label', subjectIdsOf('all'), ['p1', 'p2']);
 checkEqual('the listed elements', subjectIdsOf('listed'), ['p2']);
 bridge.resolveStatedTarget({ statedTargetList: ['c1', 'nowhere'], block }, (err, result) =>
 	checkEqual('stated targets', result, { targetStableIdList: ['c1', null] }),
+);
+makeListedBridge({ bridgeFacts: { pairingList: [] } }).findStatedLinks(
+	{ pairing: { pairingName: 'stated', matchBasis: 'declared' } },
+	(err) => checkIncludes('nobody reads what it states', err, 'stated is declared'),
 );
 bridge.findStatedLinks({}, (err, result) => checkEqual('a method of its own', result, 'its own'));
 

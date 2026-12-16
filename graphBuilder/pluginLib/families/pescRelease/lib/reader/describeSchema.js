@@ -5,7 +5,7 @@
 
 const { attributeOrNull, describeAnnotation, describeInlineType, describeTypeBody } = require('./describeTypeBody');
 
-const namespacePattern = /^urn:org:pesc:(codes|core|sector|message):[^:]+:v.+$/;
+const namespacePattern = /^urn:org:pesc:(codes|core|sector|message):[^:]+:v\d+\.\d+\.\d+$/;
 
 // --------------------------------------------------
 // THE SCHEMA'S OWN ATTRIBUTES

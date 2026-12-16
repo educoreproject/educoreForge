@@ -27,9 +27,9 @@ const typeTable = [
 
 typeTable.forEach(([valueType, rightList, wrongList]) => {
 	const fieldList = [{ fieldName: 'thing', valueType, required: true }];
-	rightList
-		.filter((value) => value !== '')
-		.forEach((value) => checkEqual(`${valueType} right`, ruleNamesFor(fieldList, { thing: value }), []));
+	rightList.forEach((value) =>
+		checkEqual(`${valueType} right ${JSON.stringify(value)}`, ruleNamesFor(fieldList, { thing: value }), []),
+	);
 	wrongList.forEach((value) =>
 		checkEqual(`${valueType} wrong ${JSON.stringify(value)}`, ruleNamesFor(fieldList, { thing: value }), ['valueType']),
 	);
@@ -87,6 +87,15 @@ checkEqual(
 	checkFields({ fieldList: entryTable[8][0], value: { a: ['x', 'y', 'y'] } }).map(({ where, count }) => ({ where, count })),
 	[{ where: 'a[1]', count: 2 }],
 );
+
+const problemsIn = (valueType, thing) =>
+	checkFields({ fieldList: [{ fieldName: 'thing', valueType }], value: { thing } }).map(({ message, count }) => [message, count]);
+checkEqual('a wrong property is named', problemsIn('propertyObject', { name: ['x'], depth: null, path: [null] }), [
+	['thing.depth is null, and must be a list of text, numbers or true and false', 2],
+]);
+checkEqual('a wrong member is named', problemsIn('stringList', ['a', 7, '']), [
+	['thing[1] is 7, and must be text that is not empty', 2],
+]);
 checkEqual('not an object', ruleNamesFor([], null), ['valueType']);
 checkIncludes('long text is cut', checkFields({ fieldList: [text('a', { pattern: '^x$' })], value: { a: 'y'.repeat(500) } })[0].message, 'y…, and must fit');
 
