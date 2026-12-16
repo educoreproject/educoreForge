@@ -25,4 +25,19 @@ checkEqual('only in the first', difference.onlyFirstList, [nodeLine('b', {})]);
 checkEqual('only in the second', difference.onlySecondList, [edgeLine('c')]);
 checkTrue('the same block', showDifference({ firstBuffer, secondBuffer: firstBuffer, shownCount: 3 }).isSame);
 
+const inOrder = toBuffer([edgeLine('b'), edgeLine('c')]);
+const turned = showDifference({
+	firstName: 'one',
+	secondName: 'two',
+	firstBuffer: inOrder,
+	secondBuffer: toBuffer([edgeLine('c'), edgeLine('b')]),
+	shownCount: 3,
+});
+checkEqual('another order is not the same', [turned.isSame, turned.lineList[0]], [false, 'the same lines in another order, from line 1 on']);
+checkEqual(
+	'a line that is there twice',
+	findDifference({ firstBuffer: toBuffer([edgeLine('b'), edgeLine('c'), edgeLine('c')]), secondBuffer: inOrder }).onlyFirstList,
+	[edgeLine('c')]
+);
+
 finish();
