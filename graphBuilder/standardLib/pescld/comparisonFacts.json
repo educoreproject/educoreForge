@@ -1,0 +1,6 @@
+{
+	"comparisonVersion": "pescld-1",
+	"comparisonLimitText": "Every cell of shapes.csv and of the seven profile files that isn't empty, without the spaces around it. A property that several files describe is compared once, with the files that do, and with both texts where they differ. Lists are compared by member, each with how often it is there. Each shape, property and allowed value is also compared as a node: its kind and what holds it. So is the IRI that namespaces.csv makes of each term. The order of rows isn't compared, nor is what the program derives: paths, depths, search texts, what the root says. The SHACL file, which says much the same, isn't read.",
+	"omittedKindList": ["rowNumber", "spaceAroundText", "namespaceRow", "packageRow"],
+	"omissionText": "rowNumber: the number a spreadsheet gave the row, in a column named 0. Not every row has one, and it identifies nothing. spaceAroundText: a cell as it is in the file, where it begins or ends with a space. The text without the space is compared. namespaceRow: a row of namespaces.csv. It isn't carried as a row, but is in every IRI. packageRow: a row of about.csv, which describes the package."
+}
