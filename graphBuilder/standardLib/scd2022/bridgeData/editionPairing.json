@@ -1,0 +1,5 @@
+{
+	"pairedRoleList": ["DmeClass", "DmeProperty", "DmeOptionSet", "DmeOptionValue"],
+	"ownIdStart": "scd2022:",
+	"targetIdStart": "scd:"
+}
