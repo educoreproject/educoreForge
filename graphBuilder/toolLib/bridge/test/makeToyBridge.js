@@ -4,13 +4,13 @@
 // their whole vectors, so which card is near which element can be seen here.
 
 const path = require('path');
-const { createHash } = require('crypto');
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const makeBridge = require('../bridge');
 const { openPluginCaller } = require('../../../frameworkLib/pluginCaller/pluginCaller');
 const { writeBlockText } = require('../../../frameworkLib/validators/lib/blockText/blockText');
+const { vectorIdFor } = require('../../../frameworkLib/validators/lib/vectorId');
 const { makeTestStores, countRows } = require('../../../frameworkLib/stores/test/makeTestStores');
 
 const embeddingDims = 1024;
@@ -33,12 +33,12 @@ const cardRowList = [
 // --------------------------------------------------
 // BLOCKS
 
-const makeVector = (numbers) => {
+const makeVector = ({ name, numbers }) => {
 	const numberList = new Float32Array(embeddingDims);
 	numberList.set(numbers);
 	const vectorBuffer = Buffer.from(numberList.buffer);
-	const vectorId = createHash('sha256').update(vectorBuffer).digest('hex');
-	return { vectorId, vectorBuffer, embeddingModelVersion, embeddingDims, sourceText: numbers.join() };
+	const textFacts = { embeddingModelVersion, embeddingDims, sourceText: name };
+	return { vectorId: vectorIdFor(textFacts), vectorBuffer, ...textFacts };
 };
 
 const makeNode = ({ stableId, sourceName, role, labels, numbers, ...propertyByName }) => ({
@@ -46,8 +46,8 @@ const makeNode = ({ stableId, sourceName, role, labels, numbers, ...propertyByNa
 	sourceName,
 	role,
 	labels,
-	propertyByName,
-	...(numbers && { embeddingRef: makeVector(numbers).vectorId }),
+	propertyByName: numbers ? { ...propertyByName, searchText: propertyByName.name } : propertyByName,
+	...(numbers && { embeddingRef: makeVector({ name: propertyByName.name, numbers }).vectorId }),
 });
 
 const makeBaseBlock = ({ standardKey, nodeList }) =>
@@ -76,7 +76,7 @@ const makeSourceBlock = () =>
 	makeBaseBlock({
 		standardKey: 'toysource',
 		nodeList: sourceRowList.map((row) =>
-			makeNode({ ...row, sourceName: 'ToySource', role: 'DmeProperty', labels: ['ForgedNode', 'ToyProperty'] }),
+			makeNode({ ...row, sourceName: 'ToySource', role: 'DmeProperty', labels: ['ForgedNode', 'StandardBase', 'ToyProperty'] }),
 		),
 	});
 
@@ -88,14 +88,14 @@ const makeTargetBlock = () =>
 				stableId: 'hub',
 				sourceName: 'ToyTarget',
 				role: 'HubDefinition',
-				labels: ['HubDefinition'],
+				labels: ['ForgedNode', 'StandardBase', 'HubDefinition'],
 				hubName: 'ToyTarget',
 			}),
 			makeNode({
 				stableId: 'toytarget:door',
 				sourceName: 'ToyTarget',
 				role: 'DmeProperty',
-				labels: ['ForgedNode'],
+				labels: ['ForgedNode', 'StandardBase'],
 				name: 'door',
 			}),
 			...cardRowList.map((row) =>
@@ -103,7 +103,7 @@ const makeTargetBlock = () =>
 					...row,
 					sourceName: 'ToyTarget',
 					role: 'HubReference',
-					labels: ['HubReference'],
+					labels: ['ForgedNode', 'StandardBase', 'HubReference'],
 					referenceTier: 'property',
 				}),
 			),
@@ -140,15 +140,9 @@ const makeToyBridge = (callback) => {
 	taskList.push((args, next) => {
 		const sourceBlock = makeSourceBlock();
 		const targetBlock = makeTargetBlock();
-		const vectorById = new Map(
-			[...sourceRowList, ...cardRowList].map(({ numbers }) => {
-				const vector = makeVector(numbers);
-				return [vector.vectorId, vector];
-			}),
-		);
 		const forgeResult = {
 			blockList: [sourceBlock, targetBlock],
-			vectorList: [...vectorById.values()],
+			vectorList: [...sourceRowList, ...cardRowList].map(makeVector),
 			producedBy: 'test',
 		};
 		args.stores.saveForgeResult(forgeResult, (err) => next(err, { ...args, sourceBlock, targetBlock }));

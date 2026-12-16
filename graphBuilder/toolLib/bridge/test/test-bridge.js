@@ -219,6 +219,16 @@ const runTests = ({ stores, runBridge, count }) => {
 
 	const { report: finished } = paid(makeSpendGuard({ spendLimit: 2 }));
 	checkEqual('with more money it goes on from there', [finished.savedAnswerCount, finished.askedCount, finished.dollars], [2, 1, 1]);
+
+	// --------------------------------------------------
+	// AN ANSWER THAT IS WRONG. It isn't saved, and what it cost is
+
+	const answersSoFar = count('judgmentCacheEntries');
+	const callsSoFar = count('paidCalls');
+	const wrong = run({ pairingName: 'toyJudged', pairingChanges: { judgeName: 'wrongTableJudge' } });
+	checkIncludes('a category nobody knows: refused', wrong.err, "toysource:door: the judge's answer is wrong");
+	checkEqual('the answer is not saved', count('judgmentCacheEntries'), answersSoFar);
+	checkEqual('its cost is', count('paidCalls'), callsSoFar + 1);
 };
 
 makeToyBridge((err, toyBridge) => {

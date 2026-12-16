@@ -3,7 +3,7 @@
 // Which earlier block is kept, when this run's links are the same.
 
 const { checkEqual, finish } = require('../../../test/testKit');
-const { makeBaseBlock, makeRelationshipBlock } = require('../../../frameworkLib/stores/test/makeTestStores');
+const { makeBaseBlock, makeRelationshipBlock } = require('../../../frameworkLib/validators/test/madeUpThings');
 const { findOlderBlock } = require('../lib/findOlderBlock');
 
 const firstBase = makeBaseBlock({ standardKey: 'ant' });
