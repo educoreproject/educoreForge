@@ -1,0 +1,7 @@
+{
+	"method": "neighbourVote-v1",
+	"earnRule": "topShare",
+	"owner": { "kind": "propertyValue", "property": "parentId" },
+	"siblings": { "kind": "sameOwner" },
+	"referencedObject": { "kind": "edgeTarget", "edgeTypeList": ["REFERENCES"] }
+}
