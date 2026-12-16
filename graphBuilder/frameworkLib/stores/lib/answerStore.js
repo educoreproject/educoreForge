@@ -4,7 +4,11 @@
 // Nothing here is ever changed or deleted. Whoever saves first at an address is right.
 
 const { attempt, attemptTransaction } = require('./attempt');
+const { embeddingFrom } = require('./embeddingFrom');
+const { findFault, requireValid } = require('./requireValid');
 const { sha256 } = require('./sha256');
+const embeddingValidator = require('../../validators/embedding/embedding');
+const judgeAnswerValidator = require('../../validators/judgeAnswer/judgeAnswer');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -51,6 +55,12 @@ const moduleFunction =
 
 		// --------------------------------------------------
 		// JUDGE ANSWERS
+		// What an answer must hold is said by the form of its question, which the bridge has. So the
+		// bridge validates the answer, and the store its address. An address with a part missing would
+		// look like an answer that nobody has bought yet.
+
+		const askAboutAnswerAddress = (address) => () =>
+			findFault({ what: 'the address', validate: judgeAnswerValidator.validateAddress, request: { address } });
 
 		const readAnswerText = ({ promptHash, model, rendererVersion }) =>
 			database
@@ -63,7 +73,15 @@ const moduleFunction =
 				const answerText = readAnswerText({ promptHash, model, rendererVersion });
 				return answerText === undefined ? null : JSON.parse(answerText);
 			};
-			attempt({ doing: `${moduleName}: reading the answer to ${promptHash}`, work: readAnswer }, callback);
+			const doing = `${moduleName}: reading the answer to ${promptHash}`;
+			const questionList = [askAboutAnswerAddress({ promptHash, model, rendererVersion })];
+			requireValid({ doing, questionList }, (faultErr) => {
+				if (faultErr) {
+					callback(faultErr);
+					return;
+				}
+				attempt({ doing, work: readAnswer }, callback);
+			});
 		};
 
 		const saveJudgeAnswer = (
@@ -97,10 +115,15 @@ const moduleFunction =
 					alreadySaved: changes === 0,
 				};
 			};
-			attemptTransaction(
-				{ database, doing: `${moduleName}: saving the answer to ${promptHash}`, work: saveAnswer },
-				callback,
-			);
+			const doing = `${moduleName}: saving the answer to ${promptHash}`;
+			const questionList = [askAboutAnswerAddress({ promptHash, model, rendererVersion })];
+			requireValid({ doing, questionList }, (faultErr) => {
+				if (faultErr) {
+					callback(faultErr);
+					return;
+				}
+				attemptTransaction({ database, doing, work: saveAnswer }, callback);
+			});
 		};
 
 		// --------------------------------------------------
@@ -119,7 +142,18 @@ const moduleFunction =
 					return vectorBase64 === undefined ? null : Buffer.from(vectorBase64, 'base64');
 				});
 			};
-			attempt({ doing: `${moduleName}: reading ${textList.length} embeddings`, work: readEmbeddings }, callback);
+			const doing = `${moduleName}: reading ${textList.length} embeddings`;
+			const questionList = textList.map((sourceText, index) => () => {
+				const address = { embeddingModelVersion, embeddingDims, sourceText };
+				return findFault({ what: `text ${index + 1}`, validate: embeddingValidator.validateAddress, request: { address } });
+			});
+			requireValid({ doing, questionList }, (faultErr) => {
+				if (faultErr) {
+					callback(faultErr);
+					return;
+				}
+				attempt({ doing, work: readEmbeddings }, callback);
+			});
 		};
 
 		const saveEmbeddingBatch = ({ embeddingModelVersion, embeddingDims, entryList, paidCall }, callback) => {
@@ -141,10 +175,18 @@ const moduleFunction =
 				writePaidCall({ paidCall });
 				return { savedCount: changesList.filter((changes) => changes === 1).length };
 			};
-			attemptTransaction(
-				{ database, doing: `${moduleName}: saving ${entryList.length} embeddings`, work: saveBatch },
-				callback,
-			);
+			const doing = `${moduleName}: saving ${entryList.length} embeddings`;
+			const questionList = entryList.map(({ sourceText, vectorBuffer }, index) => () => {
+				const embedding = embeddingFrom({ embeddingModelVersion, embeddingDims, sourceText, vectorBuffer });
+				return findFault({ what: `embedding ${index + 1}`, validate: embeddingValidator.validate, request: { embedding } });
+			});
+			requireValid({ doing, questionList }, (faultErr) => {
+				if (faultErr) {
+					callback(faultErr);
+					return;
+				}
+				attemptTransaction({ database, doing, work: saveBatch }, callback);
+			});
 		};
 
 		return { savePaidCall, getJudgeAnswer, saveJudgeAnswer, getEmbeddingList, saveEmbeddingBatch };

@@ -11,6 +11,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 const moduleFunction =
 	({ moduleName } = {}) =>
 	({ database }) => {
+		// The hash is enough here: the text was validated when it was saved, and to validate the largest
+		// again takes seconds. Some rows are a person's own tables, which have no validator.
 		const getDecisions = ({ decisionBlockHash }, callback) => {
 			const readRow = () =>
 				database

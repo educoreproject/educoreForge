@@ -39,6 +39,8 @@ const moduleFunction =
 			const database = new Database(databaseFilePath, { fileMustExist: true, timeout: busyTimeoutMilliseconds });
 			database.pragma('journal_mode = WAL');
 			database.pragma('synchronous = FULL');
+			// On a Mac only this makes the drive empty its own cache, so that a power cut loses nothing.
+			database.pragma('fullfsync = ON');
 			database.pragma('foreign_keys = ON');
 			database.exec(paidCallsTable);
 			return database;
