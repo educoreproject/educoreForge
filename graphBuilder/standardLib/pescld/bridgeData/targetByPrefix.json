@@ -1,0 +1,12 @@
+{
+	"targetStandardKeyByPrefix": {
+		"ceds": "ceds",
+		"ceterms": "ctdl"
+	},
+	"ownPrefixPattern": "^pesc([A-Z][A-Za-z]*)?$",
+	"reasonByUnlinkedPrefix": {
+		"elm": "the European Learning Model is not one of our standards",
+		"rdf": "RDF's own terms are not one of our standards",
+		"skos": "SKOS is not one of our standards"
+	}
+}

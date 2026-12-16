@@ -92,7 +92,7 @@ const makeLayerBlock = ({ base }) => {
 			stableUriPropertyName: 'id',
 			resolutionKey: 'id',
 		},
-		nodeList: [{ stableId: noteId, sourceName, labels: ['ForgedNode', 'LayerNode'], propertyByName: { name: 'a note' } }],
+		nodeList: [{ stableId: noteId, sourceName, labels: ['ForgedNode', 'StandardLayer'], propertyByName: { name: 'a note' } }],
 		edgeList: [
 			{
 				edgeType: 'HAS_NOTE',

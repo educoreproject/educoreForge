@@ -1,0 +1,26 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "toyJudged",
+			"targetStandardKey": "toytarget",
+			"matchBasis": "derived",
+			"searchName": "cosineTopK-v1",
+			"searchSettings": { "k": 2, "minScore": 0.3 },
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "tableJudge",
+			"subjectLabel": "ToyProperty",
+			"shownFieldNameList": ["name", "description"],
+			"guidanceList": [],
+			"hiddenNameList": ["sameAs"],
+			"discriminator": ""
+		},
+		{
+			"pairingName": "toyStated",
+			"targetStandardKey": "toytarget",
+			"matchBasis": "declared",
+			"discriminator": ""
+		}
+	]
+}

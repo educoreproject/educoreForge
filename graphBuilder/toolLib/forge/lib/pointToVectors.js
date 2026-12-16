@@ -1,6 +1,6 @@
 'use strict';
 
-const crypto = require('crypto');
+const { vectorIdFor } = require('../../../frameworkLib/validators/lib/vectorId');
 
 const usualTextPropertyName = 'searchText';
 
@@ -10,15 +10,13 @@ const pointToVectors = ({ nodeList, embedder }) => {
 	const { model, dimensions } = embedder;
 	const textByVectorId = new Map();
 
-	const vectorIdFor = (text) => crypto.createHash('sha256').update([model, dimensions, text].join('\0'), 'utf8').digest('hex');
-
 	const pointedNodeList = nodeList.map((node) => {
 		const { embedSourceProperty = usualTextPropertyName } = node.propertyByName;
 		const text = node.propertyByName[embedSourceProperty];
 		if (text === undefined) {
 			return node;
 		}
-		const embeddingRef = vectorIdFor(text);
+		const embeddingRef = vectorIdFor({ embeddingModelVersion: model, embeddingDims: dimensions, sourceText: text });
 		textByVectorId.set(embeddingRef, text);
 		return { ...node, embeddingRef };
 	});

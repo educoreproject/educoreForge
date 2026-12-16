@@ -7,15 +7,16 @@
 			"sourceStandardKey": "ctdlasn",
 			"targetStandardKey": "ctdl",
 			"matchBasis": "declared",
+			"statedTargetStart": "ceterms:",
 			"discriminator": ""
 		},
 		{
-			"linkKind": "family",
 			"pairingName": "ctdlasnCtdlFamilyStructure",
 			"sourceStandardKey": "ctdlasn",
 			"targetStandardKey": "ctdl",
 			"matchBasis": "structural",
-			"provenanceSource": "ctdlFamilyStructure"
+			"provenanceSource": "ctdlFamilyStructure",
+			"discriminator": ""
 		},
 		{
 			"pairingName": "ctdlasnJudgedCtdlDerivedPlugin",
