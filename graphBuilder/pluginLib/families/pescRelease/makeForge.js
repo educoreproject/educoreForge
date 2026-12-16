@@ -52,7 +52,11 @@ const moduleFunction =
 			});
 
 			addReleaseAndFiles({ parsed, writer });
-			addDefinitions({ release, writer, ...makeDocumentationBorrower(parsed) });
+			const { faultList } = addDefinitions({ release, writer, ...makeDocumentationBorrower(parsed) });
+			if (faultList.length > 0) {
+				callback(`${moduleName}: ${faultList.join('\n')}`);
+				return;
+			}
 			addOccurrences({ occurrenceList, writer });
 			callback('', { sequenceGroups: writer.sequenceGroups });
 		};

@@ -1,76 +1,12 @@
 'use strict';
 
-// Makes a new database file for one test, in a folder that goes when the test ends, and three fake
-// blocks: two bases and a relationship between them.
+// Makes a new database file for one test, in a folder that goes when the test ends.
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const Database = require('better-sqlite3');
 const { openStores } = require('../stores');
-const { writeBlockText } = require('../../validators/lib/blockText/blockText');
-
-const embeddingHeader = {
-	embeddingModelVersion: 'model-a',
-	embeddingEncoding: 'base64',
-	embeddingDtype: 'float32',
-	embeddingByteOrder: 'little-endian',
-	embeddingDims: 1024,
-};
-
-const makeBaseBlock = ({ standardKey, embeddingRef }) =>
-	writeBlockText({
-		header: {
-			kind: 'header',
-			blockType: 'standardBase',
-			serializerVersion: '2',
-			standardKey,
-			version: '1',
-			stableUriPropertyName: 'id',
-			resolutionKey: 'id',
-			embeddingRefGrammar: 2,
-			...embeddingHeader,
-		},
-		nodeList: [
-			{
-				stableId: `${standardKey}:root`,
-				sourceName: standardKey.toUpperCase(),
-				role: 'DmeRoot',
-				labels: ['ForgedNode'],
-				propertyByName: { name: standardKey },
-				...(embeddingRef && { embeddingRef }),
-			},
-		],
-		edgeList: [],
-		requiredSchemaBlockRefIdList: null,
-	}).block;
-
-const makeRelationshipBlock = ({ firstBase, secondBase, decisionBlockHash }) =>
-	writeBlockText({
-		header: {
-			kind: 'header',
-			blockType: 'relationship',
-			serializerVersion: '2',
-			pairA: firstBase.header.standardKey,
-			pairAVersion: firstBase.header.version,
-			pairB: secondBase.header.standardKey,
-			pairBVersion: secondBase.header.version,
-			producer: 'inferred',
-			...embeddingHeader,
-		},
-		nodeList: [],
-		edgeList: [
-			{
-				edgeType: 'CLOSE_MATCH',
-				fromStableId: `${firstBase.header.standardKey}:root`,
-				toStableId: `${secondBase.header.standardKey}:root`,
-				fromSourceName: 'A',
-				toSourceName: 'B',
-				propertyByName: { decisionBlockHash },
-			},
-		],
-		requiredSchemaBlockRefIdList: [firstBase.schemaBlockRefId, secondBase.schemaBlockRefId].sort(),
-	}).block;
 
 const makeTestFolder = () => {
 	const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'graphBuilderStores-'));
@@ -107,4 +43,4 @@ const makeTestStores = (callback) => {
 	});
 };
 
-module.exports = { makeTestStores, makeTestFolder, makeBaseBlock, makeRelationshipBlock, countRows };
+module.exports = { makeTestStores, makeTestFolder, countRows };

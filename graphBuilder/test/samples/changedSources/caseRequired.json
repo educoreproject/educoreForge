@@ -1,0 +1,9 @@
+{
+	"fileNote": "Takes one name out of one schema's required list. One property's isRequired changes, and no text to search, so every embedding is still there.",
+	"standardKey": "case",
+	"snapshotKey": "01",
+	"sourceFileName": "imscasev1p1_openapi3_v1p0.yaml",
+	"afterText": "        CFAssociationGroupingDType:\n",
+	"oldText": "                - title\n",
+	"newText": ""
+}

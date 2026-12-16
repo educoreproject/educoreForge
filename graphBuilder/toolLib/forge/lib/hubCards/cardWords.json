@@ -1,0 +1,12 @@
+{
+	"fileNote": "The words the cards are made with. A REFERENCES edge whose locator is in neither list stops the forge: somebody must say first whether it is a range.",
+	"tierList": ["term", "property", "value"],
+	"termKindByRole": {
+		"DmeClass": "class",
+		"DmeProperty": "property",
+		"DmeOptionSet": "optionSet",
+		"DmeOptionValue": "value"
+	},
+	"rangeLocatorList": [],
+	"notRangeLocatorList": ["meta:targetScheme"]
+}

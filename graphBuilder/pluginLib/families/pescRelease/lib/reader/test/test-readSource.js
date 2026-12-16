@@ -16,9 +16,26 @@ const schemaText = (definitionText, name = 'core:Main') =>
 const writeFile = (fileName, content) => fs.writeFileSync(path.join(sourcePath, fileName), content);
 
 writeFile('b.xsd', schemaText(''));
-writeFile('a.xsd', schemaText('<xs:complexType name="T"/>', 'message:Main'));
+const rootElementText = '<xs:element name="Note" type="xs:string"/>';
+const messageText = (definitionText) => schemaText(definitionText, 'message:Main').replace('<xs:schema', '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"');
+writeFile('a.xsd', messageText(rootElementText));
 writeFile('readMe.md', 'not a schema');
-writeFile('manifest.json', '{"releaseEntry":{"version":"1.0.0"}}');
+const releaseManifest = {
+	copiedFromManifest: { manifestFormat: 'format/1', sourceCorpus: { corpusDigest: 'abc' } },
+	releaseEntry: {
+		releaseName: 'Note_v1.0.0',
+		standard: 'Note',
+		version: '1.0.0',
+		closureDigest: 'def',
+		closureDate: null,
+		closureDateEvidence: {},
+		verdict: 'clean',
+		pinDecisionsApplied: [],
+		librariesNamed: [],
+	},
+};
+writeFile('manifest.json', JSON.stringify(releaseManifest));
+writeFile('poorManifest.json', JSON.stringify({ ...releaseManifest, releaseEntry: { ...releaseManifest.releaseEntry, version: undefined } }));
 fs.mkdirSync(path.join(sourcePath, 'donors'));
 writeFile('donors/later.xsd', schemaText(''));
 
@@ -36,7 +53,7 @@ taskList.push((args, next) => {
 		checkEqual('schema files by name', parsed.schemaFileList.map(({ fileName }) => fileName), ['a.xsd', 'b.xsd']);
 		checkEqual('size', parsed.schemaFileList[1].byteCount, 71);
 		checkEqual('donors apart', parsed.donorSchemaFileList.map(({ fileName }) => fileName), ['later.xsd']);
-		checkEqual('the manifest', parsed.releaseManifest, { releaseEntry: { version: '1.0.0' } });
+		checkEqual('the manifest', parsed.releaseManifest, releaseManifest);
 		next('', args);
 	});
 });
@@ -65,7 +82,26 @@ checkRefused(
 	'readMe.md',
 );
 
+checkRefused(
+	'a manifest that lacks a field',
+	{ extraSourcePathByName: { releaseManifestEntry: path.join(sourcePath, 'poorManifest.json') } },
+	'lacks releaseEntry.version',
+);
+
 taskList.push((args, next) => {
+	writeFile('a.xsd', messageText(rootElementText + rootElementText.replace('Note', 'Letter')));
+	next('', args);
+});
+checkRefused('two elements in the message file', {}, 'a.xsd has to define one element. It has: Note, Letter');
+
+taskList.push((args, next) => {
+	writeFile('a.xsd', messageText(''));
+	next('', args);
+});
+checkRefused('a message file without an element', {}, 'It has: none');
+
+taskList.push((args, next) => {
+	writeFile('a.xsd', messageText(rootElementText));
 	writeFile('b.xsd', schemaText('', 'message:Other'));
 	next('', args);
 });

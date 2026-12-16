@@ -20,7 +20,13 @@ const makeSpendGuard = ({ spendLimit }) => {
 
 	const getTotals = () => ({ spendLimit, spentDollars, heldDollars });
 
-	return { reserve, settle, getTotals };
+	// For the message of a run that failed. Empty when nothing was paid.
+	const describeSpending = () =>
+		spentDollars > 0
+			? `This run spent $${spentDollars.toFixed(4)} of its $${spendLimit}. What it paid for is saved`
+			: '';
+
+	return { reserve, settle, getTotals, describeSpending };
 };
 
 module.exports = makeSpendGuard;

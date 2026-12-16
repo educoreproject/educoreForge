@@ -3,7 +3,7 @@
 // One node for each code of a code list, in the list's order.
 
 const { definitionDigest } = require('../definitionDigest');
-const { textUnlessBlank } = require('./describeDeclaration');
+const { textUnlessBlank } = require('./unlessEmpty');
 
 const listCodes = ({ derivations }) => derivations.flatMap(({ enumerationValues }) => enumerationValues);
 

@@ -35,7 +35,8 @@
     {
       "fieldName": "recipeFileName",
       "valueType": "string",
-      "required": false
+      "required": false,
+      "pattern": "^.*$"
     },
     {
       "fieldName": "basedOnManifestId",
