@@ -1,0 +1,31 @@
+{
+	"pluginKind": "promotion",
+	"methodList": [
+		{
+			"methodName": "describeComparison",
+			"resultFieldList": [
+				{ "fieldName": "comparisonVersion", "valueType": "string", "required": true },
+				{ "fieldName": "comparisonLimitText", "valueType": "string", "required": true },
+				{ "fieldName": "omittedKindList", "valueType": "stringList", "required": true },
+				{ "fieldName": "omissionText", "valueType": "string", "required": true, "pattern": "^" }
+			]
+		},
+		{
+			"methodName": "readSourceStatements",
+			"checkedAgainst": "describeComparison",
+			"resultFieldList": [
+				{ "fieldName": "statementByKey", "valueType": "object", "required": true }
+			]
+		},
+		{
+			"methodName": "readGraphStatements",
+			"resultFieldList": [
+				{ "fieldName": "statementByKey", "valueType": "object", "required": true },
+				{ "fieldName": "rebuiltFileList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "fileName", "valueType": "string", "required": true, "pattern": "^[^/\\\\]+$" },
+					{ "fieldName": "text", "valueType": "string", "required": true, "pattern": "^" }
+				] }
+			]
+		}
+	]
+}

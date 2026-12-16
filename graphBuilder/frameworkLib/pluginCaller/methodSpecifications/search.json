@@ -1,0 +1,17 @@
+{
+	"pluginKind": "search",
+	"methodList": [
+		{
+			"methodName": "describeSearch",
+			"resultFieldList": [
+				{ "fieldName": "mappingMethod", "valueType": "string", "required": true }
+			]
+		},
+		{
+			"methodName": "findCandidates",
+			"resultFieldList": [
+				{ "fieldName": "candidateListByStableId", "valueType": "object", "required": true }
+			]
+		}
+	]
+}
