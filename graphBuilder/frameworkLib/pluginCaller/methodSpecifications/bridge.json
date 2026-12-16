@@ -1,0 +1,73 @@
+{
+	"pluginKind": "bridge",
+	"methodList": [
+		{
+			"methodName": "listPairings",
+			"resultFieldList": [
+				{ "fieldName": "pairingList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "pairingName", "valueType": "string", "required": true },
+					{ "fieldName": "targetStandardKey", "valueType": "string", "required": true, "pattern": "^[a-z][a-z0-9]*$" },
+					{ "fieldName": "discriminator", "valueType": "string", "required": true, "pattern": "^([a-z][A-Za-z0-9]{0,31})?$" },
+					{ "fieldName": "matchBasis", "valueType": "string", "required": true, "allowedValueList": ["derived","declared","declaredNodeIdentity","structural"] },
+					{ "fieldName": "hiddenNameList", "valueType": "stringList", "required": true },
+					{ "fieldName": "searchName", "valueType": "string", "required": false, "onMatchBasisList": ["derived"] },
+					{ "fieldName": "searchSettings", "valueType": "object", "required": false, "onMatchBasisList": ["derived"] },
+					{ "fieldName": "questionFormName", "valueType": "string", "required": false, "onMatchBasisList": ["derived"] },
+					{ "fieldName": "judgeName", "valueType": "string", "required": false, "onMatchBasisList": ["derived"] },
+					{ "fieldName": "guidanceList", "valueType": "stringList", "required": false, "onMatchBasisList": ["derived"] },
+					{ "fieldName": "subjectLabel", "valueType": "string", "required": false, "onMatchBasisList": ["derived"] },
+					{ "fieldName": "provenanceSource", "valueType": "string", "required": false, "onMatchBasisList": ["structural"] }
+				] }
+			]
+		},
+		{
+			"methodName": "describeAsTarget",
+			"resultFieldList": [
+				{ "fieldName": "candidateNoun", "valueType": "stringOrNull", "required": true },
+				{ "fieldName": "forbiddenPatternList", "valueType": "stringList", "required": true }
+			]
+		},
+		{
+			"methodName": "chooseSubjects",
+			"resultFieldList": [
+				{ "fieldName": "subjectList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "stableId", "valueType": "string", "required": true },
+					{ "fieldName": "contextName", "valueType": "stringOrNull", "required": true },
+					{ "fieldName": "instanceStableIdList", "valueType": "any", "required": true }
+				] }
+			]
+		},
+		{
+			"methodName": "describeElements",
+			"resultFieldList": [
+				{ "fieldName": "descriptionList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "stableId", "valueType": "string", "required": true },
+					{ "fieldName": "fieldList", "valueType": "objectList", "required": true, "fieldList": [
+						{ "fieldName": "fieldName", "valueType": "string", "required": true },
+						{ "fieldName": "value", "valueType": "any", "required": true }
+					] },
+					{ "fieldName": "owningDefinition", "valueType": "stringOrNull", "required": true }
+				] }
+			]
+		},
+		{
+			"methodName": "findStatedLinks",
+			"resultFieldList": [
+				{ "fieldName": "statedLinkList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "subjectStableId", "valueType": "string", "required": true },
+					{ "fieldName": "statedTarget", "valueType": "string", "required": true },
+					{ "fieldName": "sourcePredicate", "valueType": "string", "required": false },
+					{ "fieldName": "foundAt", "valueType": "string", "required": true },
+					{ "fieldName": "edgeType", "valueType": "string", "required": false },
+					{ "fieldName": "direction", "valueType": "string", "required": false, "allowedValueList": ["sourceToTarget","targetToSource"] }
+				] }
+			]
+		},
+		{
+			"methodName": "resolveStatedTarget",
+			"resultFieldList": [
+				{ "fieldName": "targetStableIdList", "valueType": "list", "required": true }
+			]
+		}
+	]
+}
