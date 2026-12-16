@@ -11,8 +11,6 @@ const findTables = require('./findTables');
 const nameCells = require('./nameCells');
 const readRow = require('./readRow');
 
-const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-
 const listExpectedTableNumbers = ({ classTable, propertyTableList, optionSetList, namespaceTable, notCarriedTableList }) =>
 	[classTable, ...propertyTableList, ...optionSetList, namespaceTable, ...notCarriedTableList]
 		.filter((table) => table)
@@ -42,6 +40,9 @@ const readTable = ({ foundTable, tableProfile }) => {
 		...lineList.flatMap((line) => line.faultList),
 		...(headerRowList.length === 1 ? [] : [`${where} has ${headerRowList.length} header rows`]),
 		...headerList.filter((header) => !columnNameByHeader[header]).map((header) => `${where} has an unknown column: ${header}`),
+		...findRepeated(headerList.map((header) => columnNameByHeader[header]).filter((columnName) => columnName)).map(
+			(columnName) => `${where} has two columns for ${columnName}`,
+		),
 		...findRepeated(noteList.map(({ noteNumber }) => noteNumber)).map((noteNumber) => `${where} has two notes ${noteNumber}`),
 		...namedRowList.flatMap((namedRow) => namedRow.faultList),
 	];
@@ -66,28 +67,26 @@ const findUnusedMistakes = ({ tableList, knownMistakeList }) => {
 		.filter((mistakeText) => !mistakeIdOfRow.has(mistakeText));
 };
 
-const moduleFunction =
-	({ moduleName } = {}) =>
-	({ sourceText, tableProfile }) => {
-		const expectedNumberList = listExpectedTableNumbers(tableProfile);
-		const { tableList: foundTableList, faultList: findingFaultList } = findTables({ sourceText });
-		const foundNumberList = foundTableList.map(({ tableNumber }) => tableNumber);
+const readTables = ({ sourceText, tableProfile }) => {
+	const expectedNumberList = listExpectedTableNumbers(tableProfile);
+	const { tableList: foundTableList, faultList: findingFaultList } = findTables({ sourceText });
+	const foundNumberList = foundTableList.map(({ tableNumber }) => tableNumber);
 
-		const readList = foundTableList.map((foundTable) => readTable({ foundTable, tableProfile }));
-		const tableList = readList.map(({ table }) => table);
-		const faultList = [
-			...findingFaultList,
-			...expectedNumberList.filter((tableNumber) => !foundNumberList.includes(tableNumber)).map((tableNumber) => `Table ${tableNumber} is missing`),
-			...foundNumberList
-				.filter((tableNumber) => tableNumber && !expectedNumberList.includes(tableNumber))
-				.map((tableNumber) => `Table ${tableNumber} isn't in the profile`),
-			...findRepeated(foundNumberList).map((tableNumber) => `Table ${tableNumber} is there twice`),
-			...readList.flatMap((read) => read.faultList),
-			...findUnusedMistakes({ tableList, knownMistakeList: tableProfile.knownMistakeList }).map(
-				(mistakeText) => `known mistake without its row (mistake, table, row): ${mistakeText}`,
-			),
-		];
-		return { tableByNumber: Object.fromEntries(tableList.map((table) => [table.tableNumber, table])), faultList };
-	};
+	const readList = foundTableList.map((foundTable) => readTable({ foundTable, tableProfile }));
+	const tableList = readList.map(({ table }) => table);
+	const faultList = [
+		...findingFaultList,
+		...expectedNumberList.filter((tableNumber) => !foundNumberList.includes(tableNumber)).map((tableNumber) => `Table ${tableNumber} is missing`),
+		...foundNumberList
+			.filter((tableNumber) => tableNumber && !expectedNumberList.includes(tableNumber))
+			.map((tableNumber) => `Table ${tableNumber} isn't in the profile`),
+		...findRepeated(foundNumberList).map((tableNumber) => `Table ${tableNumber} is there twice`),
+		...readList.flatMap((read) => read.faultList),
+		...findUnusedMistakes({ tableList, knownMistakeList: tableProfile.knownMistakeList }).map(
+			(mistakeText) => `known mistake without its row (mistake, table, row): ${mistakeText}`,
+		),
+	];
+	return { tableByNumber: Object.fromEntries(tableList.map((table) => [table.tableNumber, table])), faultList };
+};
 
-module.exports = moduleFunction({ moduleName });
+module.exports = readTables;

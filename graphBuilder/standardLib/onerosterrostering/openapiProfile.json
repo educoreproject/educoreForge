@@ -1,0 +1,14 @@
+{
+	"sourceLayout": "referencedSingleFile",
+	"sourceFormat": "json",
+	"stableIdPrefix": "onerosterrostering:",
+	"perStandardLabelByRole": {
+		"DmeClass": "OnerosterRosteringSchema",
+		"DmeProperty": "OnerosterRosteringProperty",
+		"DmeOptionSet": "OnerosterRosteringEnum",
+		"DmeOptionValue": "OnerosterRosteringEnumValue"
+	},
+	"schemaExclusionList": [],
+	"listValuedVendorExtensionNameList": [],
+	"enumMemberTextDeclarationList": []
+}
