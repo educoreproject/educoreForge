@@ -1,0 +1,225 @@
+{
+	"fileNote": "The graph's rules that are one query each. A query returns what breaks the rule as `offender`. skippedCypher returns what an incomplete manifest left out, and the rule with it. The lines of a query are joined with a space. The validator gives the parameters.",
+	"ruleList": [
+		{
+			"ruleName": "everyNodeIsContentOrRecord",
+			"message": "nodes that are neither content nor record, or both",
+			"cypher": [
+				"MATCH (n) WHERE (n._source IS NOT NULL) = (n:GraphMeta)",
+				"RETURN coalesce(n.stableId, labels(n)[0]) AS offender"
+			]
+		},
+		{
+			"ruleName": "contentLabels",
+			"message": "content nodes whose labels or _id are wrong",
+			"cypher": [
+				"MATCH (n) WHERE n._source IS NOT NULL AND",
+				"(NOT n:ForgedNode OR (n:StandardBase) = (n:StandardLayer) OR n.stableId IS NULL OR n._id IS NULL OR n._id <> n.stableId)",
+				"RETURN coalesce(n.stableId, labels(n)[0]) AS offender"
+			]
+		},
+		{
+			"ruleName": "contentProperties",
+			"message": "content nodes without a property they must have",
+			"cypher": [
+				"MATCH (n) WHERE n._source IS NOT NULL",
+				"WITH n, CASE WHEN n:DmeEmbedText THEN ['text', 'vectorPropertyName', 'embedSourceProperty']",
+				"WHEN n:HubReference THEN ['embedText', 'embedSourceProperty']",
+				"WHEN n.searchText IS NOT NULL OR n.embedding IS NOT NULL THEN ['searchText']",
+				"ELSE [] END + ['role'] AS neededList",
+				"WHERE any(propertyName IN neededList WHERE n[propertyName] IS NULL)",
+				"RETURN n.stableId AS offender"
+			]
+		},
+		{
+			"ruleName": "vectorLength",
+			"message": "vectors whose length isn't the passport's",
+			"cypher": [
+				"MATCH (passport:GraphProvenance)",
+				"MATCH (n:ForgedNode) WHERE n.embedding IS NOT NULL OR n.textEmbedding IS NOT NULL",
+				"WITH n, passport WHERE passport.embeddingDims IS NULL OR size(coalesce(n.embedding, n.textEmbedding)) <> passport.embeddingDims",
+				"RETURN n.stableId AS offender"
+			]
+		},
+		{
+			"ruleName": "oneVectorEach",
+			"message": "nodes with both vectors",
+			"cypher": [
+				"MATCH (n:ForgedNode) WHERE n.embedding IS NOT NULL AND n.textEmbedding IS NOT NULL",
+				"RETURN n.stableId AS offender"
+			]
+		},
+		{
+			"ruleName": "vectorForEachText",
+			"message": "nodes with a text to search and no vector, or a vector and no text",
+			"cypher": [
+				"MATCH (passport:GraphProvenance) WHERE passport.embeddingDims IS NOT NULL",
+				"MATCH (n:ForgedNode) WHERE n._source IS NOT NULL",
+				"AND (coalesce(n.searchText, n.embedText, n.text) IS NULL) = (coalesce(n.embedding, n.textEmbedding) IS NOT NULL)",
+				"RETURN n.stableId AS offender"
+			]
+		},
+		{
+			"ruleName": "edgeKind",
+			"message": "edges without the property that says where they come from",
+			"cypher": [
+				"MATCH (tier:SchemaView {kind: 'provenanceTier'}) WITH collect(tier.value) AS tierList",
+				"MATCH (from)-[r]->() WHERE CASE",
+				"WHEN type(r) IN $matchTypeList THEN r.mappingKind IS NULL OR r.provenanceTier IS NOT NULL",
+				"ELSE r.provenanceTier IS NULL OR NOT r.provenanceTier IN tierList OR (type(r) = 'DECLARED_CORRESPONDENCE' AND r.mappingKind IS NULL)",
+				"END",
+				"RETURN coalesce(from.stableId, labels(from)[0]) + ' ' + type(r) AS offender"
+			]
+		},
+		{
+			"ruleName": "integerProperties",
+			"message": "whole numbers stored as another kind",
+			"cypher": [
+				"CALL () { MATCH (n) RETURN n AS thing, coalesce(n.stableId, labels(n)[0]) AS thingName",
+				"UNION ALL MATCH (from)-[r]->() RETURN r AS thing, coalesce(from.stableId, labels(from)[0]) + ' ' + type(r) AS thingName }",
+				"UNWIND [name IN keys(thing) WHERE name IN $integerNameList] AS propertyName",
+				"WITH thingName, propertyName, valueType(thing[propertyName]) AS storedType",
+				"WHERE storedType CONTAINS 'FLOAT' OR storedType CONTAINS 'BOOLEAN'",
+				"RETURN thingName + ' ' + propertyName AS offender"
+			]
+		},
+		{
+			"ruleName": "listProperties",
+			"message": "lists stored as one value",
+			"cypher": [
+				"CALL () { MATCH (n) RETURN n AS thing, coalesce(n.stableId, labels(n)[0]) AS thingName",
+				"UNION ALL MATCH (from)-[r]->() RETURN r AS thing, coalesce(from.stableId, labels(from)[0]) + ' ' + type(r) AS thingName }",
+				"UNWIND [name IN keys(thing) WHERE name IN $listNameList] AS propertyName",
+				"WITH thingName, propertyName, valueType(thing[propertyName]) AS storedType WHERE NOT storedType STARTS WITH 'LIST'",
+				"RETURN thingName + ' ' + propertyName AS offender"
+			]
+		},
+		{
+			"ruleName": "knownLabels",
+			"message": "labels that the SchemaView doesn't explain and no one standard owns",
+			"cypher": [
+				"MATCH (term:SchemaView) WHERE term.kind IN ['nodeLabel', 'dmeRole'] WITH collect(term.value) AS termList",
+				"MATCH (n) UNWIND labels(n) AS label",
+				"WITH termList, label, count(DISTINCT n._source) AS sourceCount, count(n._source) AS sourcedCount, count(n) AS nodeCount",
+				"WHERE NOT label IN termList AND NOT label IN ['StandardBase', 'StandardLayer'] AND (sourceCount <> 1 OR sourcedCount <> nodeCount)",
+				"RETURN label AS offender"
+			]
+		},
+		{
+			"ruleName": "knownEdgeTypes",
+			"message": "edge types that the SchemaView doesn't explain",
+			"cypher": [
+				"MATCH (term:SchemaView {kind: 'edgeType'}) WITH collect(term.value) AS termList",
+				"MATCH ()-[r]->() WITH termList, type(r) AS edgeType, count(r) AS edgeCount WHERE NOT edgeType IN termList",
+				"RETURN edgeType AS offender"
+			]
+		},
+		{
+			"ruleName": "cardIsInItsHub",
+			"message": "hub cards not joined to their own hub by one IN_HUB edge",
+			"cypher": [
+				"MATCH (card:HubReference) WHERE EXISTS { MATCH (hub:HubDefinition) WHERE hub.hubName = card.hubName }",
+				"AND (COUNT { (card)-[:IN_HUB]->() } <> 1 OR NOT EXISTS { MATCH (card)-[:IN_HUB]->(hub:HubDefinition) WHERE hub.hubName = card.hubName })",
+				"RETURN card.stableId AS offender"
+			],
+			"skippedCypher": [
+				"MATCH (card:HubReference) WITH DISTINCT card.hubName AS hubName",
+				"WHERE NOT EXISTS { MATCH (hub:HubDefinition) WHERE hub.hubName = hubName }",
+				"RETURN 'the hub ' + hubName + ' has no HubDefinition here' AS skipped"
+			]
+		},
+		{
+			"ruleName": "matchGoesToCard",
+			"message": "match edges that don't go to a hub card",
+			"cypher": [
+				"MATCH (from)-[r]->(to) WHERE type(r) IN $matchTypeList AND NOT to:HubReference",
+				"RETURN from.stableId + ' ' + type(r) + ' ' + coalesce(to.stableId, '') AS offender"
+			]
+		},
+		{
+			"ruleName": "rootIsDefined",
+			"message": "standards' roots without one StandardDefinition",
+			"cypher": [
+				"MATCH (root:DmeStandardRoot) WHERE COUNT { (:StandardDefinition)-[:DEFINES]->(root) } <> 1",
+				"RETURN root.stableId AS offender"
+			],
+			"skippedCypher": [
+				"MATCH (n:ForgedNode) WHERE n._source IS NOT NULL WITH DISTINCT n._source AS sourceName",
+				"WHERE NOT EXISTS { MATCH (root:DmeStandardRoot) WHERE root._source = sourceName }",
+				"RETURN 'the standard ' + sourceName + ' has no root here' AS skipped"
+			]
+		},
+		{
+			"ruleName": "onePassport",
+			"message": "passports, where there must be one",
+			"cypher": [
+				"MATCH (passport:GraphProvenance) WITH count(passport) AS passportCount WHERE passportCount <> 1",
+				"RETURN toString(passportCount) AS offender"
+			]
+		},
+		{
+			"ruleName": "recordEdges",
+			"message": "record edges that are missing or too many",
+			"cypher": [
+				"CALL () {",
+				"RETURN 'BUILT_FROM' AS edgeType, COUNT { (:GraphProvenance)-[:BUILT_FROM]->(:ManifestRecipe {isRootOfThisGraph: true}) } AS edgeCount, 1 AS wantedCount",
+				"UNION ALL RETURN 'HAS_VIEW' AS edgeType, COUNT { (:GraphProvenance)-[:HAS_VIEW]->(:SchemaView {stableId: 'schemaView:root'}) } AS edgeCount, 1 AS wantedCount",
+				"UNION ALL RETURN 'DESCRIBES' AS edgeType, COUNT { (:GraphProvenance)-[:DESCRIBES]->(:StandardDefinition) } AS edgeCount, COUNT { (:StandardDefinition) } AS wantedCount",
+				"UNION ALL RETURN 'ATTESTS' AS edgeType, COUNT { (:GraphProvenance)-[:ATTESTS]->(:BuildAttestation) } AS edgeCount, COUNT { (:BuildAttestation) } AS wantedCount",
+				"UNION ALL RETURN 'ADVISES' AS edgeType, COUNT { (:GraphProvenance)-[:ADVISES]->(:UsagePattern) } AS edgeCount, COUNT { (:UsagePattern) } AS wantedCount",
+				"UNION ALL RETURN 'HAS_BLOCK' AS edgeType, COUNT { (:ManifestRecipe {isRootOfThisGraph: true})-[:HAS_BLOCK]->(:RecipeBlock) } AS edgeCount, COUNT { (:RecipeBlock) } AS wantedCount",
+				"UNION ALL RETURN 'HAS_SCHEMA_TERM' AS edgeType, COUNT { (:SchemaView {stableId: 'schemaView:root'})-[:HAS_SCHEMA_TERM]->(:SchemaView) } AS edgeCount, COUNT { (:SchemaView) } - 1 AS wantedCount",
+				"}",
+				"WITH edgeType, edgeCount, wantedCount WHERE edgeCount <> wantedCount",
+				"RETURN edgeType + ': ' + edgeCount + ' and not ' + wantedCount AS offender"
+			]
+		},
+		{
+			"ruleName": "passportCounts",
+			"message": "things the passport says that the graph doesn't",
+			"cypher": [
+				"MATCH (passport:GraphProvenance)",
+				"CALL () { MATCH (n) WHERE n._source IS NOT NULL RETURN count(n) AS nodeCount, collect(DISTINCT n._source) AS sourceNameList }",
+				"CALL () { MATCH (from)-[r]->(to) WHERE from._source IS NOT NULL AND to._source IS NOT NULL RETURN count(r) AS edgeCount }",
+				"CALL () { MATCH ()-[r]->() WHERE (r.mappingKind IS NOT NULL OR r.provenanceTier <> 'structural')",
+				"AND NOT (type(r) = 'DECLARED_CORRESPONDENCE' AND NOT EXISTS { MATCH (hub:HubDefinition) WHERE hub.hubName = r.objectSource })",
+				"RETURN count(r) AS meaningCount }",
+				"CALL () { MATCH ()-[r]->() WHERE r.mappingKind IS NOT NULL",
+				"RETURN collect(DISTINCT r.judgeIdentity) AS judgeIdentityList, collect(DISTINCT r.rendererVersion) AS rendererVersionList }",
+				"CALL () { MATCH (n:ForgedNode) WHERE n.embeddingModelVersion IS NOT NULL RETURN collect(DISTINCT n.embeddingModelVersion) AS modelList }",
+				"UNWIND [",
+				"['contentNodeCount', passport.contentNodeCount = nodeCount],",
+				"['contentEdgeCount', passport.contentEdgeCount = edgeCount],",
+				"['standardCount', passport.standardCount = size(sourceNameList)],",
+				"['standardsIncluded', size(passport.standardsIncluded) = size(sourceNameList) AND all(name IN sourceNameList WHERE name IN passport.standardsIncluded)],",
+				"['meaningBearingEdgeCount', passport.meaningBearingEdgeCount = meaningCount],",
+				"['judgeIdentityList', size(passport.judgeIdentityList) = size(judgeIdentityList) AND all(name IN judgeIdentityList WHERE name IN passport.judgeIdentityList)],",
+				"['rendererVersionList', size(passport.rendererVersionList) = size(rendererVersionList) AND all(name IN rendererVersionList WHERE name IN passport.rendererVersionList)],",
+				"['embeddingModelVersion', modelList = CASE WHEN passport.embeddingModelVersion IS NULL THEN [] ELSE [passport.embeddingModelVersion] END]",
+				"] AS saying",
+				"WITH saying WHERE NOT coalesce(saying[1], false)",
+				"RETURN saying[0] AS offender"
+			]
+		},
+		{
+			"ruleName": "blockPositions",
+			"message": "blocks whose position leaves a gap or comes twice",
+			"cypher": [
+				"MATCH (block:RecipeBlock) WITH block ORDER BY block.position WITH collect(block) AS blockList",
+				"UNWIND range(0, size(blockList) - 1) AS wantedPosition",
+				"WITH blockList[wantedPosition] AS block, wantedPosition WHERE block.position <> wantedPosition",
+				"RETURN block.stableId AS offender"
+			]
+		},
+		{
+			"ruleName": "everyCheckHasItsRow",
+			"message": "checks without one record, or with a verdict that isn't allowed",
+			"cypher": [
+				"UNWIND $gateList AS gate",
+				"WITH gate, COLLECT { MATCH (attestation:BuildAttestation {gate: gate}) RETURN attestation.verdict } AS verdictList",
+				"WHERE size(verdictList) <> 1 OR NOT verdictList[0] IN $verdictList",
+				"RETURN gate AS offender"
+			]
+		}
+	]
+}

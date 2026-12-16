@@ -4,6 +4,8 @@
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { loadBlocks } = require('./loadBlocks');
+const { writeRecords } = require('./writeRecords/writeRecords');
+const { validate } = require('../../../frameworkLib/validators/graph/graph');
 const { makeNamedGraph } = require('./makeNamedGraph');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -13,7 +15,10 @@ const countCypher = `
 	CALL () { MATCH ()-[r]->() RETURN count(r) AS edgeCount }
 	RETURN nodeCount, edgeCount`;
 
-const replayManifest = ({ stores, graphAccess }) => ({ manifestId }, callback) => {
+const describeProblems = ({ problemList }) =>
+	problemList.map(({ message, count, exampleList }) => `\n    ${message}: ${count}, such as ${exampleList.slice(0, 3).join(', ')}`).join('');
+
+const replayManifest = ({ stores, callPlugin, graphAccess, settings }) => ({ manifestId }, callback) => {
 	const { xLog } = process.global;
 	const taskList = new taskListPlus();
 	const secondsByStep = {};
@@ -58,14 +63,14 @@ const replayManifest = ({ stores, graphAccess }) => ({ manifestId }, callback) =
 	// WHAT THE BLOCKS HAVE
 
 	addStep('load the blocks', ({ graphHandle, manifest }, next) => {
-		loadBlocks({ stores, graphAccess, graphHandle, memberList: manifest.memberList }, next);
+		loadBlocks({ stores, graphAccess, graphHandle, memberList: manifest.memberList }, (err, loaded) => next(err, { loaded }));
 	});
 
-	addStep('make the search indexes', ({ graphHandle, embeddingDims }, next) => {
+	addStep('make the search indexes', ({ graphHandle, loaded: { embeddingDims } }, next) => {
 		graphAccess.makeSearchIndexes({ graphHandle, graphName: graphHandle.graphName, embeddingDims }, next);
 	});
 
-	addStep('count the graph', ({ graphHandle, nodeCount, edgeCount }, next) => {
+	addStep('count the graph', ({ graphHandle, loaded: { nodeCount, edgeCount } }, next) => {
 		graphHandle.runQuery({ cypher: countCypher, readOnly: true }, (err, result) => {
 			if (err) {
 				next(err);
@@ -75,6 +80,21 @@ const replayManifest = ({ stores, graphAccess }) => ({ manifestId }, callback) =
 			const isRight = counted.nodeCount === nodeCount && counted.edgeCount === edgeCount;
 			const inBlocks = `${nodeCount} nodes and ${edgeCount} edges`;
 			next(isRight ? '' : `the blocks have ${inBlocks}, and the graph has ${counted.nodeCount} and ${counted.edgeCount}`);
+		});
+	});
+
+	// --------------------------------------------------
+	// WHAT THE GRAPH SAYS OF ITSELF
+
+	addStep('write the records', ({ graphHandle, manifest, loaded, vectorIndexNameList }, next) => {
+		const request = { graphHandle, manifest, loaded, vectorIndexNameList };
+		writeRecords({ stores, callPlugin, graphAccess, settings })(request, next);
+	});
+
+	addStep('validate the graph', ({ graphHandle }, next) => {
+		validate({ graphHandle }, (err, result) => {
+			const isWrong = !err && result.problemList.length > 0;
+			next(err || (isWrong ? `the graph is wrong:${describeProblems(result)}` : ''));
 		});
 	});
 
@@ -102,7 +122,8 @@ const replayManifest = ({ stores, graphAccess }) => ({ manifestId }, callback) =
 			giveUp(err);
 			return;
 		}
-		const { graphHandle, manifest, nodeCount, edgeCount, leftOutCount, leftOutList } = args;
+		const { graphHandle, manifest, loaded } = args;
+		const { nodeCount, edgeCount, leftOutCount, leftOutList } = loaded;
 		const { graphName, boltUrl, browserUrl } = graphHandle;
 		graphHandle.close((closeErr) => {
 			if (closeErr) {
