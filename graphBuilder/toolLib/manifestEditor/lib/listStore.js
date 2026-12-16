@@ -5,7 +5,6 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { findIncomplete } = require('./findIncomplete');
 const { findPlace } = require('./findPlace');
-const { findWholeIds } = require('./findWholeIds');
 const { readRequiredSubjects } = require('./readRequiredSubjects');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -70,13 +69,7 @@ const showManifest = ({ stores }) => ({ manifestId }, callback) => {
 	const taskList = new taskListPlus();
 
 	taskList.push((args, next) => {
-		findWholeIds({ stores, kind: 'manifest', idList: [manifestId] }, (err, wholeIdList) => {
-			next(err, { ...args, wholeId: err ? undefined : wholeIdList[0] });
-		});
-	});
-
-	taskList.push((args, next) => {
-		stores.getManifest({ manifestId: args.wholeId }, (err, manifest) => next(err, { ...args, manifest }));
+		stores.getManifest({ manifestId }, (err, manifest) => next(err, { ...args, manifest }));
 	});
 
 	taskList.push((args, next) => {
@@ -111,15 +104,8 @@ const showManifest = ({ stores }) => ({ manifestId }, callback) => {
 // DELETE
 
 const deleteManifest = ({ stores }) => ({ manifestId }, callback) => {
-	findWholeIds({ stores, kind: 'manifest', idList: [manifestId] }, (findErr, wholeIdList) => {
-		if (findErr) {
-			callback(`${moduleName}: ${findErr}`);
-			return;
-		}
-		const [wholeId] = wholeIdList;
-		stores.deleteManifest({ manifestId: wholeId }, (err) => {
-			callback(err && `${moduleName}: ${err}`, err ? undefined : { manifestId: wholeId, deleted: true });
-		});
+	stores.deleteManifest({ manifestId }, (err) => {
+		callback(err && `${moduleName}: ${err}`, err ? undefined : { manifestId, deleted: true });
 	});
 };
 
