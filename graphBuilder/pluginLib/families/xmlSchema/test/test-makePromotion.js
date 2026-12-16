@@ -142,6 +142,11 @@ checkStatements(
 	},
 );
 checkStatements(
+	'text outside a documentation tag',
+	{ textByPath: { 'notes/notes.xsd': notesText.replace('<xsd:sequence>', '<xsd:sequence>stray') } },
+	{ lostList: ['strayText|notes/notes.xsd|/schema/complexType[1]/sequence[1]|"stray"'] },
+);
+checkStatements(
 	'a property that no rule reads',
 	{ changeGraph: ({ propertiesOf }) => Object.assign(propertiesOf(noteType), { colour: 'red' }) },
 	{ inventedList: [`unread|${noteType}|colour|"red"`] },
@@ -174,6 +179,12 @@ checkFault('no edge to hold it', dropEdge(({ toStableId }) => toStableId === `${
 checkFault('two edges to hold it', ({ graph }) => {
 	graph.edgeList.push({ edgeType: 'HAS_PROPERTY', fromStableId: shadeSet, toStableId: `${noteType}/el/Body`, propertyByName: {} });
 }, 'one edge has to hold it');
+checkFault('held by an edge of another type', ({ graph }) => {
+	graph.edgeList.find(({ toStableId }) => toStableId === `${noteType}/el/Body`).edgeType = 'HAS_VALUE';
+}, 'one edge has to hold it, HAS_PROPERTY from');
+checkFault('a reference twice', ({ graph }) => {
+	graph.edgeList.push(graph.edgeList.find(({ edgeType }) => edgeType === 'SUBCLASS_OF'));
+}, 'is there more than once');
 checkFault('held by the root, where a type has to hold it', ({ graph, propertiesOf }) => {
 	propertiesOf(`${noteType}/el/Body`).parentId = 'notes:root';
 	graph.edgeList.find(({ toStableId }) => toStableId === `${noteType}/el/Body`).fromStableId = 'notes:root';

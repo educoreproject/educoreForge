@@ -34,6 +34,9 @@ const sortLayer = ({ graph: { nodeList, edgeList, endpointByStableId }, itemRole
 	const itemNodeList = nodeList.filter((node) => node !== rootNode);
 
 	rootEdgeList.forEach((edge) => statements.addUnreadOfEdge({ edge }));
+	if (rootEdgeList.filter(({ edgeType }) => edgeType === layerEdgeType).length !== 1) {
+		statements.addUnread(rootNode.stableId, layerEdgeType, 'not held by the standard once');
+	}
 	itemNodeList
 		.filter(({ role, stableId }) => role !== itemRole || rootEdgeList.filter((edge) => edge.toStableId === stableId).length !== 1)
 		.forEach(({ role, stableId }) => statements.addUnread(stableId, role, 'of another role, or not declared once'));

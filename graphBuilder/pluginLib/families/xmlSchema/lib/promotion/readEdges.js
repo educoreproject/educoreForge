@@ -8,11 +8,9 @@ const { addReferences } = require('../addReferences');
 const { listReferences } = require('../listReferences');
 const { makeNameResolver } = require('../makeNameResolver');
 const { attributeOf, findNamespaces } = require('../readNames');
+const ownerEdgeTypeByConstruct = require('./ownerEdgeTypeByConstruct.json');
 
-const ownerEdgeTypeList = [
-	...['HAS_SUPPORT', 'HAS_CLASS', 'HAS_DEFINITION', 'HAS_PROPERTY', 'HAS_VALUE'],
-	...['REFERENCES_TYPE', 'HAS_OPTION_SET'],
-];
+const ownerEdgeTypeList = [...new Set([...Object.values(ownerEdgeTypeByConstruct), 'HAS_OPTION_SET'])];
 const heldByRootList = ['schema', 'globalComplexType'];
 
 const describeEdge = ({ edgeType, fromStableId, toStableId, edgeProperties }) =>
@@ -65,16 +63,22 @@ const makeFindHolderFault = ({ nodeByStableId, rootStableId, ownerEdgeList }) =>
 	const edgesByTarget = Map.groupBy(ownerEdgeList, ({ toStableId }) => toStableId);
 
 	return ({ stableId, filePath, node }) => {
-		const { parentId } = nodeByStableId.get(stableId).propertyByName;
+		const { role, propertyByName } = nodeByStableId.get(stableId);
+		const { parentId } = propertyByName;
+		// a type without a name that lists codes is the option set of its field
+		const isOwnOptionSet = role === 'DmeOptionSet' && node.construct === 'anonymousSimpleType';
+		const ownerEdgeType = isOwnOptionSet ? 'HAS_OPTION_SET' : ownerEdgeTypeByConstruct[node.construct];
 		const holderEdgeList = edgesByTarget.get(stableId) || [];
 		const holder = nodeByStableId.get(parentId)?.propertyByName;
 		const isWrittenInHolder =
 			parentId === rootStableId
 				? heldByRootList.includes(node.construct)
 				: holder?.schemaFile === filePath && node.locator.startsWith(`${holder.xsdLocator}/`);
-		return isWrittenInHolder && holderEdgeList.length === 1 && holderEdgeList[0].fromStableId === parentId
+		const isHeld =
+			holderEdgeList.length === 1 && holderEdgeList[0].fromStableId === parentId && holderEdgeList[0].edgeType === ownerEdgeType;
+		return isWrittenInHolder && isHeld
 			? []
-			: [`${stableId}: one edge has to hold it, from ${parentId}, and it has to be written in that`];
+			: [`${stableId}: one edge has to hold it, ${ownerEdgeType} from ${parentId}, and it has to be written in that`];
 	};
 };
 
@@ -104,6 +108,9 @@ const readEdges = ({ statements, recordList, nodeByStableId, edgeList, rootStabl
 		faultList: [
 			...resolved.faultList,
 			...[...expectedEdges].filter((edgeText) => !foundEdges.has(edgeText)).map((edgeText) => `the edge ${edgeText} is missing`),
+			...[...Map.groupBy(plainEdgeList, describeEdge)]
+				.filter(([, sameEdgeList]) => sameEdgeList.length > 1)
+				.map(([edgeText]) => `the edge ${edgeText} is there more than once`),
 			...recordList.flatMap(findHolderFault),
 		],
 	};

@@ -7,6 +7,7 @@
 //     tag|<file>|<locator>|<tag>                   every tag
 //     attribute|<file>|<locator>|<name>|<value>
 //     text|<file>|<locator>|<text as JSON>         of a documentation tag
+//     strayText|<file>|<locator>|<text as JSON>    of any other tag: the graph has none
 //     comment|<file>|<locator>|<number>|<before which child, or prolog, or epilog>|<text as JSON>
 //     unread|<what the graph has and no rule reads>
 
@@ -21,13 +22,16 @@ const makeCollector = ({ addStatement }) => () => {
 		}
 	};
 
-	const addTag = ({ filePath, locator, localTag, attributeList, documentationText }, statement) => {
+	const addTag = ({ filePath, locator, localTag, attributeList, documentationText, strayText }, statement) => {
 		addKey(['tag', filePath, locator, localTag], statement);
 		attributeList.forEach(({ attributeName, attributeValue }) =>
 			addKey(['attribute', filePath, locator, attributeName, attributeValue], statement),
 		);
 		if (documentationText !== undefined) {
 			addKey(['text', filePath, locator, JSON.stringify(documentationText)], statement);
+		}
+		if (strayText) {
+			addKey(['strayText', filePath, locator, JSON.stringify(strayText)], statement);
 		}
 	};
 

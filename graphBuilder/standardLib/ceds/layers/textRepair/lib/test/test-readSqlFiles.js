@@ -19,8 +19,14 @@ checkEqual(
 		nameProperty({ idListText: '000255, 000256', tableName: 'RefOne' }) +
 			nameProperty({ idListText: '000999', tableName: 'RefTwo', ending: ", @level2type = N'COLUMN', @level2name = N'Code'" }),
 	),
-	{ RefOne: ['P000255', 'P000256'] },
+	{ propertyCedsIdListByTableName: { RefOne: ['P000255', 'P000256'] }, faultList: [] },
 );
+const oneTable = nameProperty({ idListText: '000255', tableName: 'RefOne' });
+const faultsOf = (sqlText) => readTableProperties(sqlText).faultList;
+checkEqual('one that is written otherwise', faultsOf(oneTable + oneTable.replace('@name = ', '@name=')), ["line 2: a CEDS_GlobalId that can't be read"]);
+checkEqual('no table has it', faultsOf(nameProperty({ idListText: '1', tableName: 'RefTwo', ending: ', @level2type' })), [
+	'no table has the property CEDS_GlobalId',
+]);
 
 // --------------------------------------------------
 // THE ROWS THE SCRIPT LEAVES
