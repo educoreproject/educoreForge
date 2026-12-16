@@ -5,12 +5,13 @@
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { runAtMost } = require('../../../../frameworkLib/runAtMost');
+const { checkAnswer } = require('./checkAnswer');
 const { sortCalls, sumDollars } = require('./recordCalls');
 
 const namedInErrorCount = 3;
 
 const askMissing = (
-	{ callPlugin, stores, spendGuard, pairing, judgeFacts, generation, missingQuestionList, recipeName },
+	{ callPlugin, stores, spendGuard, pairing, judgeFacts, generation, answerForm, missingQuestionList, recipeName },
 	callback,
 ) => {
 	const { judgeName, pairingName } = pairing;
@@ -51,7 +52,17 @@ const askMissing = (
 		});
 	};
 
-	const saveAnswer = ({ question, callList, judgeAnswer }, whenSaved) => {
+	// Nothing that was paid for goes unrecorded: the error holds the answer, and its cost gets a row.
+	const refuseAnswer = ({ question, subjectStableId, callList, judgeAnswer, fault }, whenRefused) => {
+		const answerText = judgeAnswer ? JSON.stringify(judgeAnswer) : '';
+		const message = `${subjectStableId}: ${fault}${answerText && `. The answer was ${answerText}`}`;
+		saveRefused({ question, callList, refusedText: answerText || fault }, (saveErr) =>
+			whenRefused([message, saveErr].filter(Boolean).join('; and ')),
+		);
+	};
+
+	const saveAnswer = (answerFacts, whenSaved) => {
+		const { question, callList, judgeAnswer } = answerFacts;
 		const { promptHash, rendererVersion } = question;
 		const { answeredCall, unknownCall } = sortCalls({
 			callList,
@@ -70,7 +81,7 @@ const askMissing = (
 		};
 		stores.saveJudgeAnswer(answerToSave, (err, saved) => {
 			if (err) {
-				whenSaved(err);
+				refuseAnswer({ ...answerFacts, fault: err }, whenSaved);
 				return;
 			}
 			savedCount += 1;
@@ -80,15 +91,6 @@ const askMissing = (
 
 	// --------------------------------------------------
 	// ASK ONE
-
-	const findFault = ({ err, question, judgeAnswer }) => {
-		if (err) {
-			return err;
-		}
-		const { choice } = judgeAnswer;
-		const isOffered = choice === 'NONE' || question.stableIdListByNumber[choice] !== undefined;
-		return isOffered ? '' : `the judge chose ${choice}, which was not offered`;
-	};
 
 	const askOne = ({ question, subjectStableId, mostDollars }, whenAsked) => {
 		if (!spendGuard.reserve({ mostDollars })) {
@@ -100,15 +102,19 @@ const askMissing = (
 			spendGuard.settle({ mostDollars, dollars: sumDollars(callList) });
 			dollars += sumDollars(callList);
 
-			const fault = findFault({ err, question, judgeAnswer });
-			if (fault) {
-				const refusedText = judgeAnswer ? JSON.stringify(judgeAnswer) : fault;
-				saveRefused({ question, callList, refusedText }, (saveErr) =>
-					whenAsked([`${subjectStableId}: ${fault}`, saveErr].filter(Boolean).join('; and ')),
-				);
+			const answerFacts = { question, subjectStableId, callList, judgeAnswer };
+			if (err) {
+				refuseAnswer({ ...answerFacts, fault: err }, whenAsked);
 				return;
 			}
-			saveAnswer({ question, callList, judgeAnswer }, whenAsked);
+			// A saved answer is never changed or deleted, so a wrong one must not be saved.
+			checkAnswer({ question, model, judgeAnswer, answerForm }, (fault) => {
+				if (fault) {
+					refuseAnswer({ ...answerFacts, fault }, whenAsked);
+					return;
+				}
+				saveAnswer(answerFacts, whenAsked);
+			});
 		});
 	};
 
