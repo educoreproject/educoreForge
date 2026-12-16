@@ -4,22 +4,47 @@
 
 const isNested = (value) => value !== null && typeof value === 'object';
 
-// An object in a list is one line, with lists and objects inside it left to the JSON form.
-const oneLine = (value) =>
-	isNested(value)
-		? Object.entries(value)
-				.filter(([, inner]) => !isNested(inner))
-				.map(([name, inner]) => `${name} ${inner}`)
-				.join(', ')
-		: String(value);
+// The store takes the first 8 characters of an ID back.
+const shortenIds = (text) => text.replace(/\b([0-9a-f]{8})[0-9a-f]{56}\b/g, '$1');
+
+// --------------------------------------------------
+// A LIST, IN COLUMNS
+
+// A manifest's member is described by its subject and its type. Its description says them again.
+const leftOutNameListByList = { memberList: ['description'] };
+
+// A list or an object inside a member is only counted. The JSON form has it whole.
+const cellText = (value) => {
+	if (value === undefined || value === null) {
+		return '-';
+	}
+	return isNested(value) ? `(${Object.keys(value).length})` : shortenIds(String(value));
+};
+
+const toColumns = ({ listName, memberList }) => {
+	const leftOutNameList = leftOutNameListByList[listName] || [];
+	const columnNameList = [...new Set(memberList.flatMap((member) => Object.keys(member)))].filter(
+		(name) => !leftOutNameList.includes(name),
+	);
+	const rowList = [columnNameList, ...memberList.map((member) => columnNameList.map((name) => cellText(member[name])))];
+	const widthList = columnNameList.map((name, index) => Math.max(...rowList.map((row) => row[index].length)));
+	return rowList.map((row) => row.map((cell, index) => cell.padEnd(widthList[index])).join('  ').trimEnd());
+};
+
+const listLines = ({ listName, memberList }) =>
+	memberList.some(isNested) ? toColumns({ listName, memberList }) : memberList.map(cellText);
+
+// --------------------------------------------------
+// THE TWO FORMS
 
 const toLines = ({ result, indent = '' }) =>
 	Object.entries(result).flatMap(([name, value]) => {
 		if (!isNested(value)) {
-			return [`${indent}${name}: ${value}`];
+			return [`${indent}${name}: ${shortenIds(String(value))}`];
 		}
 		if (Array.isArray(value)) {
-			return [`${indent}${name}: ${value.length}`, ...value.map((member) => `${indent}    ${oneLine(member)}`)];
+			const lineList = listLines({ listName: name, memberList: value });
+			return [`${indent}${name}: ${value.length}`, ...lineList.map((line) => `${indent}    ${line}`)];
 		}
 		return [`${indent}${name}:`, ...toLines({ result: value, indent: `${indent}    ` })];
 	});
