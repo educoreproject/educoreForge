@@ -147,4 +147,30 @@ checkTrue(
 	readText(closeBlock.blockBuffer.toString('utf8')).nodeByStableId.get('a').vectorBuffer.equals(vectorBuffer),
 );
 
+// --------------------------------------------------
+// THE WRITER RETURNS THE BLOCK THAT A READER GETS
+
+const { block: untidyBlock } = writeBlockText({
+	header: { ...baseBlock.header, standardKye: 'toy' },
+	nodeList: [
+		{
+			stableId: 'toy:Z',
+			sourceName: 'TOY',
+			role: 'DmeClass',
+			labels: ['B', 'A'],
+			propertyByName: { note: ['only'], sourceFiles: 'f' },
+		},
+	],
+	edgeList: [{ ...makeEdge('TOY', 'toy:Z'), toStableId: 'toy:Z', propertyByName: { order: [1] } }],
+	requiredSchemaBlockRefIdList: null,
+});
+const untidyBlockRead = readText(untidyBlock.blockBuffer.toString('utf8'));
+checkEqual('the header', untidyBlock.header, untidyBlockRead.header);
+checkEqual('the nodes', untidyBlock.nodeByStableId, untidyBlockRead.nodeByStableId);
+checkEqual('the edges', untidyBlock.edgeList, untidyBlockRead.edgeList);
+checkEqual('a list of one is its one value', untidyBlock.nodeByStableId.get('toy:Z').propertyByName, {
+	note: 'only',
+	sourceFiles: ['f'],
+});
+
 finish();

@@ -5,13 +5,16 @@
 //
 //     node --max-old-space-size=14000 devTools/benchTests/rewriteBlocks.js --databaseFilePath=PATH --subject=case@1_1_base
 //
-// Without --subject it does every block of the gold.
+// Without --subject it does every block of the gold. One stored block has two edges that differ only
+// in their properties, in the order that the older program happened to give them. It alone gets another ID.
 
 const commandLineParser = require('qtools-parse-command-line');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { openStores } = require('../../frameworkLib/stores/stores');
 const { writeBlockText, readWholeBlock } = require('../../frameworkLib/validators/lib/blockText/blockText');
 const { blockList } = require('../gold/goldAnswerKey.json');
+
+const subjectWithTiedEdges = 'educoredmeontology@0_4_base';
 
 const { values } = commandLineParser.getParameters();
 
@@ -47,7 +50,7 @@ taskList.push((args, next) => {
 		return;
 	}
 	console.log(`writing ${chosenList.length} of the gold's ${blockList.length} blocks again`);
-	next('', { ...args, chosenList, sameCount: 0 });
+	next('', { ...args, chosenList, differentList: [] });
 });
 
 taskList.push((args, next) => {
@@ -71,7 +74,7 @@ taskList.push((args, next) => {
 				console.log(
 					`${isSame ? 'same' : 'DIFFERENT'}  ${block.schemaBlockRefId.slice(0, 8)}  ${nodeCount} nodes  ${edgeCount} edges  ${block.subject}`,
 				);
-				nextBlock('', { ...blockArgs, sameCount: blockArgs.sameCount + (isSame ? 1 : 0) });
+				nextBlock('', { ...blockArgs, differentList: [...blockArgs.differentList, ...(isSame ? [] : [subject])] });
 			});
 		});
 	});
@@ -84,6 +87,10 @@ pipeRunner(taskList.getList(), { databaseFilePath: values.databaseFilePath?.[0] 
 		process.exitCode = 1;
 		return;
 	}
-	console.log(`${args.sameCount} of ${args.chosenList.length} have the same ID`);
+	const { chosenList, differentList } = args;
+	const unexpectedList = differentList.filter((subject) => subject !== subjectWithTiedEdges);
+	console.log(`${chosenList.length - differentList.length} of ${chosenList.length} have the same ID`);
+	console.log(`different and not expected to be: ${unexpectedList.join(', ') || 'none'}`);
+	process.exitCode = unexpectedList.length === 0 ? 0 : 1;
 	args.stores.close();
 });
