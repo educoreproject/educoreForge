@@ -1,0 +1,9 @@
+{
+	"candidateNoun": "toy candidate",
+	"forbiddenPatternList": ["TOY\\d{3}"],
+	"cardFacts": {
+		"shownFieldNameList": ["name", "propertyDefinition"],
+		"hiddenPrefixList": []
+	},
+	"pairingList": []
+}
