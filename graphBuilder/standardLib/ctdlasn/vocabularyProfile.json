@@ -1,0 +1,18 @@
+{
+	"descriptionSubject": "Credential Transparency Description Language — Achievement Standards Network (CTDL-ASN) (Credential Engine)",
+	"nativePrefixList": [
+		"ceasn",
+		"asn",
+		"evalCat",
+		"publicationStatus",
+		"skos"
+	],
+	"nativeTermIdList": [],
+	"correspondencePrefixList": [],
+	"perStandardLabelByRole": {
+		"DmeClass": "CtdlasnClass",
+		"DmeProperty": "CtdlasnProperty",
+		"DmeOptionSet": "CtdlasnConceptScheme",
+		"DmeOptionValue": "CtdlasnConcept"
+	}
+}

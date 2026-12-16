@@ -1,6 +1,7 @@
 'use strict';
 
 const { checkEqual, checkTrue, checkIncludes, finish } = require('../../../test/testKit');
+const makeBuildNodes = require('../lib/buildNodes');
 const { makeGraphKit } = require('../lib/graphKit');
 const { makeRoot } = require('../lib/makeRoot');
 
@@ -108,7 +109,8 @@ const faultOfEdge = (edge) => {
 	const { graphKit, finishGraph } = newKit();
 	graphKit.makeNode(goodNode);
 	graphKit.addEdge({ edgeType: 'HAS_CLASS', fromStableId: 's:root', toStableId: 's:person', ...edge });
-	return finishGraph().faultList.join('; ');
+	const { faultList, looseEndList } = finishGraph();
+	return [...faultList, ...looseEndList].join('; ');
 };
 checkEqual('a good edge', faultOfEdge({}), '');
 checkIncludes('unknown type', faultOfEdge({ edgeType: 'LIKES' }), "type LIKES isn't");
@@ -116,4 +118,31 @@ checkIncludes('no end', faultOfEdge({ toStableId: undefined }), 'an end is missi
 checkIncludes('properties', faultOfEdge({ edgeProperties: ['a'] }), "aren't an object");
 checkIncludes('an end never made', faultOfEdge({ toStableId: 's:nobody' }), 's:nobody was never made');
 
-finish();
+// --------------------------------------------------
+// WHEN THE PLUGIN STOPS, ITS FAULT AND THE KIT'S ARE BOTH NAMED
+
+const buildWith = (makeThings, callback) => {
+	const answerByMethodName = {
+		describeRoot: (request, done) => done('', {}),
+		buildGraph: ({ graphKit }, done) => {
+			makeThings(graphKit);
+			done('the source has a fault');
+		},
+	};
+	const callPlugin = ({ methodName, request }, done) => answerByMethodName[methodName](request, done);
+	makeBuildNodes({ callPlugin })({ standardKey: 'sample', standardFacts, parsed: {}, versionFacts }, callback);
+};
+
+const makeFaultyNode = (graphKit) => graphKit.makeNode({ ...goodNode, name: '' });
+const makeLooseEdge = (graphKit) =>
+	graphKit.addEdge({ edgeType: 'HAS_CLASS', fromStableId: 's:root', toStableId: 's:neverMade' });
+
+buildWith(makeFaultyNode, (err) => {
+	checkIncludes('the plugin stopped', err, 'the source has a fault');
+	checkIncludes('and the kit had a fault', err, 's:person');
+
+	buildWith(makeLooseEdge, (looseError) => {
+		checkTrue('what it never reached is no fault', !looseError.includes('s:neverMade'));
+		finish();
+	});
+});
