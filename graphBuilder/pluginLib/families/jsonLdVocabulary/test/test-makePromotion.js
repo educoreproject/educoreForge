@@ -138,6 +138,9 @@ const inventedCaseList = [
 	['an edge without a rule', addEdge(edge('mu:one', 'HAS_VALUE', 'mu:Person')), 'unread|HAS_VALUE|mu:one|mu:Person'],
 	['an edge with another locator', addEdge(edge('mu:level', 'REFERENCES', 'mu:Person', { locator: 'x' })), 'unread|REFERENCES|mu:level|mu:Person'],
 	['a property of an edge', addEdge(edge('mu:level', 'INVERSE_OF', 'mu:level', { colour: 'red' })), 'unread|INVERSE_OF|mu:level|mu:level|colour|"red"'],
+	['no edge from the root', { edgeList: edgeList.slice(1) }, 'unread|mu:Person|edges from the root: 0, not 1'],
+	['an edge from the root twice', addEdge(edgeList[0]), 'unread|mu:Person|edges from the root: 2, not 1'],
+	['an edge from the root to what another term holds', addEdge(edge('root', 'HAS_PROPERTY', 'mu:level')), 'unread|mu:level|edges from the root: 1, not 0'],
 	['the wrong edge from the root', addEdge(edge('root', 'HAS_VALUE', 'mu:Person')), 'unread|HAS_VALUE|root|mu:Person'],
 ];
 inventedCaseList.forEach(([what, graph, expectedKey]) => {

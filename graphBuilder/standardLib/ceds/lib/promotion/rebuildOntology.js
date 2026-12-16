@@ -6,6 +6,8 @@ const { namespaceByAttributeName, elementNameByRole, ownRoleList, edgeRuleList, 
 
 const rootRole = 'DmeStandardRoot';
 const wordRole = 'DmeVocabularyTerm';
+const rootEdgeTypeByRole = { DmeClass: 'HAS_CLASS', DmeProperty: 'HAS_PROPERTY', DmeVocabularyTerm: 'HAS_SUPPORT' };
+const heldRoleList = Object.keys(rootEdgeTypeByRole);
 const termRoleList = [...Object.keys(elementNameByRole), wordRole];
 
 const pushTo = ({ listByName, name, item }) => {
@@ -22,11 +24,11 @@ const describeEdge = ({ edgeType, fromStableId, toStableId }) => [edgeType, from
 const sortEdges = ({ edgeList, nodeByStableId, classIriByCedsId }) => {
 	const referenceListByTerm = new Map();
 	const recordListByTerm = new Map();
+	const holderCountByTerm = new Map();
 	const unreadList = [];
 
 	// The root's edges, and the one from a property's first class, say again what the nodes say.
 	const saysItAgain = ({ edgeType, fromNode, toNode }) => {
-		const rootEdgeTypeByRole = { DmeClass: 'HAS_CLASS', DmeProperty: 'HAS_PROPERTY', DmeVocabularyTerm: 'HAS_SUPPORT' };
 		const [firstDomainId] = [toNode.propertyByName.allDomainIds || []].flat();
 		if (toNode.role === 'DmeProperty') {
 			const holderId = firstDomainId === undefined ? undefined : classIriByCedsId.get(firstDomainId);
@@ -56,9 +58,11 @@ const sortEdges = ({ edgeList, nodeByStableId, classIriByCedsId }) => {
 		}
 		if (!saysItAgain({ edgeType, fromNode, toNode })) {
 			unreadList.push(describeEdge(edge));
+			return;
 		}
+		holderCountByTerm.set(toStableId, (holderCountByTerm.get(toStableId) || 0) + 1);
 	});
-	return { referenceListByTerm, recordListByTerm, unreadList };
+	return { referenceListByTerm, recordListByTerm, holderCountByTerm, unreadList };
 };
 
 // --------------------------------------------------
@@ -73,6 +77,12 @@ const findRecordFaults = ({ nodeList, recordListByTerm }) => {
 		.map(({ stableId }) => [stableId, `is a record of ${countByRecord.get(stableId) || 0} terms`]);
 };
 
+// The document has no place for the edge that holds a term, so it is counted: one for each class, property and word.
+const findHolderFaults = ({ nodeList, holderCountByTerm }) =>
+	nodeList
+		.filter(({ role, stableId }) => heldRoleList.includes(role) && holderCountByTerm.get(stableId) !== 1)
+		.map(({ stableId }) => [stableId, `is held by ${holderCountByTerm.get(stableId) || 0} edges`]);
+
 // The publisher's document again, from the graph alone: its tree, and what in the graph has no place in it.
 const rebuildOntology = ({ nodeList, edgeList }) => {
 	const nodeByStableId = new Map(nodeList.map((node) => [node.stableId, node]));
@@ -84,7 +94,7 @@ const rebuildOntology = ({ nodeList, edgeList }) => {
 	const classIriByCedsId = new Map(
 		nodeList.filter(({ role }) => role === 'DmeClass').map(({ stableId, propertyByName }) => [propertyByName.cedsId, stableId])
 	);
-	const { referenceListByTerm, recordListByTerm, unreadList } = sortEdges({
+	const { referenceListByTerm, recordListByTerm, holderCountByTerm, unreadList } = sortEdges({
 		edgeList: edgeList.filter(({ fromStableId, toStableId }) => !isOwn(fromStableId) && !isOwn(toStableId)),
 		nodeByStableId,
 		classIriByCedsId,
@@ -124,6 +134,7 @@ const rebuildOntology = ({ nodeList, edgeList }) => {
 			...unreadList,
 			...strangeList,
 			...findRecordFaults({ nodeList, recordListByTerm }),
+			...findHolderFaults({ nodeList, holderCountByTerm }),
 			...termList.flatMap((term) => term.unreadList),
 		],
 	};

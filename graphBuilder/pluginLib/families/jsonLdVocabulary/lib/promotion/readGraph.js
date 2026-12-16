@@ -68,6 +68,33 @@ const makeReadGraph = ({ collectStatements, vocabulary, vocabularyProfile, stabl
 	};
 
 	// --------------------------------------------------
+	// WHAT THE ROOT HOLDS
+
+	// The source says nothing of the root's edges, so they are counted: one to each term that no other term holds.
+	const findRootEdgeFaults = ({ nodeList, edgeList, roleOf }) => {
+		const heldByTermSet = new Set();
+		const rootEdgeCountByTerm = new Map();
+		edgeList
+			.filter(({ edgeType, toStableId }) => edgeType === vocabulary.rootEdgeTypeFor({ role: roleOf(toStableId) }))
+			.forEach(({ fromStableId, toStableId }) => {
+				if (roleOf(fromStableId) !== rootRole) {
+					heldByTermSet.add(toStableId);
+					return;
+				}
+				rootEdgeCountByTerm.set(toStableId, (rootEdgeCountByTerm.get(toStableId) || 0) + 1);
+			});
+		return nodeList
+			.filter(({ role }) => vocabulary.rootEdgeTypeFor({ role }))
+			.map(({ stableId }) => ({
+				stableId,
+				rootEdgeCount: rootEdgeCountByTerm.get(stableId) || 0,
+				expectedCount: heldByTermSet.has(stableId) ? 0 : 1,
+			}))
+			.filter(({ rootEdgeCount, expectedCount }) => rootEdgeCount !== expectedCount)
+			.map(({ stableId, rootEdgeCount, expectedCount }) => [stableId, `edges from the root: ${rootEdgeCount}, not ${expectedCount}`]);
+	};
+
+	// --------------------------------------------------
 	// THE GRAPH
 
 	return ({ nodeList, edgeList }) => {
@@ -87,6 +114,7 @@ const makeReadGraph = ({ collectStatements, vocabulary, vocabularyProfile, stabl
 		edgeList
 			.filter(({ fromStableId, toStableId }) => ![fromStableId, toStableId].some((stableId) => ownRoleList.includes(roleOf(stableId))))
 			.forEach((edge) => readEdge({ statements, edge, roleOf }));
+		findRootEdgeFaults({ nodeList, edgeList, roleOf }).forEach((partList) => statements.addUnread(...partList));
 		return statements;
 	};
 };
