@@ -9,10 +9,9 @@ const makeReadOptionList = require('./dereferenced/readOptionList');
 const makeReadClass = require('./dereferenced/readClass');
 const makeReadProperty = require('./dereferenced/readProperty');
 const makeNodeMaker = require('./dereferenced/makeNodes');
+const escapePointer = require('./dereferenced/escapePointer');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-
-const escapePointer = (segment) => segment.replace(/~/g, '~0').replace(/\//g, '~1');
 
 // A component that is only an enum is a code list: an option set of the root. Every other component is a class.
 const isCodeList = ({ shape }) => Array.isArray(shape.enum) && shape.properties === undefined;

@@ -10,12 +10,10 @@ const isObjectSchema = (shape) =>
 // a reference to it. Its title is no proof: some components carry another one's title.
 const makeRecognizeShape = ({ componentList }) => {
 	const componentListByDigest = new Map();
-	componentList
-		.filter(({ shape }) => isObject(shape))
-		.forEach((component) => {
-			const digest = contentDigest({ shape: component.shape });
-			componentListByDigest.set(digest, [...(componentListByDigest.get(digest) || []), component]);
-		});
+	componentList.forEach((component) => {
+		const digest = contentDigest({ shape: component.shape });
+		componentListByDigest.set(digest, [...(componentListByDigest.get(digest) || []), component]);
+	});
 
 	// { kind }: 'component' (with the component), 'object' (a class of its own), 'plain', or 'fault' (with the fault)
 	const recognizeShape = ({ shape, place }) => {

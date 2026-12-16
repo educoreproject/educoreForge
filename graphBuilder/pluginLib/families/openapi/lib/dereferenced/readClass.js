@@ -1,9 +1,8 @@
 'use strict';
 
 const joinFindings = require('../joinFindings');
+const escapePointer = require('./escapePointer');
 const { compositionKeywordList } = require('./dereferencedKeywords.json');
-
-const escapePointer = (segment) => segment.replace(/~/g, '~0').replace(/\//g, '~1');
 
 // The schemas inside a class that aren't its properties, each with its place and the way the class uses it.
 const listParts = ({ shape }) => [
