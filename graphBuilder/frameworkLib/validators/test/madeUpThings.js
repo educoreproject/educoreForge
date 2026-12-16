@@ -25,15 +25,21 @@ const makeVectorBuffer = (number) => Buffer.from(new Float32Array(embeddingDims)
 // --------------------------------------------------
 // BLOCKS
 // A base block has a root, with a class and a property under it. The root's text may have a vector.
+// Extra nodes stand under the root.
 
 const makeBaseBlock = ({ standardKey, searchText, extraNodeList = [] }) => {
 	const sourceName = sourceNameOf(standardKey);
-	const makeNode = ({ localName, role, ...more }) => ({
+	const makeNode = ({ localName, role, parentName, propertyByName, ...more }) => ({
 		stableId: `${standardKey}:${localName}`,
 		sourceName,
 		role,
 		labels: ['ForgedNode', 'StandardBase', role],
-		propertyByName: { name: localName },
+		propertyByName: {
+			name: localName,
+			description: `the ${localName}`,
+			...(parentName && { parentId: `${standardKey}:${parentName}` }),
+			...propertyByName,
+		},
 		...more,
 	});
 	const makeEdge = ({ edgeType, from, to }) => ({
@@ -45,7 +51,7 @@ const makeBaseBlock = ({ standardKey, searchText, extraNodeList = [] }) => {
 		propertyByName: { provenanceTier: 'structural' },
 	});
 	const searchableRoot = searchText && {
-		propertyByName: { name: 'root', searchText },
+		propertyByName: { searchText },
 		embeddingRef: vectorIdFor({ embeddingModelVersion, embeddingDims, sourceText: searchText }),
 	};
 
@@ -62,14 +68,15 @@ const makeBaseBlock = ({ standardKey, searchText, extraNodeList = [] }) => {
 			...embeddingHeader,
 		},
 		nodeList: [
-			makeNode({ localName: 'root', role: 'DmeRoot', ...searchableRoot }),
-			makeNode({ localName: 'class', role: 'DmeClass' }),
-			makeNode({ localName: 'property', role: 'DmeProperty' }),
-			...extraNodeList.map(makeNode),
+			makeNode({ localName: 'root', role: 'DmeStandardRoot', ...searchableRoot }),
+			makeNode({ localName: 'class', role: 'DmeClass', parentName: 'root' }),
+			makeNode({ localName: 'property', role: 'DmeProperty', parentName: 'class' }),
+			...extraNodeList.map((extraNode) => makeNode({ parentName: 'root', ...extraNode })),
 		],
 		edgeList: [
 			makeEdge({ edgeType: 'HAS_CLASS', from: 'root', to: 'class' }),
 			makeEdge({ edgeType: 'HAS_PROPERTY', from: 'class', to: 'property' }),
+			...extraNodeList.map(({ localName }) => makeEdge({ edgeType: 'HAS_CLASS', from: 'root', to: localName })),
 		],
 		requiredSchemaBlockRefIdList: null,
 	}).block;
@@ -115,7 +122,7 @@ const makeRelationshipBlock = ({ firstBase, secondBase, decisionBlockHash }) => 
 	const makeCopy = (standardKey) => ({
 		stableId: rootIdOf(standardKey),
 		sourceName: sourceNameOf(standardKey),
-		role: 'DmeRoot',
+		role: 'DmeStandardRoot',
 		labels: ['ForgedNode', 'StandardBase', pairLabel],
 		propertyByName: { name: 'root' },
 		vectorBuffer: makeVectorBuffer(0.5),

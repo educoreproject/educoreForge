@@ -50,8 +50,17 @@ const makeNode = ({ stableId, sourceName, role, labels, numbers, ...propertyByNa
 	...(numbers && { embeddingRef: makeVector({ name: propertyByName.name, numbers }).vectorId }),
 });
 
-const makeBaseBlock = ({ standardKey, nodeList }) =>
-	writeBlockText({
+// Each standard has a root, and its elements stand under it.
+const makeBaseBlock = ({ standardKey, sourceName, elementList, hubNodeList = [] }) => {
+	const rootId = `${standardKey}:root`;
+	const rootNode = makeNode({
+		stableId: rootId,
+		sourceName,
+		role: 'DmeStandardRoot',
+		labels: ['ForgedNode', 'StandardBase', 'DmeStandardRoot'],
+		name: sourceName,
+	});
+	return writeBlockText({
 		header: {
 			kind: 'header',
 			blockType: 'standardBase',
@@ -67,36 +76,44 @@ const makeBaseBlock = ({ standardKey, nodeList }) =>
 			embeddingByteOrder: 'little-endian',
 			embeddingDims,
 		},
-		nodeList,
-		edgeList: [],
+		nodeList: [rootNode, ...elementList.map((element) => makeNode({ ...element, sourceName, parentId: rootId })), ...hubNodeList],
+		edgeList: elementList.map(({ stableId }) => ({
+			edgeType: 'HAS_PROPERTY',
+			fromStableId: rootId,
+			toStableId: stableId,
+			fromSourceName: sourceName,
+			toSourceName: sourceName,
+			propertyByName: { provenanceTier: 'structural' },
+		})),
 		requiredSchemaBlockRefIdList: null,
 	}).block;
+};
 
 const makeSourceBlock = () =>
 	makeBaseBlock({
 		standardKey: 'toysource',
-		nodeList: sourceRowList.map((row) =>
-			makeNode({ ...row, sourceName: 'ToySource', role: 'DmeProperty', labels: ['ForgedNode', 'StandardBase', 'ToyProperty'] }),
-		),
+		sourceName: 'ToySource',
+		elementList: sourceRowList.map((row) => ({
+			...row,
+			role: 'DmeProperty',
+			labels: ['ForgedNode', 'StandardBase', 'ToyProperty'],
+		})),
 	});
 
 const makeTargetBlock = () =>
 	makeBaseBlock({
 		standardKey: 'toytarget',
-		nodeList: [
+		sourceName: 'ToyTarget',
+		elementList: [
+			{ stableId: 'toytarget:door', role: 'DmeProperty', labels: ['ForgedNode', 'StandardBase'], name: 'door' },
+		],
+		hubNodeList: [
 			makeNode({
 				stableId: 'hub',
 				sourceName: 'ToyTarget',
 				role: 'HubDefinition',
 				labels: ['ForgedNode', 'StandardBase', 'HubDefinition'],
 				hubName: 'ToyTarget',
-			}),
-			makeNode({
-				stableId: 'toytarget:door',
-				sourceName: 'ToyTarget',
-				role: 'DmeProperty',
-				labels: ['ForgedNode', 'StandardBase'],
-				name: 'door',
 			}),
 			...cardRowList.map((row) =>
 				makeNode({

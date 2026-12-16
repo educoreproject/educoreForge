@@ -327,6 +327,49 @@
         "partSeparator": "\u0000"
       },
       "failureMessage": "embeddingRef must be the hash worked out from the node's own text."
+    },
+    {
+      "ruleName": "parentHasTheEdge",
+      "settings": {
+        "rootLabel": "DmeStandardRoot",
+        "exemptLabelList": ["HubReference", "HubDefinition", "DmeEmbedText"]
+      },
+      "failureMessage": "Exactly one edge leads to a node from the node that its parentId names. Only a child of the root may have none."
+    },
+    {
+      "ruleName": "ownerIsTheOnlyOne",
+      "settings": {
+        "ownerEdgeTypeList": ["HAS_VALUE", "HAS_INSTANCE"]
+      },
+      "failureMessage": "An option value belongs to one option set, and an instance to one declaration."
+    },
+    {
+      "ruleName": "rootReachesEveryNode",
+      "settings": {
+        "rootLabel": "DmeStandardRoot",
+        "exemptLabelList": ["HubReference", "HubDefinition", "DmeEmbedText"]
+      },
+      "failureMessage": "Following the edges from the standard's one root leads to every node, except hub cards and search texts."
+    },
+    {
+      "ruleName": "textIsInDescription",
+      "settings": {
+        "declarationRoleList": ["DmeClass", "DmeProperty"],
+        "sourceTextPropertyNameList": ["documentation"],
+        "textPropertyName": "description"
+      },
+      "failureMessage": "The explorer reads only this property, so a standard's texts must be in it."
+    },
+    {
+      "ruleName": "searchTextIsItsNodesText",
+      "settings": {
+        "searchTextLabel": "DmeEmbedText",
+        "searchTextEdgeType": "EMBEDS_TEXT_OF",
+        "propertyNamesHeldBy": "propertyNameList",
+        "textPropertyName": "text",
+        "cardLabelList": ["HubReference", "HubDefinition"]
+      },
+      "failureMessage": "A search text leads to the nodes whose text it is, and each property that the edge names holds that text."
     }
   ]
 }

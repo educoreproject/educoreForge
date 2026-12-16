@@ -31,7 +31,7 @@ const openByName = (name) => {
 const firstTime = openByName('a');
 checkEqual('the same object the second time', openByName('a') === firstTime, true);
 checkEqual('read once', readList, ['a']);
-checkEqual('the shape', firstTime.nodeByStableId.get('a:root').propertyByName, { name: 'root' });
+checkEqual('the shape', firstTime.nodeByStableId.get('a:root').propertyByName, { description: 'the root', name: 'root' });
 
 ['b', 'c', 'a', 'd'].forEach(openByName);
 checkEqual('each read once', readList, ['a', 'b', 'c', 'd']);
