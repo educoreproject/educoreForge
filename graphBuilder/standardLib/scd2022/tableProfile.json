@@ -1,4 +1,11 @@
 {
+	"stableIdPrefix": "scd2022:",
+	"perStandardLabelByRole": {
+		"DmeClass": "Scd2022Class",
+		"DmeProperty": "Scd2022Property",
+		"DmeOptionSet": "Scd2022OptionSet",
+		"DmeOptionValue": "Scd2022OptionValue"
+	},
 	"classTable": {
 		"definitionTableNumber": 1,
 		"termTableNumber": null
