@@ -3,6 +3,21 @@
 	"forbiddenPatternList": [
 		"\\b(?:ceterms|ceasn|qdata):[A-Za-z][A-Za-z0-9_]*"
 	],
+	"cardFacts": {
+		"shownFieldNameList": [
+			"name",
+			"propertyDefinition",
+			"domainName",
+			"domainDefinition",
+			"rangeClassNameList",
+			"componentIdeaList"
+		],
+		"hiddenPrefixList": [
+			"ceterms:",
+			"ceasn:",
+			"qdata:"
+		]
+	},
 	"pairingList": [
 		{
 			"pairingName": "ctdlCedsDeclaredCorrespondence",

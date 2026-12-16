@@ -1,0 +1,5 @@
+[
+	{ "constraintName": "forgedNodeStableIdUnique", "label": "ForgedNode", "propertyNameList": ["stableId"] },
+	{ "constraintName": "hubReferenceAddressUnique", "label": "HubReference", "propertyNameList": ["hubName", "addressSignature"] },
+	{ "constraintName": "hubDefinitionNameUnique", "label": "HubDefinition", "propertyNameList": ["hubName"] }
+]
