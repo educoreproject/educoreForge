@@ -10,6 +10,13 @@ const readUsage = ({ usage }) =>
 		? { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens }
 		: null;
 
+const isShare = (number) => Number.isFinite(number) && number >= 0 && number <= 1;
+
+// Jev rounds each probability to two places, so a sum is seldom exactly 1. Of 59,902 saved answers
+// none is off by more than 0.01.
+const mostOffOne = 0.02;
+const addsUpToOne = (shareList) => Math.abs(shareList.reduce((sum, share) => sum + share, 0) - 1) <= mostOffOne;
+
 const findAnswerFault = ({ answer, offeredChoiceList }) => {
 	if (!answer || answer.type !== 'choice') {
 		return 'it has no choice in it';
@@ -17,8 +24,8 @@ const findAnswerFault = ({ answer, offeredChoiceList }) => {
 	if (!offeredChoiceList.includes(`${answer.choice}`)) {
 		return `'${answer.choice}' was not offered`;
 	}
-	if (!Number.isFinite(answer.confidence)) {
-		return 'its confidence is not a number';
+	if (!isShare(answer.confidence)) {
+		return `its confidence is ${answer.confidence}, not a number from 0 to 1`;
 	}
 	const probabilityByChoice = answer.probabilities || {};
 	const namedChoiceText = Object.keys(probabilityByChoice).sort().join(', ');
@@ -26,8 +33,12 @@ const findAnswerFault = ({ answer, offeredChoiceList }) => {
 	if (namedChoiceText !== offeredChoiceText) {
 		return `its probabilities name ${namedChoiceText || 'nothing'}, and ${offeredChoiceText} were offered`;
 	}
-	if (!Object.values(probabilityByChoice).every(Number.isFinite)) {
-		return 'one of its probabilities is not a number';
+	const probabilityList = Object.values(probabilityByChoice);
+	if (!probabilityList.every(isShare)) {
+		return 'one of its probabilities is not a number from 0 to 1';
+	}
+	if (!addsUpToOne(probabilityList)) {
+		return 'its probabilities do not add up to 1';
 	}
 	return '';
 };

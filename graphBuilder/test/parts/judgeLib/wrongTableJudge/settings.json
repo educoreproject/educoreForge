@@ -1,5 +1,6 @@
 {
 	"dollarsPerQuestion": 1,
+	"losesFirstCall": true,
 	"answerByElementName": {
 		"Door": { "cardName": "Door Name", "category": "superb", "predicate": "closeMatch" }
 	}

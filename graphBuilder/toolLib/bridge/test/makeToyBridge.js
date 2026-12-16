@@ -155,8 +155,13 @@ const makeToyBridge = (callback) => {
 		}
 		const { stores, callPlugin, databaseFilePath, sourceBlock, targetBlock } = args;
 
+		const baseBlockRefIdByStandardKey = {
+			toysource: sourceBlock.schemaBlockRefId,
+			toytarget: targetBlock.schemaBlockRefId,
+		};
+
 		const runBridge = (
-			{ pairingName, pairingChanges = {}, spendGuard, preferredBlockRefIdList = [] },
+			{ pairingName, pairingChanges = {}, spendGuard, preferredBlockRefIdList = [], baseBlockRefIdByStandardKey: changedIds },
 			whenRun,
 		) => {
 			const bridge = makeBridge({
@@ -167,17 +172,14 @@ const makeToyBridge = (callback) => {
 			const request = {
 				sourceKey: 'toysource',
 				targetKey: 'toytarget',
-				baseBlockRefIdByStandardKey: {
-					toysource: sourceBlock.schemaBlockRefId,
-					toytarget: targetBlock.schemaBlockRefId,
-				},
+				baseBlockRefIdByStandardKey: changedIds || baseBlockRefIdByStandardKey,
 				preferredBlockRefIdList,
 				recipeName: 'toy',
 			};
 			bridge.run(request, whenRun);
 		};
 		const count = (tableName) => countRows({ databaseFilePath, tableName });
-		callback('', { stores, runBridge, count });
+		callback('', { stores, runBridge, count, baseBlockRefIdByStandardKey });
 	});
 };
 
