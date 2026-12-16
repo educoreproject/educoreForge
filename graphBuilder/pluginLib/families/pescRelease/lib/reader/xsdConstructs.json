@@ -1,4 +1,13 @@
 {
+	"valuePatternByAttribute": {
+		"minOccurs": "^[0-9]+$",
+		"maxOccurs": "^([0-9]+|unbounded)$",
+		"use": "^(optional|required|prohibited)$",
+		"form": "^(qualified|unqualified)$",
+		"nillable": "^(true|false|1|0)$",
+		"abstract": "^(true|false|1|0)$",
+		"processContents": "^(strict|lax|skip)$"
+	},
 	"constructByName": {
 		"schema": {
 			"requiredAttributeList": ["targetNamespace"],

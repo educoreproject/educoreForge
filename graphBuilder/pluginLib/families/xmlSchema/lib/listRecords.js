@@ -11,7 +11,8 @@
 
 const encodeForId = require('../../../names/encodeForId');
 const { splitName, attributeOf } = require('./readNames');
-const { constructByName, referenceList: referenceRuleList } = require('./schemaConstructs.json');
+const { listReferences } = require('./listReferences');
+const { constructByName } = require('./schemaConstructs.json');
 
 const declarationConstructList = ['globalElement', 'localElement', 'localAttribute'];
 const fieldOwnerConstructList = ['globalComplexType', 'anonymousComplexType', 'globalGroup', 'globalAttributeGroup'];
@@ -131,14 +132,7 @@ const listRecords = ({ schemaFileList, standardKey, rootStableId }) => {
 	// THE WALK
 
 	const noteReferences = ({ node, schemaFile, record }) => {
-		referenceRuleList
-			.filter(({ construct }) => construct === node.construct)
-			.forEach((rule) => {
-				const writtenText = attributeOf(node, rule.attributeName) || '';
-				// only a union names several types
-				const writtenNameList = writtenText.split(/\s+/).filter((writtenName) => writtenName);
-				referenceList.push(...writtenNameList.map((writtenName) => ({ node, schemaFile, record, rule, writtenName })));
-			});
+		referenceList.push(...listReferences({ node }).map((reference) => ({ node, schemaFile, record, ...reference })));
 	};
 
 	// A code listed twice is one value. The second stays in the structure list, like a construct without a node.
