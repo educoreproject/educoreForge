@@ -17,6 +17,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const settingsFileName = 'graphBuilderSettings.ini';
 const environmentName = 'GRAPHBUILDER_SETTINGS';
+const sampleText = 'A sample to copy is graphBuilderSettings.sample.ini';
 
 // --------------------------------------------------
 // WHICH FILE
@@ -34,7 +35,7 @@ const findSettingsFile = ({ environment, instancesFolder }) => {
 		.filter((filePath) => fs.existsSync(filePath));
 	return foundList.length === 1
 		? { err: '', settingsFilePath: foundList[0] }
-		: { err: `one ${settingsFileName} is needed in the folders of ${instancesFolder}, and there are ${foundList.length}. Or name one with ${environmentName}` };
+		: { err: `one ${settingsFileName} is needed in the folders of ${instancesFolder}, and there are ${foundList.length}. Or name one with ${environmentName}. ${sampleText}` };
 };
 
 // --------------------------------------------------
@@ -52,8 +53,13 @@ const settingReaders = {
 };
 
 const readSetting = ({ contents, sectionName, settingName, settingType }) => {
-	const given = (contents[sectionName] || {})[settingName];
-	return given === undefined ? undefined : settingReaders[settingType](given);
+	const given = contents[sectionName] && contents[sectionName][settingName];
+	const place = `${settingName} in [${sectionName}]`;
+	if (given === undefined) {
+		return { fault: `${place} is missing` };
+	}
+	const value = settingReaders[settingType](given);
+	return value === undefined ? { fault: `${place} is '${given}', and must be a ${settingType}` } : { value };
 };
 
 // readSettings({ environment, instancesFolder }, callback) -> settings, by section and name
@@ -69,13 +75,10 @@ const readSettings = ({ environment, instancesFolder }, callback) => {
 		return;
 	}
 
-	const readList = settingList.map((setting) => ({ ...setting, value: readSetting({ contents, ...setting }) }));
-	const missingList = readList.filter(({ value }) => value === undefined);
-	if (missingList.length > 0) {
-		const missingText = missingList
-			.map(({ sectionName, settingName, settingType }) => `${settingName} in [${sectionName}] (${settingType})`)
-			.join(', ');
-		callback(`${moduleName}: ${settingsFilePath} lacks ${missingText}`);
+	const readList = settingList.map((setting) => ({ ...setting, ...readSetting({ contents, ...setting }) }));
+	const faultList = readList.map(({ fault }) => fault).filter(Boolean);
+	if (faultList.length > 0) {
+		callback(`${moduleName}: ${settingsFilePath}: ${faultList.join('; ')}`);
 		return;
 	}
 

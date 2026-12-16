@@ -12,6 +12,7 @@ const { readCommand, helpText } = require('./frameworkLib/router/lib/readCommand
 const { readSettings } = require('./frameworkLib/router/lib/readSettings');
 const { openStores } = require('./frameworkLib/stores/stores');
 const { openTools } = require('./frameworkLib/router/lib/openTools');
+const { wordError } = require('./frameworkLib/router/lib/wordError');
 const { printResult } = require('./frameworkLib/router/lib/printResult');
 
 const { xLog } = process.global;
@@ -70,7 +71,7 @@ process.once('beforeExit', () => {
 });
 
 const endWithError = (err) => {
-	process.stderr.write(`${err}\n`, () => process.exit(1));
+	process.stderr.write(`${wordError(err)}\n`, () => process.exit(1));
 };
 
 const showResult = ({ result, resultForm }) => {

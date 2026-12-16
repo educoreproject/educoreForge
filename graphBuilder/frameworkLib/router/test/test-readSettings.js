@@ -30,18 +30,21 @@ readFrom(sampleFilePath, (err, settings) => {
 	checkEqual('an empty list', settings.plugins, { extraPluginFolderList: [] });
 });
 
+// the one a person copies
+readFrom(path.join(__dirname, '../../../graphBuilderSettings.sample.ini'), (err) => checkEqual('the sample to copy', err, ''));
+
 // --------------------------------------------------
 // EACH ONE TAKEN OUT
 
 settingList.forEach(({ settingName, sectionName }) => {
 	const damagedFilePath = path.join(instancesFolder, 'damaged.ini');
 	fs.writeFileSync(damagedFilePath, sampleText.replace(new RegExp(`^${settingName}=.*\n`, 'm'), ''));
-	readFrom(damagedFilePath, (err) => checkIncludes(settingName, err, `lacks ${settingName} in [${sectionName}] (`));
+	readFrom(damagedFilePath, (err) => checkIncludes(settingName, err, `${settingName} in [${sectionName}] is missing`));
 });
 
 const wrongFilePath = path.join(instancesFolder, 'wrong.ini');
 fs.writeFileSync(wrongFilePath, sampleText.replace('dimensions=1024', 'dimensions=many'));
-readFrom(wrongFilePath, (err) => checkIncludes('a word for a number', err, 'lacks dimensions in [embedder] (number)'));
+readFrom(wrongFilePath, (err) => checkIncludes('a word for a number', err, "dimensions in [embedder] is 'many', and must be a number"));
 
 // --------------------------------------------------
 // WHICH FILE

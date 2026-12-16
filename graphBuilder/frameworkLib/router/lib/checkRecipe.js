@@ -9,9 +9,10 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const listUnknownStandards = ({ recipe, listPlugins }) => {
 	const knownList = listPlugins({ pluginKind: 'forge' });
-	return recipe.standardList
-		.filter((standardKey) => !knownList.includes(standardKey))
-		.map((standardKey) => `there is no standard ${standardKey}. There are: ${knownList.join(', ')}`);
+	const unknownList = recipe.standardList.filter((standardKey) => !knownList.includes(standardKey));
+	return unknownList.length === 0
+		? []
+		: [`there is no standard ${unknownList.join(', nor ')}. There are: ${knownList.join(', ')}`];
 };
 
 const listMissingBases = ({ recipe, baseBlockRefIdByStandardKey }) => {
