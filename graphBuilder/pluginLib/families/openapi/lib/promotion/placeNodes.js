@@ -31,22 +31,38 @@ const placeNodes = ({ nodeByStableId, edgeList, rootStableIdSet }) => {
 		REFERENCES: ({ edge }) => edge.propertyByName.locator,
 	};
 
-	// The place of an option set, and of its values, is the shape that has the enum. undefined: nothing holds the node.
+	// Only the root holds a component.
+	const isMisplacedClass = ({ edgeType, fromStableId }) => edgeType === 'HAS_CLASS' && !rootStableIdSet.has(fromStableId);
+
+	// The edges from the root down to a node. Empty: none lead there. Nothing holds one of the nodes on the way, or they hold
+	// each other in a ring, or a component is held by something else.
+	const pathFromRoot = (node) => {
+		const path = [];
+		const seenStableIdSet = new Set();
+		let { stableId } = node;
+		while (!rootStableIdSet.has(stableId)) {
+			const edge = ownerEdgeByStableId.get(stableId);
+			if (!edge || seenStableIdSet.has(stableId) || isMisplacedClass(edge)) {
+				return [];
+			}
+			seenStableIdSet.add(stableId);
+			path.unshift(edge);
+			stableId = edge.fromStableId;
+		}
+		return path;
+	};
+
+	// The place of an option set, and of its values, is the shape that has the enum. undefined: the root doesn't lead there.
 	const placeOf = (node) => {
-		const edge = ownerEdgeByStableId.get(node.stableId);
-		if (!edge) {
+		const [componentEdge, ...innerEdgeList] = pathFromRoot(node);
+		if (!componentEdge) {
 			return undefined;
 		}
-		if (rootStableIdSet.has(edge.fromStableId)) {
-			return { schemaName: node.propertyByName.name, pointer: '' };
-		}
-		const ownerPlace = placeOf(nodeByStableId.get(edge.fromStableId));
-		return (
-			ownerPlace && {
-				schemaName: ownerPlace.schemaName,
-				pointer: `${ownerPlace.pointer}${stepByEdgeType[edge.edgeType]({ node, edge })}`,
-			}
-		);
+		const stepList = innerEdgeList.map((edge) => {
+			const step = stepByEdgeType[edge.edgeType];
+			return step({ node: nodeByStableId.get(edge.toStableId), edge });
+		});
+		return { schemaName: nodeByStableId.get(componentEdge.toStableId).propertyByName.name, pointer: stepList.join('') };
 	};
 
 	const holderStableIdSet = new Set([...ownerEdgeByStableId.values()].map(({ fromStableId }) => fromStableId));
