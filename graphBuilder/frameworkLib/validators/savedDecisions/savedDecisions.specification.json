@@ -239,6 +239,7 @@
     {
       "fieldName": "classification",
       "valueType": "string",
+      "required": true,
       "onClassificationList": [
         "judged",
         "specified",

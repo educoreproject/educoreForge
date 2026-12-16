@@ -1,0 +1,161 @@
+{
+	"shapeFileName": "shapes.csv",
+	"profileFileNameList": [
+		"tap.csv",
+		"person-tap.csv",
+		"organization-tap.csv",
+		"contact-tap.csv",
+		"course-related-tap.csv",
+		"achieve-related-tap.csv",
+		"summary-related-tap.csv"
+	],
+	"namespaceFileName": "namespaces.csv",
+	"metadataFileName": "about.csv",
+	"shapeColumnList": [
+		{
+			"columnName": "shapeID",
+			"carriage": "identity"
+		},
+		{
+			"columnName": "label",
+			"carriage": "name"
+		},
+		{
+			"columnName": "comment",
+			"carriage": "text",
+			"propertyName": "shapeComment"
+		},
+		{
+			"columnName": "target",
+			"carriage": "termCurie"
+		},
+		{
+			"columnName": "targetType",
+			"carriage": "text",
+			"propertyName": "targetType"
+		},
+		{
+			"columnName": "Closed",
+			"carriage": "boolean",
+			"propertyName": "shapeClosed"
+		},
+		{
+			"columnName": "mandatory",
+			"carriage": "boolean",
+			"propertyName": "shapeMandatory"
+		},
+		{
+			"columnName": "severity",
+			"carriage": "text",
+			"propertyName": "shapeSeverity"
+		},
+		{
+			"columnName": "Note",
+			"carriage": "text",
+			"propertyName": "shapeNote"
+		}
+	],
+	"profileColumnList": [
+		{
+			"columnName": "0",
+			"carriage": "notCarried"
+		},
+		{
+			"columnName": "shapeID",
+			"carriage": "ownerIdentity"
+		},
+		{
+			"columnName": "propertyID",
+			"carriage": "identityAndTermCurie"
+		},
+		{
+			"columnName": "propertyLabel",
+			"carriage": "name"
+		},
+		{
+			"columnName": "mandatory",
+			"carriage": "boolean",
+			"propertyName": "mandatory"
+		},
+		{
+			"columnName": "repeatable",
+			"carriage": "boolean",
+			"propertyName": "repeatable"
+		},
+		{
+			"columnName": "valueNodeType",
+			"carriage": "text",
+			"propertyName": "valueNodeType"
+		},
+		{
+			"columnName": "valueDataType",
+			"carriage": "text",
+			"propertyName": "valueDataType"
+		},
+		{
+			"columnName": "valueConstraint",
+			"carriage": "byConstraintType"
+		},
+		{
+			"columnName": "valueConstraintType",
+			"carriage": "text",
+			"propertyName": "valueConstraintType"
+		},
+		{
+			"columnName": "valueShape",
+			"carriage": "shapeReference"
+		},
+		{
+			"columnName": "valueClass",
+			"carriage": "crossRefLines"
+		},
+		{
+			"columnName": "Severity",
+			"carriage": "text",
+			"propertyName": "severity",
+			"isOptionalColumn": true
+		},
+		{
+			"columnName": "Rec Usage",
+			"carriage": "text",
+			"propertyName": "recUsage"
+		},
+		{
+			"columnName": "note",
+			"carriage": "text",
+			"propertyName": "usageNote",
+			"dmeTextPropertyName": "description"
+		}
+	],
+	"namespaceColumnList": [
+		{
+			"columnName": "prefix"
+		},
+		{
+			"columnName": "URI"
+		},
+		{
+			"columnName": "Note"
+		}
+	],
+	"constraintCarriageByType": {
+		"": "scalar",
+		"maxLength": "scalar",
+		"lengthRange": "scalar",
+		"pattern": "scalar",
+		"picklist": "picklist"
+	},
+	"booleanByCellText": {
+		"TRUE": true,
+		"FALSE": false
+	},
+	"conflictResolutionList": [
+		{
+			"shapeID": "PersonShape",
+			"propertyID": "pesc:hasSummary",
+			"columnName": "mandatory",
+			"resolvedCellText": "TRUE",
+			"rule": "the publisher's merged TTL takes TRUE (sh:minCount 1, sh:severity sh:Warning); person-tap.csv says FALSE, summary-related-tap.csv says TRUE"
+		}
+	]
+}
