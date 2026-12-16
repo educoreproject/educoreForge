@@ -24,7 +24,7 @@ const askChecks =
 				const request = { ...question, graphAccess, callPlugin, settings, validateGraph };
 				checkByName[checkName](request, (err, answer) => {
 					if (err) {
-						next(`${checkName}: ${err}`);
+						next(err);
 						return;
 					}
 					const { reasonList, ...found } = answer;

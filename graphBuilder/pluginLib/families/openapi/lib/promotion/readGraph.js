@@ -35,9 +35,13 @@ const makeReadGraph = ({ addStatement, openapiProfile, keywordTableByPosition, s
 
 	const readNode = ({ statements, node, placeOf, isHolder }) => {
 		const countBefore = statements.statementByKey.size;
-		const place = sourceRoleList.includes(node.role) ? placeOf(node) : undefined;
+		if (!sourceRoleList.includes(node.role)) {
+			statements.addUnread(node.stableId, node.role, 'no rule reads this role');
+			return;
+		}
+		const place = placeOf(node);
 		if (!place) {
-			statements.addUnread(node.stableId, node.role, 'nothing holds this node');
+			statements.addUnread(node.stableId, node.role, 'no path leads from the root to this node');
 			return;
 		}
 		if (node.role === 'DmeOptionValue') {

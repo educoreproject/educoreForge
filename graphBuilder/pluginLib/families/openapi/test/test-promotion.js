@@ -162,9 +162,23 @@ checkEqual('a property is gone', compare(without('ab', referenced)).lostList.len
 checkEqual('a property that nothing holds', compare({
 	...referenced,
 	edgeList: referenced.edgeList.filter(({ toStableId }) => toStableId !== 'kind'),
-}).inventedList.slice(0, 1), ['unread|kind|DmeProperty|nothing holds this node']);
+}).inventedList.slice(0, 1), ['unread|kind|DmeProperty|no path leads from the root to this node']);
+
+// every edge to one of these nodes begins at another node
+const withOwner = (ownerByStableId, { edgeList, ...others }) => ({
+	...others,
+	edgeList: edgeList.map((edge) => ({ ...edge, fromStableId: ownerByStableId[edge.toStableId] || edge.fromStableId })),
+});
+const unplaced = (stableId, role) => `unread|${stableId}|${role}|no path leads from the root to this node`;
+
+checkEqual('a property of another class', compare(withOwner({ kind: 'Person' }, referenced)).lostList[0], declared);
+checkEqual('a class and its property that hold each other', compare(withOwner({ Pet: 'ab' }, referenced)).inventedList.slice(0, 2), [
+	unplaced('Pet', 'DmeClass'),
+	unplaced('ab', 'DmeProperty'),
+]);
+checkIncludes('a class that another class holds', compare(withOwner({ Pet: 'Person' }, referenced)).inventedList.join(), unplaced('Pet', 'DmeClass'));
 checkEqual('a role nobody reads', compare(withNode(makeNode('DmeOdd', 'odd', {}), referenced)).inventedList, [
-	'unread|odd|DmeOdd|nothing holds this node',
+	'unread|odd|DmeOdd|no rule reads this role',
 ]);
 checkEqual('an edge nobody reads', compare(withEdge(makeEdge('LIKES', 'kind', 'Person'), referenced)).inventedList, [
 	'unread|LIKES|kind|Person',
