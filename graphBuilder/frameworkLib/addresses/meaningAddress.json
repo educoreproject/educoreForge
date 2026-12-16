@@ -1,0 +1,9 @@
+{
+	"fileNote": "How a meaning (a hub card) address is read: <addressStart or curie>:<hubSegment>/hub/<hubReleaseSegment>/<addressSignature>. The website's address scheme (educore edc-uri, scheme edc-uri-2) owns these facts; they are copied here, not loaded. reservedWordList is every whole-segment literal of that scheme's templates: no part may be one, which keeps a meaning from reading as any other kind of address.",
+	"addressStart": "https://w3id.org/EDUcore/",
+	"curiePrefix": "edc",
+	"hubWord": "hub",
+	"literalCharacterList": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:",
+	"forbiddenSegmentTextList": ["", ".", ".."],
+	"reservedWordList": ["agent", "agents", "assertion", "cards", "decisionSchemaBlock", "domains", "elements", "hub", "hubs", "judge", "layer", "layers", "manifest", "manifests", "ontologies", "org", "q", "registry", "schemaBlock", "scheme", "sha256", "shapes", "standards"]
+}

@@ -1,0 +1,41 @@
+{
+	"fileNote": "What the derived rows of the published address file are made from. The website reads these rows instead of whole blocks, so every value here is part of what was published: change one and the rows of an old block are no longer what its new publish would write.",
+	"blockKindByName": {
+		"standardBase": "standardBase",
+		"relationship": "relationship"
+	},
+	"lineMarkerByKind": {
+		"node": "\"kind\":\"node\"",
+		"edge": "\"kind\":\"edge\""
+	},
+	"citationMarker": "\"decisionBlockHash\"",
+	"definitionPropertyNameList": ["definition", "description"],
+	"nodeJsonLeftOutFieldList": ["kind", "embedding", "embeddingRef", "embeddingModelVersion"],
+	"hubCardLabel": "HubReference",
+	"hubCardDefinitionPropertyListByTier": {
+		"value": ["valueDefinition", "propertyDefinition"],
+		"property": ["propertyDefinition"],
+		"term": ["termDefinition"]
+	},
+	"answerEdgeTypeList": ["EXACT_MATCH", "CLOSE_MATCH", "BROAD_MATCH", "NARROW_MATCH", "RELATED_MATCH", "DECLARED_CORRESPONDENCE"],
+	"declaredCorrespondenceEdgeType": "DECLARED_CORRESPONDENCE",
+	"predicateFormByMatchBasis": {
+		"standard": "skosPrefixed",
+		"crosswalk": "skosPrefixed",
+		"derived": "skosPrefixed",
+		"declaredIdentity": "skosPrefixed",
+		"declared": "asWritten",
+		"declaredNodeIdentity": "asWritten"
+	},
+	"setColumnByRole": {
+		"subject": "subject_id",
+		"recordId": "record_id"
+	},
+	"setCommentStart": "#",
+	"setObjectSourceVersionLineStart": "#object_source_version: ",
+	"blockFormByShape": {
+		"machine": "machine",
+		"setWithRecordId": "setWithRecordId",
+		"setWithoutRecordId": "setWithoutRecordId"
+	}
+}
