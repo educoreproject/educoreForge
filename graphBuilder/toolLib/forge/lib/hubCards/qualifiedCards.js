@@ -30,8 +30,10 @@ const makeQualifiedCards = ({ base, hubFacts, makePropertyCard, findRange }) => 
 
 	pairList
 		.filter(({ matchedList }) => matchedList.length === 1)
-		.forEach(({ classNode, typeProperty, matchedList: [property] }) => {
-			const range = findRange(property);
+		.map(({ classNode, typeProperty, matchedList: [property] }) => ({ classNode, typeProperty, property, range: findRange(property) }))
+		// The faults of a range were named when the property's plain cards were made.
+		.filter(({ range }) => range.faultList.length === 0)
+		.forEach(({ classNode, typeProperty, property, range }) => {
 			optionSetsOfProperty(typeProperty)
 				.flatMap(valuesOfOptionSet)
 				.forEach((qualifier) => makePropertyCard({ property, classNode, range, qualifier }));

@@ -134,13 +134,33 @@ const faultCaseList = [
 	[{ ...person, '@type': 'owl:Thing' }, 'the type "owl:Thing" has no rule'],
 	[{ ...person, '@id': 'no prefix' }, `an entry's @id is "no prefix"`],
 	[{ '@id': 'mu:Person', ...isClass }, 'mu:Person: it has no name'],
-	[{ ...person, 'rdfs:label': { fr: 'Personne' } }, `rdfs:label isn't a languageMap with en-US`],
+	[{ ...person, 'rdfs:label': { fr: 'Personne' } }, `rdfs:label isn't a languageMap with en-US alone`],
+	[{ ...person, 'rdfs:label': { 'en-US': 'Person', fr: 'Personne' } }, `rdfs:label isn't a languageMap with en-US alone`],
+	[null, 'entry 0 of @graph is null'],
 	[{ ...person, 'rdfs:subClassOf': 'mu:X' }, `rdfs:subClassOf isn't a referenceList`],
 ];
 faultCaseList.forEach(([entry, expectedText]) => {
 	taskList.push((args, next) => {
 		readEntries([entry], (err) => {
 			checkIncludes(expectedText, err, expectedText);
+			next('', args);
+		});
+	});
+});
+
+// References between its own terms that would be lost
+const [pupil, level, levels, first] = ['mu:Pupil', 'mu:level', 'mu:Levels', 'mu:first'].map((termId) =>
+	entryList.find((entry) => entry['@id'] === termId)
+);
+const referenceCaseList = [
+	['no rule', [person, { ...pupil, 'owl:equivalentClass': ['mu:Person'] }], 'mu:Pupil owl:equivalentClass mu:Person: no rule for a DmeClass that refers so to a DmeClass'],
+	['said from the other end only', [level, { ...levels, 'meta:hasConcept': ['mu:level'] }], "mu:Levels meta:hasConcept mu:level: mu:level doesn't say so with skos:inScheme"],
+	['said from both ends', [{ ...levels, 'meta:hasConcept': ['mu:first'] }, first], ''],
+];
+referenceCaseList.forEach(([what, graph, expectedText]) => {
+	taskList.push((args, next) => {
+		readEntries(graph, (err) => {
+			(expectedText ? checkIncludes : checkEqual)(what, err, expectedText);
 			next('', args);
 		});
 	});
