@@ -1,0 +1,7 @@
+{
+	"dollarsPerQuestion": 0,
+	"answerByElementName": {
+		"Lamp": { "cardName": "Lamp Name", "category": "strong", "predicate": "exactMatch" },
+		"Door": { "cardName": "Door Size", "category": "moderate", "predicate": "broadMatch" }
+	}
+}

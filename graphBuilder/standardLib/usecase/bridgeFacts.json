@@ -7,21 +7,30 @@
 			"sourceStandardKey": "usecase",
 			"targetStandardKey": "ceds",
 			"matchBasis": "declared",
-			"discriminator": ""
+			"discriminator": "",
+			"citedStandard": "CEDS",
+			"addressStart": "https://w3id.org/CEDStandards/terms/",
+			"statedTargetStart": "ceds:"
 		},
 		{
 			"pairingName": "usecaseCtdlasnCitationCtdlasnDeclaredCorrespondence",
 			"sourceStandardKey": "usecase",
 			"targetStandardKey": "ctdlasn",
 			"matchBasis": "declared",
-			"discriminator": ""
+			"discriminator": "",
+			"citedStandard": "CTDLASN",
+			"addressStart": "",
+			"statedTargetStart": ""
 		},
 		{
 			"pairingName": "usecaseCaseCitationCaseDeclaredCorrespondence",
 			"sourceStandardKey": "usecase",
 			"targetStandardKey": "case",
 			"matchBasis": "declared",
-			"discriminator": ""
+			"discriminator": "",
+			"citedStandard": "CASE",
+			"addressStart": "",
+			"statedTargetStart": ""
 		}
 	]
 }

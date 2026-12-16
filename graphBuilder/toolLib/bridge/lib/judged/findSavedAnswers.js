@@ -4,8 +4,9 @@
 // question. It is looked up once, and asked once.
 
 const { runAtMost } = require('../../../../frameworkLib/runAtMost');
+const { checkAnswer } = require('./checkAnswer');
 
-const findSavedAnswers = ({ stores, askedSubjectList, model }, callback) => {
+const findSavedAnswers = ({ stores, askedSubjectList, model, answerForm }, callback) => {
 	const questionByPromptHash = new Map(
 		askedSubjectList
 			.filter(({ question }) => question)
@@ -15,9 +16,17 @@ const findSavedAnswers = ({ stores, askedSubjectList, model }, callback) => {
 			]),
 	);
 
-	const lookUp = ({ question }, whenFound) => {
+	const lookUp = ({ question, subjectStableId }, whenFound) => {
 		const { promptHash, rendererVersion } = question;
-		stores.getJudgeAnswer({ promptHash, model, rendererVersion }, whenFound);
+		stores.getJudgeAnswer({ promptHash, model, rendererVersion }, (err, judgeAnswer) => {
+			if (err || !judgeAnswer) {
+				whenFound(err, null);
+				return;
+			}
+			checkAnswer({ question, model, judgeAnswer, answerForm }, (fault) =>
+				whenFound(fault && `${subjectStableId}: in the saved answer to ${promptHash}, ${fault}`, judgeAnswer),
+			);
+		});
 	};
 
 	const itemList = [...questionByPromptHash.values()];
