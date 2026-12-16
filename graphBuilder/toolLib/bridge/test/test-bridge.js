@@ -45,16 +45,21 @@ const runTests = ({ stores, runBridge, count, baseBlockRefIdByStandardKey }) => 
 	const ownId = run({ pairingName: 'toyJudged', pairingChanges: { guidanceList: ['Toy123 is right.'] } });
 	checkIncludes("the target's ID is in the question: refused", ownId.err, 'holds Toy123');
 
-	const penniless = run({ pairingName: 'toyJudged', spendGuard: makeSpendGuard({ spendLimit: 0 }) });
+	const askPenniless = (judgeName) =>
+		run({ pairingName: 'toyJudged', pairingChanges: { judgeName }, spendGuard: makeSpendGuard({ spendLimit: 0 }) });
+	const penniless = askPenniless('paidTableJudge');
 	checkIncludes('limit 0: how many', penniless.err, 'toyJudged: 3 questions have no saved answer');
 	checkIncludes('limit 0: which', penniless.err, 'toysource:door, toysource:lamp, toysource:sky');
-	checkEqual('nothing was asked', count('judgmentCacheEntries'), 0);
+	checkIncludes('a judge that names no cost', askPenniless('unpricedTableJudge').err, 'mostDollars');
+	checkIncludes('a cost below nothing', askPenniless('negativeTableJudge').err, 'mostDollars is -1');
+	checkEqual('nothing was asked', [count('judgmentCacheEntries'), count('paidCalls')], [0, 0]);
 
 	// --------------------------------------------------
 	// LINKS BY A JUDGE
 
-	const { err, report } = run({ pairingName: 'toyJudged' });
-	checkEqual('no error', err, '');
+	// This judge costs nothing, so a limit of 0 doesn't stop it.
+	const { err, report } = askPenniless('tableJudge');
+	checkEqual('a free judge at limit 0: no error', err, '');
 	const { schemaBlockRefId, ...counts } = report;
 	checkEqual('the report', counts, {
 		pairingName: 'toyJudged',
