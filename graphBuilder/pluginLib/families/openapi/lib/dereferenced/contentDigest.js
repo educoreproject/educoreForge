@@ -24,4 +24,4 @@ const contentDigest = ({ shape }) => {
 	return crypto.createHash('sha256').update(canonicalJson(content)).digest('hex');
 };
 
-module.exports = { contentDigest, isObject };
+module.exports = { contentDigest };

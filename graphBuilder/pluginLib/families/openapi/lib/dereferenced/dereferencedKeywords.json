@@ -1,9 +1,9 @@
 {
-	"fileNote": "Which keyword of a document without $ref is carried at which position, and how. A keyword that isn't in its position's table stops the forge and is named. 'class' is a component or an object that stands in the middle of another schema; 'codeList' a component that is only an enum; 'property' a property's own shape; 'items' what a list holds; 'branch' one member of a oneOf, anyOf or allOf. 'jsonText' carries any value as JSON. 'readElsewhere' is read by readClass.js, readProperty.js or readOptionList.js.",
+	"fileNote": "Which keyword of a document without $ref is carried at which position, and how. A keyword that isn't in its position's table stops the forge and is named. 'schema' is a component or an object that stands in the middle of another schema; 'codeList' a component that is only an enum; 'property' a property's own shape; 'items' what a list holds; 'branch' one member of a oneOf, anyOf or allOf. 'jsonText' carries any value as JSON. 'readElsewhere' is read by readClass.js, readProperty.js or readOptionList.js.",
 	"compositionKeywordList": ["oneOf", "anyOf", "allOf"],
 	"objectKeywordList": ["properties", "allOf", "anyOf", "oneOf", "definitions"],
 	"keywordTableByPosition": {
-		"class": {
+		"schema": {
 			"$schema": { "carriage": "nodeProperty", "propertyName": "jsonSchemaDialect", "valueKindList": ["string"] },
 			"version": { "carriage": "nodeProperty", "propertyName": "schemaVersion", "valueKindList": ["string"] },
 			"title": { "carriage": "nodeProperty", "propertyName": "schemaTitle", "valueKindList": ["string"] },
