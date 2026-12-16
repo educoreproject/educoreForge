@@ -11,8 +11,8 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const moduleFunction =
 	({ moduleName } = {}) =>
-	({ callPlugin, graphAccess, settings }) => {
-		const promote = promoteGraph({ callPlugin, graphAccess, settings, validateGraph: validate });
+	({ callPlugin, listPlugins, graphAccess, settings }) => {
+		const promote = promoteGraph({ callPlugin, listPlugins, graphAccess, settings, validateGraph: validate });
 		const actionByName = { promote, mayTearDown };
 
 		const run = ({ actionName, ...request }, callback) => {

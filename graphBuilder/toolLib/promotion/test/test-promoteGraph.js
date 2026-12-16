@@ -53,7 +53,7 @@ const makeCase = ({ wasStopped = false, problemListInTurn = [], renameError = ''
 		stopGraph: ({ graphName }, callback) => note(`stop ${graphName}`)({}, callback),
 	};
 	const validateGraph = (request, callback) => callback('', { problemList: problemListInTurn.shift() || [] });
-	return { doneList, recordList, promote: promoteGraph({ graphAccess, settings, validateGraph, callPlugin: undefined }) };
+	return { doneList, recordList, promote: promoteGraph({ graphAccess, settings, validateGraph, callPlugin: undefined, listPlugins: () => ['madeUpPets'] }) };
 };
 
 const aProblem = [{ ruleName: 'aRule', message: 'nodes without a name', count: 2, exampleList: ['x', 'y'] }];
@@ -106,6 +106,20 @@ addCase({ request: { newGraphName: 'DEMO_taken' } }, ({ err }) => {
 
 addCase({ request: { newGraphName: 'GOLD_pets', replacesGraphName: 'none' } }, ({ err }) => {
 	checkIncludes('a kind it cannot become', err, 'gold is made from goldEval');
+});
+
+addCase({ request: { newGraphName: 'GOLD_EVAL_pets', replacesGraphName: 'GOLD_nothere' } }, ({ err, doneList }) => {
+	checkIncludes('an old gold nobody knows', err, "what GOLD_nothere held isn't known: there is no file");
+	checkEqual('is found before the graph is opened', doneList, []);
+});
+
+// what is left of a demo that was torn down
+taskList.push((args, next) => {
+	fs.mkdirSync(path.join(promotionResultFolder, 'DEMO_again'));
+	next('', args);
+});
+addCase({ request: { newGraphName: 'DEMO_again' } }, ({ result }) => {
+	checkEqual("a demo's name can be used again", result.passed, true);
 });
 
 // the plugin's files are missing: one check refuses, and the two after it are still asked

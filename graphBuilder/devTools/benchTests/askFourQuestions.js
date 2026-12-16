@@ -6,7 +6,7 @@
 //         devTools/benchTests/askFourQuestions.js --graphName=DEV_... [--replacesGraphName=GOLD_...]
 //         [--promotionResultFolder=PATH] [--leftOutList=NAME,NAME] [--expectRefused=checkName,checkName]
 //
-// Without --replacesGraphName there is no old gold to compare with. With it, its promotionCheck.json is looked for in
+// Without --replacesGraphName there is no old gold to compare with, and nothingMissing wants every standard. With it, its promotionCheck.json is looked for in
 // --promotionResultFolder. It ends well when exactly the checks in --expectRefused refuse.
 
 const commandLineParser = require('qtools-parse-command-line');
@@ -16,6 +16,7 @@ const graphSettings = require('../../frameworkLib/graphAccess/test/graphSettings
 const { openPluginCaller } = require('../../frameworkLib/pluginCaller/pluginCaller');
 const { validate } = require('../../frameworkLib/validators/graph/graph');
 const { askChecks } = require('../../toolLib/promotion/lib/askChecks');
+const { readOldGold } = require('../../toolLib/promotion/lib/readOldGold');
 const { readGraphFacts } = require('../../toolLib/promotion/lib/readGraphFacts');
 const { kindList } = require('../../toolLib/promotion/lib/graphKindRules.json');
 
@@ -37,6 +38,10 @@ const { checkNameList } = kindList.find(({ kindName }) => kindName === 'gold');
 const taskList = new taskListPlus();
 
 taskList.push((args, next) => {
+	readOldGold({ settings, replacesGraphName: replacesGraphName[0] }, (err, result) => next(err, { ...args, ...result }));
+});
+
+taskList.push((args, next) => {
 	openPluginCaller(settings.plugins, (err, pluginCaller) => next(err, { ...args, ...pluginCaller }));
 });
 
@@ -49,12 +54,12 @@ taskList.push((args, next) => {
 });
 
 taskList.push((args, next) => {
-	const { graphHandle, graphFacts, callPlugin } = args;
+	const { graphHandle, graphFacts, oldGold, callPlugin, listPlugins } = args;
 	const question = {
-		...{ checkNameList, graphHandle, graphFacts, leftOutList, replacesGraphName: replacesGraphName[0] },
+		...{ checkNameList, graphHandle, graphFacts, leftOutList, oldGold },
 		writeRoundTrip: (oneStandard, callback) => callback(''),
 	};
-	askChecks({ graphAccess, callPlugin, settings, validateGraph: validate })(question, (err, answer) => {
+	askChecks({ graphAccess, callPlugin, listPlugins, settings, validateGraph: validate })(question, (err, answer) => {
 		graphHandle.close((closeErr) => next(err || closeErr, { ...args, answer }));
 	});
 });
