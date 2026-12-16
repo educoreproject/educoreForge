@@ -3,20 +3,20 @@
 	"forbiddenPatternList": [],
 	"pairingList": [
 		{
-			"linkKind": "family",
 			"pairingName": "ctdlqdataCtdlFamilyStructure",
 			"sourceStandardKey": "ctdlqdata",
 			"targetStandardKey": "ctdl",
 			"matchBasis": "structural",
-			"provenanceSource": "ctdlFamilyStructure"
+			"provenanceSource": "ctdlFamilyStructure",
+			"discriminator": ""
 		},
 		{
-			"linkKind": "family",
 			"pairingName": "ctdlqdataCtdlasnFamilyStructure",
 			"sourceStandardKey": "ctdlqdata",
 			"targetStandardKey": "ctdlasn",
 			"matchBasis": "structural",
-			"provenanceSource": "ctdlFamilyStructure"
+			"provenanceSource": "ctdlFamilyStructure",
+			"discriminator": ""
 		}
 	]
 }

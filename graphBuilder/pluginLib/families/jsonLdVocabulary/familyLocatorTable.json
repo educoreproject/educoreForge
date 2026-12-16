@@ -1,0 +1,20 @@
+{
+	"structureLocatorList": [
+		{ "locator": "schema:domainIncludes", "edgeType": "HAS_PROPERTY", "direction": "targetToSource" },
+		{ "locator": "schema:rangeIncludes", "edgeType": "REFERENCES", "direction": "sourceToTarget" },
+		{ "locator": "rdfs:subClassOf", "edgeType": "SUBCLASS_OF", "direction": "sourceToTarget" },
+		{ "locator": "meta:targetScheme", "edgeType": "HAS_OPTION_SET", "direction": "sourceToTarget" },
+		{ "locator": "meta:domainFor", "edgeType": "HAS_PROPERTY", "direction": "sourceToTarget" }
+	],
+	"correspondenceLocatorList": [
+		"owl:equivalentClass",
+		"owl:equivalentProperty",
+		"owl:sameAs",
+		"rdfs:subPropertyOf",
+		"skos:exactMatch",
+		"skos:closeMatch",
+		"skos:broadMatch",
+		"skos:narrowMatch",
+		"skos:relatedMatch"
+	]
+}
