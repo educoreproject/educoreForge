@@ -1,6 +1,6 @@
 'use strict';
 
-// Opens what the gold has for two standards: their base blocks, and each relationship block between
+// Finds and opens what the gold has for two standards: their base blocks, and each relationship block between
 // them with its saved decisions. It only reads.
 
 const Database = require('better-sqlite3');
@@ -14,6 +14,12 @@ const findGoldBase = ({ standardKey }) =>
 	goldBlockList.find(
 		({ blockType, subject }) =>
 			blockType === 'standardBase' && subject.startsWith(`${standardKey}@`),
+	);
+
+const findGoldLayer = ({ standardKey, layerKey }) =>
+	goldBlockList.find(
+		({ blockType, subject }) =>
+			blockType === 'layer' && subject.startsWith(`${standardKey}@`) && subject.includes(`_layer_${layerKey}@`),
 	);
 
 const findGoldRelationshipList = ({ sourceKey, targetKey }) =>
@@ -86,4 +92,4 @@ const openGoldPair = ({ databaseFilePath, sourceKey, targetKey }, callback) => {
 	});
 };
 
-module.exports = { openGoldPair, makeVectorReader, findGoldBase, findGoldRelationshipList };
+module.exports = { openGoldPair, makeVectorReader, findGoldBase, findGoldLayer, findGoldRelationshipList };
