@@ -19,8 +19,9 @@ program's `-publishManifest`, run on the same manifest into its own empty file, 
 
 - **IEEE 1484.20.3 Shareable Competency Definitions (SCD)**, open-source working draft, IEEE LTSC scd-staging at commit
   `439f092f`. Apache License 2.0; see `standardLib/scd/sourceFiles/01/LICENSE`, `AUTHORS.md` and `README_PROVENANCE.md`.
-  That provenance file records one open question (critique pass 1, F10): whether the Apache grant covers the standard's
-  text itself. The definitions in this file are that text.
+  That provenance file records critique pass 1's question F10: whether the Apache grant covers the standard's text
+  itself (the definitions in this file are that text). **Settled by TQ's ruling of 2026-12-16:** he allowed SCD's
+  downloads in answer to a question that named this doubt; the downloads tool's licence-hold rules row records it.
 - **DCMI Metadata Terms**, issued 2020-01-20, Dublin Core Metadata Initiative. Creative Commons Attribution 4.0
   International, https://creativecommons.org/licenses/by/4.0/ ; see `standardLib/dcterms/sourceFiles/01/NOTICE`.
   Changes: the terms are reshaped into graph rows and vectors; their text is not changed.
