@@ -14,7 +14,7 @@ const moduleFunction =
 	({ moduleName } = {}) =>
 	({ database }) => {
 		const findId = ({ kind, shortId }, callback) => {
-			if (shortId.length < fewestCharacters) {
+			if (!shortId || shortId.length < fewestCharacters) {
 				callback(`${moduleName}: ${shortId} is too short. Give the first ${fewestCharacters} characters of the ID or more`);
 				return;
 			}

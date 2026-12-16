@@ -6,6 +6,7 @@ const crypto = require('crypto');
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
+const { makeGraph } = require('../makeGraph');
 const { findWholeIds, findManifestId } = require('../findWholeIds');
 
 const shortLength = 8;
@@ -79,8 +80,8 @@ const moduleFunction =
 				next('', args);
 				return;
 			}
-			const request = { actionName: 'replay', manifestId: args.manifest.manifestId };
-			toolByName.replay.run(request, (err, graph) => next(err, { ...args, graph }));
+			const request = { replay: toolByName.replay, manifestId: args.manifest.manifestId };
+			makeGraph(request, (err, graph) => next(err, { ...args, graph }));
 		});
 
 		pipeRunner(taskList.getList(), {}, (err, { manifest, graph } = {}) =>

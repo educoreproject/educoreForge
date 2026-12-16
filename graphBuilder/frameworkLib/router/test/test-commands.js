@@ -232,6 +232,15 @@ runCommand(
 			['promotion'],
 		]),
 );
+runCommand(
+	{ commandName: 'makeFromBlocks', command: { ...listOfBlocks, replay: true }, answerByToolName: { replay: () => 'no daemon' } },
+	({ err }) =>
+		checkEqual(
+			'the manifest is saved, and the graph fails',
+			err,
+			'manifest new mani is saved. Making its graph: no daemon. To try again: graphBuilder -replay --manifestId=new mani',
+		),
+);
 runCommand({ commandName: 'list', command: {}, answerByToolName: { replay: () => 'no daemon' } }, ({ err, result }) =>
 	checkEqual('list without Docker', [err, result], [
 		'',

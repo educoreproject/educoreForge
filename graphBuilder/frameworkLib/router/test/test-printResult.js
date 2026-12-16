@@ -15,19 +15,25 @@ const runChecks = () => {
 	const { checkEqual, finish } = require('../../../test/testKit');
 
 	const result = {
-		manifestId: 'abc',
+		manifestId: '0123456789abcdef'.repeat(4),
 		graph: { graphName: 'DEV_a', nodeCount: 3 },
-		blockList: [{ subject: 'a', size: 1, requires: ['x'] }, { subject: 'b', size: 2 }],
-		leftOutList: [],
+		blockList: [{ subject: 'a', size: 1, requires: ['x'] }, { subject: 'bcdefghi', size: 2 }],
+		memberList: [{ subject: 'a', description: 'again a' }],
+		leftOutList: ['c'],
 	};
-	const expectedText = `manifestId: abc
+	const expectedText = `manifestId: 01234567
 graph:
     graphName: DEV_a
     nodeCount: 3
 blockList: 2
-    subject a, size 1
-    subject b, size 2
-leftOutList: 0
+    subject   size  requires
+    a         1     (1)
+    bcdefghi  2     -
+memberList: 1
+    subject
+    a
+leftOutList: 1
+    c
 `;
 	const writtenList = [];
 	const outputStream = {

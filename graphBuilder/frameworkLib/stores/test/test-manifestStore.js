@@ -2,7 +2,8 @@
 
 const Database = require('better-sqlite3');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
-const { makeTestStores, makeBaseBlock, countRows } = require('./makeTestStores');
+const { makeTestStores, countRows } = require('./makeTestStores');
+const { makeBaseBlock } = require('../../validators/test/madeUpThings');
 const { sha256 } = require('../lib/sha256');
 
 makeTestStores(({ stores, databaseFilePath, publishedAddressFilePath }) => {
@@ -29,6 +30,11 @@ makeTestStores(({ stores, databaseFilePath, publishedAddressFilePath }) => {
 	stores.saveManifest({ ...manifest, memberList: [{ schemaBlockRefId: 'gone', position: 0, description: 'd' }] }, (err) => {
 		checkIncludes('a block is missing: refused', err, 'there is no block gone');
 		checkEqual('nothing was saved', countRows({ databaseFilePath, tableName: 'manifests' }), 0);
+	});
+	stores.saveManifest({ ...manifest, recipeHash: 'short' }, (err) => checkIncludes('a wrong field', err, 'two: pattern'));
+	stores.saveManifest({ ...manifest, memberList: manifest.memberList.slice(1) }, (err) => {
+		checkIncludes('a gap in the positions', err, 'positionsRunFromZero');
+		checkEqual('still nothing was saved', countRows({ databaseFilePath, tableName: 'manifests' }), 0);
 	});
 	stores.saveManifest(manifest, (err, result) =>
 		checkEqual('saved', [err, result], ['', { manifestId: expectedId, alreadySaved: false }]),
@@ -86,6 +92,11 @@ makeTestStores(({ stores, databaseFilePath, publishedAddressFilePath }) => {
 	});
 	stores.deleteManifest({ manifestId: laterId }, (err, result) => checkEqual('deleted', [err, result], ['', { deleted: true }]));
 	stores.deleteManifest({ manifestId: laterId }, (err) => checkIncludes('it is gone', err, 'there is no such manifest'));
+
+	const database = new Database(databaseFilePath);
+	database.prepare('UPDATE manifestBlocks SET position = 7 WHERE position = 1').run();
+	stores.getManifest({ manifestId: expectedId }, (err) => checkIncludes('members that do not give the ID', err, 'idMatchesMembers'));
+	database.close();
 
 	const publishedAddressDatabase = new Database(publishedAddressFilePath);
 	publishedAddressDatabase.prepare('INSERT INTO publishedManifests VALUES (?)').run(expectedId);

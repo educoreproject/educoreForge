@@ -3,21 +3,14 @@
 // Manifests and their members.
 
 const { attempt, attemptTransaction } = require('./attempt');
-const { sha256 } = require('./sha256');
+const { findFault, requireValid } = require('./requireValid');
+const { manifestIdFor } = require('../../validators/manifest/lib/manifestId');
+const manifestValidator = require('../../validators/manifest/manifest');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const manifestColumnText = `refId AS manifestId, name, description, recipeName, recipeHash, recipeFileName,
 	basedOnManifestRefId AS basedOnManifestId, createdAt`;
-
-// The members and their positions, and nothing else, decide the ID.
-const manifestIdFor = ({ memberList }) =>
-	sha256(
-		memberList
-			.map(({ schemaBlockRefId, position }) => `${schemaBlockRefId}:${position}`)
-			.sort()
-			.join('\n'),
-	);
 
 // A column without a value is a field that is absent.
 const withoutNulls = (row) => Object.fromEntries(Object.entries(row).filter(([, columnValue]) => columnValue !== null));
@@ -25,21 +18,38 @@ const withoutNulls = (row) => Object.fromEntries(Object.entries(row).filter(([, 
 const moduleFunction =
 	({ moduleName } = {}) =>
 	({ database, isManifestPublished }) => {
+		const askValidator = ({ manifest }) =>
+			findFault({ what: manifest.name, validate: manifestValidator.validate, request: { manifest } });
+
+		// What the validator wants to know of each block is in the block's row.
+		const addBlockFacts = ({ requires, ...member }) => ({
+			...withoutNulls(member),
+			...(requires !== null && { requiredSchemaBlockRefIdList: JSON.parse(requires) }),
+		});
+
 		// --------------------------------------------------
 		// SAVE
 
 		const saveManifest = ({ memberList, ...manifest }, callback) => {
 			const manifestId = manifestIdFor({ memberList });
+			const doing = `${moduleName}: saving manifest ${manifestId}`;
+
+			const askAboutMembers = () => {
+				const statement = database.prepare('SELECT kind AS blockType, subject, requires FROM blocks WHERE refId = ?');
+				const factsList = memberList.map(({ schemaBlockRefId }) => statement.get(schemaBlockRefId));
+				const missingList = memberList.filter((member, index) => !factsList[index]);
+				if (missingList.length > 0) {
+					return `there is no block ${missingList.map(({ schemaBlockRefId }) => schemaBlockRefId).join(', ')}`;
+				}
+				const positionedList = memberList
+					.map(({ schemaBlockRefId, position, description, producedByRecipeName }, index) =>
+						addBlockFacts({ schemaBlockRefId, position, description, producedByRecipeName, ...factsList[index] }),
+					)
+					.sort((first, second) => first.position - second.position);
+				return askValidator({ manifest: { ...manifest, manifestId, memberList: positionedList } });
+			};
 
 			const saveAll = () => {
-				const blockStatement = database.prepare('SELECT 1 FROM blocks WHERE refId = ?');
-				const missingList = memberList
-					.map(({ schemaBlockRefId }) => schemaBlockRefId)
-					.filter((schemaBlockRefId) => !blockStatement.get(schemaBlockRefId));
-				if (missingList.length > 0) {
-					return { refusal: `there is no block ${missingList.join(', ')}` };
-				}
-
 				const { changes } = database
 					.prepare(
 						`INSERT INTO manifests (refId, name, description, recipeName, recipeHash, recipeFileName, basedOnManifestRefId)
@@ -68,10 +78,15 @@ const moduleFunction =
 				return { alreadySaved: false };
 			};
 
-			attemptTransaction(
-				{ database, doing: `${moduleName}: saving manifest ${manifestId}`, work: saveAll },
-				(err, outcome) => callback(err, err ? undefined : { manifestId, alreadySaved: outcome.alreadySaved }),
-			);
+			requireValid({ doing, questionList: [askAboutMembers] }, (faultErr) => {
+				if (faultErr) {
+					callback(faultErr);
+					return;
+				}
+				attemptTransaction({ database, doing, work: saveAll }, (err, outcome) =>
+					callback(err, err ? undefined : { manifestId, alreadySaved: outcome.alreadySaved }),
+				);
+			});
 		};
 
 		// --------------------------------------------------
@@ -99,16 +114,11 @@ const moduleFunction =
 					callback(`${moduleName}: there is no manifest ${manifestId}`);
 					return;
 				}
-				const memberList = found.memberRowList.map(({ requires, ...member }) => ({
-					...withoutNulls(member),
-					...(requires !== null && { requiredSchemaBlockRefIdList: JSON.parse(requires) }),
-				}));
-				const membersGive = manifestIdFor({ memberList });
-				if (membersGive !== manifestId) {
-					callback(`${moduleName}: the members of manifest ${manifestId} give the ID ${membersGive}`);
-					return;
-				}
-				callback('', { ...withoutNulls(found.manifest), memberList });
+				const manifest = { ...withoutNulls(found.manifest), memberList: found.memberRowList.map(addBlockFacts) };
+				const doing = `${moduleName}: reading manifest ${manifestId}`;
+				requireValid({ doing, questionList: [() => askValidator({ manifest })] }, (faultErr) =>
+					callback(faultErr, faultErr ? undefined : manifest),
+				);
 			});
 		};
 

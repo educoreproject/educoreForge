@@ -5,6 +5,7 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const { runAtMost } = require('../../../runAtMost');
+const { makeGraph } = require('../makeGraph');
 const { findManifestId } = require('../findWholeIds');
 const { checkRecipe } = require('../checkRecipe');
 const { readRecipe } = require('../recipe/readRecipe');
@@ -139,8 +140,8 @@ const moduleFunction =
 				next('', args);
 				return;
 			}
-			const request = { actionName: 'replay', manifestId: args.manifest.manifestId };
-			toolByName.replay.run(request, (err, graph) => next(err, { ...args, graph }));
+			const request = { replay: toolByName.replay, manifestId: args.manifest.manifestId };
+			makeGraph(request, (err, graph) => next(err, { ...args, graph }));
 		});
 
 		pipeRunner(taskList.getList(), {}, (err, { manifest, forgedList, bridgedList, graph } = {}) => {
