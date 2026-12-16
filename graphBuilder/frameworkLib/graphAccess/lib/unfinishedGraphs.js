@@ -1,7 +1,8 @@
 'use strict';
 
 // The graphs this program is making and hasn't finished, in a file that watcher.sh reads when the program
-// is gone. Each is the random ID that createGraph puts in a label of the container it makes. An entry must be in the file before its container exists, so the writing doesn't wait its turn.
+// is gone. Each is the random ID that createGraph puts in a label of the container it makes. An entry must
+// be in the file before its container exists, so the writing doesn't wait its turn.
 
 const { spawn } = require('child_process');
 const fs = require('fs');
