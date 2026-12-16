@@ -97,14 +97,47 @@ const readVectors = ({ nodeList, getVectorList }, callback) => {
 // --------------------------------------------------
 // THE NEAREST
 
+// The same sums as cosineOf makes, in the same order, so each score is the same to the last bit. Four
+// at a time take about half as long, and a large bridge compares hundreds of millions of vectors.
+const cosinesOfFour = (left, [first, second, third, fourth]) => {
+	const leftList = left.numberList;
+	const firstList = first.numberList;
+	const secondList = second.numberList;
+	const thirdList = third.numberList;
+	const fourthList = fourth.numberList;
+	let firstSum = 0;
+	let secondSum = 0;
+	let thirdSum = 0;
+	let fourthSum = 0;
+	for (let position = 0; position < leftList.length; position++) {
+		const number = leftList[position];
+		firstSum += number * firstList[position];
+		secondSum += number * secondList[position];
+		thirdSum += number * thirdList[position];
+		fourthSum += number * fourthList[position];
+	}
+	return [
+		firstSum / (left.length * first.length),
+		secondSum / (left.length * second.length),
+		thirdSum / (left.length * third.length),
+		fourthSum / (left.length * fourth.length),
+	];
+};
+
 const findNearest = ({ vector, vectorByStableId, limit, minScore }) => {
 	const bestList = [];
-	vectorByStableId.forEach((otherVector, stableId) => {
-		const score = cosineOf(vector, otherVector);
-		if (score >= minScore) {
-			putInOrder({ bestList, hit: { stableId, score }, limit });
-		}
-	});
+	const stableIdList = [...vectorByStableId.keys()];
+	const otherList = [...vectorByStableId.values()];
+	for (let start = 0; start < otherList.length; start += 4) {
+		const group = otherList.slice(start, start + 4);
+		const scoreList =
+			group.length === 4 ? cosinesOfFour(vector, group) : group.map((other) => cosineOf(vector, other));
+		scoreList.forEach((score, offset) => {
+			if (score >= minScore) {
+				putInOrder({ bestList, hit: { stableId: stableIdList[start + offset], score }, limit });
+			}
+		});
+	}
 	return bestList;
 };
 
