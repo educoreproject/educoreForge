@@ -1,0 +1,9 @@
+[
+	"scd:CompetencyDefinition/competencyStatement",
+	"scd:CompetencyDefinition/typeLabel",
+	"scd:ResourceAssociation/weight",
+	"scd:RubricCriterion/category",
+	"scd:RubricCriterion/weight",
+	"scd:RubricCriterionLevel/feedback",
+	"scd:RubricCriterionLevel/score"
+]
