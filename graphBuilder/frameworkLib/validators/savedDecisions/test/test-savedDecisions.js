@@ -57,7 +57,14 @@ const textDamageList = [
 	return { ruleName, what, request: requestFor(decisionText) };
 });
 
-const damageList = [...textDamageList, ...partsDamageList];
+const notUtf8 = Buffer.from(rightText.replace('it says so', 'it says s~'));
+notUtf8[notUtf8.indexOf('~')] = 0xff;
+
+const damageList = [
+	...textDamageList,
+	{ ruleName: 'threePartsInOrder', what: 'not UTF-8', request: { decisionBuffer: notUtf8 } },
+	...partsDamageList,
+];
 checkDamages({ validate, rightRequest: requestFor(rightText), damageList });
 
 // checkFields finds a broken group under the name fieldGroup.
