@@ -1,0 +1,132 @@
+'use strict';
+
+// A release's source folder as plain data:
+//
+//     schemaFileList        the folder's schema files, by name
+//     donorSchemaFileList   later editions of its libraries, whose documentation it may borrow
+//     releaseManifest       releaseManifestEntry.json: which files make the release, and its dates
+
+const fs = require('fs');
+const path = require('path');
+const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+
+const { runAtMost } = require('../../../../../frameworkLib/runAtMost');
+const { readSchemaFile } = require('./readSchemaFile');
+const { listReferences } = require('../references/listReferences');
+const { makeReferenceResolver } = require('../references/makeReferenceResolver');
+
+const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
+
+const openFileLimit = 4;
+const shownFaultCount = 10;
+const donorInputNamePrefix = 'documentationDonor:';
+
+const parseJson = ({ jsonText }) => {
+	try {
+		return { err: '', document: JSON.parse(jsonText) };
+	} catch (parseError) {
+		return { err: parseError.message };
+	}
+};
+
+const findReferenceFaults = ({ schemaFileList }) => {
+	const { faultList, resolveReference } = makeReferenceResolver({ schemaFileList });
+	const unresolvedFaultList = schemaFileList
+		.flatMap((schemaFile) => listReferences({ schemaFile }))
+		.map((reference) => resolveReference(reference).err)
+		.filter((err) => err);
+	return [...faultList, ...unresolvedFaultList];
+};
+
+const moduleFunction =
+	({ moduleName } = {}) =>
+	({ sourcePath, extraSourcePathByName }, callback) => {
+		const taskList = new taskListPlus();
+
+		// --------------------------------------------------
+		// THE RELEASE'S SCHEMA FILES
+
+		taskList.push((args, next) => {
+			fs.readdir(args.sourcePath, (readError, fileNameList) => {
+				if (readError) {
+					next(`${moduleName}: ${readError.message}`);
+					return;
+				}
+				const schemaFileNameList = fileNameList.filter((fileName) => fileName.endsWith('.xsd')).sort();
+				if (schemaFileNameList.length === 0) {
+					next(`${moduleName}: no .xsd file in ${args.sourcePath}`);
+					return;
+				}
+				next('', { ...args, schemaFileNameList });
+			});
+		});
+
+		taskList.push((args, next) => {
+			const itemList = args.schemaFileNameList.map((fileName) => ({ filePath: path.join(args.sourcePath, fileName) }));
+			const localCallback = (err, schemaFileList) => {
+				if (err) {
+					next(`${moduleName}: ${err}`);
+					return;
+				}
+				next('', { ...args, schemaFileList });
+			};
+			runAtMost({ limit: openFileLimit, itemList, worker: readSchemaFile }, localCallback);
+		});
+
+		taskList.push((args, next) => {
+			const faultList = findReferenceFaults(args);
+			if (faultList.length) {
+				next(`${moduleName}: ${faultList.length} names without one meaning\n${faultList.slice(0, shownFaultCount).join('\n')}`);
+				return;
+			}
+			next('', args);
+		});
+
+		// --------------------------------------------------
+		// THE DONORS, IF IT HAS ANY
+
+		taskList.push((args, next) => {
+			const itemList = Object.keys(args.extraSourcePathByName)
+				.filter((inputName) => inputName.startsWith(donorInputNamePrefix))
+				.sort()
+				.map((inputName) => ({ filePath: args.extraSourcePathByName[inputName] }));
+			const localCallback = (err, donorSchemaFileList) => {
+				if (err) {
+					next(`${moduleName}: donor ${err}`);
+					return;
+				}
+				next('', { ...args, donorSchemaFileList });
+			};
+			runAtMost({ limit: openFileLimit, itemList, worker: readSchemaFile }, localCallback);
+		});
+
+		// --------------------------------------------------
+		// THE RELEASE'S MANIFEST ENTRY
+
+		taskList.push((args, next) => {
+			const { releaseManifestEntry: manifestPath } = args.extraSourcePathByName;
+			fs.readFile(manifestPath, 'utf8', (readError, jsonText) => {
+				if (readError) {
+					next(`${moduleName}: ${readError.message}`);
+					return;
+				}
+				const { err, document: releaseManifest } = parseJson({ jsonText });
+				if (err) {
+					next(`${moduleName}: ${manifestPath}: ${err}`);
+					return;
+				}
+				next('', { ...args, releaseManifest });
+			});
+		});
+
+		pipeRunner(taskList.getList(), { sourcePath, extraSourcePathByName }, (err, args) => {
+			if (err) {
+				callback(err);
+				return;
+			}
+			const { schemaFileList, donorSchemaFileList, releaseManifest } = args;
+			callback('', { parsed: { schemaFileList, donorSchemaFileList, releaseManifest } });
+		});
+	};
+
+module.exports = moduleFunction({ moduleName });

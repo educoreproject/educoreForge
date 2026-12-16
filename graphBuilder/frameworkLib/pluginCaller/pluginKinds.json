@@ -1,0 +1,10 @@
+{
+	"kindList": [
+		{ "pluginKind": "forge", "folderName": "standardLib", "fileName": "forge.js" },
+		{ "pluginKind": "bridge", "folderName": "standardLib", "fileName": "bridge.js" },
+		{ "pluginKind": "promotion", "folderName": "standardLib", "fileName": "promotion.js", "innerFolderName": "layers" },
+		{ "pluginKind": "judge", "folderName": "judgeLib", "fileName": "judge.js" },
+		{ "pluginKind": "question", "folderName": "questionLib", "fileName": "question.js" },
+		{ "pluginKind": "search", "folderName": "searchLib", "fileName": "search.js" }
+	]
+}

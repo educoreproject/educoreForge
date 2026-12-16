@@ -1,0 +1,51 @@
+{
+	"pluginKind": "judge",
+	"methodList": [
+		{
+			"methodName": "describeJudge",
+			"resultFieldList": [
+				{ "fieldName": "model", "valueType": "string", "required": true, "pattern": "^.+#judgeConfig:[0-9a-f]{64}$" },
+				{ "fieldName": "judgeKind", "valueType": "string", "required": true },
+				{ "fieldName": "judgeSettings", "valueType": "object", "required": true, "fieldList": [
+					{ "fieldName": "judgeTemperaturePolicy", "valueType": "any", "required": true },
+					{ "fieldName": "judgeMaxTokens", "valueType": "any", "required": true },
+					{ "fieldName": "judgeCategoryFloorByCategory", "valueType": "object", "required": true },
+					{ "fieldName": "judgeToolSchemaSha256", "valueType": "string", "required": true, "pattern": "^[0-9a-f]{64}$" }
+				] },
+				{ "fieldName": "mappingSource", "valueType": "string", "required": true },
+				{ "fieldName": "answerFormNameList", "valueType": "stringList", "required": true },
+				{ "fieldName": "maxConcurrency", "valueType": "wholeNumber", "required": true }
+			]
+		},
+		{
+			"methodName": "estimateCost",
+			"resultFieldList": [
+				{ "fieldName": "mostDollars", "valueType": "number", "required": true }
+			]
+		},
+		{
+			"methodName": "ask",
+			"resultFieldList": [
+				{ "fieldName": "judgeAnswer", "valueType": "object", "required": true },
+				{ "fieldName": "callList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "provider", "valueType": "string", "required": true },
+					{ "fieldName": "model", "valueType": "string", "required": true },
+					{ "fieldName": "inputTokens", "valueType": "wholeNumber", "required": true },
+					{ "fieldName": "outputTokens", "valueType": "wholeNumber", "required": true },
+					{ "fieldName": "dollars", "valueType": "number", "required": true },
+					{ "fieldName": "outcome", "valueType": "string", "required": true, "allowedValueList": ["answered","unknown"] }
+				] }
+			],
+			"errorResultFieldList": [
+				{ "fieldName": "callList", "valueType": "objectList", "required": true, "fieldList": [
+					{ "fieldName": "provider", "valueType": "string", "required": true },
+					{ "fieldName": "model", "valueType": "string", "required": true },
+					{ "fieldName": "inputTokens", "valueType": "wholeNumber", "required": true },
+					{ "fieldName": "outputTokens", "valueType": "wholeNumber", "required": true },
+					{ "fieldName": "dollars", "valueType": "number", "required": true },
+					{ "fieldName": "outcome", "valueType": "string", "required": true, "allowedValueList": ["answered","unknown"] }
+				] }
+			]
+		}
+	]
+}

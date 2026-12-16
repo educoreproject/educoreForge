@@ -1,0 +1,20 @@
+{
+	"fileNote": "The parts of a node's search text, in order, for each role. Where a part has two names, the second is used when the first is empty. An option value's owner is there twice: the saved vectors depend on it.",
+	"partListByRole": {
+		"DmeStandardRoot": [["standardName"], ["name"]],
+		"DmeClass": [["standardName"], ["owningName"], ["name"]],
+		"DmeSupport": [["standardName"], ["owningName"], ["name"]],
+		"DmeProperty": [["owningClassName", "owningName"], ["name"]],
+		"DmeOptionSet": [["owningClassName", "owningName"], ["name"]],
+		"DmeOptionValue": [["owningClassName"], ["owningName", "optionSetName"], ["optionSetName"], ["name"]],
+		"DmeUseCase": [["standardName"], ["shortName"], ["name"]],
+		"DmeUserStory": [["standardName"], ["actorName"], ["name"]],
+		"DmeDataReference": [["standardName"], ["referenceKind"], ["name"]],
+		"DmeActor": [["standardName"], ["name"]],
+		"DmeCondition": [["standardName"], ["name"]],
+		"DmeEvent": [["standardName"], ["name"]],
+		"DmeValueDriver": [["standardName"], ["name"]],
+		"DmeSubject": [["standardName"], ["name"]],
+		"DmeResource": [["standardName"], ["name"]]
+	}
+}
