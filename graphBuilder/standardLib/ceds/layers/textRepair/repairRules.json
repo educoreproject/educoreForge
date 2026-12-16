@@ -1,0 +1,22 @@
+{
+	"tablesFileName": "CEDS-IDS.sql",
+	"rowsFileName": "Populate-CEDS-Ref-Tables.sql",
+	"rowsEncoding": "windows-1252",
+	"repairRuleName": "idsReferenceRowByIdJoinOneCharacterPerReplacementCharacter",
+	"notOwnTextLabelList": ["HubReference", "HubDefinition"],
+	"notOwnTextRoleList": ["DmeEmbedText"],
+	"copiedPropertyNameList": ["path", "searchText"],
+	"columnNameByPropertyName": {
+		"name": "Description",
+		"prefLabel": "Description",
+		"definition": "Definition",
+		"description": "Definition"
+	},
+	"reasonByCase": {
+		"notAnOptionValue": "notAnOptionValue",
+		"noColumn": "propertyHasNoIdsColumn",
+		"noRow": "noIdsReferenceRowByIdJoin",
+		"otherText": "idsTextDiffersBeyondTheDamage",
+		"severalTexts": "moreThanOneIdsText"
+	}
+}
