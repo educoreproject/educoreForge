@@ -121,19 +121,28 @@ checkIncludes('an end never made', faultOfEdge({ toStableId: 's:nobody' }), 's:n
 // --------------------------------------------------
 // WHEN THE PLUGIN STOPS, ITS FAULT AND THE KIT'S ARE BOTH NAMED
 
-const answerByMethodName = {
-	describeRoot: (request, callback) => callback('', {}),
-	buildGraph: ({ graphKit }, callback) => {
-		graphKit.makeNode({ ...goodNode, name: '' });
-		graphKit.addEdge({ edgeType: 'HAS_CLASS', fromStableId: 's:root', toStableId: 's:neverMade' });
-		callback('the source has a fault');
-	},
+const buildWith = (makeThings, callback) => {
+	const answerByMethodName = {
+		describeRoot: (request, done) => done('', {}),
+		buildGraph: ({ graphKit }, done) => {
+			makeThings(graphKit);
+			done('the source has a fault');
+		},
+	};
+	const callPlugin = ({ methodName, request }, done) => answerByMethodName[methodName](request, done);
+	makeBuildNodes({ callPlugin })({ standardKey: 'sample', standardFacts, parsed: {}, versionFacts }, callback);
 };
-const callPlugin = ({ methodName, request }, callback) => answerByMethodName[methodName](request, callback);
 
-makeBuildNodes({ callPlugin })({ standardKey: 'sample', standardFacts, parsed: {}, versionFacts }, (err) => {
+const makeFaultyNode = (graphKit) => graphKit.makeNode({ ...goodNode, name: '' });
+const makeLooseEdge = (graphKit) =>
+	graphKit.addEdge({ edgeType: 'HAS_CLASS', fromStableId: 's:root', toStableId: 's:neverMade' });
+
+buildWith(makeFaultyNode, (err) => {
 	checkIncludes('the plugin stopped', err, 'the source has a fault');
 	checkIncludes('and the kit had a fault', err, 's:person');
-	checkTrue('what it never reached is no fault', !err.includes('s:neverMade'));
-	finish();
+
+	buildWith(makeLooseEdge, (looseError) => {
+		checkTrue('what it never reached is no fault', !looseError.includes('s:neverMade'));
+		finish();
+	});
 });
