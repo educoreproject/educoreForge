@@ -6,10 +6,8 @@ const { sha256, compareText, writeCompactText } = require('./compactText');
 const { describeGeneration } = require('./generation');
 const { countRecords } = require('./countRecords');
 const edgeTypeByPredicate = require('./edgeTypeByPredicate.json');
-const {
-	headerFieldList,
-	recordSortKeyList,
-} = require('../../../frameworkLib/validators/savedDecisions/savedDecisions.specification.json');
+const { writeDecisionText } = require('../../../frameworkLib/validators/savedDecisions/lib/decisionText');
+const { recordSortKeyList } = require('../../../frameworkLib/validators/savedDecisions/savedDecisions.specification.json');
 
 const makeHeader = ({ pairing, pair, linkFacts, decisionRecordList }) => {
 	const { source, target } = pair;
@@ -49,14 +47,6 @@ const makeHeader = ({ pairing, pair, linkFacts, decisionRecordList }) => {
 	};
 };
 
-// The header's fields come in the order of the specification, the names inside each in alphabetical order.
-const writeHeaderText = ({ header }) => {
-	const fieldTextList = headerFieldList
-		.filter(({ fieldName }) => header[fieldName] !== undefined)
-		.map(({ fieldName }) => `${JSON.stringify(fieldName)}:${writeCompactText(header[fieldName])}`);
-	return `{${fieldTextList.join(',')}}`;
-};
-
 const compareRecords = (left, right) => {
 	const decidingName = recordSortKeyList.find((fieldName) => left[fieldName] !== right[fieldName]);
 	return decidingName ? compareText(left[decidingName] || '', right[decidingName] || '') : 0;
@@ -64,13 +54,12 @@ const compareRecords = (left, right) => {
 
 const writeDecisions = ({ pairing, pair, linkFacts, decisionRecordList }) => {
 	const { source, target } = pair;
-	const headerText = writeHeaderText({
+	const decisionText = writeDecisionText({
 		header: makeHeader({ pairing, pair, linkFacts, decisionRecordList }),
+		decisionRecordList: [...decisionRecordList].sort(compareRecords),
+		refusalList: [],
 	});
-	const recordTextList = [...decisionRecordList].sort(compareRecords).map(writeCompactText);
-	const decisionBuffer = Buffer.from(
-		`{"header":${headerText},"decisionRecordList":[${recordTextList.join(',')}],"refusalList":[]}`,
-	);
+	const decisionBuffer = Buffer.from(decisionText);
 
 	const pairText = `${target.standardKey}@${target.version}::${source.standardKey}@${source.version}`;
 	return {

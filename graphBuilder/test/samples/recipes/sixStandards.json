@@ -1,0 +1,24 @@
+{
+	"recipeName": "sixStandards",
+	"description": "Forge six standards and make every bridge between them",
+	"startFromManifestId": "deed03e5",
+	"standardList": [
+		"ceds",
+		"edfi",
+		"pesccollegetranscript1v8v0",
+		"ctdl",
+		"case",
+		"scd"
+	],
+	"bridgeList": [
+		{ "source": "edfi", "target": "ceds" },
+		{ "source": "edfi", "target": "ctdl" },
+		{ "source": "pesccollegetranscript1v8v0", "target": "ceds" },
+		{ "source": "pesccollegetranscript1v8v0", "target": "ctdl" },
+		{ "source": "ctdl", "target": "ceds" },
+		{ "source": "case", "target": "ceds" },
+		{ "source": "case", "target": "ctdl" },
+		{ "source": "scd", "target": "ceds" },
+		{ "source": "scd", "target": "ctdl" }
+	]
+}

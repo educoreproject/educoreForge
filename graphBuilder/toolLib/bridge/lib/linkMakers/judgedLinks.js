@@ -10,6 +10,7 @@ const { openMatchingParts } = require('../judged/openMatchingParts');
 const { describeBothSides } = require('../judged/describeBothSides');
 const { writeQuestions } = require('../judged/writeQuestions');
 const { findSavedAnswers } = require('../judged/findSavedAnswers');
+const { readAnswerForm } = require('../judged/readAnswerForm');
 const { askMissing } = require('../judged/askMissing');
 const { makeJudgedRecord, makeRecordWithoutCandidate } = require('../judged/makeJudgedRecord');
 
@@ -21,6 +22,8 @@ const findJudgedLinks = ({ stores, callPlugin, spendGuard, pairing, pair, recipe
 	const addResult = (args, next) => (err, result) => next(err, { ...args, ...result });
 
 	taskList.push((args, next) => openMatchingParts({ callPlugin, pairing }, addResult(args, next)));
+
+	taskList.push((args, next) => readAnswerForm(args.questionFacts, addResult(args, next)));
 
 	taskList.push((args, next) => {
 		const request = { pairing, sourceBlock: source.block };
@@ -52,12 +55,12 @@ const findJudgedLinks = ({ stores, callPlugin, spendGuard, pairing, pair, recipe
 	});
 
 	taskList.push((args, next) => {
-		const { askedSubjectList, judgeFacts } = args;
-		findSavedAnswers({ stores, askedSubjectList, model: judgeFacts.model }, addResult(args, next));
+		const { askedSubjectList, judgeFacts, answerForm } = args;
+		findSavedAnswers({ stores, askedSubjectList, model: judgeFacts.model, answerForm }, addResult(args, next));
 	});
 
 	taskList.push((args, next) => {
-		const { missingQuestionList, judgeFacts, questionFacts } = args;
+		const { missingQuestionList, judgeFacts, questionFacts, answerForm } = args;
 		if (missingQuestionList.length === 0) {
 			next('', { ...args, boughtAnswerByPromptHash: new Map(), askedCount: 0, dollars: 0 });
 			return;
@@ -71,6 +74,7 @@ const findJudgedLinks = ({ stores, callPlugin, spendGuard, pairing, pair, recipe
 				pairing,
 				judgeFacts,
 				generation,
+				answerForm,
 				missingQuestionList,
 				recipeName,
 			},
