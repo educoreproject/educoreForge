@@ -30,6 +30,8 @@ checkEqual('a note without a number', read('<tr><td colspan="2">NOTE—Only one.
 const faultTable = [
 	['<tr><td>a</td>b<td>c</td></tr>', 'line 9: not a row of cells: <tr><td>a</td>b<td>c</td></tr>'],
 	['<tr><th>a</th><td>b</td></tr>', 'line 9: not a row of cells: <tr><th>a</th><td>b</td></tr>'],
+	['<tr><td colspan="2">NOTE 1-a</td></tr>', 'line 9: not a row of cells: <tr><td colspan="2">NOTE 1-a</td></tr>'],
+	['<tr><td colspan="2">NOTES: a. NOTE 1—b</td></tr>', 'line 9: not a row of cells: <tr><td colspan="2">NOTES: a. NOTE 1—b</td></tr>'],
 	['<tr><td colspan="2">a</td></tr>', 'line 9: not a row of cells: <tr><td colspan="2">a</td></tr>'],
 	['<tr><td>a</td>', 'line 9: not a row of cells: <tr><td>a</td>'],
 	['<tr><td>a <b>b</b></td></tr>', 'line 9: unknown markup in a cell: a <b>b</b>'],

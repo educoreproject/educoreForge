@@ -37,5 +37,8 @@ checkEqual('a cell known to be empty, and a second mistake', name('1.3', '', 'O'
 checkEqual('a missing cell', name('1.1', 'M').faultList, ['line 9: Table 5, row 1.1: 2 cells for 3 columns']);
 checkEqual('the missing cell is back', name('1.2', 'text', 'O').faultList, ['line 9: Table 5, row 1.2: 3 cells for 2 columns']);
 checkEqual('an empty cell', name('1.1', 'text', '').faultList, ['line 9: Table 5, row 1.1: the cell Ord. is empty']);
+checkEqual('the empty cell is filled', name('1.3', 'text', 'O').faultList, [
+	"line 9: Table 5, row 1.3: the cell Range isn't empty any more; take it off the known mistakes",
+]);
 
 finish();
