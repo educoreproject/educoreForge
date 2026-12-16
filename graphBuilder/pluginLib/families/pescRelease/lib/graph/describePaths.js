@@ -3,7 +3,7 @@
 // Where an element stands in the document, told from its occurrences. A section is the first two
 // names below the root element.
 
-const { readablePath } = require('../readablePath');
+const readablePath = require('../../../../names/readablePath');
 
 const sectionDepth = 2;
 const sampleCountBySection = 2;
