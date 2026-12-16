@@ -1,0 +1,6 @@
+{
+	"neo4jImage": "neo4j:5.26",
+	"portSearchStart": 7811,
+	"portSearchSpan": 200,
+	"readyTimeoutSeconds": 300
+}
