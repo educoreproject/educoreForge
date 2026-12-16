@@ -63,6 +63,12 @@ checkRefused(
 );
 
 taskList.push((args, next) => {
+	writeFile('b.xsd', schemaText('<xs:element name="E" type="T"/>'));
+	next('', args);
+});
+checkRefused('a name that means nothing', {}, "1 names without one meaning\nb.xsd: type 'T'");
+
+taskList.push((args, next) => {
 	writeFile('b.xsd', schemaText('\n<xs:notation/>'));
 	next('', args);
 });
