@@ -1,9 +1,10 @@
 {
-	"fileNote": "All from nothing, on a copy made with -withoutBlocks: whatever is there afterwards, the run made. Use a fresh copy each time. No older block is there to keep, so the bridge's ID is not the gold's. The second step must find every block and the manifest saved.",
+	"fileNote": "All from nothing, on a copy made with -withoutBlocks: whatever is there afterwards, the run made. Use a fresh copy each time. No older block is there to keep, so the bridge's ID is not the gold's. The graph is asked the four questions. One refuses: CTDL's source can't be rebuilt while CTDL has no promotion.js. The second step must find every block and the manifest saved.",
 	"stepList": [
 		{
 			"what": "forge two standards, bridge them and make the graph, from an empty database",
 			"request": { "switches": { "replay": true }, "fileList": ["test/samples/recipes/caseCtdl.json"] },
+			"askGraph": ["devTools/benchTests/askFourQuestions.js", "--expectRefused=rebuiltSources"],
 			"expected": {
 				"alreadySaved": false,
 				"memberCount": 3,

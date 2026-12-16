@@ -132,6 +132,9 @@ checkEqual('the cards', listCards(described).slice(6), [
 	},
 ]);
 
+const findCard = (made, text) => made.nodeList.find(({ propertyByName }) => propertyByName.embedText === text).propertyByName;
+checkEqual('a term card says what its term means', findCard(described, 'Person · A human').termDefinition, 'A human');
+
 const hubNode = described.nodeList.find(({ role }) => role === 'HubDefinition');
 checkEqual('the hub', [hubNode.stableId, hubNode.propertyByName.version, hubNode.propertyByName.sourceProvenance], [
 	'https://example.org/hub/hubDefinition/MADEUP',
@@ -161,7 +164,13 @@ checkEqual('a qualified card', listCards(qualified).at(-1), {
 	text: 'Person · Person Identifier · xsd:string · Local',
 	pointsTo: ['DOMAIN m:Person', 'PROPERTY m:id', 'QUALIFIER m:local', 'HAS_TERM_REFERENCE card(Person Identifier)'],
 });
-const renamed = nodeList.map((node) => (node.stableId === 'm:id' ? makeNode('DmeProperty', 'm:id', 'Number', { classId: 'm:Person' }) : node));
+const typedValuePart = { hubName: 'MADEUP', hubVersion: '1 a', domainId: 'm:Person', propertyKey: 'm:idType', range: 'm:Types', canonicalKey: 'm:local', valueKey: 'm:local' };
+checkEqual(
+	'the range is in the name of a value card',
+	qualified.nodeList.some(({ propertyByName }) => propertyByName.addressSignature === signCard({ tier: 'value', partByName: typedValuePart })),
+	true
+);
+const renamed = nodeList.map((node) => (node.stableId === 'm:id' ? makeNode('DmeProperty', 'm:id', 'Number', { classId: 'm:Person', datatype: 'xsd:string' }) : node));
 checkEqual('a type of nothing is reported', makeCards({ facts: qualifyingFacts, nodes: renamed }).unmatchedTypeProperties, [
 	{ classStableId: 'm:Person', typePropertyStableId: 'm:idType', matchCount: 0 },
 ]);
@@ -176,13 +185,18 @@ checkIncludes('a term without a name', faultsOf({ nodes: withNode(makeNode('DmeC
 checkIncludes('two terms with one address', faultsOf({ nodes: [...nodeList, makeNode('DmeClass', 'm:Other', 'Other', { uri: 'm:Person' })] }), 'm:Other has the address of another card');
 checkIncludes(
 	'a class that is not there',
-	faultsOf({ facts: qualifyingFacts, nodes: withNode(makeNode('DmeProperty', 'm:id', 'Person Identifier', { classId: 'm:Nobody' })) }),
+	faultsOf({ facts: qualifyingFacts, nodes: withNode(makeNode('DmeProperty', 'm:id', 'Person Identifier', { classId: 'm:Nobody', datatype: 'xsd:string' })) }),
 	'm:id: no class has the ID m:Nobody'
 );
 checkIncludes(
 	'a range that is not there',
 	faultsOf({ facts: qualifyingFacts, nodes: withNode(makeNode('DmeProperty', 'm:id', 'Person Identifier', { classId: 'm:Person', rangeClassId: 'm:Nobody' })) }),
 	'm:id: no class has the ID m:Nobody, its range'
+);
+checkIncludes(
+	'no range at all',
+	faultsOf({ facts: qualifyingFacts, nodes: withNode(makeNode('DmeProperty', 'm:id', 'Person Identifier', { classId: 'm:Person' })) }),
+	'm:id: it has no option set, class or data type for a range'
 );
 checkIncludes(
 	'two option sets and one place',

@@ -23,7 +23,12 @@ const findOlderBlock = ({ stores, blockDescription, preferredBlockRefIdList, wri
 				return;
 			}
 			const olderBlock = readWholeBlock({ blockRow });
-			const { decisionBlockHash } = olderBlock.edgeList[0].propertyByName;
+			const [firstEdge] = olderBlock.edgeList;
+			if (!firstEdge) {
+				whenTried('', null);
+				return;
+			}
+			const { decisionBlockHash } = firstEdge.propertyByName;
 			const { error, block } = writeBlockWith({ decisionBlockHash });
 			whenTried(error, block && block.schemaBlockRefId === schemaBlockRefId ? olderBlock : null);
 		});

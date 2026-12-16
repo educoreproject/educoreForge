@@ -9,6 +9,7 @@
 // A record is a node to be: { node, schemaFile, nodeKind, role, stableId, name, path, parentRecord,
 // parentEdgeType, owningName, structureList }. A reference is a written name and the record it leaves.
 
+const encodeForId = require('../../../names/encodeForId');
 const { splitName, attributeOf } = require('./readNames');
 const { constructByName, referenceList: referenceRuleList } = require('./schemaConstructs.json');
 
@@ -20,16 +21,6 @@ const fieldOwnerConstructList = ['globalComplexType', 'anonymousComplexType', 'g
 // A definition is named by its namespace, not its file.
 
 const namespacePath = (namespace) => namespace.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-
-// A code's letters that aren't safe in an ID are written as %XX.
-const encodeCode = (code) =>
-	[...code]
-		.map((character) =>
-			/[A-Za-z0-9@_$.:-]/.test(character)
-				? character
-				: encodeURIComponent(character).replace(/[!'()*]/g, (mark) => `%${mark.charCodeAt(0).toString(16).toUpperCase()}`),
-		)
-		.join('');
 
 // --------------------------------------------------
 // WHAT GOES INTO A STRUCTURE LIST
@@ -126,7 +117,7 @@ const listRecords = ({ schemaFileList, standardKey, rootStableId }) => {
 			return {
 				name,
 				path: `${parentRecord.path}.${name}`,
-				stableId: `${parentRecord.stableId}/code/${encodeCode(name)}`,
+				stableId: `${parentRecord.stableId}/code/${encodeForId(name)}`,
 				owningName: parentRecord.name,
 				nodeKind: 'optionValue',
 				role: 'DmeOptionValue',

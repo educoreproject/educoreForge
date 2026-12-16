@@ -1,0 +1,6 @@
+{
+	"comparisonVersion": "cedsOntology-1",
+	"comparisonLimitText": "Every statement of the ontology file: each element with an address, what kind it is, and everything inside it, with its datatype and language, down into edit histories and restrictions. The graph is written as the publisher's RDF again, and both documents are read the same way. Not compared: spaces and line ends within a text beyond the first, comments, the order of elements, rdf:parseType, and how often the file says the same thing.",
+	"omittedKindList": [],
+	"omissionText": ""
+}

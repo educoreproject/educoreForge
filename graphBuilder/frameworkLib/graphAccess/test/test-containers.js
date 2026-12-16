@@ -116,7 +116,14 @@ taskList.push((args, next) => {
 				checkEqual('rename', commandsThatStart('rename'), [`rename ${ourId} newName`]);
 				checkEqual('start', commandsThatStart('start'), [`start ${ourId}`]);
 				checkEqual('remove', commandsThatStart('rm'), [`rm --force --volumes ${ourId}`]);
-				next('', args);
+				graphAccess.stopGraph({ graphName: 'ourGraph' }, (stopErr) => {
+					checkEqual('stop', [stopErr, commandsThatStart('stop')], ['', [`stop ${ourId}`]]);
+					graphAccess.stopGraph({ graphName: 'somebodyElses' }, (otherErr) => {
+						checkIncludes('stop: not ours', otherErr, 'there is no graph somebodyElses');
+						checkEqual('and it was left alone', commandsThatStart('stop').length, 1);
+						next('', args);
+					});
+				});
 			});
 		});
 	});

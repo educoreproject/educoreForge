@@ -11,4 +11,4 @@ const readableName = (name) =>
 
 const readablePath = ({ nameList }) => nameList.map(readableName).join(' / ');
 
-module.exports = { readablePath };
+module.exports = readablePath;
