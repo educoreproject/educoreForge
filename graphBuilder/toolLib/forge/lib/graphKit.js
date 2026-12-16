@@ -92,7 +92,8 @@ const makeGraphKit = ({ standardFacts, rootNode }) => {
 	const finishGraph = () => ({
 		nodeList: [...nodeByStableId.values()],
 		edgeList,
-		faultList: faultList.length > 0 ? faultList : findLooseEnds(),
+		faultList,
+		looseEndList: findLooseEnds(),
 	});
 
 	return {
