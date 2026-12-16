@@ -1,7 +1,12 @@
 'use strict';
 
-// Gives a bridge plugin the methods it didn't write. They say: no bridges to others, nothing hidden
-// from a judge, and an element named by another standard is the node with that stableId.
+// Gives a bridge plugin the methods it didn't write. A plugin that only answers for a target needs
+// none: it has no bridges of its own, hides nothing from a judge, and an element that another
+// standard names is the node with that stableId.
+
+// These are called only for a pairing the plugin lists, so there an empty answer is never right.
+const missingMethod = (methodName) => (request, callback) =>
+	callback(`the plugin has a pairing that needs ${methodName}, and doesn't have it`);
 
 const resolveByStableId = ({ statedTargetList, block }, callback) =>
 	callback('', {
@@ -13,9 +18,9 @@ const resolveByStableId = ({ statedTargetList, block }, callback) =>
 const completeBridge = (methods) => ({
 	listPairings: (request, callback) => callback('', { pairingList: [] }),
 	describeAsTarget: (request, callback) => callback('', { candidateNoun: null, forbiddenPatternList: [] }),
-	chooseSubjects: (request, callback) => callback('', { subjectList: [] }),
-	describeElements: (request, callback) => callback('', { descriptionList: [] }),
-	findStatedLinks: (request, callback) => callback('', { statedLinkList: [] }),
+	chooseSubjects: missingMethod('chooseSubjects'),
+	describeElements: missingMethod('describeElements'),
+	findStatedLinks: missingMethod('findStatedLinks'),
 	resolveStatedTarget: resolveByStableId,
 	...methods,
 });

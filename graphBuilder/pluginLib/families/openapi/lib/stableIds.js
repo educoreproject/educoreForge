@@ -16,10 +16,13 @@ const moduleFunction =
 		const forSchema = ({ schemaName }) => `${stableIdPrefix}${schemaName}`;
 		const forProperty = ({ schemaName, propertyName }) => `${forSchema({ schemaName })}/${propertyName}`;
 		const forEnum = ({ schemaName, propertyName }) => `${forProperty({ schemaName, propertyName })}/enum`;
-		const forEnumMember = ({ schemaName, propertyName, memberText }) =>
-			`${forEnum({ schemaName, propertyName })}/${encodeMember(memberText)}`;
+		const forMember = ({ optionSetStableId, memberText }) => `${optionSetStableId}/${encodeMember(memberText)}`;
 
-		return { forSchema, forProperty, forEnum, forEnumMember };
+		// Only a document without $ref has these two: a component that is only an enum, and whatever stands inside another node.
+		const forCodeList = ({ schemaName }) => `${stableIdPrefix}codeList/${schemaName}`;
+		const forPart = ({ ownerStableId, segmentList }) => [ownerStableId, ...segmentList].join('/');
+
+		return { forSchema, forProperty, forEnum, forMember, forCodeList, forPart };
 	};
 
 module.exports = moduleFunction({ moduleName });

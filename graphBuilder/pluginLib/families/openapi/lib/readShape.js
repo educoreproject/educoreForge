@@ -1,22 +1,14 @@
 'use strict';
 
+const { findShapeFault } = require('./findShapeFault');
+const joinFindings = require('./joinFindings');
 const { keywordTableByPosition } = require('./referencedKeywords.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const localReferencePattern = /^#\/components\/schemas\/([^/]+)$/;
 
-const isObject = (candidate) => candidate !== null && typeof candidate === 'object' && !Array.isArray(candidate);
-
 // Everything one shape says: what its node carries, the schemas it refers to, its enums, its oneOf/anyOf/allOf branches.
-const joinFindings = (findingsList) => ({
-	carriedProperties: Object.assign({}, ...findingsList.map((findings) => findings.carriedProperties)),
-	referenceList: findingsList.flatMap((findings) => findings.referenceList || []),
-	enumList: findingsList.flatMap((findings) => findings.enumList || []),
-	branchList: findingsList.flatMap((findings) => findings.branchList || []),
-	faultList: findingsList.flatMap((findings) => findings.faultList || []),
-});
-
 const moduleFunction =
 	({ moduleName } = {}) =>
 	({ vendorExtension, enumMemberTextDeclarationList }) => {
@@ -104,8 +96,10 @@ const moduleFunction =
 		};
 
 		const readShape = ({ shape, position, locator, ownerPointer, referenceConstruct }) => {
-			if (!isObject(shape) || (position === 'branch' && Object.keys(shape).length === 0)) {
-				return joinFindings([{ faultList: [`${ownerPointer}${locator}: not a schema that says something`] }]);
+			const isSilentBranch = position === 'branch' && shape && Object.keys(shape).length === 0;
+			const shapeFault = isSilentBranch ? 'a branch that says nothing' : findShapeFault({ shape });
+			if (shapeFault) {
+				return joinFindings([{ faultList: [`${ownerPointer}${locator}: ${shapeFault}`] }]);
 			}
 			return joinFindings(
 				Object.keys(shape).map((keywordName) =>

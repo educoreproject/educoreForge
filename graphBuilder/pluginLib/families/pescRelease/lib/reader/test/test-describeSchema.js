@@ -1,6 +1,6 @@
 'use strict';
 
-const { parseXmlTree } = require('../parseXmlTree');
+const { parseXmlTree } = require('../../../../../readers/lib/parseXmlTree');
 const { describeSchema } = require('../describeSchema');
 const { checkEqual, checkIncludes, finish } = require('../../../../../../test/testKit');
 
@@ -116,5 +116,10 @@ checkEqual('the element', [shelf.kind, shelf.typeAsWritten, shelf.abstractAsWrit
 ]);
 
 checkIncludes('a strange namespace', describe('<xs:schema targetNamespace="urn:x"/>').err, "targetNamespace 'urn:x'");
+checkIncludes(
+	'an attribute with a strange prefix',
+	describe('<xs:schema targetNamespace="urn:org:pesc:core:A:v1.0.0" vc:minVersion="1.1"/>').err,
+	"prefix of the attribute 'vc:minVersion'",
+);
 
 finish();

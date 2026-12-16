@@ -63,9 +63,12 @@ taskList.push((args, next) => {
 taskList.push((args, next) => {
 	const { goldLinkList, pairingList, sourceBlock, targetBlock } = args;
 	const compareList = new taskListPlus();
-	goldLinkList
-		.filter(({ decisions }) => decisions && decisions.header.predicateRule)
-		.forEach(({ decisions }) => {
+	const judgedLinkList = goldLinkList.filter(({ decisions }) => decisions && decisions.header.predicateRule);
+	if (judgedLinkList.length === 0) {
+		next('the gold has no judged link between these two');
+		return;
+	}
+	judgedLinkList.forEach(({ decisions }) => {
 			const pairing = pairingList.find(({ pairingName }) => pairingName === decisions.header.bridgeName);
 			compareList.push((differentCount, nextLink) => {
 				compareOneLink({ pairing, decisions, sourceBlock, targetBlock }, (err, count) =>

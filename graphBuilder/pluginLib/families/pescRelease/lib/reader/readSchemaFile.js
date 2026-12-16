@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { isUtf8 } = require('buffer');
 
-const { parseXmlTree } = require('./parseXmlTree');
+const { parseXmlTree } = require('../../../../readers/lib/parseXmlTree');
 const { findUnknownConstructs } = require('./findUnknownConstructs');
 const { describeSchema } = require('./describeSchema');
 

@@ -1,0 +1,6 @@
+{
+	"recipeName": "caseOnly",
+	"description": "Forge CASE",
+	"standardList": ["case"],
+	"bridgeList": []
+}

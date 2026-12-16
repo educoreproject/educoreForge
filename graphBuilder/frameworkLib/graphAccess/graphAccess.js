@@ -9,6 +9,7 @@ const { loadNodes } = require('./lib/loadNodes');
 const { loadEdges } = require('./lib/loadEdges');
 const { makeConstraints, makeSearchIndexes, dropSearchIndexes } = require('./lib/makeIndexes');
 const { readStandard } = require('./lib/readStandard');
+const { removeContainer } = require('./lib/removeContainer');
 const { runDocker } = require('./lib/runDocker');
 const makeUnfinishedGraphs = require('./lib/unfinishedGraphs');
 
@@ -23,33 +24,38 @@ const moduleFunction =
 		// --------------------------------------------------
 		// DOCKER COMMANDS ON ONE OF OUR GRAPHS
 
-		// findGraph first: it knows only ours
-		const runOnGraph = ({ graphName, argumentList }, callback) => {
-			findGraph({ graphName }, (findErr) => {
+		// findGraph knows only containers that have our label. The command is then given the container's ID
+		const runOnGraph = ({ graphName, work }, callback) => {
+			findGraph({ graphName }, (findErr, found) => {
 				if (findErr) {
 					callback(`${moduleName}: ${findErr}`);
 					return;
 				}
-				runDocker({ argumentList }, (err) => callback(err && `${moduleName}: ${err}`));
+				work(found.graph, (err) => callback(err && `${moduleName}: ${err}`));
 			});
 		};
 
 		const removeGraph = ({ graphName }, callback) => {
-			// without --volumes its data would stay on the disk with no owner
-			runOnGraph({ graphName, argumentList: ['rm', '--force', '--volumes', graphName] }, (err) => {
-				if (!err) {
-					unfinishedGraphs.removeGraph({ graphName });
-				}
-				callback(err);
-			});
+			const work = ({ containerId, creationId }, workCallback) => {
+				removeContainer({ containerId }, (err) => {
+					if (!err) {
+						unfinishedGraphs.remove({ creationId });
+					}
+					workCallback(err);
+				});
+			};
+			runOnGraph({ graphName, work }, callback);
 		};
 
 		const renameGraph = ({ graphName, newGraphName }, callback) => {
-			runOnGraph({ graphName, argumentList: ['rename', graphName, newGraphName] }, callback);
+			const work = ({ containerId }, workCallback) => {
+				runDocker({ argumentList: ['rename', containerId, newGraphName] }, workCallback);
+			};
+			runOnGraph({ graphName, work }, callback);
 		};
 
 		const keepGraph = ({ graphHandle }, callback) => {
-			unfinishedGraphs.removeGraph({ graphName: graphHandle.graphName });
+			unfinishedGraphs.remove({ creationId: graphHandle.creationId });
 			callback('');
 		};
 
@@ -60,12 +66,12 @@ const moduleFunction =
 					return;
 				}
 				// the password stays here
-				callback('', { graphList: result.graphList.map(({ password, ...shownGraph }) => shownGraph) });
+				callback('', { graphList: result.graphList.map(({ password, containerId, creationId, ...shownGraph }) => shownGraph) });
 			});
 		};
 
 		return {
-			createGraph: createGraph({ graphSettings, unfinishedGraphs, removeGraph }),
+			createGraph: createGraph({ graphSettings, unfinishedGraphs }),
 			openGraph: openGraph({ graphSettings }),
 			loadNodes,
 			loadEdges,

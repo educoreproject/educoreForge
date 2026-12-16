@@ -1,0 +1,3 @@
+#!/bin/bash
+# Starts graphBuilder.js. Blocks are big, so Node gets more memory than it takes by itself.
+exec node --max-old-space-size=14000 "$(dirname "$(realpath "$0")")/graphBuilder.js" "$@"

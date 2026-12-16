@@ -1,8 +1,10 @@
 'use strict';
 
+const { findShapeFault } = require('./findShapeFault');
 const makeStableIds = require('./stableIds');
 const makeVendorExtension = require('./vendorExtension');
 const makeReadShape = require('./readShape');
+const optionSetMaker = require('./makeOptionSet');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -13,6 +15,7 @@ const moduleFunction =
 	({ vocabulary, openapiProfile }) => {
 		const { stableIdPrefix, perStandardLabelByRole, schemaExclusionList } = openapiProfile;
 		const stableIds = makeStableIds({ stableIdPrefix });
+		const makeOptionSet = optionSetMaker({ perStandardLabelByRole, stableIds });
 		const { readShape } = makeReadShape({
 			vendorExtension: makeVendorExtension(openapiProfile),
 			enumMemberTextDeclarationList: openapiProfile.enumMemberTextDeclarationList,
@@ -91,40 +94,15 @@ const moduleFunction =
 
 		// An enum has no name of its own, so it takes its property's. Two enums in one property would get one ID, which the
 		// graph kit refuses.
-		const makeOptionSet = ({ schemaName, propertyName, enumLocator, memberTextList, graphKit, origin }) => {
-			const optionSetStableId = stableIds.forEnum({ schemaName, propertyName });
-
-			graphKit.makeNode({
-				role: 'DmeOptionSet',
-				perStandardLabel: perStandardLabelByRole.DmeOptionSet,
-				stableId: optionSetStableId,
-				name: propertyName,
-				structural: {
-					parentId: stableIds.forProperty({ schemaName, propertyName }),
-					path: `${schemaName}.${propertyName}.enum`,
-					owningName: schemaName,
-				},
-				carriedProperties: { enumLocator },
-				origin,
-			});
-			graphKit.addEdge({
-				edgeType: 'HAS_OPTION_SET',
-				fromStableId: stableIds.forProperty({ schemaName, propertyName }),
-				toStableId: optionSetStableId,
-				origin,
-			});
-			memberTextList.forEach((memberText) => {
-				graphKit.addOptionValue({
-					optionSetStableId,
-					optionValueStableId: stableIds.forEnumMember({ schemaName, propertyName, memberText }),
-					perStandardLabel: perStandardLabelByRole.DmeOptionValue,
-					name: memberText,
-					path: `${schemaName}.${propertyName}.enum.${memberText}`,
-					owningName: propertyName,
-					origin,
-				});
-			});
-		};
+		const describeOptionSet = ({ schemaName, propertyName, enumLocator, memberTextList }) => ({
+			stableId: stableIds.forEnum({ schemaName, propertyName }),
+			parentStableId: stableIds.forProperty({ schemaName, propertyName }),
+			name: propertyName,
+			path: `${schemaName}.${propertyName}.enum`,
+			owningName: schemaName,
+			carriedProperties: { enumLocator },
+			memberList: memberTextList.map((memberText) => ({ memberText })),
+		});
 
 		// --------------------------------------------------
 		// THE WALK
@@ -145,14 +123,18 @@ const moduleFunction =
 				makeReferenceEdge({ schemaName, propertyName, reference, graphKit, origin })
 			);
 			findings.enumList.forEach(({ enumLocator, memberTextList }) =>
-				makeOptionSet({ schemaName, propertyName, enumLocator, memberTextList, graphKit, origin })
+				makeOptionSet({ graphKit, optionSet: describeOptionSet({ schemaName, propertyName, enumLocator, memberTextList }), origin })
 			);
 			return findings.faultList;
 		};
 
 		const walkSchema = ({ schemaName, schema, graphKit }) => {
+			const shapeFault = findShapeFault({ shape: schema });
+			if (shapeFault) {
+				return [`${schemaName}: ${shapeFault}`];
+			}
 			const findings = readShape({ shape: schema, position: 'schema', locator: '', ownerPointer: schemaName });
-			if (!schema || !schema.properties) {
+			if (!schema.properties) {
 				return [...findings.faultList, `${schemaName}: a schema without properties has no rule`];
 			}
 			const propertyNameList = Object.keys(schema.properties);
@@ -166,8 +148,8 @@ const moduleFunction =
 			];
 		};
 
-		const walkDocument = ({ document, graphKit }) => {
-			const { schemas } = document.components;
+		const walkDocument = ({ documentList, graphKit }) => {
+			const { schemas } = documentList[0].document.components;
 			const faultList = Object.keys(schemas)
 				.filter((schemaName) => !schemaExclusionList.includes(schemaName))
 				.flatMap((schemaName) => walkSchema({ schemaName, schema: schemas[schemaName], graphKit }));

@@ -1,0 +1,107 @@
+'use strict';
+
+// Replays one manifest, compares every node and edge of the graph with the blocks, and tears the graph down.
+// Give it --manifestId, or --schemaBlockList with --graphLabel: then it makes the manifest first, in the
+// database it is given, and deletes it at the end. Run it through withDockerLease.sh.
+//
+//     devTools/withDockerLease.sh --memoryGiB=4 --label=replayOne -- node --max-old-space-size=14000
+//         devTools/benchTests/replayOne.js --databaseFilePath=<copy> --publishedAddressFilePath=<file>
+//         --schemaBlockList=<ID,ID,…> --graphLabel=<lane>_<what> [--expect=<nodes>,<edges>] [-keep]
+
+const commandLineParser = require('qtools-parse-command-line');
+const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const makeGraphAccess = require('../../frameworkLib/graphAccess/graphAccess');
+const graphSettings = require('../../frameworkLib/graphAccess/test/graphSettings.json');
+const { openStores } = require('../../frameworkLib/stores/stores');
+const makeManifestEditor = require('../../toolLib/manifestEditor/manifestEditor');
+const makeReplay = require('../../toolLib/replay/replay');
+const { compareGraph } = require('./lib/compareGraph');
+
+// the parser makes a list of a value with commas
+const { values, switches } = commandLineParser.getParameters();
+const firstValue = (valueName) => (values[valueName] || [])[0];
+
+const say = (text) => process.stderr.write(`${text}\n`);
+process.global = { xLog: { status: say, error: say } };
+
+const settings = { graph: graphSettings };
+const graphAccess = makeGraphAccess({ settings });
+const taskList = new taskListPlus();
+
+taskList.push((args, next) => {
+	const databaseFilePath = firstValue('databaseFilePath');
+	const publishedAddressFilePath = firstValue('publishedAddressFilePath');
+	openStores({ databaseFilePath, publishedAddressFilePath }, (err, stores) => next(err, { ...args, stores }));
+});
+
+taskList.push((args, next) => {
+	if (firstValue('manifestId')) {
+		next('', { ...args, manifestId: firstValue('manifestId') });
+		return;
+	}
+	const request = {
+		...{ actionName: 'makeManifest', name: `gb_${firstValue('graphLabel')}`, description: 'a bench test' },
+		...{ recipeHash: 'f'.repeat(64), recipeFileName: '', additive: false },
+		schemaBlockRefIdList: values.schemaBlockList,
+	};
+	makeManifestEditor({ stores: args.stores }).run(request, (err, made) => {
+		next(err, { ...args, ...(!err && { manifestId: made.manifestId, isOurs: !made.alreadySaved }) });
+	});
+});
+
+taskList.push((args, next) => {
+	const { stores, manifestId } = args;
+	const { run } = makeReplay({ stores, graphAccess, settings });
+	run({ actionName: 'replay', manifestId }, (err, result) => {
+		if (!err) {
+			say(JSON.stringify(result, null, '\t'));
+		}
+		next(err, { ...args, run, result });
+	});
+});
+
+taskList.push((args, next) => {
+	const { stores, manifestId, result } = args;
+	stores.getManifest({ manifestId }, (manifestErr, manifest) => {
+		graphAccess.openGraph({ graphName: result.graphName }, (openErr, graphHandle) => {
+			if (manifestErr || openErr) {
+				next(manifestErr || openErr);
+				return;
+			}
+			compareGraph({ stores, graphHandle, memberList: manifest.memberList }, (err, compared) => {
+				graphHandle.close(() => next(err, { ...args, compared }));
+			});
+		});
+	});
+});
+
+taskList.push((args, next) => {
+	if (switches.keep) {
+		next('', args);
+		return;
+	}
+	args.run({ actionName: 'tearDown', graphName: args.result.graphName }, (err) => next(err, args));
+});
+
+taskList.push((args, next) => {
+	const { stores, manifestId, isOurs } = args;
+	if (!isOurs || switches.keep) {
+		next('', args);
+		return;
+	}
+	stores.deleteManifest({ manifestId }, (err) => next(err, args));
+});
+
+pipeRunner(taskList.getList(), {}, (err, args) => {
+	if (err) {
+		say(err);
+		process.exit(1);
+	}
+	const { compared, result } = args;
+	const counted = `${result.nodeCount},${result.edgeCount}`;
+	const expected = values.expect ? values.expect.join(',') : counted;
+	say(JSON.stringify(compared, null, '\t'));
+	const isRight = compared.problemList.length === 0 && counted === expected && `${compared.nodeCount},${compared.edgeCount}` === counted;
+	say(isRight ? `all right: ${counted}` : `WRONG: the graph has ${counted}, and ${expected} was expected`);
+	process.exit(isRight ? 0 : 1);
+});

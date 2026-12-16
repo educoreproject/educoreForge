@@ -38,7 +38,7 @@
 				"cedsOptionCode",
 				"cedsOptionOriginalAnchorPropertyName"
 			],
-			"sectionFile": "bridgeData/pescCollegeTranscript1v7v0SectionPartition.tsv",
+			"sectionFile": "bridgeData/pescCollegeTranscript1v7v0SectionPartition.json",
 			"edgesGoTo": "each instance, by HAS_INSTANCE",
 			"discriminator": ""
 		},
@@ -78,7 +78,7 @@
 				"cedsOptionCode",
 				"cedsOptionOriginalAnchorPropertyName"
 			],
-			"sectionFile": "bridgeData/pescCollegeTranscript1v7v0SectionPartition.tsv",
+			"sectionFile": "bridgeData/pescCollegeTranscript1v7v0SectionPartition.json",
 			"edgesGoTo": "each instance, by HAS_INSTANCE",
 			"discriminator": ""
 		}

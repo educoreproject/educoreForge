@@ -1,0 +1,22 @@
+#!/bin/bash
+
+# Stands in for docker in test-containers.js. It writes down each command and answers with what the test put
+# in $FAKE_DOCKER_FOLDER: <command>.out to print, <command>.err to fail with. An .err counts once when there
+# is also a file <command>.once.
+
+command=$1
+echo "$*" >> "$FAKE_DOCKER_FOLDER/commands.txt"
+if [ "$command" = ps ] && [[ "$*" == *--format* ]]; then
+	command=ports
+fi
+if [ "$command" = ps ] && [[ "$*" == *creationId* ]]; then
+	command=created
+fi
+answer="$FAKE_DOCKER_FOLDER/$command"
+[ -f "$answer.out" ] && cat "$answer.out"
+if [ -f "$answer.err" ]; then
+	cat "$answer.err" >&2
+	[ -f "$answer.once" ] && rm "$answer.err"
+	exit 1
+fi
+exit 0

@@ -21,13 +21,24 @@ const openFileLimit = 4;
 const shownFaultCount = 10;
 const donorInputNamePrefix = 'documentationDonor:';
 
-const parseJson = ({ jsonText }) => {
-	try {
-		return { err: '', document: JSON.parse(jsonText) };
-	} catch (parseError) {
-		return { err: parseError.message };
-	}
-};
+// What the node of the release says. A field may be null, but it has to be there.
+const entryFieldList = [
+	'releaseName',
+	'standard',
+	'version',
+	'closureDigest',
+	'closureDate',
+	'closureDateEvidence',
+	'verdict',
+	'pinDecisionsApplied',
+	'librariesNamed',
+];
+
+const findMissingFields = ({ releaseEntry, copiedFromManifest }) => [
+	...entryFieldList.filter((fieldName) => releaseEntry?.[fieldName] === undefined).map((fieldName) => `releaseEntry.${fieldName}`),
+	...(copiedFromManifest?.manifestFormat === undefined ? ['copiedFromManifest.manifestFormat'] : []),
+	...(copiedFromManifest?.sourceCorpus?.corpusDigest === undefined ? ['copiedFromManifest.sourceCorpus.corpusDigest'] : []),
+];
 
 const findReferenceFaults = ({ schemaFileList }) => {
 	const { faultList, resolveReference } = makeReferenceResolver({ schemaFileList });
@@ -40,6 +51,7 @@ const findReferenceFaults = ({ schemaFileList }) => {
 
 const moduleFunction =
 	({ moduleName } = {}) =>
+	({ pluginLib }) =>
 	({ sourcePath, extraSourcePathByName }, callback) => {
 		const taskList = new taskListPlus();
 
@@ -71,6 +83,21 @@ const moduleFunction =
 				next('', { ...args, schemaFileList });
 			};
 			runAtMost({ limit: openFileLimit, itemList, worker: readSchemaFile }, localCallback);
+		});
+
+		taskList.push((args, next) => {
+			const messageFileNameList = args.schemaFileList.filter(({ layer }) => layer === 'message').map(({ fileName }) => fileName);
+			if (messageFileNameList.length !== 1) {
+				next(`${moduleName}: a release has one message file. These are: ${messageFileNameList.join(', ') || 'none'}`);
+				return;
+			}
+			const { definitions } = args.schemaFileList.find(({ layer }) => layer === 'message');
+			const rootNameList = definitions.filter(({ kind }) => kind === 'element').map(({ name }) => name);
+			if (rootNameList.length !== 1) {
+				next(`${moduleName}: ${messageFileNameList[0]} has to define one element. It has: ${rootNameList.join(', ') || 'none'}`);
+				return;
+			}
+			next('', args);
 		});
 
 		taskList.push((args, next) => {
@@ -109,17 +136,17 @@ const moduleFunction =
 				next(`${moduleName}: extraSourceFileList in standardFacts.json has no releaseManifestEntry`);
 				return;
 			}
-			fs.readFile(manifestPath, 'utf8', (readError, jsonText) => {
-				if (readError) {
-					next(`${moduleName}: ${readError.message}`);
-					return;
-				}
-				const { err, document: releaseManifest } = parseJson({ jsonText });
+			pluginLib.readJson({ filePath: manifestPath }, (err, result) => {
 				if (err) {
-					next(`${moduleName}: ${manifestPath}: ${err}`);
+					next(`${moduleName}: ${err}`);
 					return;
 				}
-				next('', { ...args, releaseManifest });
+				const missingFieldList = findMissingFields(result.document);
+				if (missingFieldList.length > 0) {
+					next(`${moduleName}: ${manifestPath} lacks ${missingFieldList.join(', ')}`);
+					return;
+				}
+				next('', { ...args, releaseManifest: result.document });
 			});
 		});
 

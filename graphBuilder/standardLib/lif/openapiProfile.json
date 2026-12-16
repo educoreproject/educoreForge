@@ -1,0 +1,20 @@
+{
+	"sourceLayout": "dereferencedMultiFile",
+	"sourceFormat": "json",
+	"stableIdPrefix": "lif:",
+	"perStandardLabelByRole": {
+		"DmeClass": "LifSchema",
+		"DmeProperty": "LifProperty",
+		"DmeOptionSet": "LifEnum",
+		"DmeOptionValue": "LifEnumValue"
+	},
+	"schemaExclusionList": [],
+	"listValuedVendorExtensionNameList": [],
+	"enumMemberTextDeclarationList": [],
+	"statementOmissionDeclaration": {
+		"emptyValueKeywordList": ["description", "format", "use_recommendations", "example", "required"],
+		"enumMemberRepeatList": [
+			{ "enumObjectPointer": "Person/properties/Consent/properties/lifEntities", "memberText": "Image" }
+		]
+	}
+}

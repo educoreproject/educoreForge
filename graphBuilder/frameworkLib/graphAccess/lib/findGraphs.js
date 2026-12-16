@@ -9,7 +9,7 @@ const containerSettings = require('../containerSettings.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
-const { programLabel, programLabelValue, manifestIdLabel, createdAtLabel } = containerSettings;
+const { programLabel, programLabelValue, manifestIdLabel, createdAtLabel, creationIdLabel } = containerSettings;
 const passwordStart = `NEO4J_AUTH=${containerSettings.userName}/`;
 
 // --------------------------------------------------
@@ -19,12 +19,14 @@ const portOf = (container, portInContainer) =>
 	Number(container.HostConfig.PortBindings[`${portInContainer}/tcp`][0].HostPort);
 
 const describeContainer = (container) => ({
+	containerId: container.Id,
 	graphName: container.Name.replace(/^\//, ''),
 	boltPort: portOf(container, containerSettings.boltPortInContainer),
 	browserPort: portOf(container, containerSettings.browserPortInContainer),
 	isRunning: container.State.Running,
 	manifestId: container.Config.Labels[manifestIdLabel],
 	createdAt: container.Config.Labels[createdAtLabel],
+	creationId: container.Config.Labels[creationIdLabel],
 	password: container.Config.Env.find((oneLine) => oneLine.startsWith(passwordStart)).slice(passwordStart.length),
 });
 
@@ -54,7 +56,7 @@ const findGraphs = (callback) => {
 	taskList.push((args, next) => {
 		const localCallback = (err, output) => {
 			// another run may have removed one since the list was made. The rest are still given
-			if (err && !/no such object/i.test(err)) {
+			if (err && !/no such (object|container)/i.test(err)) {
 				next(`${moduleName}: ${err}`);
 				return;
 			}

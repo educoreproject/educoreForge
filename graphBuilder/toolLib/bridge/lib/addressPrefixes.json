@@ -1,0 +1,10 @@
+{
+	"assertionAddressStart": "https://w3id.org/EDUcore/assertion/",
+	"nodeAddressStart": "https://w3id.org/EDUcore/",
+	"predicateWithoutPrefixStart": "http://www.w3.org/2004/02/skos/core#",
+	"addressStartByPrefix": {
+		"owl": "http://www.w3.org/2002/07/owl#",
+		"skos": "http://www.w3.org/2004/02/skos/core#",
+		"edc": "https://w3id.org/EDUcore/"
+	}
+}
