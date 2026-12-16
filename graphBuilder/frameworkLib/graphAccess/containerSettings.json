@@ -1,0 +1,18 @@
+{
+	"programLabel": "educoreForge.program",
+	"programLabelValue": "graphBuilder",
+	"manifestIdLabel": "educoreForge.manifestId",
+	"createdAtLabel": "educoreForge.createdAt",
+	"volumeGraphNameLabel": "educoreForge.graphName",
+	"volumePathList": ["/data", "/logs"],
+	"hostAddress": "127.0.0.1",
+	"boltPortInContainer": 7687,
+	"browserPortInContainer": 7474,
+	"userName": "neo4j",
+	"environmentByName": {
+		"NEO4J_PLUGINS": "[\"apoc\"]",
+		"NEO4J_dbms_security_procedures_allowlist": "apoc.merge.*,apoc.text.levenshteinSimilarity,apoc.text.levenshteinDistance,apoc.text.jaroWinklerDistance,apoc.text.sorensenDiceSimilarity,apoc.text.fuzzyMatch,apoc.text.clean,apoc.text.compareCleaned",
+		"NEO4J_internal_dbms_cypher__ip__blocklist": "0.0.0.0/0,::/0"
+	},
+	"logLineCount": 30
+}

@@ -74,8 +74,9 @@ const makeListedBridge = ({
 		callback('', describeSubjects({ elementList, block, shownFieldNameList, computeFieldByName }));
 	};
 
-	const findStatedLinks = (request, callback) => {
-		callback('', { statedLinkList: [] });
+	// Only code can read what a source states. Without it, no pairing may claim that it does.
+	const findStatedLinks = ({ pairing }, callback) => {
+		callback(`${pairing.pairingName} is ${pairing.matchBasis}, but its bridge.js has no findStatedLinks`);
 	};
 
 	const resolveStatedTarget = ({ statedTargetList, block }, callback) => {

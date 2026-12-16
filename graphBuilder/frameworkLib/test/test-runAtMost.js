@@ -67,4 +67,13 @@ taskList.push((args, next) => {
 	});
 });
 
+taskList.push((args, next) => {
+	[undefined, 0, 1.5, '4'].forEach((limit) =>
+		runAtMost({ limit, itemList: ['a'], worker: (item, callback) => callback('', item) }, (err) =>
+			checkEqual(`limit ${limit}`, err, `runAtMost: limit must be a whole number, 1 or more, and is ${limit}`),
+		),
+	);
+	next('', args);
+});
+
 pipeRunner(taskList.getList(), {}, finish);

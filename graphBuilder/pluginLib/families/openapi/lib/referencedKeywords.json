@@ -1,0 +1,48 @@
+{
+	"fileNote": "Which OpenAPI keyword is carried at which position, and how. A keyword that isn't in its position's table stops the forge and is named. 'branch' is one member of a oneOf, anyOf or allOf. 'readElsewhere' is read by referencedWalk.js itself.",
+	"vendorExtensionRule": {
+		"namePatternSource": "^x-[a-z0-9]+(-[a-z0-9]+)*$",
+		"positionList": ["schema", "property"]
+	},
+	"keywordTableByPosition": {
+		"schema": {
+			"type": { "carriage": "nodeProperty", "propertyName": "dataType", "valueKind": "string", "onlyValue": "object" },
+			"description": { "carriage": "nodeProperty", "propertyName": "description", "valueKind": "string" },
+			"additionalProperties": { "carriage": "nodeProperty", "propertyName": "additionalPropertiesAllowed", "valueKind": "boolean" },
+			"required": { "carriage": "readElsewhere" },
+			"properties": { "carriage": "readElsewhere" }
+		},
+		"property": {
+			"type": { "carriage": "nodeProperty", "propertyName": "dataType", "valueKind": "string" },
+			"description": { "carriage": "nodeProperty", "propertyName": "description", "valueKind": "string" },
+			"format": { "carriage": "nodeProperty", "propertyName": "dataFormat", "valueKind": "string" },
+			"pattern": { "carriage": "nodeProperty", "propertyName": "valuePattern", "valueKind": "string" },
+			"minItems": { "carriage": "nodeProperty", "propertyName": "minItems", "valueKind": "number" },
+			"items": { "carriage": "items" },
+			"$ref": { "carriage": "reference" },
+			"enum": { "carriage": "enum" },
+			"oneOf": { "carriage": "composition" },
+			"anyOf": { "carriage": "composition" },
+			"allOf": { "carriage": "composition" }
+		},
+		"items": {
+			"type": { "carriage": "nodeProperty", "propertyName": "itemsDataType", "valueKind": "string" },
+			"description": { "carriage": "nodeProperty", "propertyName": "itemsDescription", "valueKind": "string" },
+			"format": { "carriage": "nodeProperty", "propertyName": "itemsDataFormat", "valueKind": "string" },
+			"pattern": { "carriage": "nodeProperty", "propertyName": "itemsValuePattern", "valueKind": "string" },
+			"$ref": { "carriage": "reference" },
+			"enum": { "carriage": "enum" },
+			"oneOf": { "carriage": "composition" },
+			"anyOf": { "carriage": "composition" },
+			"allOf": { "carriage": "composition" }
+		},
+		"branch": {
+			"type": { "carriage": "nodeProperty", "propertyName": "dataType", "valueKind": "string" },
+			"description": { "carriage": "nodeProperty", "propertyName": "description", "valueKind": "string" },
+			"format": { "carriage": "nodeProperty", "propertyName": "dataFormat", "valueKind": "string" },
+			"pattern": { "carriage": "nodeProperty", "propertyName": "valuePattern", "valueKind": "string" },
+			"$ref": { "carriage": "reference" },
+			"enum": { "carriage": "enum" }
+		}
+	}
+}
