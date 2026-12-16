@@ -12,7 +12,7 @@ const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { openStores } = require('../../frameworkLib/stores/stores');
 const { blockList } = require('../gold/goldAnswerKey.json');
 const { showDifference } = require('../lib/showDifference');
-const { callPlugin } = require('./lib/standInPlugins');
+const { openPluginCaller } = require('../../frameworkLib/pluginCaller/pluginCaller');
 const makeForgeTool = require('../../toolLib/forge/forge');
 
 const { values } = commandLineParser.getParameters();
@@ -33,7 +33,13 @@ taskList.push((args, next) => {
 });
 
 taskList.push((args, next) => {
-	makeForgeTool({ callPlugin, settings }).makeBlocks({ standardKey: standardKey[0] }, (err, made) => {
+	openPluginCaller(settings.plugins, (err, pluginCaller) => {
+		next(err, { ...args, ...pluginCaller });
+	});
+});
+
+taskList.push((args, next) => {
+	makeForgeTool({ callPlugin: args.callPlugin, settings }).makeBlocks({ standardKey: standardKey[0] }, (err, made) => {
 		next(err, { ...args, made });
 	});
 });

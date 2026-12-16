@@ -1,0 +1,34 @@
+{
+	"descriptionSubject": "Credential Transparency Description Language — Quantitative Data (CTDL-QData) (Credential Engine)",
+	"nativePrefixList": [
+		"qdata",
+		"metricCat",
+		"adminRecord",
+		"collectionMethod",
+		"dataWithholding",
+		"demoCat",
+		"incomeDetermination",
+		"sourceCoverage",
+		"subjectCategory",
+		"skos"
+	],
+	"nativeTermIdList": [
+		"schema:MonetaryAmount",
+		"schema:MonetaryAmountDistribution",
+		"schema:QuantitativeValue",
+		"schema:about",
+		"schema:currency",
+		"schema:description",
+		"schema:maxValue",
+		"schema:minValue",
+		"schema:unitText",
+		"schema:value"
+	],
+	"correspondencePrefixList": [],
+	"perStandardLabelByRole": {
+		"DmeClass": "CtdlqdataClass",
+		"DmeProperty": "CtdlqdataProperty",
+		"DmeOptionSet": "CtdlqdataConceptScheme",
+		"DmeOptionValue": "CtdlqdataConcept"
+	}
+}
