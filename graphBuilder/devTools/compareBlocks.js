@@ -2,7 +2,7 @@
 
 // Shows what only one of two blocks has. The first tool to reach for when an ID is wrong.
 //
-//     node --max-old-space-size=14000 devTools/compareBlocks.js --databaseFilePath=PATH --blockId=ID --blockId=ID
+//     node --max-old-space-size=14000 devTools/compareBlocks.js --databaseFilePath=PATH --firstBlockId=ID --secondBlockId=ID
 //
 // --shownCount=N shows N of each kind of difference instead of 10.
 
@@ -12,13 +12,13 @@ const { openStores } = require('../frameworkLib/stores/stores');
 const { showDifference } = require('./lib/showDifference');
 
 const { values } = commandLineParser.getParameters();
-const { databaseFilePath = [], blockId: blockIdList = [], shownCount = ['10'] } = values;
+const { databaseFilePath = [], firstBlockId = [], secondBlockId = [], shownCount = ['10'] } = values;
 
 const taskList = new taskListPlus();
 
 taskList.push((args, next) => {
-	const isComplete = databaseFilePath.length === 1 && blockIdList.length === 2;
-	next(isComplete ? '' : 'give --databaseFilePath once and --blockId twice', args);
+	const isComplete = databaseFilePath[0] && firstBlockId[0] && secondBlockId[0];
+	next(isComplete ? '' : 'give --databaseFilePath, --firstBlockId and --secondBlockId', args);
 });
 
 taskList.push((args, next) => {
@@ -26,11 +26,11 @@ taskList.push((args, next) => {
 });
 
 taskList.push((args, next) => {
-	args.stores.getBlock({ schemaBlockRefId: blockIdList[0] }, (err, firstRow) => next(err, { ...args, firstRow }));
+	args.stores.getBlock({ schemaBlockRefId: firstBlockId[0] }, (err, firstRow) => next(err, { ...args, firstRow }));
 });
 
 taskList.push((args, next) => {
-	args.stores.getBlock({ schemaBlockRefId: blockIdList[1] }, (err, secondRow) => next(err, { ...args, secondRow }));
+	args.stores.getBlock({ schemaBlockRefId: secondBlockId[0] }, (err, secondRow) => next(err, { ...args, secondRow }));
 });
 
 pipeRunner(taskList.getList(), {}, (err, args) => {
