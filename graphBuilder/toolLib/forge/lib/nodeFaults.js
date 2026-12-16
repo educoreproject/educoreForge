@@ -50,7 +50,7 @@ const moduleFunction = ({ standardFacts }) => {
 			[isUsed, 'its ID was used before'],
 			[!structural.parentId || !structural.path, 'it has no parentId or no path'],
 			[isWrongText(name), "its name is empty or isn't text"],
-			[isWrongText(description), "its description is empty or isn't text"],
+			[[description].flat().some(isWrongText), "its description is empty or isn't text"],
 			[ownedName !== undefined, `the carried property ${ownedName} has a name the tool owns`],
 			[Boolean(searchTextElement && structural.owningName), 'it has both a searchTextElement and an owningName'],
 		]);
