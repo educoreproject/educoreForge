@@ -113,8 +113,9 @@ const makePropertyCards = ({ base, cardMaker, hubFacts, termCardIdByStableId }) 
 		});
 	};
 
+	// A card is a property in a class, so a property without one gets none.
 	const placedList = nodesByRole.DmeProperty.map((property) => ({ property, classIdList: findClassIds(property) }));
-	placedList.forEach(makeCardsOfProperty);
+	placedList.filter(({ classIdList }) => classIdList.length > 0).forEach(makeCardsOfProperty);
 
 	return {
 		makePropertyCard,

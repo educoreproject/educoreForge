@@ -154,6 +154,7 @@ const [pupil, level, levels, first] = ['mu:Pupil', 'mu:level', 'mu:Levels', 'mu:
 );
 const referenceCaseList = [
 	['no rule', [person, { ...pupil, 'owl:equivalentClass': ['mu:Person'] }], 'mu:Pupil owl:equivalentClass mu:Person: no rule for a DmeClass that refers so to a DmeClass'],
+	['a rule, for a target of another kind', [{ ...pupil, 'rdfs:subClassOf': ['mu:level'] }, { ...level, 'schema:domainIncludes': [] }], 'mu:Pupil rdfs:subClassOf mu:level: no rule for a DmeClass that refers so to a DmeProperty'],
 	['said from the other end only', [level, { ...levels, 'meta:hasConcept': ['mu:level'] }], "mu:Levels meta:hasConcept mu:level: mu:level doesn't say so with skos:inScheme"],
 	['said from both ends', [{ ...levels, 'meta:hasConcept': ['mu:first'] }, first], ''],
 ];

@@ -33,6 +33,10 @@ const moduleFunction =
 		// --------------------------------------------------
 		// BUY ONE BATCH
 
+		const saveCost = ({ paidCall, problem }, costCallback) => {
+			stores.savePaidCall({ paidCall }, (saveError) => costCallback([problem, saveError].filter(Boolean).join('; and ')));
+		};
+
 		const buyBatch = (batch, batchCallback) => {
 			const localCallback = (err, answer) => {
 				const { outcome, inputTokens = countBytes(batch), refusedText = null, vectorBufferList } = answer;
@@ -57,12 +61,20 @@ const moduleFunction =
 					return;
 				}
 				if (err) {
-					stores.savePaidCall({ paidCall }, (saveError) => batchCallback([err, saveError].filter(Boolean).join('; and ')));
+					saveCost({ paidCall, problem: err }, batchCallback);
 					return;
 				}
 				const boughtList = batch.map((entry, index) => ({ ...entry, vectorBuffer: vectorBufferList[index] }));
 				const request = { embeddingModelVersion: model, embeddingDims: dimensions, entryList: boughtList, paidCall };
-				stores.saveEmbeddingBatch(request, (saveError) => batchCallback(saveError, { boughtList, dollars }));
+				stores.saveEmbeddingBatch(request, (refusal) => {
+					if (!refusal) {
+						batchCallback('', { boughtList, dollars });
+						return;
+					}
+					// It was paid for and nothing of it is saved, so at least its cost must be.
+					xLog.error(`${moduleName}: ${refusal}`);
+					saveCost({ paidCall: { ...paidCall, outcome: 'refused', refusedText: refusal }, problem: refusal }, batchCallback);
+				});
 			};
 			voyageEmbedder.embed({ textList: batch.map(({ sourceText }) => sourceText) }, localCallback);
 		};
