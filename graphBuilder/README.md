@@ -153,12 +153,12 @@ npm test
 
 ```
 ...
-154 test files, 0 failed
+155 test files, 0 failed
 ```
 
-It takes ten seconds and needs no database, no Docker and no publisher's files. `node test/runAllTests.js dcterms` runs only the tests with `dcterms` in their path.
+The number grows. It takes ten seconds and needs no database, no Docker and no publisher's files. `node test/runAllTests.js dcterms` runs only the tests with `dcterms` in their path.
 
-The small tests check parts. The bench tests in `devTools/benchTests` check real standards against the blocks of the last gold graph, and the first lines of each say how to run it. Begin with this one, which rebuilds the publisher's source:
+The small tests check parts. The bench tests in `devTools/benchTests` check real standards against the blocks of the last gold graph, and the first lines of each say how to run it. They need a copied database, because the gold's blocks are in it. Begin with this one, which rebuilds the publisher's source:
 
 ```
 node --max-old-space-size=14000 devTools/benchTests/rebuildOne.js --standardKey=dcterms --databaseFilePath=MINE/graphBuilderSupport.sqlite
