@@ -33,7 +33,7 @@ const attestationFieldList = ({ gate, writtenOnChannel }) => {
 		.filter(isItsOwn)
 		.map((oneField) => toEntry({ ...oneField, required: oneField.channel === 'all' }));
 	const hasId = contract.attestationLabelSetByChannel[writtenOnChannel]?.includes('ForgedNode');
-	return hasId ? [...ownFieldList, { fieldName: '_id', valueType: 'string', required: true }] : ownFieldList;
+	return [...ownFieldList, { fieldName: '_id', valueType: 'string', required: Boolean(hasId) }];
 };
 
 const fixedList = (contractFieldList) => () => contractFieldList;
