@@ -32,7 +32,7 @@ Education data standards come as spreadsheets, web-service descriptions, schemas
 
 ## Set it up
 
-You need a Mac, Node 24, Docker, and **a copy of an existing working database**. The program never makes an empty one. Ask whoever keeps the database for the folder with its `graphBuilderSettings.ini`.
+You need a Mac, Node 24 and Docker. A copy of an existing working database saves you money, because everything in it is already paid for. If you know whoever keeps one, ask for the folder with its `graphBuilderSettings.ini`.
 
 1. Get the libraries.
 
@@ -46,21 +46,36 @@ You need a Mac, Node 24, Docker, and **a copy of an existing working database**.
 
    ```
    cd graphBuilder
-   npm install
+   npm ci
    ```
 
    Then 11 of the 31 standards lack their publisher's files, which licences keep out of this repository. The other 20 work. For a standard that lacks them, `standardLib/<standard>/sourceFiles/<number>/README_PROVENANCE.md` says where to get them.
 
-2. Make your own copy of the database. Work in the folder `graphBuilder` from here on.
+2. Make your own database. Work in the folder `graphBuilder` from here on. `MINE` is the full path of a new folder.
+
+   From a copy of someone's:
 
    ```
    node devTools/prepareDatabase/copyDatabase.js --settingsFilePath=THEIRS/graphBuilderSettings.ini --newFolder=MINE
+   ```
+
+   Or an empty one:
+
+   ```
+   node devTools/prepareDatabase/makeEmptyDatabase.js --newFolder=MINE
+   ```
+
+   Then, either way:
+
+   ```
    export GRAPHBUILDER_SETTINGS=MINE/graphBuilderSettings.ini
    ```
 
-   `MINE` is a full path. The new settings file already names the new copy. Every setting must be there; `frameworkLib/router/settingsTable.json` lists them.
+   The new settings file already names the new database. Every setting must be there; `frameworkLib/router/settingsTable.json` lists them.
 
 Nothing is bought unless you add `--spendLimit=N`, in dollars. Only then do you need the keys: `VOYAGE_API_KEY` for embeddings and `JEV_API_KEY` for the judge, as environment variables.
+
+With an empty database, the first forge of each standard buys its embeddings, once. Without a `--spendLimit` it stops and says what they would cost at most: $0.000286 for the standard below.
 
 ## Three commands
 
@@ -69,6 +84,8 @@ Nothing is bought unless you add `--spendLimit=N`, in dollars. Only then do you 
 ```
 ./graphBuilder -list
 ```
+
+With a copied database (an empty one has 0 of each):
 
 ```
 blockList: 185
@@ -93,6 +110,8 @@ The manifests and the graphs follow. The first eight characters of an ID are eno
 ```
 ./graphBuilder MINE/firstRecipe.json -replay
 ```
+
+With an empty database, add `--spendLimit=0.01`.
 
 After about a minute:
 
@@ -134,7 +153,7 @@ npm test
 
 ```
 ...
-153 test files, 0 failed
+154 test files, 0 failed
 ```
 
 It takes ten seconds and needs no database, no Docker and no publisher's files. `node test/runAllTests.js dcterms` runs only the tests with `dcterms` in their path.
