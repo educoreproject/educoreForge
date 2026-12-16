@@ -28,7 +28,7 @@ const openTools = ({ command, settings, stores }, callback) => {
 		const toolByName = {};
 		command.toolNameList.forEach((toolName) => {
 			const makeTool = require(path.join(toolLibFolder, toolName, `${toolName}.js`));
-			toolByName[toolName] = makeTool({ stores, callPlugin, graphAccess, spendGuard, settings });
+			toolByName[toolName] = makeTool({ stores, callPlugin, listPlugins, graphAccess, spendGuard, settings });
 		});
 		callback('', { toolByName, callPlugin, listPlugins, spendGuard });
 	});
