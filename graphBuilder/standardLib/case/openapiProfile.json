@@ -1,0 +1,17 @@
+{
+	"sourceLayout": "referencedSingleFile",
+	"sourceFormat": "yaml",
+	"stableIdPrefix": "case:",
+	"perStandardLabelByRole": {
+		"DmeClass": "CaseSchema",
+		"DmeProperty": "CaseProperty",
+		"DmeOptionSet": "CaseEnum",
+		"DmeOptionValue": "CaseEnumValue"
+	},
+	"schemaExclusionList": [],
+	"listValuedVendorExtensionNameList": ["x-1edtech-privacy", "x-1edtech-confidentiality-normal"],
+	"enumMemberTextDeclarationList": [
+		{ "enumObjectPointer": "CFDocumentDType/properties/caseVersion", "statedValue": 1.1, "carriedText": "1.1" },
+		{ "enumObjectPointer": "CFPckgDocumentDType/properties/caseVersion", "statedValue": 1.1, "carriedText": "1.1" }
+	]
+}
