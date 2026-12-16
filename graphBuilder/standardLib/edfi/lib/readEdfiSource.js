@@ -7,21 +7,20 @@
 // The source is four folders: the model in MetaEd and its descriptors' values in XML, each once for
 // the core and once for the teacher preparation model (TPDM). The core comes first.
 
+const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const { joinDescriptorValues } = require('./descriptorValues/joinDescriptorValues');
 const { parseDescriptorFile } = require('./descriptorValues/parseDescriptorFile');
 const { parseMetaEd } = require('./metaEd/parseMetaEd');
 const makeFolderParser = require('./parseFolder');
-const makeVersionReader = require('./readProjectVersion');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const moduleFunction =
 	({ moduleName } = {}) =>
-	({ readText }) => {
+	({ readText, readJson }) => {
 		const { parseFolder } = makeFolderParser({ readText });
-		const { readProjectVersion } = makeVersionReader({ readText });
 
 		const parseModelFile = ({ text, sourceFileName }, callback) => {
 			const { fault, constructList } = parseMetaEd({ text, sourceFileName });
@@ -48,12 +47,18 @@ const moduleFunction =
 			// WHICH VERSION IT IS
 
 			taskList.push((args, next) => {
-				readProjectVersion({ sourcePath }, (err, result) => {
+				const filePath = path.join(sourcePath, 'metaEdModel', 'package.json');
+				readJson({ filePath }, (err, result) => {
 					if (err) {
 						next(`${moduleName}: ${err}`);
 						return;
 					}
-					next('', { ...args, ...result });
+					// The file's "version" is another: that of the package, not of the standard.
+					const projectVersion = result.document.metaEdProject?.projectVersion;
+					next(projectVersion ? '' : `${moduleName}: ${filePath} has no metaEdProject.projectVersion`, {
+						...args,
+						projectVersion,
+					});
 				});
 			});
 

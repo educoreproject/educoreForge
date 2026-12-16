@@ -21,7 +21,7 @@ const kindOfLine = (line) => (line.kind === 'node' ? line.properties.role : line
 
 // The difference between two blocks, as lines to read.
 const showDifference = ({ firstName, secondName, firstBuffer, secondBuffer, shownCount }) => {
-	const { changedList, onlyFirstList, onlySecondList } = findDifference({ firstBuffer, secondBuffer });
+	const { isSame, movedLine, changedList, onlyFirstList, onlySecondList } = findDifference({ firstBuffer, secondBuffer });
 
 	const showLines = (blockName, lineList) =>
 		lineList.length === 0
@@ -34,8 +34,15 @@ const showDifference = ({ firstName, secondName, firstBuffer, secondBuffer, show
 	const changedFieldNameList = changedList.flatMap(({ fieldList }) => fieldList.map(({ fieldName }) => fieldName));
 
 	return {
-		isSame: changedList.length + onlyFirstList.length + onlySecondList.length === 0,
+		isSame,
 		lineList: [
+			...(movedLine
+				? [
+						`the same lines in another order, from line ${movedLine.lineNumber} on`,
+						`  ${firstName}: ${movedLine.first}`,
+						`  ${secondName}: ${movedLine.second}`,
+					]
+				: []),
 			...(changedList.length > 0 ? [`changed: ${changedList.length} (${countBy(changedFieldNameList, (name) => name)})`] : []),
 			...changedList.slice(0, shownCount).flatMap(({ subject, fieldList }) => [
 				`  ${subject}`,

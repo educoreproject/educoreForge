@@ -216,7 +216,9 @@ const checkObject = ({ fieldList, value, where }) => {
 			return;
 		}
 		if (!isAbsent && (entry.memberType || entry.fieldList)) {
-			problemList.push(...checkInside({ entry, fieldValue: value[fieldName], where: fieldWhere }));
+			checkInside({ entry, fieldValue: value[fieldName], where: fieldWhere }).forEach((inner) =>
+				problemList.push(inner),
+			);
 		}
 	});
 

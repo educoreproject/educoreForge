@@ -1,0 +1,247 @@
+'use strict';
+
+// Each command with tools that only note what they were asked.
+
+const fs = require('fs');
+const path = require('path');
+
+process.global = { xLog: { status: () => {}, error: () => {} } };
+
+const { runAtMost } = require('../../runAtMost');
+const { makeStandIns } = require('../../../test/parts/standInTools');
+const { blockList } = require('../../../devTools/gold/goldAnswerKey.json');
+const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
+
+const goldManifest = { manifestId: 'whole f7532ad5', name: 'theGold', memberList: blockList };
+const recipeFolder = path.join(__dirname, '../../../test/samples/recipes');
+
+// Each part of the test: [a run, what to check of { err, result, noteList }]
+const partList = [];
+const runCommand = (run, check) => partList.push([run, check]);
+
+const runPart = ([run, check], done) => {
+	const { commandName, command, answerByToolName, manifest = goldManifest, plugins = {} } = run;
+	const { noteList, ...standIns } = makeStandIns({ manifest, answerByToolName });
+	require(`../lib/commands/${commandName}`)({ ...standIns, ...plugins })(command, (err, result) => {
+		check({ err, result, noteList });
+		done('');
+	});
+};
+
+// --------------------------------------------------
+// THE SAMPLE RECIPES
+
+const readSample = (recipeName) => JSON.parse(fs.readFileSync(path.join(recipeFolder, `${recipeName}.json`), 'utf8'));
+
+// plugins that know every standard of the gold, and list two bridges from each to each
+const goldBaseList = blockList.filter(({ blockType }) => blockType === 'standardBase');
+const standardKeyList = goldBaseList.map(({ subject }) => subject.split('@')[0]);
+const pluginsFor = ({ recipe }) => ({
+	listPlugins: () => standardKeyList,
+	callPlugin: ({ pluginName }, callback) =>
+		callback('', {
+			pairingList: recipe.bridgeList
+				.filter(({ source }) => source === pluginName)
+				.flatMap(({ target }) => [
+					{ pairingName: 'withLinks', matchBasis: 'derived', targetStandardKey: target },
+					{ pairingName: 'withoutLinks', matchBasis: 'derived', targetStandardKey: target },
+				]),
+		}),
+});
+
+const goldBaseIdOf = (standardKey) =>
+	goldBaseList.find(({ subject }) => subject.startsWith(`${standardKey}@`)).schemaBlockRefId;
+
+const runRecipe = ({ recipe, recipePath, ...others }, check) =>
+	runCommand(
+		{
+			commandName: 'makeFromRecipe',
+			command: { recipePath, replay: true },
+			plugins: pluginsFor({ recipe }),
+			...others,
+		},
+		check,
+	);
+
+['caseOnly', 'caseCtdl', 'caseRefresh', 'goldAll'].forEach((recipeName) => {
+	const recipe = readSample(recipeName);
+	const { standardList, bridgeList, startFromManifestId } = recipe;
+
+	const baseIdOf = (standardKey) =>
+		standardList.includes(standardKey) ? `new base of ${standardKey}` : goldBaseIdOf(standardKey);
+	const preferredBlockRefIdList = startFromManifestId
+		? blockList.filter(({ blockType }) => blockType === 'relationship').map(({ schemaBlockRefId }) => schemaBlockRefId)
+		: [];
+	const workNoteList = [
+		...standardList.map((standardKey) => ['forge', { standardKey, recipeName }]),
+		...bridgeList.map(({ source, target }) => [
+			'bridge',
+			{
+				sourceKey: source,
+				targetKey: target,
+				baseBlockRefIdByStandardKey: { [source]: baseIdOf(source), [target]: baseIdOf(target) },
+				preferredBlockRefIdList,
+				recipeName,
+			},
+		]),
+	];
+	const madeIdList = [
+		...standardList.flatMap((standardKey) => [`new base of ${standardKey}`, `new layer of ${standardKey}`]),
+		...bridgeList.map(({ source, target }) => `new ${source} to ${target}`),
+	];
+
+	const checkRun = ({ err, result, noteList }) => {
+		checkEqual(`${recipeName}: no error`, err, '');
+		checkEqual(`${recipeName}: forge, then bridge`, noteList.slice(0, -2), workNoteList);
+
+		const [[editorName, editorRequest], replayNote] = noteList.slice(-2);
+		checkEqual(`${recipeName}: then the manifest`, [editorName, editorRequest.actionName, editorRequest.schemaBlockRefIdList], [
+			'manifestEditor',
+			'makeManifest',
+			madeIdList,
+		]);
+		checkEqual(
+			`${recipeName}: the manifest it starts from`,
+			editorRequest.startFromManifestId,
+			startFromManifestId && `whole ${startFromManifestId}`,
+		);
+		checkEqual(`${recipeName}: then the graph`, replayNote, ['replay', { actionName: 'replay', manifestId: 'new manifest' }]);
+		checkEqual(
+			`${recipeName}: what the result lists`,
+			[result.standardList.length, result.layerList.length, result.pairingList.length, result.graph.graphName],
+			[standardList.length, standardList.length, bridgeList.length * 2, 'DEV_new'],
+		);
+	};
+	runRecipe({ recipe, recipePath: path.join(recipeFolder, `${recipeName}.json`) }, checkRun);
+});
+
+// --------------------------------------------------
+// WHAT ONE RESULT AND ITS SENTENCES SAY
+
+const refreshRecipe = readSample('caseRefresh');
+const refreshPath = path.join(recipeFolder, 'caseRefresh.json');
+const [forgedKey] = refreshRecipe.standardList;
+const [{ target: firstTarget }] = refreshRecipe.bridgeList;
+
+runRecipe({ recipe: refreshRecipe, recipePath: refreshPath }, ({ result, noteList }) => {
+	checkEqual('a standard, as made', result.standardList[0], {
+		schemaBlockRefId: `new base of ${forgedKey}`,
+		alreadySaved: true,
+		standardKey: forgedKey,
+		nodeCount: 5,
+		edgeCount: 4,
+	});
+	checkEqual('a pairing without links', result.pairingList[1], {
+		source: forgedKey,
+		target: firstTarget,
+		pairingName: 'withoutLinks',
+		schemaBlockRefId: null,
+		edgeCount: 0,
+	});
+	const sentences = noteList.at(-2)[1].memberDescriptionByRefId;
+	checkEqual('the sentences', [0, 1, 2].map((index) => Object.values(sentences)[index]), [
+		`standardBase schema block for <new base of ${forgedKey}>, forged by recipe 'caseRefresh'`,
+		`layer schema block for <new layer of ${forgedKey}> (layer 'extra' version 1.0 of ${forgedKey}), forged by recipe 'caseRefresh'`,
+		`relationship schema block for <new ${forgedKey} to ${firstTarget}>, bridged by bridge 'withLinks' from recipe 'caseRefresh'`,
+	]);
+});
+
+// --------------------------------------------------
+// RECIPES THAT CAN'T BE MADE: NO TOOL IS CALLED
+
+const checkRefused = ({ what, expectedPart, ...run }) => {
+	runRecipe({ recipe: refreshRecipe, recipePath: refreshPath, ...run }, ({ err, noteList }) => {
+		checkIncludes(what, err, expectedPart);
+		checkEqual(`${what}: nothing was started`, noteList, []);
+	});
+};
+const goodPlugins = pluginsFor({ recipe: refreshRecipe });
+
+checkRefused({
+	what: 'a target that is nowhere',
+	manifest: { ...goldManifest, memberList: [] },
+	expectedPart: `${firstTarget} is bridged, and is neither in standardList nor in the starting manifest`,
+});
+checkRefused({
+	what: 'a standard that is not there',
+	plugins: { ...goodPlugins, listPlugins: () => ['another'] },
+	expectedPart: `there is no standard ${forgedKey}. There are: another`,
+});
+checkRefused({
+	what: 'a pair the source does not list',
+	plugins: { ...goodPlugins, callPlugin: (request, callback) => callback('', { pairingList: [] }) },
+	expectedPart: `${forgedKey} lists no bridge to ${firstTarget}`,
+});
+checkRefused({ what: 'no such file', recipePath: '/nowhere.json', expectedPart: 'reading /nowhere.json' });
+
+const toolNamesIn = (noteList) => noteList.map(([toolName]) => toolName);
+runRecipe(
+	{
+		recipe: refreshRecipe,
+		recipePath: refreshPath,
+		answerByToolName: { bridge: () => 'the bridge broke' },
+	},
+	({ err, noteList }) =>
+		checkEqual('a failed step stops the run', [err, toolNamesIn(noteList)], ['the bridge broke', ['forge', 'bridge']]),
+);
+
+// --------------------------------------------------
+// THE OTHER COMMANDS
+
+const listOfBlocks = { schemaBlockList: ['aaaa1111', 'bbbb2222'], manifestId: 'f7532ad5', additive: true, replay: false };
+runCommand({ commandName: 'makeFromBlocks', command: listOfBlocks }, ({ noteList, result }) => {
+	const [[, { recipeHash, name, ...request }]] = noteList;
+	checkEqual('a list of blocks', request, {
+		actionName: 'makeManifest',
+		description: 'Made from a list of 2 blocks, starting from theGold (whole f7)',
+		recipeFileName: '',
+		schemaBlockRefIdList: ['whole aaaa1111', 'whole bbbb2222'],
+		startFromManifestId: 'whole f7532ad5',
+		additive: true,
+	});
+	checkEqual('its name is the hash of the request', [name, recipeHash.length], [`manifest_${recipeHash.slice(0, 8)}`, 64]);
+	checkEqual('no graph was asked for', [noteList.length, result.graph], [1, undefined]);
+});
+
+const manifestId = 'f7532ad5';
+runCommand({ commandName: 'replay', command: { manifestId } }, ({ noteList }) =>
+	checkEqual('replay', noteList, [['replay', { actionName: 'replay', manifestId: 'whole f7532ad5' }]]),
+);
+runCommand({ commandName: 'deleteManifest', command: { manifestId } }, ({ result }) =>
+	checkEqual('deleteManifest', result, { manifestId: 'whole f7532ad5', deleted: true }),
+);
+runCommand({ commandName: 'promote', command: { graphName: 'DEV_a', newGraphName: 'DEMO_a' } }, ({ noteList, result }) =>
+	checkEqual(
+		'promote',
+		[toolNamesIn(noteList), result.graphName, result.newerBlockList],
+		[['promotion', 'manifestEditor'], 'DEMO_a', ['a newer block']],
+	),
+);
+runCommand({ commandName: 'tearDown', command: { graphName: 'DEV_a' } }, ({ result }) =>
+	checkEqual('tearDown', result, { graphName: 'DEV_a', removed: true }),
+);
+runCommand(
+	{
+		commandName: 'tearDown',
+		command: { graphName: 'GOLD_a' },
+		answerByToolName: { promotion: () => ({ allowed: false, reason: 'it is gold' }) },
+	},
+	({ err, noteList }) =>
+		checkEqual('a gold graph stays', [err, toolNamesIn(noteList)], [
+			'GOLD_a may not be removed: it is gold',
+			['promotion'],
+		]),
+);
+runCommand({ commandName: 'list', command: {}, answerByToolName: { replay: () => 'no daemon' } }, ({ err, result }) =>
+	checkEqual('list without Docker', [err, result], [
+		'',
+		{ blockList: [], manifestList: [], graphList: "Docker can't be reached: no daemon" },
+	]),
+);
+runCommand({ commandName: 'list', command: { manifestId } }, ({ noteList }) =>
+	checkEqual('list one manifest', noteList, [
+		['manifestEditor', { actionName: 'showManifest', manifestId: 'whole f7532ad5' }],
+	]),
+);
+
+runAtMost({ limit: 1, itemList: partList, worker: runPart }, finish);

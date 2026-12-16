@@ -8,10 +8,11 @@ const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const makeSourceReader = require('../lib/readEdfiSource');
+const readJson = require('../../../pluginLib/readers/readJson');
 const readText = require('../../../pluginLib/readers/readText');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
 
-const { readEdfiSource } = makeSourceReader({ readText });
+const { readEdfiSource } = makeSourceReader({ readText, readJson });
 
 const sourcePath = fs.mkdtempSync(path.join(os.tmpdir(), 'edfiSource-'));
 const writeSourceFile = (sourceFileName, text) => {
@@ -27,7 +28,7 @@ const writeSource = () => {
 	writeSourceFile('tpdmCommunityModel/Colour.metaed', 'Descriptor Colour documentation "y"');
 	writeSourceFile('tpdmCommunityModel/LICENSE', 'not MetaEd');
 	writeSourceFile('descriptorCodeValues/Colour.xml', '<InterchangeDescriptors><ColourDescriptor><CodeValue>Red</CodeValue></ColourDescriptor></InterchangeDescriptors>');
-	fs.mkdirSync(path.join(sourcePath, 'tpdmDescriptorCodeValues'), { recursive: true });
+	writeSourceFile('tpdmDescriptorCodeValues/Colour.xml', '<InterchangeDescriptors><ColourDescriptor><CodeValue>Blue</CodeValue></ColourDescriptor></InterchangeDescriptors>');
 };
 
 const taskList = new taskListPlus();
@@ -66,6 +67,11 @@ taskList.push((args, next) => {
 							sourceInputName: 'descriptorCodeValues',
 							sourceFileRelativePath: 'descriptorCodeValues/Colour.xml',
 						},
+						{
+							codeValue: 'Blue',
+							sourceInputName: 'tpdmDescriptorCodeValues',
+							sourceFileRelativePath: 'tpdmDescriptorCodeValues/Colour.xml',
+						},
 					],
 				},
 			},
@@ -81,6 +87,11 @@ const damageList = [
 	['a broken model file', () => writeSourceFile('metaEdModel/Shared/Name.metaed', 'Shared String'), 'metaEdModel/Shared/Name.metaed: expected ID'],
 	['a version that is missing', () => writeSourceFile('metaEdModel/package.json', '{ "version": "3.0.1" }'), 'no metaEdProject.projectVersion'],
 	['a package.json that is no JSON', () => writeSourceFile('metaEdModel/package.json', '{'), 'JSON'],
+	[
+		'a folder whose files are named otherwise',
+		() => fs.renameSync(path.join(sourcePath, 'metaEdModel/Shared/Name.metaed'), path.join(sourcePath, 'metaEdModel/Shared/Name.txt')),
+		'no .metaed file in',
+	],
 	['a missing folder', () => fs.rmSync(path.join(sourcePath, 'tpdmDescriptorCodeValues'), { recursive: true }), 'ENOENT'],
 ];
 damageList.forEach(([what, damage, expectedFault]) => {

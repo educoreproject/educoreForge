@@ -1,5 +1,6 @@
 'use strict';
 
+const joinFindings = require('./joinFindings');
 const { keywordTableByPosition } = require('./referencedKeywords.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -9,14 +10,6 @@ const localReferencePattern = /^#\/components\/schemas\/([^/]+)$/;
 const isObject = (candidate) => candidate !== null && typeof candidate === 'object' && !Array.isArray(candidate);
 
 // Everything one shape says: what its node carries, the schemas it refers to, its enums, its oneOf/anyOf/allOf branches.
-const joinFindings = (findingsList) => ({
-	carriedProperties: Object.assign({}, ...findingsList.map((findings) => findings.carriedProperties)),
-	referenceList: findingsList.flatMap((findings) => findings.referenceList || []),
-	enumList: findingsList.flatMap((findings) => findings.enumList || []),
-	branchList: findingsList.flatMap((findings) => findings.branchList || []),
-	faultList: findingsList.flatMap((findings) => findings.faultList || []),
-});
-
 const moduleFunction =
 	({ moduleName } = {}) =>
 	({ vendorExtension, enumMemberTextDeclarationList }) => {

@@ -1,0 +1,292 @@
+{
+	"elementFileName": "SEDM Logical Model and Maps - 6. CEDS Map.csv",
+	"structuresFileName": "sedm-domain-structures.json",
+	"columnList": [
+		{
+			"columnName": "Domain",
+			"carriage": "textList",
+			"propertyName": "domainList"
+		},
+		{
+			"columnName": "Entity",
+			"carriage": "identityEntity"
+		},
+		{
+			"columnName": "Category",
+			"carriage": "identityCategory",
+			"propertyName": "category"
+		},
+		{
+			"columnName": "Global ID (CEDS)",
+			"carriage": "text",
+			"propertyName": "globalIdText"
+		},
+		{
+			"columnName": "Element Name",
+			"carriage": "identityName"
+		},
+		{
+			"columnName": "Definition",
+			"carriage": "description"
+		},
+		{
+			"columnName": "Option Set",
+			"carriage": "optionSet"
+		},
+		{
+			"columnName": "Format",
+			"carriage": "text",
+			"propertyName": "format"
+		},
+		{
+			"columnName": "Ed-Fi Map",
+			"carriage": "text",
+			"propertyName": "edfiMapText"
+		},
+		{
+			"columnName": "Source",
+			"carriage": "text",
+			"propertyName": "sedmDataSource"
+		},
+		{
+			"columnName": "Scope",
+			"carriage": "textList",
+			"propertyName": "sedmScopeList"
+		},
+		{
+			"columnName": "SEDM",
+			"carriage": "membership",
+			"propertyName": "sedmFlag"
+		},
+		{
+			"columnName": "SSEM",
+			"carriage": "text",
+			"propertyName": "ssemFlag"
+		},
+		{
+			"columnName": "Use Case / Connection",
+			"carriage": "omittedRestatedMetadata"
+		},
+		{
+			"columnName": "Element Change Status",
+			"carriage": "omittedRestatedMetadata"
+		},
+		{
+			"columnName": "Change Notes",
+			"carriage": "omittedRestatedMetadata"
+		},
+		{
+			"columnName": "Usage Notes",
+			"carriage": "omittedRestatedMetadata"
+		},
+		{
+			"columnName": "Data Model ID (CEDS)",
+			"carriage": "omittedRestatedMetadata"
+		},
+		{
+			"columnName": "New Association",
+			"carriage": "omittedRestatedMetadata"
+		},
+		{
+			"columnName": "URL",
+			"carriage": "omittedRestatedMetadata"
+		},
+		{
+			"columnName": "Alternate Name",
+			"carriage": "omittedRestatedMetadata"
+		},
+		{
+			"columnName": "TQ's IEP Model",
+			"carriage": "declaredEmpty"
+		},
+		{
+			"columnName": "",
+			"carriage": "declaredEmpty"
+		},
+		{
+			"columnName": "Assessment ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Base IDEA ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Charter ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Child Count ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Directory ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Directory Lite ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Discipline ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Exiting ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Membership ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "NorD Participation ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "OESE ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Personnel ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Title I ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "Title III ETL",
+			"carriage": "etlTemplate"
+		},
+		{
+			"columnName": "In any ETL template?",
+			"carriage": "derivedAnyEtlTemplate"
+		},
+		{
+			"columnName": "Technical Name",
+			"carriage": "omittedRestatedMetadata"
+		},
+		{
+			"columnName": "Attr Group",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Attribute",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Description",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Ordinality",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Data Type",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Example",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Note",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "EdPlan Stub",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "ECATS",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Extract File Name",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "ID",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Header",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Field",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Required (Yes or No)",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Size",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Type",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Description",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Example",
+			"carriage": "omittedVendorExtract"
+		},
+		{
+			"columnName": "Indicator 9 and 10 - Identificaiton Disproportionality",
+			"carriage": "text",
+			"propertyName": "ideaIndicator9And10Flag"
+		},
+		{
+			"columnName": "In an NC ECATS File",
+			"carriage": "text",
+			"propertyName": "ncEcatsFileFlag"
+		},
+		{
+			"columnName": "SC Provisioning",
+			"carriage": "declaredEmpty"
+		},
+		{
+			"columnName": "In SC Import",
+			"carriage": "text",
+			"propertyName": "scImportFlag"
+		},
+		{
+			"columnName": "In SC Export",
+			"carriage": "text",
+			"propertyName": "scExportFlag"
+		},
+		{
+			"columnName": "In ETL or Import?",
+			"carriage": "text",
+			"propertyName": "etlOrImportFlag"
+		},
+		{
+			"columnName": "SEDM Compliance",
+			"carriage": "text",
+			"propertyName": "sedmComplianceFlag"
+		},
+		{
+			"columnName": "SEDM IEP",
+			"carriage": "text",
+			"propertyName": "sedmIepFlag"
+		},
+		{
+			"columnName": "MWTM",
+			"carriage": "text",
+			"propertyName": "mwtmFlag"
+		},
+		{
+			"columnName": "HI",
+			"carriage": "text",
+			"propertyName": "hiFlag"
+		}
+	]
+}

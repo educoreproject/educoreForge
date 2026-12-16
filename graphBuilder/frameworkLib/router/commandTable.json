@@ -1,0 +1,70 @@
+{
+	"fileNote": "Every command: what it is known by, what it needs and what it may have, and the tools it uses. Where two rows are known by what was given and neither fits, the first is the one the message is about.",
+	"valueTypeByName": {
+		"schemaBlockList": "list",
+		"leftOutList": "list",
+		"manifestId": "text",
+		"graphName": "text",
+		"newGraphName": "text",
+		"replacesGraphName": "text",
+		"spendLimit": "dollars"
+	},
+	"commandList": [
+		{
+			"commandName": "makeFromRecipe",
+			"knownBySwitch": null,
+			"neededValueList": [],
+			"allowedValueList": ["spendLimit"],
+			"allowedSwitchList": ["replay"],
+			"toolNameList": ["forge", "bridge", "manifestEditor", "replay"]
+		},
+		{
+			"commandName": "makeFromBlocks",
+			"knownBySwitch": "manifest",
+			"neededValueList": ["schemaBlockList"],
+			"allowedValueList": ["manifestId"],
+			"allowedSwitchList": ["additive", "replay"],
+			"toolNameList": ["manifestEditor", "replay"]
+		},
+		{
+			"commandName": "promote",
+			"knownBySwitch": "promote",
+			"neededValueList": ["graphName", "newGraphName"],
+			"allowedValueList": ["replacesGraphName", "leftOutList"],
+			"allowedSwitchList": [],
+			"toolNameList": ["promotion", "manifestEditor"]
+		},
+		{
+			"commandName": "tearDown",
+			"knownBySwitch": "tearDownGraph",
+			"neededValueList": ["graphName"],
+			"allowedValueList": [],
+			"allowedSwitchList": [],
+			"toolNameList": ["promotion", "replay"]
+		},
+		{
+			"commandName": "list",
+			"knownBySwitch": "list",
+			"neededValueList": [],
+			"allowedValueList": ["manifestId"],
+			"allowedSwitchList": [],
+			"toolNameList": ["manifestEditor", "replay"]
+		},
+		{
+			"commandName": "deleteManifest",
+			"knownBySwitch": "deleteManifest",
+			"neededValueList": ["manifestId"],
+			"allowedValueList": [],
+			"allowedSwitchList": [],
+			"toolNameList": ["manifestEditor"]
+		},
+		{
+			"commandName": "replay",
+			"knownBySwitch": "replay",
+			"neededValueList": ["manifestId"],
+			"allowedValueList": [],
+			"allowedSwitchList": [],
+			"toolNameList": ["replay"]
+		}
+	]
+}
