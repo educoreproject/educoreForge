@@ -1,0 +1,253 @@
+{
+	"constructByName": {
+		"schema": {
+			"requiredAttributeList": ["targetNamespace"],
+			"optionalAttributeList": "any",
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:import": "import",
+				"xs:element": "globalElement",
+				"xs:complexType": "namedComplexType",
+				"xs:simpleType": "namedSimpleType",
+				"xs:group": "namedGroup"
+			},
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": "any",
+			"holdsText": false
+		},
+		"import": {
+			"requiredAttributeList": ["namespace"],
+			"optionalAttributeList": ["schemaLocation"],
+			"constructByChildTag": {},
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"annotation": {
+			"requiredAttributeList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": { "xs:documentation": "documentation" },
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"documentation": {
+			"requiredAttributeList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {},
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": true
+		},
+		"globalElement": {
+			"requiredAttributeList": ["name"],
+			"optionalAttributeList": ["type", "substitutionGroup", "abstract", "nillable"],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:complexType": "inlineComplexType",
+				"xs:simpleType": "inlineSimpleType"
+			},
+			"atMostOneOfList": [["xs:annotation"], ["xs:complexType", "xs:simpleType"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"localElement": {
+			"requiredAttributeList": ["name"],
+			"optionalAttributeList": ["type", "minOccurs", "maxOccurs", "nillable", "fixed", "default", "form"],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:complexType": "inlineComplexType",
+				"xs:simpleType": "inlineSimpleType"
+			},
+			"atMostOneOfList": [["xs:annotation"], ["xs:complexType", "xs:simpleType"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"attribute": {
+			"requiredAttributeList": ["name"],
+			"optionalAttributeList": ["type", "use"],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:simpleType": "inlineSimpleType"
+			},
+			"atMostOneOfList": [["xs:annotation"], ["xs:simpleType"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"namedComplexType": {
+			"requiredAttributeList": ["name"],
+			"optionalAttributeList": ["abstract"],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:sequence": "compositor",
+				"xs:choice": "compositor",
+				"xs:simpleContent": "contentWrapper",
+				"xs:complexContent": "contentWrapper",
+				"xs:attribute": "attribute"
+			},
+			"atMostOneOfList": [
+				["xs:annotation"],
+				["xs:sequence", "xs:choice", "xs:simpleContent", "xs:complexContent"]
+			],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"inlineComplexType": {
+			"requiredAttributeList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:sequence": "compositor",
+				"xs:choice": "compositor",
+				"xs:simpleContent": "contentWrapper",
+				"xs:complexContent": "contentWrapper",
+				"xs:attribute": "attribute"
+			},
+			"atMostOneOfList": [
+				["xs:annotation"],
+				["xs:sequence", "xs:choice", "xs:simpleContent", "xs:complexContent"]
+			],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"namedSimpleType": {
+			"requiredAttributeList": ["name"],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:restriction": "simpleDerivation"
+			},
+			"atMostOneOfList": [["xs:annotation"], ["xs:restriction"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"inlineSimpleType": {
+			"requiredAttributeList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:restriction": "simpleDerivation"
+			},
+			"atMostOneOfList": [["xs:annotation"], ["xs:restriction"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"namedGroup": {
+			"requiredAttributeList": ["name"],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:sequence": "compositor",
+				"xs:choice": "compositor"
+			},
+			"atMostOneOfList": [["xs:annotation"], ["xs:sequence", "xs:choice"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"contentWrapper": {
+			"requiredAttributeList": [],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:restriction": "contentDerivation",
+				"xs:extension": "contentDerivation"
+			},
+			"atMostOneOfList": [["xs:restriction", "xs:extension"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"simpleDerivation": {
+			"requiredAttributeList": ["base"],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:enumeration": "enumeration",
+				"xs:pattern": "facet",
+				"xs:minLength": "facet",
+				"xs:maxLength": "facet",
+				"xs:length": "facet",
+				"xs:totalDigits": "facet",
+				"xs:fractionDigits": "facet",
+				"xs:minInclusive": "facet",
+				"xs:maxInclusive": "facet",
+				"xs:minExclusive": "facet",
+				"xs:maxExclusive": "facet",
+				"xs:whiteSpace": "facet"
+			},
+			"atMostOneOfList": [
+				["xs:annotation"],
+				["xs:pattern"],
+				["xs:minLength"],
+				["xs:maxLength"],
+				["xs:length"],
+				["xs:totalDigits"],
+				["xs:fractionDigits"],
+				["xs:minInclusive"],
+				["xs:maxInclusive"],
+				["xs:minExclusive"],
+				["xs:maxExclusive"],
+				["xs:whiteSpace"]
+			],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"contentDerivation": {
+			"requiredAttributeList": ["base"],
+			"optionalAttributeList": [],
+			"constructByChildTag": {
+				"xs:annotation": "annotation",
+				"xs:sequence": "compositor",
+				"xs:choice": "compositor",
+				"xs:attribute": "attribute"
+			},
+			"atMostOneOfList": [["xs:annotation"], ["xs:sequence", "xs:choice"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"enumeration": {
+			"requiredAttributeList": ["value"],
+			"optionalAttributeList": [],
+			"constructByChildTag": { "xs:annotation": "annotation" },
+			"atMostOneOfList": [["xs:annotation"]],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"facet": {
+			"requiredAttributeList": ["value"],
+			"optionalAttributeList": [],
+			"constructByChildTag": {},
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"compositor": {
+			"requiredAttributeList": [],
+			"optionalAttributeList": ["minOccurs", "maxOccurs"],
+			"constructByChildTag": {
+				"xs:element": "localElement",
+				"xs:sequence": "compositor",
+				"xs:choice": "compositor",
+				"xs:group": "groupReference",
+				"xs:any": "wildcard"
+			},
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": ["xs:element"],
+			"holdsText": false
+		},
+		"groupReference": {
+			"requiredAttributeList": ["ref"],
+			"optionalAttributeList": ["minOccurs", "maxOccurs"],
+			"constructByChildTag": {},
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		},
+		"wildcard": {
+			"requiredAttributeList": [],
+			"optionalAttributeList": ["namespace", "processContents", "minOccurs", "maxOccurs"],
+			"constructByChildTag": {},
+			"atMostOneOfList": [],
+			"commentMayPrecedeList": [],
+			"holdsText": false
+		}
+	}
+}
