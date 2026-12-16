@@ -71,10 +71,18 @@ checkIncludes(
 	parse(['Parcels: Table 1', columnLine, 'Colour\ttoken']).fault,
 	'typed.tsv, line 3: expected 8 cells, but found 2',
 );
-checkIncludes(
-	'an unknown characteristic',
-	parse(['Parcels: Table 1', columnLine, 'Colour\t\tX\ttoken\t\t/Parcels/Parcel/Colour\t\t']).fault,
-	'typed.tsv, line 3: unknown Characteristics X',
+
+const goodLine = 'Colour\t\tM\ttoken\t\t/Parcels/Parcel/Colour\t000827\t';
+checkEqual('a good line', parse(['Parcels: Table 1', columnLine, goodLine]).fault, '');
+[
+	['Colour\t\tM', 'Colour\t\tX', 'unknown Characteristics X'],
+	['Colour\t\tM', '\t\tM', 'a field without a name'],
+	['/Parcels/Parcel/Colour', '', 'the XPath "" doesn\'t have'],
+	['/Parcels/Parcel/Colour', '/Parcels', 'the XPath "/Parcels" doesn\'t have'],
+	['000827', 'Student', "the CEDS ID Student isn't six digits"],
+].forEach(([goodText, wrongText, fault]) =>
+	checkIncludes(fault, parse(['Parcels: Table 1', columnLine, goodLine.replace(goodText, wrongText)]).fault, `typed.tsv, line 3: ${fault}`),
 );
+checkIncludes('no title', parse([columnLine, goodLine]).fault, 'typed.tsv, line 2: a field before the first title');
 
 finish();
