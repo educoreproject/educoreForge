@@ -1,6 +1,6 @@
 'use strict';
 
-const { datatypeNamespace } = require('./ontologyRules.json');
+const { datatypeNamespace, termNamespace } = require('./ontologyRules.json');
 
 const isDatatype = (iri) => iri.startsWith(datatypeNamespace);
 
@@ -38,6 +38,9 @@ const joinTerms = ({ termList }) => {
 		}
 		if (found && found.kind === 'class') {
 			return { rangeClass: found };
+		}
+		if (iri && iri.startsWith(termNamespace)) {
+			faultList.push(`${term.iri}: ${iri}, its range, is no option set or class of this file`);
 		}
 		return iri && isDatatype(iri) ? { rangeDatatype: iri.slice(datatypeNamespace.length) } : { rangeElsewhere: iri };
 	};

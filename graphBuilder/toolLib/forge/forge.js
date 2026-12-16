@@ -16,6 +16,7 @@ const { pointToVectors } = require('./lib/pointToVectors');
 const makeFindVectors = require('./lib/findVectors');
 const { makeVoyageEmbedder } = require('./lib/voyageEmbedder');
 const { writeBaseBlock } = require('./lib/writeBaseBlock');
+const makeMakeLayers = require('./lib/makeLayers');
 const { faultText } = require('./lib/faultText');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -27,6 +28,7 @@ const moduleFunction =
 		const readStandard = makeReadStandard({ callPlugin });
 		const buildNodes = makeBuildNodes({ callPlugin });
 		const describeHub = makeDescribeHub({ callPlugin });
+		const makeLayers = makeMakeLayers({ callPlugin });
 
 		// A step that waits for something, and a step that only works it out. Each adds what it gives to what is passed along.
 		const waitingStep = (stepFunction) => (args, next) => {
@@ -53,7 +55,7 @@ const moduleFunction =
 			plainStep(makeHubCards),
 			plainStep(pointToVectors),
 		];
-		const blockStepList = [plainStep(writeBaseBlock)];
+		const blockStepList = [plainStep(writeBaseBlock), waitingStep(makeLayers)];
 
 		const takeSteps = ({ stepList, standardKey, recipeName }, callback) => {
 			const taskList = new taskListPlus();
@@ -79,9 +81,9 @@ const moduleFunction =
 			const voyageEmbedder = makeVoyageEmbedder({ embedderSettings: settings.embedder, environment: process.env });
 			const findVectors = makeFindVectors({ stores, spendGuard, voyageEmbedder, embedderSettings: settings.embedder });
 
-			const saveBlocks = ({ baseBlock, vectorList }, saveCallback) => {
+			const saveBlocks = ({ baseBlock, layerBlockList, vectorList }, saveCallback) => {
 				const producedBy = `graphBuilder '${recipeName}'`;
-				stores.saveForgeResult({ blockList: [baseBlock], vectorList, producedBy }, saveCallback);
+				stores.saveForgeResult({ blockList: [baseBlock, ...layerBlockList], vectorList, producedBy }, saveCallback);
 			};
 
 			const stepList = [...nodeStepList, waitingStep(findVectors), ...blockStepList, waitingStep(saveBlocks)];
