@@ -5,6 +5,9 @@
 // The same written name can mean two things in two files, because each file binds its own prefixes.
 // So a name is always resolved from the file it stands in. XML Schema also keeps the names of types,
 // elements and groups apart, and the symbol space says which of them is meant.
+//
+// readSource resolves every name of the release and stops when one fails. What comes after it can use
+// the reference without looking at err.
 
 const { builtInTypeNameList } = require('./xmlSchemaTypes.json');
 
@@ -12,22 +15,35 @@ const xmlSchemaNamespace = 'http://www.w3.org/2001/XMLSchema';
 
 const symbolSpaceByKind = { complexType: 'type', simpleType: 'type', element: 'element', group: 'group' };
 
+// A simple type that lists its values is a code list.
+const nodeKindFor = ({ kind, content }) => {
+	const isCodeList = kind === 'simpleType' && content.derivations.some(({ enumerationValues }) => enumerationValues.length > 0);
+	return isCodeList ? 'codeList' : { complexType: 'type', simpleType: 'dataType', element: 'element', group: 'group' }[kind];
+};
+
 const qualifiedNameFor = ({ namespace, symbolSpace, localName }) => `${namespace}#${symbolSpace}/${localName}`;
 
 // --------------------------------------------------
 // EVERY DEFINITION OF THE RELEASE
+// Its idInRelease is the same in every release that has it. A stableId is that with the standard before it.
 
 const listDefinitions = ({ schemaFileList }) =>
 	schemaFileList.flatMap((schemaFile) =>
-		schemaFile.definitions.map((definition) => ({
-			qualifiedName: qualifiedNameFor({
-				namespace: schemaFile.targetNamespace,
-				symbolSpace: symbolSpaceByKind[definition.kind],
-				localName: definition.name,
-			}),
-			schemaFile,
-			definition,
-		})),
+		schemaFile.definitions.map((definition) => {
+			const { targetNamespace } = schemaFile;
+			const nodeKind = nodeKindFor(definition);
+			return {
+				qualifiedName: qualifiedNameFor({
+					namespace: targetNamespace,
+					symbolSpace: symbolSpaceByKind[definition.kind],
+					localName: definition.name,
+				}),
+				nodeKind,
+				idInRelease: `${nodeKind}/${targetNamespace}#${definition.name}`,
+				schemaFile,
+				definition,
+			};
+		}),
 	);
 
 const makeReferenceResolver = ({ schemaFileList }) => {
