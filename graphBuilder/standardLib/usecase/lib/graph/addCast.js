@@ -18,7 +18,8 @@ const addCast = ({ document, caseStableId, caseName, sourceFileName, draft }) =>
 			edgeProperties: { ...edgeProperties, listPosition },
 			place,
 		});
-		[member.identifier, name].forEach((token) => memberByToken.set(token, { stableId, name }));
+		// One without an identifier is found by its name only.
+		[member.identifier, name].filter(Boolean).forEach((token) => memberByToken.set(token, { stableId, name }));
 	};
 
 	actors.forEach((member, listPosition) =>

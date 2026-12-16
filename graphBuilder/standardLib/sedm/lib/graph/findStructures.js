@@ -7,6 +7,7 @@
 // An item can have parts, as an IEP component has subcomponents. A part is an item too, and refers
 // to the one it is part of.
 
+const { listUnknownFields } = require('./listUnknownFields');
 const stableIds = require('./stableIds');
 
 // The graph would give a list of one thing back as that thing alone, so lists are carried as text.
@@ -18,10 +19,7 @@ const findStructures = ({ structures, structuresProfile }) => {
 	const { sectionList, optionSetSectionName, omittedPathList } = structuresProfile;
 	const faultList = [];
 
-	const noteUnknownFields = ({ found, knownNameList, place }) =>
-		Object.keys(found)
-			.filter((fieldName) => !knownNameList.includes(fieldName))
-			.forEach((fieldName) => faultList.push(`${place}: structuresProfile.json doesn't say what ${fieldName} is`));
+	const noteUnknownFields = (request) => faultList.push(...listUnknownFields(request));
 
 	// --------------------------------------------------
 	// ONE ITEM

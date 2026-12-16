@@ -206,6 +206,14 @@ checkEqual(
 		'PACK.json.scenario.2: a step needs a story or a use case that it invokes',
 	],
 );
+checkEqual(
+	'a story without an actor, and a party without an identifier',
+	faultsOf({ scenario: [...packing.scenario, { codedNotation: '3', story: { action: 'falls', intention: 'to land' } }] }),
+	['PACK.json.scenario.2.story: undefined is neither in the cast of this use case nor its subject'],
+);
+checkEqual('more than a ref', faultsOf({ triggeredBy: { ref: 'cond:has-box', name: 'A storm' } }).slice(0, 1), [
+	'PACK.json.triggeredBy: beside the ref to cond:has-box nothing else can be said of the event',
+]);
 checkEqual('an unknown relationship', faultsOf({ relatedUseCases: [{ useCase: 'uc:sending', relationship: 'cousin' }] }), [
 	'PACK.json.relatedUseCases.0: nobody has said what the relationship cousin means',
 ]);
@@ -219,6 +227,19 @@ checkEqual(
 		place: 'PACK',
 	}),
 	['PACK.actors.1.age', 'PACK.mood', 'PACK.scope.name'].map((place) => `${place}: a field that the graph has no place for`),
+);
+checkEqual(
+	'what can be said of a citation depends on its kind',
+	findUnknownFields({
+		found: [
+			{ kind: 'artifact', name: 'Letter', origin: 'ours' },
+			{ kind: 'element', identifier: 'B12', origin: 'ours' },
+			{ kind: 'standard-wholesale', standard: 'BOXES', identifier: 'B12' },
+		],
+		kind: 'citation',
+		place: 'needs',
+	}),
+	['needs.1.origin', 'needs.2.identifier'].map((place) => `${place}: a field that the graph has no place for`),
 );
 
 finish();

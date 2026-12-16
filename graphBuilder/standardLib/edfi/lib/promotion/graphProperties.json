@@ -79,14 +79,8 @@
 		"sourceLineNumber"
 	],
 
-	"memberEdgeType": "REFERENCES",
-	"derivedEdgeTypeList": [
-		"HAS_CLASS",
-		"HAS_SUPPORT",
-		"HAS_OPTION_SET",
-		"HAS_PROPERTY",
-		"HAS_VALUE",
-		"REFERENCES_TYPE",
-		"SUBCLASS_OF"
-	]
+	"ownerEdgeTypeList": ["HAS_CLASS", "HAS_SUPPORT", "HAS_PROPERTY", "HAS_VALUE"],
+	"nameEdgeTypeList": ["REFERENCES", "REFERENCES_TYPE", "HAS_OPTION_SET", "SUBCLASS_OF"],
+	"optionSetEdgeType": "HAS_OPTION_SET",
+	"memberEdgeType": "REFERENCES"
 }

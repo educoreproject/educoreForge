@@ -7,6 +7,13 @@
 //     table|<object path>      the title and its line
 //     row|<xpath>              the line, the eight cells, and the two readings of Description
 //     container|<path>         an element without a row
+//
+// And of what belongs to what, in the graph by its edges and in the file by the xpaths and cells:
+//
+//     field|<xpath>|<object path>         the object that has the field
+//     child|<path>|<parent's path>        what it is in. A field right in its object has none
+//     asks|<xpath>|<question>             its name, its description and its place in the object
+//     allows|<xpath>|<values>             the allowed values, in their order
 
 const crypto = require('crypto');
 
@@ -37,6 +44,17 @@ const sayRow = ({ lineNumber, cellList, description, descriptionQuoted }) => ({
 	statement: { valueText: JSON.stringify([lineNumber, ...cellList, { description, descriptionQuoted }]) },
 });
 
+const sayOnlyPlace = (...partList) => ({ statementKey: partList.join('|'), statement: {} });
+
+const sayField = ({ xpath, objectPath }) => sayOnlyPlace('field', xpath, objectPath);
+const sayChild = ({ path, parentPath }) => sayOnlyPlace('child', path, parentPath);
+const sayAsked = ({ xpath, name, description = null, relativePath }) =>
+	sayOnlyPlace('asks', xpath, JSON.stringify([name, description, relativePath]));
+const sayAllowed = ({ xpath, codeValueList }) => sayOnlyPlace('allows', xpath, JSON.stringify(codeValueList));
+
+const relativePathOf = (xpath) => splitPath(xpath).slice(objectPartCount).join('/');
+const parentPathOf = (path) => joinPath(splitPath(path).slice(0, -1));
+
 // Every element between an object and a field, unless it has a row itself.
 const findContainerPaths = (xpathList) => {
 	const xpaths = new Set(xpathList);
@@ -51,6 +69,6 @@ const findContainerPaths = (xpathList) => {
 };
 
 module.exports = {
-	...{ columnList, lineEnd, columnLine, titleEnd, objectPathOf, findContainerPaths },
-	...{ sayFile, sayTable, sayRow },
+	...{ columnList, lineEnd, columnLine, titleEnd, objectPathOf, parentPathOf, relativePathOf, findContainerPaths },
+	...{ sayFile, sayTable, sayRow, sayField, sayChild, sayAsked, sayAllowed },
 };

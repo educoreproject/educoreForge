@@ -26,8 +26,9 @@ const makeEdge = (fromStableId, edgeType, toStableId, propertyByName) => ({
 	...{ fromStableId, edgeType, toStableId },
 	propertyByName: { provenanceTier: 'structural', ...propertyByName },
 });
+const rootNode = { stableId: 'root', role: 'DmeStandardRoot', propertyByName: {} };
 const readGraph = ({ nodeList, edgeList = [] }) =>
-	listGraphStatements({ nodeList, edgeList, stableUriPropertyName: 'uri' }).map(showOne);
+	listGraphStatements({ nodeList: [rootNode, ...nodeList], edgeList, stableUriPropertyName: 'uri' }).map(showOne);
 
 // --------------------------------------------------
 // AN ENTITY AND ITS PROPERTIES
@@ -56,6 +57,8 @@ const entityStatementList = [
 	'domainEntitySubclass/Box|basedOn = EdFi.Thing',
 	'domainEntitySubclass/Box|metaEdId = 12-3',
 	'domainEntitySubclass/Box|documentation = It holds "things". Many.',
+	'domainEntitySubclass/Box|partOf|the model',
+	'domainEntitySubclass/Box|leadsTo|domainEntity Thing',
 	'domainEntitySubclass/Box/property/Paint/roleName/Outer|propertyType = sharedString',
 	'domainEntitySubclass/Box/property/Paint/roleName/Outer|sharedType = Colour',
 	'domainEntitySubclass/Box/property/Paint/roleName/Outer|metaEdId = 4',
@@ -64,17 +67,22 @@ const entityStatementList = [
 	'domainEntitySubclass/Box/property/Paint/roleName/Outer|roleName = Outer',
 	'domainEntitySubclass/Box/property/Paint/roleName/Outer|shortenTo = Out',
 	'domainEntitySubclass/Box/property/Paint/roleName/Outer|merge|Lid.Colour with Box.Colour',
+	'domainEntitySubclass/Box/property/Paint/roleName/Outer|partOf|domainEntitySubclass/Box',
+	'domainEntitySubclass/Box/property/Paint/roleName/Outer|leadsTo|sharedString Colour',
 	'domainEntitySubclass/Box/property/Weight|propertyType = decimal',
 	'domainEntitySubclass/Box/property/Weight|documentation = Heavy?',
 	'domainEntitySubclass/Box/property/Weight|annotation = identityRename',
 	'domainEntitySubclass/Box/property/Weight|renamesIdentityProperty = Mass',
 	'domainEntitySubclass/Box/property/Weight|totalDigits = 5',
 	'domainEntitySubclass/Box/property/Weight|minValueDecimal = -1.5',
+	'domainEntitySubclass/Box/property/Weight|partOf|domainEntitySubclass/Box',
 	'domainEntitySubclass/Box/property/Lid|propertyType = domainEntity',
 	'domainEntitySubclass/Box/property/Lid|propertyNamespace = EdFi',
 	'domainEntitySubclass/Box/property/Lid|documentation = Its lid',
 	'domainEntitySubclass/Box/property/Lid|annotation = required',
 	'domainEntitySubclass/Box/property/Lid|queryableField = true',
+	'domainEntitySubclass/Box/property/Lid|partOf|domainEntitySubclass/Box',
+	'domainEntitySubclass/Box/property/Lid|leadsTo|domainEntity Lid',
 ];
 checkEqual('what a file says of an entity', readModel(entityText), entityStatementList);
 
@@ -100,17 +108,60 @@ const entityNodeList = [
 		...{ annotationKind: 'required', isQueryableField: true },
 	}),
 ];
-checkEqual('the graph says the same', readGraph({ nodeList: entityNodeList }).sort(), [...entityStatementList].sort());
+const boxId = boxNode.stableId;
+const namedNodeList = [
+	makeConstruct('abstractEntity', 'Thing'),
+	makeConstruct('domainEntity', 'Lid'),
+	{ ...makeConstruct('sharedString', 'Colour'), role: 'DmeSupport' },
+];
+const entityEdgeList = [
+	makeEdge('root', 'HAS_CLASS', boxId),
+	makeEdge(boxId, 'SUBCLASS_OF', 'edfi:abstractEntity/Thing'),
+	makeEdge(boxId, 'HAS_PROPERTY', 'p:paint'),
+	makeEdge('p:paint', 'REFERENCES_TYPE', 'edfi:sharedString/Colour'),
+	makeEdge(boxId, 'HAS_PROPERTY', 'p:weight'),
+	makeEdge(boxId, 'HAS_PROPERTY', 'p:lid'),
+	makeEdge('p:lid', 'REFERENCES', 'edfi:domainEntity/Lid'),
+];
+const readEntity = (edgeList) =>
+	readGraph({ nodeList: [...entityNodeList, ...namedNodeList], edgeList }).filter((statementText) => statementText.startsWith('domainEntitySubclass/'));
+checkEqual('the graph says the same', readEntity(entityEdgeList).sort(), [...entityStatementList].sort());
+
+// --------------------------------------------------
+// EDGES THAT LEAD TO THE WRONG PLACE
+
+// The same edges, but the one that matters begins or ends elsewhere. It gives what is new then.
+const changeEdge = (wantedType, wantedEnd, changes) =>
+	readEntity(
+		entityEdgeList.map((edge) => (edge.edgeType === wantedType && edge.toStableId === wantedEnd ? { ...edge, ...changes } : edge)),
+	).filter((statementText) => !entityStatementList.includes(statementText));
+checkEqual('a property of another entity', changeEdge('HAS_PROPERTY', 'p:weight', { fromStableId: 'edfi:domainEntity/Lid' }), [
+	'domainEntitySubclass/Box/property/Weight|partOf|domainEntity/Lid',
+]);
+checkEqual('an entity in an entity', changeEdge('HAS_CLASS', boxId, { fromStableId: 'edfi:domainEntity/Lid' }), [
+	'domainEntitySubclass/Box|partOf|domainEntity/Lid',
+]);
+checkEqual('a subclass of another', changeEdge('SUBCLASS_OF', 'edfi:abstractEntity/Thing', { toStableId: 'edfi:domainEntity/Lid' }), [
+	'domainEntitySubclass/Box|leadsTo|domainEntity Lid',
+]);
+checkEqual('a type of another kind', changeEdge('REFERENCES_TYPE', 'edfi:sharedString/Colour', { toStableId: 'edfi:domainEntity/Lid' }), [
+	'domainEntitySubclass/Box/property/Paint/roleName/Outer|leadsTo|domainEntity Lid',
+]);
 
 // --------------------------------------------------
 // OTHER CONSTRUCTS
 
 checkEqual('an association joins two entities', readModel('Association A\n domain entity B\n documentation "b"\n domain entity C is required'), [
 	'association/A|declaredAs = association',
+	'association/A|partOf|the model',
 	'association/A/property/B|propertyType = definingDomainEntity',
 	'association/A/property/B|documentation = b',
+	'association/A/property/B|partOf|association/A',
+	'association/A/property/B|leadsTo|domainEntity B',
 	'association/A/property/C|propertyType = domainEntity',
 	'association/A/property/C|annotation = required',
+	'association/A/property/C|partOf|association/A',
+	'association/A/property/C|leadsTo|domainEntity C',
 ]);
 
 const domainText = 'Domain Boxes\n domain entity EdFi.Box [7]\n association BoxLid\n footer documentation "The end"';
@@ -121,11 +172,13 @@ const domainStatementList = [
 	'domain/Boxes|member|Box|metaEdId = 7',
 	'domain/Boxes|member|BoxLid',
 	'domain/Boxes|footerDocumentation = The end',
+	'domain/Boxes|partOf|the model',
 ];
 checkEqual('a domain lists its members', readModel(domainText), domainStatementList);
 const memberNodeList = [makeConstruct('domainEntity', 'Box'), makeConstruct('association', 'BoxLid')];
 const domainNode = makeConstruct('domain', 'Boxes', { footerDocumentationText: 'The end' });
 const memberEdgeList = [
+	makeEdge('root', 'HAS_SUPPORT', 'edfi:domain/Boxes'),
 	makeEdge('edfi:domain/Boxes', 'REFERENCES', 'edfi:domainEntity/Box', { itemMetaEdId: '7', itemNamespaceQualifier: 'EdFi' }),
 	makeEdge('edfi:domain/Boxes', 'REFERENCES', 'edfi:association/BoxLid'),
 ];
@@ -135,12 +188,23 @@ checkEqual(
 	readGraph({ nodeList: [domainNode, ...memberNodeList], edgeList: memberEdgeList }).filter(ofDomain).sort(),
 	[...domainStatementList].sort(),
 );
+const smallBoxesNode = { ...makeConstruct('subdomain', 'SmallBoxes', { parentDomainName: 'Boxes' }), role: 'DmeSupport' };
+checkEqual(
+	'a subdomain leads to its domain, and is no member of it',
+	readGraph({
+		nodeList: [domainNode, smallBoxesNode],
+		edgeList: [makeEdge(smallBoxesNode.stableId, 'REFERENCES', domainNode.stableId)],
+	}).filter((statementText) => statementText.startsWith('subdomain/')),
+	['subdomain/SmallBoxes|declaredAs = subdomain', 'subdomain/SmallBoxes|subdomainOf = Boxes', 'subdomain/SmallBoxes|leadsTo|domain Boxes'],
+);
 checkEqual('an interchange names the kind', readModel('Interchange EdFi.I additions\n domain entity identity Box'), [
 	'interchangeExtension/I|declaredAs = interchangeExtension',
 	'interchangeExtension/I|constructNamespace = EdFi',
 	'interchangeExtension/I|extends = EdFi.I',
 	'interchangeExtension/I|member|Box',
 	'interchangeExtension/I|member|Box|componentKind = identityTemplate',
+	'interchangeExtension/I|partOf|the model',
+	'interchangeExtension/I|leadsTo|interchange I',
 ]);
 
 // --------------------------------------------------
@@ -148,17 +212,20 @@ checkEqual('an interchange names the kind', readModel('Interchange EdFi.I additi
 
 const itemStatementList = [
 	'enumeration/Size|declaredAs = enumeration',
+	'enumeration/Size|partOf|the model',
 	'enumeration/Size/value/Big|itemOf = Size',
 	'enumeration/Size/value/Big|itemText = Big ',
 	'enumeration/Size/value/Big|itemOrigin = enumerationItem',
 	'enumeration/Size/value/Big|metaEdId = 9',
+	'enumeration/Size/value/Big|partOf|enumeration/Size',
 ];
 checkEqual('an item keeps its space', readModel('Enumeration Size\n item "Big " [9]'), itemStatementList);
 const sizeNode = makeConstruct('enumeration', 'Size');
 const bigNode = makeNode('v:big', 'DmeOptionValue', {
 	...{ parentId: sizeNode.stableId, name: 'Big ', valueOrigin: 'enumerationItem', metaEdId: '9' },
 });
-checkEqual('in the graph too', readGraph({ nodeList: [sizeNode, bigNode] }).sort(), [...itemStatementList].sort());
+const sizeEdgeList = [makeEdge('root', 'HAS_OPTION_SET', sizeNode.stableId), makeEdge(sizeNode.stableId, 'HAS_VALUE', 'v:big')];
+checkEqual('in the graph too', readGraph({ nodeList: [sizeNode, bigNode], edgeList: sizeEdgeList }).sort(), [...itemStatementList].sort());
 
 const xmlText = `<InterchangeDescriptors xmlns="x"><MoodDescriptor>
 	<CodeValue>Good</CodeValue><Description>Not
@@ -168,14 +235,17 @@ const goodNode = makeNode('v:good', 'DmeOptionValue', {
 	...{ parentId: moodNode.stableId, name: 'Good', valueOrigin: 'descriptorCodeValueXml', description: 'Not bad' },
 });
 readDescriptorText({ text: xmlText, fileName: 'mood.xml' }, (err, { statementList }) => {
+	const ownerStatement = 'descriptor/Mood/value/Good|partOf|descriptor/Mood';
 	const codeStatementList = ['descriptor/Mood/value/Good|codeValue = Good', 'descriptor/Mood/value/Good|valueDescription = Not bad'];
 	checkEqual('a record, with a field nobody knows', statementList.map(showOne), [
+		ownerStatement,
 		...codeStatementList,
 		'descriptor/Mood/value/Good|Smell = none',
 	]);
-	checkEqual('the value in the graph', readGraph({ nodeList: [moodNode, goodNode] }), [
+	checkEqual('the value in the graph', readGraph({ nodeList: [moodNode, goodNode], edgeList: [makeEdge(moodNode.stableId, 'HAS_VALUE', 'v:good')] }), [
 		'descriptor/Mood|declaredAs = descriptor',
 		...codeStatementList,
+		ownerStatement,
 	]);
 });
 

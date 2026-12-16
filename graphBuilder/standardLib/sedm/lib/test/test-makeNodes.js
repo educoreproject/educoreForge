@@ -83,5 +83,17 @@ checkEqual(
 		"optionSets.weights: its options aren't those of the element Weight in the sheet",
 	],
 );
+checkEqual(
+	'fields that the graph has no place for',
+	declare({
+		sizes: { definition: 'How big', values: [{ name: 'Big', extra: 1 }] },
+		colours: { cedsElementName: 'Colour', values: [{ code: 'R', name: 'Red', description: 'Like blood' }] },
+	}).faultList,
+	[
+		'optionSets.sizes: nothing says what definition is',
+		'optionSets.sizes.values[0]: nothing says what extra is',
+		'optionSets.colours.values[0]: nothing says what description is',
+	],
+);
 
 finish();

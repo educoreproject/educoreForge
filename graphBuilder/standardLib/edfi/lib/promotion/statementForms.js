@@ -6,6 +6,11 @@
 //     <construct>/property/<name>[/roleName/<role>]|<predicate>      of a property
 //     <construct>/value/<text>|<predicate>                           of an option
 //     <construct>|<predicate>|<what is said>                         when there can be several
+//     <place>|partOf|<place>                                         of every one of them
+//     <place>|leadsTo|<family> <name>                                when it names a construct
+
+// The constructs are part of no other.
+const modelPlace = 'the model';
 
 // An option is found by its text, so its text is compared as written.
 const verbatimPredicateList = ['codeValue', 'itemText'];
@@ -37,4 +42,17 @@ const sayMember = ({ place, memberName, componentKind, memberNamespace, metaEdId
 const sayMerge = ({ place, sourcePath, targetPath, sourceLocation }) =>
 	saySeveral({ place, predicate: 'merge', object: `${sourcePath} with ${targetPath}`, sourceLocation });
 
-module.exports = { placeOfConstruct, placeOfProperty, placeOfOption, sayOne, sayMember, sayMerge };
+const sayPartOf = ({ place, ownerPlace, sourceLocation }) =>
+	saySeveral({ place, predicate: 'partOf', object: ownerPlace, sourceLocation });
+
+// The family is the kind that the name is of: a domain entity may be a subclass of one (references.json).
+const sayLeadsTo = ({ place, family, constructName, sourceLocation }) =>
+	saySeveral({ place, predicate: 'leadsTo', object: `${family} ${constructName}`, sourceLocation });
+
+// What nothing reads.
+const sayUnread = (...partList) => ({ statementKey: ['unread', ...partList].join('|'), statement: {} });
+
+module.exports = {
+	...{ modelPlace, placeOfConstruct, placeOfProperty, placeOfOption },
+	...{ sayOne, sayMember, sayMerge, sayPartOf, sayLeadsTo, sayUnread },
+};
