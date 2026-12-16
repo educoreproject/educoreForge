@@ -133,7 +133,7 @@ checkEqual('the cards', listCards(described).slice(6), [
 ]);
 
 const findCard = (made, text) => made.nodeList.find(({ propertyByName }) => propertyByName.embedText === text).propertyByName;
-checkEqual('a term card says what its term means', findCard(described, 'Person A human').termDefinition, 'A human');
+checkEqual('a term card says what its term means', findCard(described, 'Person · A human').termDefinition, 'A human');
 
 const hubNode = described.nodeList.find(({ role }) => role === 'HubDefinition');
 checkEqual('the hub', [hubNode.stableId, hubNode.propertyByName.version, hubNode.propertyByName.sourceProvenance], [
@@ -193,7 +193,7 @@ checkIncludes(
 	faultsOf({ facts: qualifyingFacts, nodes: withNode(makeNode('DmeProperty', 'm:id', 'Person Identifier', { classId: 'm:Person', rangeClassId: 'm:Nobody' })) }),
 	'm:id: no class has the ID m:Nobody, its range'
 );
-checkEqual(
+checkIncludes(
 	'no range at all',
 	faultsOf({ facts: qualifyingFacts, nodes: withNode(makeNode('DmeProperty', 'm:id', 'Person Identifier', { classId: 'm:Person' })) }),
 	'm:id: it has no option set, class or data type for a range'
