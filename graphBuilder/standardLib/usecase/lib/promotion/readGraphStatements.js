@@ -5,6 +5,7 @@
 
 const { addDocument } = require('./addDocument');
 const derivedNames = require('./derivedNames.json');
+const { listUnfoundedInverses } = require('./listUnfoundedInverses');
 const { makeRebuilders } = require('./makeRebuilders');
 const { openGraph } = require('./openGraph');
 const { rebuildUseCase } = require('./rebuildUseCase');
@@ -36,9 +37,12 @@ const readGraphStatements = ({ nodeList, edgeList, stableUriPropertyName, addSta
 		.filter(({ role }) => role === 'DmeUseCase')
 		.map(({ stableId }) => rebuildUseCase({ caseStableId: stableId, graph, rebuilders }))
 		.flatMap((document) => addDocument({ document, statementByKey, addStatement }));
-	const unreadFaultList = graph
-		.listUnread()
-		.map((text) => addStatement({ statementByKey, statementKey: `unread|${text}`, statement: {} }));
+	const unfoundedList = listUnfoundedInverses({ edgeList }).map(
+		({ fromStableId, edgeType, toStableId }) => `edge|${fromStableId} ${edgeType} ${toStableId}|edgeOrigin|"derivedInverse"`,
+	);
+	const unreadFaultList = [...graph.listUnread(), ...unfoundedList].map((text) =>
+		addStatement({ statementByKey, statementKey: `unread|${text}`, statement: {} }),
+	);
 
 	return { statementByKey, faultList: [...documentFaultList, ...unreadFaultList].filter(Boolean) };
 };

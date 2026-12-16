@@ -232,6 +232,18 @@ readGraph(
 		),
 );
 readGraph(
+	{
+		nodeList: [...nodeList, makeNode('cat', 'DmeClass', { name: 'Cat' }, [])],
+		edgeList: [...edgeList, makeEdge('box', 'HAS_CLASS', 'cat')],
+	},
+	(err, keyList) =>
+		checkEqual(
+			'an entity in an entity',
+			keyList.filter((statementKey) => !expectedList.includes(statementKey)),
+			['unread|box HAS_CLASS cat', 'unread|cat'],
+		),
+);
+readGraph(
 	{ nodeList: [...nodeList, makeNode('box2', 'DmeClass', { name: 'Box' }, [])], edgeList: [...edgeList, makeEdge('root', 'HAS_CLASS', 'box2')] },
 	(err) => checkIncludes('two nodes for one entity', err, 'entity|Box|declared is there twice'),
 );

@@ -6,7 +6,8 @@
 // one line above, and every other line is empty.
 
 const { propertyNameListByLabel } = require('./derivedNames.json');
-const { listUnread, sayUnread } = require('./listUnread');
+const { listEdgeStatements } = require('./listEdgeStatements');
+const { listUnreadNodeProperties, sayUnread } = require('./listUnread');
 const sheet = require('./sheetStatements');
 
 const { columnList, lineEnd, columnLine, titleEnd, objectPathOf, findContainerPaths } = sheet;
@@ -22,7 +23,6 @@ const findLabel = (labels) => labels.find((label) => propertyNameListByLabel[lab
 const listGraphStatements = ({ nodeList, edgeList, stableUriPropertyName, fileName }) => {
 	const ownIds = new Set(nodeList.filter(({ role }) => ownRoleList.includes(role)).map(({ stableId }) => stableId));
 	const sourceNodeList = nodeList.filter(({ stableId }) => !ownIds.has(stableId));
-	const sourceEdgeList = edgeList.filter(({ edgeType }) => edgeType !== 'EMBEDS_TEXT_OF');
 	const nodesWithLabel = (label) => sourceNodeList.filter(({ labels }) => labels.includes(label));
 
 	// --------------------------------------------------
@@ -72,11 +72,8 @@ const listGraphStatements = ({ nodeList, edgeList, stableUriPropertyName, fileNa
 		...tableList.map(sheet.sayTable),
 		...rowList.map(sheet.sayRow),
 		...containerFaultList,
-		...listUnread({
-			nodeList: sourceNodeList,
-			edgeList: sourceEdgeList,
-			...{ readNameListByLabel, findLabel, stableUriPropertyName },
-		}),
+		...listUnreadNodeProperties({ nodeList: sourceNodeList, readNameListByLabel, findLabel, stableUriPropertyName }),
+		...listEdgeStatements({ nodeList, edgeList: edgeList.filter(({ edgeType }) => edgeType !== 'EMBEDS_TEXT_OF') }),
 	];
 	return { statementList, rebuiltText };
 };
