@@ -59,6 +59,10 @@ checkEqual(
 	}),
 	{ err: '', result: { targetStableIdList: ['there', null] } },
 );
+checkEqual('a pairing without the method it needs', answerOf(bridge.findStatedLinks, {}), {
+	err: "the plugin has a pairing that needs findStatedLinks, and doesn't have it",
+	result: undefined,
+});
 checkEqual(
 	'a promotion plugin needs its two readers',
 	missingFrom({ plugin: completePromotion({ comparisonFacts: {} }), pluginKind: 'promotion' }),

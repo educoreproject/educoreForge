@@ -98,6 +98,13 @@ taskList.push((args, next) => {
 	});
 });
 
+taskList.push((args, next) => {
+	openPluginCaller({ extraPluginFolderList: ['/no/such/folder'] }, (err) => {
+		checkIncludes('a folder that is not there', err, "names what isn't there: /no/such/folder");
+		next('', args);
+	});
+});
+
 pipeRunner(taskList.getList(), {}, (err) => {
 	checkTrue(`no error: ${err}`, !err);
 	finish();

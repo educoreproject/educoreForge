@@ -58,6 +58,11 @@ const runCommand = ({ command }, callback) => {
 
 // --------------------------------------------------
 // ANSWER AND END
+// Node ends quietly, as if all were well, when something never calls back. It says so first.
+
+process.once('beforeExit', () => {
+	endWithError('graphBuilder: the program ran out of work before it had an answer. The step named last never finished');
+});
 
 const endWithError = (err) => {
 	process.stderr.write(`${err}\n`, () => process.exit(1));

@@ -10,7 +10,7 @@ const describeThrown = (thrown) => {
 	if (!(thrown instanceof Error)) {
 		return `threw ${String(thrown)}`;
 	}
-	const [place = 'an unknown place'] = String(thrown.stack).match(/\/[^\n()]+?:\d+/) || [];
+	const [place = 'an unknown place'] = String(thrown.stack).match(/(?<![^\s(])\/[^\n()]+?:\d+/) || [];
 	const [firstLine] = thrown.message.split('\n');
 	return `threw ${thrown.name}: ${firstLine} (${place})`;
 };
