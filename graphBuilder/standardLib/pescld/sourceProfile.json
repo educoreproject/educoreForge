@@ -157,5 +157,23 @@
 			"resolvedCellText": "TRUE",
 			"rule": "the publisher's merged TTL takes TRUE (sh:minCount 1, sh:severity sh:Warning); person-tap.csv says FALSE, summary-related-tap.csv says TRUE"
 		}
+	],
+	"curiePattern": "^([A-Za-z][A-Za-z0-9]*):([A-Za-z0-9_.-]+)$",
+	"listConstraintType": "picklist",
+	"constraintTypeList": [
+		"",
+		"maxLength",
+		"lengthRange",
+		"pattern",
+		"picklist"
+	],
+	"knownConflictList": [
+		{
+			"shapeID": "PersonShape",
+			"propertyID": "pesc:hasSummary",
+			"columnName": "mandatory",
+			"resolvedCellText": "TRUE",
+			"why": "One file says FALSE, another TRUE. The publisher's own merged file takes TRUE. The node carries both."
+		}
 	]
 }
