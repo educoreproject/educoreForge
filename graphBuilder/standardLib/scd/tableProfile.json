@@ -1,4 +1,12 @@
 {
+	"stableIdPrefix": "scd:",
+	"perStandardLabelByRole": {
+		"DmeClass": "ScdClass",
+		"DmeProperty": "ScdProperty",
+		"DmeOptionSet": "ScdOptionSet",
+		"DmeOptionValue": "ScdOptionValue",
+		"DmeSupport": "ScdNamespace"
+	},
 	"classTable": {
 		"definitionTableNumber": 1,
 		"termTableNumber": 12
@@ -50,7 +58,19 @@
 		}
 	],
 	"namespaceTable": {
-		"tableNumber": 11
+		"tableNumber": 11,
+		"noIriCellText": "—",
+		"noteNumberListByPrefix": {
+			"dcterms": [
+				"1"
+			],
+			"schema": [
+				"1"
+			],
+			"ceds": [
+				"2"
+			]
+		}
 	},
 	"notCarriedTableList": [
 		{
