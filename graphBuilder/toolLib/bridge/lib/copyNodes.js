@@ -7,7 +7,7 @@ const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const copyNodes = ({ stableIdList, pair, getVectorList }, callback) => {
 	const { source, target } = pair;
-	const pairLabel = `BridgedRelation_${source.sourceName.toUpperCase()}_${target.sourceName.toUpperCase()}`;
+	const pairLabel = `BridgedRelation_${source.standardKey.toUpperCase()}_${target.standardKey.toUpperCase()}`;
 	const taskList = new taskListPlus();
 
 	taskList.push((args, next) => {

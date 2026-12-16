@@ -70,7 +70,15 @@ const compareLinks = ({ stores, schemaBlockRefId, goldBlockRefId }, callback) =>
 // --------------------------------------------------
 // ONE PAIRING'S REPORT
 
-const discriminatorOf = ({ subject }) => subject.split('~')[1] || '';
+// A gold subject ends with what kind of links the block holds, and the discriminator if it has one.
+const endingByMatchBasis = {
+	derived: 'close',
+	declared: 'exact',
+	declaredNodeIdentity: 'exact',
+	structural: 'struct',
+};
+const nameGoldEnding = ({ matchBasis, discriminator }) =>
+	`_${endingByMatchBasis[matchBasis]}${discriminator && `~${discriminator}`}`;
 
 const describeReport = (report) =>
 	[
@@ -140,8 +148,8 @@ const bridgeAndCompare = ({ stores, bridge, callPlugin, sourceKey, targetKey, sa
 		const { pairingList, pairingReportList } = args;
 		const compareList = new taskListPlus();
 		pairingReportList.forEach((report) => {
-			const { discriminator } = pairingList.find(({ pairingName }) => pairingName === report.pairingName);
-			const goldEntry = goldRelationshipList.find((entry) => discriminatorOf(entry) === discriminator);
+			const pairing = pairingList.find(({ pairingName }) => pairingName === report.pairingName);
+			const goldEntry = goldRelationshipList.find(({ subject }) => subject.endsWith(nameGoldEnding(pairing)));
 			compareList.push((isRightList, nextReport) => {
 				compareReport({ stores, report, goldEntry, say }, (err, isRight) =>
 					nextReport(err, [...isRightList, isRight]),
