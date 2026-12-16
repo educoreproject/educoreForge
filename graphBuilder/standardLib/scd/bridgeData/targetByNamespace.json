@@ -1,0 +1,14 @@
+{
+	"targetByNamespace": {
+		"ceasn": { "targetStandardKey": "ctdlasn", "addressStart": "https://purl.org/ctdlasn/terms/", "statedTargetStart": "ceasn:" },
+		"ceds": { "targetStandardKey": "ceds", "addressStart": "https://w3id.org/CEDStandards/terms/", "statedTargetStart": "ceds:" },
+		"ceterms": { "targetStandardKey": "ctdl", "addressStart": "https://purl.org/ctdl/terms/", "statedTargetStart": "ceterms:" },
+		"dcterms": { "targetStandardKey": "dcterms", "addressStart": "http://purl.org/dc/terms/", "statedTargetStart": "http://purl.org/dc/terms/" }
+	},
+	"reasonByUnlinkedNamespace": {
+		"adms": "W3C ADMS is not one of our standards",
+		"dcat": "W3C DCAT is not one of our standards",
+		"schema": "schema.org is not one of our standards",
+		"scd": "SCD's own terms"
+	}
+}

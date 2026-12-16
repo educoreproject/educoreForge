@@ -10,7 +10,7 @@ const moduleFunction =
 	({ moduleName } = {}) =>
 	({ pluginLib }) =>
 	({ standardFacts, vocabularyProfile, hubFacts }) => {
-		const readVocabulary = makeReadVocabulary({ vocabularyProfile });
+		const readVocabulary = makeReadVocabulary({ readJson: pluginLib.readJson, vocabularyProfile });
 		const { walkVocabulary } = makeVocabularyWalk({
 			vocabulary: pluginLib.vocabulary,
 			standardSource: standardFacts.standardSource,

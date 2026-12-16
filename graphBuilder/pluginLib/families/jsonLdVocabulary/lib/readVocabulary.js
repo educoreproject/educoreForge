@@ -1,7 +1,7 @@
 'use strict';
 
-const fs = require('fs');
 const { makeTermOrigin } = require('./termOrigin');
+const { findReferenceFaults } = require('./findReferenceFaults');
 const { languageTag, termKindList, nameStatementNameList, valueKindByStatementName } = require('./vocabularyRules.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -12,16 +12,9 @@ const entryTypeList = termKindList.map(({ entryType }) => entryType);
 
 const isRightByValueKind = {
 	text: (found) => typeof found === 'string',
-	languageMap: (found) => Boolean(found) && typeof found[languageTag] === 'string',
+	languageMap: (found) =>
+		Boolean(found) && typeof found[languageTag] === 'string' && Object.keys(found).length === 1,
 	referenceList: (found) => Array.isArray(found) && found.every((termId) => typeof termId === 'string'),
-};
-
-const parseText = (sourceText) => {
-	try {
-		return { err: '', document: JSON.parse(sourceText) };
-	} catch (parseError) {
-		return { err: parseError.message };
-	}
 };
 
 // --------------------------------------------------
@@ -35,10 +28,13 @@ const findStatementFaults = (entry) =>
 		}
 		return isRightByValueKind[valueKind](entry[statementName])
 			? []
-			: [`${entry['@id']}: ${statementName} isn't a ${valueKind}${valueKind === 'languageMap' ? ` with ${languageTag}` : ''}`];
+			: [`${entry['@id']}: ${statementName} isn't a ${valueKind}${valueKind === 'languageMap' ? ` with ${languageTag} alone` : ''}`];
 	});
 
-const findEntryFaults = ({ entry, isNative }) => {
+const findEntryFaults = ({ entry, isNative, place }) => {
+	if (!entry || typeof entry !== 'object') {
+		return [`entry ${place} of @graph is ${JSON.stringify(entry)}`];
+	}
 	const termId = entry['@id'];
 	if (typeof termId !== 'string' || !termIdPattern.test(termId)) {
 		return [`an entry's @id is ${JSON.stringify(termId)}`];
@@ -59,26 +55,24 @@ const findEntryFaults = ({ entry, isNative }) => {
 // Gives the vocabulary's own entries, and the foreign ones: terms of others that the file describes again.
 const moduleFunction =
 	({ moduleName } = {}) =>
-	({ vocabularyProfile }) => {
+	({ readJson, vocabularyProfile }) => {
 		const { isNative } = makeTermOrigin(vocabularyProfile);
 
 		return ({ sourcePath }, callback) => {
-			fs.readFile(sourcePath, 'utf8', (readError, sourceText) => {
-				const { err, document } = readError ? { err: readError.message } : parseText(sourceText);
-				if (err || !Array.isArray(document['@graph'])) {
-					callback(`${moduleName}: ${sourcePath}: ${err || 'it has no @graph list'}`);
+			readJson({ filePath: sourcePath }, (err, result) => {
+				const entryList = !err && result.document && result.document['@graph'];
+				if (!Array.isArray(entryList)) {
+					callback(`${moduleName}: ${err || `${sourcePath}: it has no @graph list`}`);
 					return;
 				}
-				const entryList = document['@graph'];
-				const faultList = entryList.flatMap((entry) => findEntryFaults({ entry, isNative }));
+				const entryFaultList = entryList.flatMap((entry, place) => findEntryFaults({ entry, isNative, place }));
+				const nativeEntryList = entryFaultList.length > 0 ? [] : entryList.filter((entry) => isNative(entry['@id']));
+				const faultList = [...entryFaultList, ...findReferenceFaults({ nativeEntryList })];
 				if (faultList.length > 0) {
 					callback(`${moduleName}: ${faultList.length} faults in the source:\n${faultList.slice(0, shownFaultCount).join('\n')}`);
 					return;
 				}
-				callback('', {
-					nativeEntryList: entryList.filter((entry) => isNative(entry['@id'])),
-					foreignEntryList: entryList.filter((entry) => !isNative(entry['@id'])),
-				});
+				callback('', { nativeEntryList, foreignEntryList: entryList.filter((entry) => !isNative(entry['@id'])) });
 			});
 		};
 	};
