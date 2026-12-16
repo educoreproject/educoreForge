@@ -1,8 +1,0 @@
-HR Open Standards Consortium License Agreement (May 1, 2014): notices every copy of this download carries
-
-Copyright © The HR Open Standards Consortium. All Rights Reserved. http://www.hropenstandards.org (agreement §2.d)
-This product implements and complies with the JEDx Open API Specification Version 1.0.0 (HR Open Standards schema types 4.3.0 and 4.5.0) as published by the HR Open Standards Consortium at http://www.hropenstandards.org (agreement §2.e)
-
-A copy of the agreement: licence/HR_Open_Standards_License_Agreement-cf2ff5d3.pdf
-
-Permission on record: TQ, 2026-10-26 (D-JEDX-HOLD, recorded in DECISIONS-mappingLayers-102326.md): "JEDx comes off the license-held list. I have gotten explicit permission from them to download." This lifts the hold BRONZE_CROWN placed on 2026-10-24 under §2.f. A copy of the agreement rides in every download (§2.c).
