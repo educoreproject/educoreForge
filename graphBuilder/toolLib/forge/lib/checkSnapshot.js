@@ -10,15 +10,18 @@ const { faultText } = require('./faultText');
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const openFileLimit = 4;
+const locationFileName = 'standardSourceLocation';
 
-const readChecksums = (checksumText) =>
-	Object.fromEntries(
-		checksumText
-			.split('\n')
-			.map((line) => /^([0-9a-f]{64}) {2}(.+)$/.exec(line))
-			.filter(Boolean)
-			.map(([, checksum, relativePath]) => [relativePath, checksum])
-	);
+const readChecksums = (checksumText) => {
+	const lineList = checksumText
+		.split('\n')
+		.filter((line) => line.trim() !== '')
+		.map((line) => ({ line, match: /^([0-9a-f]{64}) {2}(.+)$/.exec(line) }));
+	const unread = lineList.find(({ match }) => !match);
+	return unread
+		? { problem: `${moduleName}: SHA256SUMS has a line that can't be read: ${unread.line}` }
+		: { problem: '', checksumByPath: Object.fromEntries(lineList.map(({ match: [, checksum, relativePath] }) => [relativePath, checksum])) };
+};
 
 const readNamedLines = (locationText) =>
 	Object.fromEntries(
@@ -51,12 +54,13 @@ const moduleFunction =
 
 		taskList.push((args, next) => {
 			readSnapshotText('SHA256SUMS', (err, checksumText) => {
-				next(err, { ...args, checksumByPath: err ? {} : readChecksums(checksumText) });
+				const { problem, checksumByPath } = err ? { problem: err } : readChecksums(checksumText);
+				next(problem, { ...args, checksumByPath });
 			});
 		});
 
 		taskList.push((args, next) => {
-			readSnapshotText('standardSourceLocation', (err, locationText) => {
+			readSnapshotText(locationFileName, (err, locationText) => {
 				next(err, { ...args, sourceLocation: err ? {} : readNamedLines(locationText) });
 			});
 		});
@@ -66,7 +70,10 @@ const moduleFunction =
 
 		taskList.push((args, next) => {
 			const { checksumByPath } = args;
-			const verifiedFileList = standardFacts.sourceFileName ? namedFileList(standardFacts) : Object.keys(checksumByPath);
+			const usedFileList = standardFacts.sourceFileName ? namedFileList(standardFacts) : Object.keys(checksumByPath);
+			// Its text goes into the block too. Not every release lists it.
+			const locationFileList = checksumByPath[locationFileName] ? [locationFileName] : [];
+			const verifiedFileList = [...new Set([...usedFileList, ...locationFileList])];
 
 			const findFault = (relativePath, faultCallback) => {
 				if (!checksumByPath[relativePath]) {
