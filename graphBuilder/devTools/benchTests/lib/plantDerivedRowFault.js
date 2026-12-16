@@ -29,6 +29,8 @@ const faultMakerByName = {
 		}, {}),
 	// Handled where the "has been indexed" line is compared.
 	missingIndexedLine: ({ rowListByName }) => rowListByName,
+	// Handled where the cited decision blocks are compared.
+	forgottenCitation: ({ rowListByName }) => rowListByName,
 };
 
 const plantFault = ({ plantedFaultName, rowListByName }) => {

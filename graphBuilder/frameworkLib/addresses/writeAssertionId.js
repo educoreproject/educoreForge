@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const {
 	assertionAddressStart,
 	nodeAddressStart,
-	predicateWithoutPrefixStart,
+	predicateWithoutPrefixName,
 	addressStartByPrefix,
 	noMatchPredicate,
 	noMatchObject,
@@ -49,12 +49,14 @@ const writePrefixedAddress = ({ prefixedName }) => {
 		: { error: `${prefixedName} has the unknown prefix ${prefix}` };
 };
 
-// Gives { error, predicateAddress }. A relation without a prefix is one of SKOS's.
+// A relation without a prefix is one of SKOS's: a judge says closeMatch, a publisher's own table
+// says skos:closeMatch or owl:sameAs. The bridge and publishing both write relations by this rule.
+const writePredicateCurie = ({ predicate }) =>
+	predicate.indexOf(':') === -1 ? `${predicateWithoutPrefixName}:${predicate}` : predicate;
+
+// Gives { error, predicateAddress }.
 const writePredicateAddress = ({ predicate }) => {
-	if (predicate.indexOf(':') === -1) {
-		return { error: '', predicateAddress: `${predicateWithoutPrefixStart}${predicate}` };
-	}
-	const { error, address } = writePrefixedAddress({ prefixedName: predicate });
+	const { error, address } = writePrefixedAddress({ prefixedName: writePredicateCurie({ predicate }) });
 	return error ? { error: `the relation ${error}` } : { error: '', predicateAddress: address };
 };
 
@@ -69,6 +71,7 @@ const noMatchObjectAddress = writePrefixedAddress({ prefixedName: noMatchObject 
 module.exports = {
 	writeAssertionId,
 	writePredicateAddress,
+	writePredicateCurie,
 	writePrefixedAddress,
 	writeNodeAddress,
 	noMatchPredicate,

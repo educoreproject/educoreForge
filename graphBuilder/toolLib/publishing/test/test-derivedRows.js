@@ -5,6 +5,8 @@
 
 const { schemaBlockRows, decisionBlockRows } = require('../lib/derivedRows/derivedRows');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
+const { blockKindList } = require('../../../frameworkLib/validators/lib/blockKinds.json');
+const { rowKindByBlockType } = require('../lib/derivedRows/derivedRowRules.json');
 
 const textOf = (lineList) => Buffer.from(`${lineList.map((line) => JSON.stringify(line)).join('\n')}\n`);
 const cardAddress = 'https://w3id.org/EDUcore/CEDStandards/hub/14.0.0.0/abc';
@@ -17,9 +19,20 @@ const baseBuffer = textOf([
 	{ kind: 'node', ref: { source: 'TOY', id: 'toy:a' }, stableId: 'toy:a', properties: { description: ['first'], definition: [''], parentId: ['toy:root'] }, embedding: 'xx' },
 	{ kind: 'node', ref: { source: 'TOY', id: cardAddress }, labels: ['HubReference'], stableId: cardAddress, properties: { referenceTier: ['value'], propertyDefinition: ['said of the property'], name: ['Card'] } },
 	{ kind: 'node', ref: { source: 'TOY', id: 'https://w3id.org/EDUcore/CEDStandards/hub/hubDefinition/CEDS' }, labels: ['HubDefinition'], stableId: 'https://w3id.org/EDUcore/CEDStandards/hub/hubDefinition/CEDS' },
+	{ kind: 'edge', type: 'HAS_PART', fromRef: { id: 'toy:a' }, toRef: { id: 'toy:b' }, properties: { note: { kind: 'node' } } },
 ]);
 const base = schemaBlockRows({ schemaBlockRefId: 'b1', blockBuffer: baseBuffer });
-checkEqual('a base block gives an element row for each node', base.elementRowList.length, 3);
+checkEqual('a base block gives an element row for each node, and none for an edge that mentions a node', base.elementRowList.length, 3);
+checkEqual(
+	'every kind of block has a row in rowKindByBlockType',
+	blockKindList.filter(({ blockType }) => rowKindByBlockType[blockType] === undefined),
+	[],
+);
+checkIncludes(
+	'a block of an unknown type is refused by name',
+	schemaBlockRows({ schemaBlockRefId: 'b9', blockBuffer: textOf([{ kind: 'header', blockType: 'mystery' }]) }).error,
+	'"mystery"',
+);
 checkEqual('the version is text, the first filled definition wins, the parent is kept', base.elementRowList[0], {
 	schemaBlockRefId: 'b1',
 	standardName: 'TOY',
@@ -43,15 +56,28 @@ checkIncludes('a card of an unlisted tier is refused by name', schemaBlockRows({
 // A RELATIONSHIP BLOCK
 
 const answerEdge = { kind: 'edge', type: 'CLOSE_MATCH', fromRef: { source: 'TOY', id: 'toy:a' }, toRef: { source: 'CEDS', id: cardAddress }, properties: { decisionBlockHash: ['d1'] } };
+const relatedEdge = { ...answerEdge, type: 'RELATED_MATCH', fromRef: { source: 'TOY', id: 'toy:c' }, properties: {} };
+const declaredToMeaning = { ...answerEdge, type: 'DECLARED_CORRESPONDENCE', fromRef: { source: 'OTHER', id: 'nocolon' }, properties: { decisionBlockHash: [''] } };
 const relationshipBuffer = textOf([
 	{ kind: 'header', blockType: 'relationship', pairA: 'toy', pairAVersion: 2, pairB: 'other', pairBVersion: '1' },
 	answerEdge,
 	answerEdge,
+	relatedEdge,
+	declaredToMeaning,
 	{ kind: 'edge', type: 'DECLARED_CORRESPONDENCE', fromRef: { source: 'OTHER', id: 'ceterms:x' }, toRef: { source: 'TOY', id: 'toy:a' }, properties: { sourcePredicate: ['skos:exactMatch'] } },
 ]);
 const standardNameByStandardKey = { toy: 'TOY', other: 'OTHER' };
 const relationship = schemaBlockRows({ schemaBlockRefId: 'r1', blockBuffer: relationshipBuffer, standardNameByStandardKey });
-checkEqual('the same answer edge twice gives one row', relationship.answerEdgeRowList.length, 1);
+checkEqual('the same answer edge twice gives one row; a related match and a stated one to a meaning answer too', relationship.answerEdgeRowList.length, 3);
+checkEqual(
+	'a related match without a decision block, and a stated answer whose subject has no prefix',
+	relationship.answerEdgeRowList.slice(1).map(({ relationType, subjectStandardVersion, decisionBlockHash }) => [relationType, subjectStandardVersion, decisionBlockHash]),
+	[
+		['RELATED_MATCH', '2', null],
+		['DECLARED_CORRESPONDENCE', null, null],
+	],
+);
+checkEqual('a stated correspondence to a meaning is an answer, not a stated correspondence row', relationship.declaredCorrespondenceRowList.length, 1);
 checkEqual('the answer edge row', relationship.answerEdgeRowList[0], {
 	schemaBlockRefId: 'r1',
 	subjectStableId: 'toy:a',
@@ -69,7 +95,7 @@ checkEqual(
 	[relationship.declaredCorrespondenceRowList[0].subjectStandardVersion, relationship.declaredCorrespondenceRowList[0].targetStandardVersion],
 	['1', '2'],
 );
-checkEqual('the cited decision block is found', relationship.citedDecisionBlockHashList, ['d1']);
+checkEqual('every cited decision block is found, an empty one too (publishing then refuses it as not held)', relationship.citedDecisionBlockHashList, ['d1', '']);
 checkIncludes(
 	'a stated correspondence with no known standard names is refused',
 	schemaBlockRows({ schemaBlockRefId: 'r1', blockBuffer: relationshipBuffer }).error,
@@ -93,13 +119,41 @@ checkIncludes('a skos predicate gets its prefix', machine.assertionRowList[0].in
 checkIncludes('a no-match uses the no-match predicate', machine.assertionRowList[1].interpretationEntryJson, '"predicate":"skos:mappingRelation","object":"sssom:NoTermFound"');
 checkEqual('a field the record lacks is left out of its record JSON', JSON.parse(machine.assertionRowList[0].assertionRecordJson).resolution, undefined);
 
-const unknownBasisText = machineText.replace('"derived"', '"guessed"');
-const unknownBasis = decisionBlockRows({ decisionBlockHash: 'd2', decisionBuffer: Buffer.from(unknownBasisText) });
-checkEqual('an unknown match basis gives no rows and says why', [unknownBasis.assertionRowList.length, unknownBasis.blockFormRow.edgeShapeFault.includes('"guessed"')], [0, true]);
+checkEqual(
+	'the address of the match, its hash typed in from shasum over the three addresses joined by new lines',
+	machine.assertionRowList[0].assertionId,
+	'https://w3id.org/EDUcore/assertion/d1/7b8981b211e2e714bc6db17a9bbcfb6f93e8a2ed69261e4b8d5e919c7a8ab1fb',
+);
+
+const stated = decisionBlockRows({
+	decisionBlockHash: 'd4',
+	decisionBuffer: Buffer.from(machineText.replace('"derived"', '"declared"').replace('"closeMatch"', '"owl:sameAs"')),
+});
+checkIncludes('a stated relation with a prefix is written as it is', stated.assertionRowList[0].interpretationEntryJson, '"predicate":"owl:sameAs"');
+
+const unknownBasis = decisionBlockRows({ decisionBlockHash: 'd2', decisionBuffer: Buffer.from(machineText.replace('"derived"', '"guessed"')) });
+checkIncludes('an unknown match basis is refused, naming the block and the basis', unknownBasis.error, 'decision block d2: its match basis "guessed"');
+const nullVersion = decisionBlockRows({ decisionBlockHash: 'd5', decisionBuffer: Buffer.from(machineText.replace('"sourceVersion":2', '"sourceVersion":null').replace('"hubName":"CEDS",', '')) });
+checkIncludes('a header without a version or a hub name is refused', nullVersion.error, 'has no sourceVersion, hubName');
 
 const setText = '#curie_map: {}\n#object_source_version: "14.0.0.0"\nsubject_id\tpredicate_id\tobject_id\textra\ntoy:a\tskos:exactMatch\tceds:1\nx\n';
 const set = decisionBlockRows({ decisionBlockHash: 'd3', decisionBuffer: Buffer.from(setText) });
 checkEqual('a set without record_id', [set.blockFormRow.blockForm, set.blockFormRow.objectSourceVersionJson, set.assertionRowList[0].assertionId], ['setWithoutRecordId', '"14.0.0.0"', null]);
 checkEqual('a set row is made over its cells', JSON.parse(set.assertionRowList[1].assertionRecordJson), { subject_id: 'x' });
+
+const recordIdSetText = 'subject_id\trecord_id\tobject_id\ntoy:a\tmapping:abc\tceds:1\textra\ntoy:b\t\tceds:2\n';
+const recordIdSet = decisionBlockRows({ decisionBlockHash: 'd6', decisionBuffer: Buffer.from(recordIdSetText) });
+checkEqual(
+	'a set with record_id: its rows are made over the columns and keep their own addresses',
+	[recordIdSet.blockFormRow.blockForm, recordIdSet.blockFormRow.objectSourceVersionJson, recordIdSet.assertionRowList.map(({ assertionId, assertionRecordJson }) => [assertionId, assertionRecordJson])],
+	[
+		'setWithRecordId',
+		null,
+		[
+			['mapping:abc', '{"subject_id":"toy:a","record_id":"mapping:abc","object_id":"ceds:1"}'],
+			[null, '{"subject_id":"toy:b","record_id":"","object_id":"ceds:2"}'],
+		],
+	],
+);
 
 finish();

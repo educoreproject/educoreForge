@@ -18,7 +18,7 @@ const { elementIndexRow } = require('./elementIndexRow');
 const { hubCardRow } = require('./hubCardRow');
 const { answerEdgeRow, answerEdgeIdentityOf, versionByStandardKeyOf } = require('./answerEdgeRow');
 const { declaredCorrespondenceRow, declaredCorrespondenceIdentityOf, pairMemberListOf } = require('./declaredCorrespondenceRow');
-const { blockKindByName, lineMarkerByKind, citationMarker } = require('./derivedRowRules.json');
+const { rowKindByBlockType, lineKindByName, lineMarkerByKind, citationMarker } = require('./derivedRowRules.json');
 
 // A list that keeps the first of rows with the same identity.
 const makeDistinctList = ({ identityOf }) => {
@@ -38,7 +38,7 @@ const makeDistinctList = ({ identityOf }) => {
 // ONE LINE OF EACH KIND OF BLOCK
 
 const makeBaseLineReader = ({ schemaBlockRefId, header, rowListByTable }) => ({
-	lineMarker: lineMarkerByKind.node,
+	lineKind: lineKindByName.node,
 	readRecord: ({ record }) => {
 		const card = hubCardRow({ schemaBlockRefId, record });
 		if (card.error) {
@@ -60,7 +60,7 @@ const makeRelationshipLineReader = ({ schemaBlockRefId, header, standardNameBySt
 	rowListByTable.answerEdgeRowList = answerEdges.rowList;
 	rowListByTable.declaredCorrespondenceRowList = declaredCorrespondences.rowList;
 	return {
-		lineMarker: lineMarkerByKind.edge,
+		lineKind: lineKindByName.edge,
 		readRecord: ({ record, lineNumber }) => {
 			const answerRow = answerEdgeRow({ schemaBlockRefId, versionByStandardKey, record });
 			if (answerRow) {
@@ -81,9 +81,10 @@ const makeRelationshipLineReader = ({ schemaBlockRefId, header, standardNameBySt
 	};
 };
 
-const lineReaderMakerByBlockKind = {
-	[blockKindByName.standardBase]: makeBaseLineReader,
-	[blockKindByName.relationship]: makeRelationshipLineReader,
+const lineReaderMakerByRowKind = {
+	elementsAndCards: makeBaseLineReader,
+	answersAndCorrespondences: makeRelationshipLineReader,
+	none: () => ({ lineKind: undefined }),
 };
 
 // An edge that cites a decision block carries its hash as the first value of decisionBlockHash.
@@ -106,28 +107,30 @@ const schemaBlockRows = ({ schemaBlockRefId, blockBuffer, standardNameByStandard
 		if (parseError) {
 			return parseError;
 		}
-		const makeLineReader = lineReaderMakerByBlockKind[header.blockType];
-		lineReader = makeLineReader
-			? makeLineReader({ schemaBlockRefId, header, standardNameByStandardKey, rowListByTable })
-			: { lineMarker: undefined };
+		const makeLineReader = lineReaderMakerByRowKind[rowKindByBlockType[header.blockType]];
+		if (!makeLineReader) {
+			return `block ${schemaBlockRefId}: no derived rows are known for the block type ${JSON.stringify(header.blockType)} (derivedRowRules.json rowKindByBlockType)`;
+		}
+		lineReader = makeLineReader({ schemaBlockRefId, header, standardNameByStandardKey, rowListByTable });
 		return '';
 	};
 
+	// The markers only spare most lines the parse; the parsed kind decides.
 	const readLine = ({ lineText, lineNumber }) => {
-		const isRowLine = lineReader.lineMarker !== undefined && lineText.includes(lineReader.lineMarker);
-		const isCitingLine = lineText.includes(lineMarkerByKind.edge) && lineText.includes(citationMarker);
-		if (!isRowLine && !isCitingLine) {
+		const mayBeRowLine = lineReader.lineKind !== undefined && lineText.includes(lineMarkerByKind[lineReader.lineKind]);
+		const mayCite = lineText.includes(lineMarkerByKind.edge) && lineText.includes(citationMarker);
+		if (!mayBeRowLine && !mayCite) {
 			return '';
 		}
 		const { error: parseError, parsed: record } = readJson({ jsonText: lineText, doing: `block ${schemaBlockRefId} line ${lineNumber}` });
 		if (parseError) {
 			return parseError;
 		}
-		const citedHash = isCitingLine ? citedHashOf({ record }) : undefined;
+		const citedHash = record.kind === lineKindByName.edge ? citedHashOf({ record }) : undefined;
 		if (citedHash !== undefined) {
 			citedHashSet.add(citedHash);
 		}
-		return isRowLine ? lineReader.readRecord({ record, lineNumber }) : '';
+		return record.kind === lineReader.lineKind ? lineReader.readRecord({ record, lineNumber }) : '';
 	};
 
 	forEachLine({

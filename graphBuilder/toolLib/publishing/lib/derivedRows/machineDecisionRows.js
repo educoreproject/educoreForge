@@ -14,17 +14,20 @@
 const {
 	writeAssertionId,
 	writePredicateAddress,
+	writePredicateCurie,
 	noMatchPredicate,
 	noMatchObject,
 	noMatchObjectAddress,
 } = require('../../../../frameworkLib/addresses/writeAssertionId');
 const { isFilledText, filledTextOrNull, nullIfAbsent } = require('./rowValues');
-const { predicateFormByMatchBasis, blockFormByShape } = require('./derivedRowRules.json');
+const { blockFormByShape } = require('./derivedRowRules.json');
+const savedDecisionsSpecification = require('../../../../frameworkLib/validators/savedDecisions/savedDecisions.specification.json');
 
-const predicateWriterByForm = {
-	skosPrefixed: (predicate) => `skos:${predicate}`,
-	asWritten: (predicate) => predicate,
-};
+// The match bases a saved decision block may have: the validator's list, the one the bridge writes by.
+const knownMatchBasisList = savedDecisionsSpecification.headerFieldList.find(({ fieldName }) => fieldName === 'matchBasis').allowedValueList;
+
+// Every assertion address names both standards and versions.
+const requiredHeaderFieldList = ['sourceStandardName', 'sourceVersion', 'hubName', 'hubVersion'];
 
 const isMappedRecord = ({ record }) => isFilledText(record.objectStableId);
 
@@ -113,8 +116,12 @@ const assertionAddressOf = ({ decisionBlockHash, header, subjectStableId, predic
 const machineDecisionRows = ({ decisionBlockHash, block }) => {
 	const { header, decisionRecordList } = block;
 	const where = `decision block ${decisionBlockHash}`;
-	if (!isFilledText(header.sourceStandardName) || header.sourceVersion === undefined) {
-		return { error: `${where}: its header names no subject standard and version, which every assertion address needs` };
+	const absentFieldList = requiredHeaderFieldList.filter((fieldName) => header[fieldName] === undefined || header[fieldName] === null || header[fieldName] === '');
+	if (absentFieldList.length) {
+		return { error: `${where}: its header has no ${absentFieldList.join(', ')}, which every assertion address needs` };
+	}
+	if (!knownMatchBasisList.includes(header.matchBasis)) {
+		return { error: `${where}: its match basis ${JSON.stringify(header.matchBasis)} is not one a saved decision block may have (${knownMatchBasisList.join(', ')})` };
 	}
 	const blockFormRow = {
 		decisionBlockHash,
@@ -124,19 +131,13 @@ const machineDecisionRows = ({ decisionBlockHash, block }) => {
 		edgeShapeFault: null,
 		objectSourceVersionJson: null,
 	};
-	const predicateWriter = predicateWriterByForm[predicateFormByMatchBasis[header.matchBasis]];
-	if (!predicateWriter) {
-		// Published as it was: a block whose kind of link is not known gives no assertion rows, and says why.
-		const edgeShapeFault = `the match basis ${JSON.stringify(header.matchBasis)} names no kind of link (derivedRowRules.json predicateFormByMatchBasis)`;
-		return { error: '', blockFormRow: { ...blockFormRow, edgeShapeFault }, assertionRowList: [], abstentionRowList: [] };
-	}
 
 	const assertionRowList = [];
 	const abstentionRowList = [];
 	for (let recordIndex = 0; recordIndex < decisionRecordList.length; recordIndex++) {
 		const record = decisionRecordList[recordIndex];
 		const isMapped = isMappedRecord({ record });
-		const predicateCurie = isMapped ? predicateWriter(record.predicate) : noMatchPredicate;
+		const predicateCurie = isMapped ? writePredicateCurie({ predicate: record.predicate }) : noMatchPredicate;
 		const objectStableId = isMapped ? record.objectStableId : noMatchObject;
 		const subjectStableIdList = [...new Set(record.instanceStableIdList === undefined ? [record.subjectStableId] : record.instanceStableIdList)];
 		for (const subjectStableId of subjectStableIdList) {

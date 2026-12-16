@@ -4,7 +4,7 @@
 	"nodeAddressStart": "https://w3id.org/EDUcore/",
 	"manifestAddressStart": "https://w3id.org/EDUcore/manifest/",
 	"manifestByContentAddressStart": "https://w3id.org/EDUcore/manifest/sha256/",
-	"predicateWithoutPrefixStart": "http://www.w3.org/2004/02/skos/core#",
+	"predicateWithoutPrefixName": "skos",
 	"addressStartByPrefix": {
 		"owl": "http://www.w3.org/2002/07/owl#",
 		"skos": "http://www.w3.org/2004/02/skos/core#",

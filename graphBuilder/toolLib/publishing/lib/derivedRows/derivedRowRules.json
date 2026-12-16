@@ -1,8 +1,14 @@
 {
 	"fileNote": "What the derived rows of the published address file are made from. The website reads these rows instead of whole blocks, so every value here is part of what was published: change one and the rows of an old block are no longer what its new publish would write.",
-	"blockKindByName": {
-		"standardBase": "standardBase",
-		"relationship": "relationship"
+	"rowKindByBlockType": {
+		"about": "Which rows each kind of block gives. Every kind in frameworkLib/validators/lib/blockKinds.json must have a row here (a test says so), so a new kind of block is a decision, not a silence.",
+		"standardBase": "elementsAndCards",
+		"relationship": "answersAndCorrespondences",
+		"layer": "none"
+	},
+	"lineKindByName": {
+		"node": "node",
+		"edge": "edge"
 	},
 	"lineMarkerByKind": {
 		"node": "\"kind\":\"node\"",
@@ -19,14 +25,6 @@
 	},
 	"answerEdgeTypeList": ["EXACT_MATCH", "CLOSE_MATCH", "BROAD_MATCH", "NARROW_MATCH", "RELATED_MATCH", "DECLARED_CORRESPONDENCE"],
 	"declaredCorrespondenceEdgeType": "DECLARED_CORRESPONDENCE",
-	"predicateFormByMatchBasis": {
-		"standard": "skosPrefixed",
-		"crosswalk": "skosPrefixed",
-		"derived": "skosPrefixed",
-		"declaredIdentity": "skosPrefixed",
-		"declared": "asWritten",
-		"declaredNodeIdentity": "asWritten"
-	},
 	"setColumnByRole": {
 		"subject": "subject_id",
 		"recordId": "record_id"

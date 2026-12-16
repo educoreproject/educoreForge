@@ -6,10 +6,16 @@
 //
 //     P4, every block:  node devTools/benchTests/checkDerivedRows.js --databaseFilePath=<working copy>
 //                           --addressFilePath=<copy> --manifestRefId=<id>
+//                           --expectedBlockCount=98 --expectedDecisionBlockCount=62
 //     P3, one pair:     add --standardKey=<key> --otherStandardKey=<key>: that standard's base block,
 //                       the relationship block of the two, and the decision blocks it cites
-//     a planted fault:  add --plantFault=definitionLetter|missingRow|swappedColumns|missingIndexedLine;
+//                       (--expectedBlockCount=2 --expectedDecisionBlockCount=1 for case and ceds)
+//     a planted fault:  add --plantFault=definitionLetter|missingRow|swappedColumns|missingIndexedLine|forgottenCitation;
 //                       the check must then fail
+//
+// Which decision blocks are cited is found twice: by the code under test, and here by a plain
+// search of each block's bytes for "decisionBlockHash". The two must agree, and every block either
+// finds is compared, so a citation the code forgets fails the check instead of going unseen.
 //
 // The names of a relationship block's two standards come, as when publishing, from element rows:
 // the ones worked out here when their base block is among those checked, else the address file's.
@@ -27,8 +33,19 @@ const { values } = commandLineParser.getParameters();
 const valueOf = (name) => (values[name] || [])[0];
 const [databaseFilePath, addressFilePath, manifestRefId] = ['databaseFilePath', 'addressFilePath', 'manifestRefId'].map(valueOf);
 const [standardKey, otherStandardKey, plantedFaultName] = ['standardKey', 'otherStandardKey', 'plantFault'].map(valueOf);
-if (!databaseFilePath || !addressFilePath || !fs.existsSync(addressFilePath) || !manifestRefId || !standardKey !== !otherStandardKey) {
-	process.stderr.write('give --databaseFilePath, --addressFilePath and --manifestRefId, and --standardKey with --otherStandardKey or neither\n');
+const [expectedBlockCount, expectedDecisionBlockCount] = ['expectedBlockCount', 'expectedDecisionBlockCount'].map((name) => Number(valueOf(name)));
+if (
+	!databaseFilePath ||
+	!addressFilePath ||
+	!fs.existsSync(addressFilePath) ||
+	!manifestRefId ||
+	!standardKey !== !otherStandardKey ||
+	!Number.isInteger(expectedBlockCount) ||
+	!Number.isInteger(expectedDecisionBlockCount)
+) {
+	process.stderr.write(
+		'give --databaseFilePath, --addressFilePath, --manifestRefId, --expectedBlockCount and --expectedDecisionBlockCount, and --standardKey with --otherStandardKey or neither\n',
+	);
 	process.exit(1);
 }
 
@@ -120,6 +137,34 @@ const compareSource = ({ sourceIdentity, rowListByName, completenessNameList }) 
 };
 
 // --------------------------------------------------
+// THE CITED DECISION BLOCKS, FOUND APART FROM THE CODE
+
+const citationNeedle = Buffer.from('"decisionBlockHash"');
+const citationPattern = /^"decisionBlockHash"\s*:\s*\[?\s*"([^"]*)"/;
+
+const citedHashListByBytes = ({ blockBuffer }) => {
+	const hashList = [];
+	for (let foundAt = blockBuffer.indexOf(citationNeedle); foundAt !== -1; foundAt = blockBuffer.indexOf(citationNeedle, foundAt + 1)) {
+		const matched = citationPattern.exec(blockBuffer.toString('latin1', foundAt, foundAt + 120));
+		hashList.push(matched ? matched[1] : `unreadable at byte ${foundAt}`);
+	}
+	return hashList;
+};
+
+const compareCitations = ({ codeHashSet, byteHashSet }) => {
+	const missedByCode = [...byteHashSet].filter((hash) => !codeHashSet.has(hash));
+	const notInBytes = [...codeHashSet].filter((hash) => !byteHashSet.has(hash));
+	missedByCode.forEach((hash) => tally.differentList.push(`cited decision block ${hash}: in the bytes, not found by the code`));
+	notInBytes.forEach((hash) => tally.differentList.push(`cited decision block ${hash}: found by the code, not in the bytes`));
+};
+
+const compareCount = ({ what, counted, expected }) => {
+	if (counted !== expected) {
+		tally.differentList.push(`${what}: ${counted}, expected ${expected}`);
+	}
+};
+
+// --------------------------------------------------
 // THE BLOCKS
 
 const headerOf = ({ blockBuffer }) => JSON.parse(blockBuffer.toString('utf8', 0, blockBuffer.indexOf(10)));
@@ -148,6 +193,8 @@ taskList.push((args, next) => {
 	const memberList = [...args.manifest.memberList].sort((left, right) => (kindOrder[left.blockType] ?? 1) - (kindOrder[right.blockType] ?? 1));
 	const namesByKeyAndVersion = new Map();
 	const citedHashSet = new Set();
+	const byteHashSet = new Set();
+	let chosenCount = 0;
 	const blockTaskList = new taskListPlus();
 	memberList.forEach(({ schemaBlockRefId }) => {
 		blockTaskList.push((blockArgs, nextBlock) => {
@@ -161,6 +208,8 @@ taskList.push((args, next) => {
 					nextBlock('', blockArgs);
 					return;
 				}
+				chosenCount += 1;
+				citedHashListByBytes({ blockBuffer }).forEach((hash) => byteHashSet.add(hash));
 				const standardNameByStandardKey = {};
 				[[header.pairA, header.pairAVersion], [header.pairB, header.pairBVersion]].forEach(([key, version]) => {
 					const made = namesByKeyAndVersion.get(`${key}@${version}`);
@@ -187,7 +236,16 @@ taskList.push((args, next) => {
 			});
 		});
 	});
-	pipeRunner(blockTaskList.getList(), {}, (err) => next(err, { ...args, citedHashList: [...citedHashSet] }));
+	pipeRunner(blockTaskList.getList(), {}, (err) => {
+		if (plantedFaultName === 'forgottenCitation') {
+			citedHashSet.delete([...citedHashSet][0]);
+		}
+		compareCount({ what: 'blocks checked', counted: chosenCount, expected: expectedBlockCount });
+		compareCitations({ codeHashSet: citedHashSet, byteHashSet });
+		const citedHashList = [...new Set([...citedHashSet, ...byteHashSet])].filter((hash) => /^[0-9a-f]{64}$/.test(hash));
+		compareCount({ what: 'decision blocks checked', counted: citedHashList.length, expected: expectedDecisionBlockCount });
+		next(err, { ...args, citedHashList });
+	});
 });
 
 taskList.push((args, next) => {
