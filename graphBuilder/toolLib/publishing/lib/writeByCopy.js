@@ -32,6 +32,14 @@ const writeByCopy = ({ addressFilePath, dryRun, write, readBack }, callback) => 
 	const taskList = new taskListPlus();
 	let copyIsOurs = false;
 
+	// The rename puts a file where the link was, and the file the link pointed to would never change.
+	taskList.push((args, next) => {
+		fs.lstat(addressFilePath, (err, fileStatus) => {
+			const refusal = err ? `${addressFilePath} cannot be read: ${err.message}` : fileStatus.isSymbolicLink() ? `${addressFilePath} is a link; give the path of the file itself` : '';
+			next(refusal, args);
+		});
+	});
+
 	taskList.push((args, next) => {
 		const journalFilePath = `${addressFilePath}-journal`;
 		next(fs.existsSync(journalFilePath) ? `${addressFilePath} has a journal beside it (${journalFilePath}): a write to the live file was stopped halfway. Open it to write once, and that write is undone` : '', args);

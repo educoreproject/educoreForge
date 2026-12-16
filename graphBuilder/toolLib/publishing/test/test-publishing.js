@@ -332,7 +332,14 @@ makeTestStores(({ stores, databaseFilePath }) => {
 				checkEqual('then the write itself takes the live file\'s place', [statusErr, result.readableReadOnly, result.replacedLiveFile], ['', true, true]);
 				checkEqual('and the website reads the new status', readAsTheWebsiteDoes().err, '');
 				checkTrue('no clone is left', !fs.existsSync(copyFilePath));
-				next('', args);
+				const linkFilePath = path.join(folder, 'linkToAddress.sqlite');
+				fs.symlinkSync(addressFilePath, linkFilePath);
+				const linkPublishing = makePublishing({ stores, settings: { stores: { publishedAddressFilePath: linkFilePath } } });
+				linkPublishing.run({ actionName: 'appendStatus', manifestId: ids.whole, registrationStatus: 'Candidate' }, (linkErr) => {
+					checkIncludes('an address file given as a link is refused: the rename would replace the link', linkErr, 'is a link; give the path of the file itself');
+					checkTrue('and the link is still a link', fs.lstatSync(linkFilePath).isSymbolicLink());
+					next('', args);
+				});
 			});
 		});
 	});
