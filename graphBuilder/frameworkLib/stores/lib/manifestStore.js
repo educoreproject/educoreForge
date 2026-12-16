@@ -3,7 +3,8 @@
 // Manifests and their members.
 
 const { attempt, attemptTransaction } = require('./attempt');
-const { findFault, requireValid } = require('./requireValid');
+const { requireValid } = require('./requireValid');
+const { findFault } = require('../../validators/lib/findFault');
 const { manifestIdFor } = require('../../validators/manifest/lib/manifestId');
 const manifestValidator = require('../../validators/manifest/manifest');
 

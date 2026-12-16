@@ -3,12 +3,7 @@
 // What surrounds an element says what it is about. Its neighbours' hits name classes, and a card
 // whose class or range most neighbours name gets one more vote.
 
-const addTo = (listById, id, item) => {
-	if (!listById.has(id)) {
-		listById.set(id, []);
-	}
-	listById.get(id).push(item);
-};
+const { addTo } = require('../../shared/addTo');
 
 // --------------------------------------------------
 // WHO THE NEIGHBOURS ARE

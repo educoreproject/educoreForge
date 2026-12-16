@@ -1,12 +1,12 @@
 'use strict';
 
+const { faultText } = require('../../../../frameworkLib/faultText');
 const { makeTermOrigin } = require('./termOrigin');
 const { findReferenceFaults } = require('./findReferenceFaults');
 const { languageTag, termKindList, nameStatementNameList, valueKindByStatementName } = require('./vocabularyRules.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
-const shownFaultCount = 10;
 const termIdPattern = /^[A-Za-z][A-Za-z0-9_-]*:\S+$/;
 const entryTypeList = termKindList.map(({ entryType }) => entryType);
 
@@ -69,7 +69,7 @@ const moduleFunction =
 				const nativeEntryList = entryFaultList.length > 0 ? [] : entryList.filter((entry) => isNative(entry['@id']));
 				const faultList = [...entryFaultList, ...findReferenceFaults({ nativeEntryList })];
 				if (faultList.length > 0) {
-					callback(`${moduleName}: ${faultList.length} faults in the source:\n${faultList.slice(0, shownFaultCount).join('\n')}`);
+					callback(`${moduleName}: ${faultText({ faultList, where: 'the source' })}`);
 					return;
 				}
 				callback('', { nativeEntryList, foreignEntryList: entryList.filter((entry) => !isNative(entry['@id'])) });

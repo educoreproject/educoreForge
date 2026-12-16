@@ -1,6 +1,6 @@
 'use strict';
 
-const collectStatements = require('./collectStatements');
+const collectTermStatements = require('./collectTermStatements');
 const makeReadTermNode = require('./readTermNode');
 const { edgeRuleList, forwardStatementByInverse } = require('../vocabularyRules.json');
 
@@ -16,7 +16,7 @@ const describeEdge = ({ edgeType, fromStableId, toStableId }) => [edgeType, from
 
 // What a graph says, as statements of the kind the source gives. The forge's table of edges is read the other way. What no rule
 // reads becomes a statement too, and the source has none like it.
-const makeReadGraph = ({ addStatement, vocabulary, vocabularyProfile, stableUriPropertyName }) => {
+const makeReadGraph = ({ collectStatements, vocabulary, vocabularyProfile, stableUriPropertyName }) => {
 	const { statedInverseNameList } = vocabularyProfile;
 	const readTermNode = makeReadTermNode({ stableUriPropertyName });
 
@@ -71,13 +71,14 @@ const makeReadGraph = ({ addStatement, vocabulary, vocabularyProfile, stableUriP
 	// THE GRAPH
 
 	return ({ nodeList, edgeList }) => {
-		const statements = collectStatements({ addStatement });
+		const statements = collectTermStatements({ collectStatements });
 		const roleByStableId = new Map(nodeList.map(({ stableId, role }) => [stableId, role]));
 		const roleOf = (stableId) => roleByStableId.get(stableId);
 		const isLoose = ({ fromStableId, toStableId }) => !roleByStableId.has(fromStableId) || !roleByStableId.has(toStableId);
 		const looseEdge = edgeList.find(isLoose);
 		if (looseEdge) {
-			return { ...statements, faultList: [`the edge ${describeEdge(looseEdge).join(' ')} leads nowhere`] };
+			statements.faultList.push(`the edge ${describeEdge(looseEdge).join(' ')} leads nowhere`);
+			return statements;
 		}
 
 		nodeList

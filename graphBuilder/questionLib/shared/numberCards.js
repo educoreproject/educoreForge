@@ -2,7 +2,7 @@
 
 // Puts the candidate cards in order, shows identical cards once, and numbers them from 1.
 
-const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+const { compareText } = require('../../frameworkLib/compareText');
 
 const isEmpty = (value) => value === null || value === undefined || `${value}` === '';
 

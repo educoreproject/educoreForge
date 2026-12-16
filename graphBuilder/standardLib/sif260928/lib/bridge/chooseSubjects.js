@@ -6,7 +6,7 @@
 // different in each: a Name in a student is not a Name in a school. The link that the answer gives
 // goes to every Field that the Question stands for, or to those of that domain.
 
-const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+const { compareText } = require('../../../../frameworkLib/compareText');
 
 // "This element corresponds to the global CEDS Id 000102". Who reads that needs no judgment.
 const statedAnswer = /CEDS Id \d{6}/i;

@@ -7,8 +7,6 @@ const { createHash } = require('crypto');
 
 const sha256 = (content) => createHash('sha256').update(content).digest('hex');
 
-const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
-
 const sortNames = (thing) => {
 	if (Array.isArray(thing)) {
 		return thing.map(sortNames);
@@ -25,4 +23,4 @@ const sortNames = (thing) => {
 
 const writeCompactText = (thing) => JSON.stringify(sortNames(thing));
 
-module.exports = { sha256, compareText, writeCompactText };
+module.exports = { sha256, writeCompactText };

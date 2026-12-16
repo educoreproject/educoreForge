@@ -49,7 +49,7 @@ taskList.push((args, next) => {
 
 taskList.push((args, next) => {
 	readSource({ sourcePath: 'damaged' }, (err, result) => {
-		const [firstLine, ...faultList] = err.split('\n');
+		const [firstLine, ...faultList] = err.split('\n  ');
 		checkEqual('no result', result, undefined);
 		checkEqual('the file is named', firstLine, `makeForge: ${faultList.length} faults in damaged:`);
 		checkEqual('both faults', faultList.slice(0, 2), ['line 6: unknown note below Table 1: > Two.', 'line 7: a table without a caption']);
@@ -94,7 +94,7 @@ taskList.push((args, next) => {
 	});
 	buildGraph({ parsed: makeParsed({ 1: 'Red.' }), graphKit }, (err, result) => checkEqual('a graph', [err, result], ['', {}]));
 	buildGraph({ parsed: makeParsed({}), graphKit }, (err) =>
-		checkEqual('a fault in the tables', err, 'makeForge: 1 faults in the tables:\nline 4: Colour: Table 1 has no NOTE 1'),
+		checkEqual('a fault in the tables', err, 'makeForge: 1 fault in the tables:\n  line 4: Colour: Table 1 has no NOTE 1'),
 	);
 	next('', args);
 });

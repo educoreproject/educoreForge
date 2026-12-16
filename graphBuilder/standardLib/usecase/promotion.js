@@ -2,6 +2,7 @@
 
 // Can the use case documents be rebuilt from the graph?
 
+const { faultText } = require('../../frameworkLib/faultText');
 const standardFacts = require('./standardFacts.json');
 const makeReadSource = require('./lib/readSource');
 const { addDocument } = require('./lib/promotion/addDocument');
@@ -17,7 +18,7 @@ const moduleFunction =
 		const readSource = makeReadSource({ pluginLib });
 
 		const describeFaults = ({ faultList, where }) =>
-			faultList.length > 0 ? `${moduleName}: ${faultList.length} faults in ${where}. The first: ${faultList[0]}` : '';
+			faultList.length > 0 ? `${moduleName}: ${faultText({ faultList, where })}` : '';
 
 		const readSourceStatements = ({ sourceFolder }, callback) => {
 			readSource({ sourcePath: sourceFolder }, (err, result) => {

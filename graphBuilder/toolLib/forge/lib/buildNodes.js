@@ -3,7 +3,7 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { makeRoot } = require('./makeRoot');
 const { makeGraphKit } = require('./graphKit');
-const { faultText } = require('./faultText');
+const { faultText } = require('../../../frameworkLib/faultText');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 

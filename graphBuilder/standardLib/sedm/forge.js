@@ -3,6 +3,7 @@
 // SEDM, the special education data model: a sheet of elements, and the structures that its working
 // group describes around them.
 
+const { faultText } = require('../../frameworkLib/faultText');
 const standardFacts = require('./standardFacts.json');
 const sourceProfile = require('./sourceProfile.json');
 const structuresProfile = require('./structuresProfile.json');
@@ -14,8 +15,6 @@ const { makeElementNodes } = require('./lib/graph/makeElementNodes');
 const { makeStructureNodes } = require('./lib/graph/makeStructureNodes');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-
-const shownFaultCount = 10;
 
 const moduleFunction =
 	({ moduleName } = {}) =>
@@ -50,8 +49,7 @@ const moduleFunction =
 
 			const faultList = [...elementFaultList, ...structureFaultList, ...optionSetFaultList];
 			if (faultList.length > 0) {
-				const shownList = faultList.slice(0, shownFaultCount);
-				callback(`${moduleName}: ${faultList.length} faults in the source:\n${shownList.join('\n')}`);
+				callback(`${moduleName}: ${faultText({ faultList, where: 'the source' })}`);
 				return;
 			}
 			callback('', {});

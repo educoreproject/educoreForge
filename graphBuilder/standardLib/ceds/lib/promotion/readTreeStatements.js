@@ -25,20 +25,10 @@ const hashOf = (element) => crypto.createHash('sha256').update(contentOf(element
 //     <subject>|<statement>|resource|<address>     <subject>|<statement>|inner|<subject of what is inside>
 //
 // `isRepeatAllowed`: a publisher may say a thing twice, and it is one fact. A graph may not, but for equal records.
-const readTreeStatements = ({ root, addStatement, isRepeatAllowed }) => {
-	const statementByKey = new Map();
-	const faultList = [];
-
-	const add = ({ partList, mayRepeat }) => {
-		const statementKey = partList.join('|');
-		if (mayRepeat && statementByKey.has(statementKey)) {
-			return;
-		}
-		const fault = addStatement({ statementByKey, statementKey, statement: {} });
-		if (fault) {
-			faultList.push(fault);
-		}
-	};
+const readTreeStatements = ({ root, collectStatements, isRepeatAllowed }) => {
+	const statements = collectStatements();
+	const { faultList, addKey, addOnce } = statements;
+	const add = ({ partList, mayRepeat }) => (mayRepeat ? addOnce : addKey)(partList);
 
 	const readInside = ({ subject, element, isInner }) => {
 		element.children.forEach((child) => {
@@ -74,7 +64,7 @@ const readTreeStatements = ({ root, addStatement, isRepeatAllowed }) => {
 		add({ partList: [subject, 'is', element.tag], mayRepeat: isRepeatAllowed && element.tag !== ontologyElementName });
 		readInside({ subject, element, isInner: false });
 	});
-	return { statementByKey, faultList };
+	return statements;
 };
 
 module.exports = { readTreeStatements };

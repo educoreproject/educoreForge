@@ -2,6 +2,7 @@
 
 // Can the specification file be rebuilt from the graph?
 
+const { faultText } = require('../../frameworkLib/faultText');
 const path = require('path');
 
 const comparisonFacts = require('./lib/promotion/comparisonFacts.json');
@@ -21,7 +22,7 @@ const moduleFunction =
 			const faultList = statementList
 				.map(({ statementKey, statement }) => addStatement({ statementByKey, statementKey, statement }))
 				.filter(Boolean);
-			const err = faultList.length > 0 ? `${moduleName}: ${faultList.length} faults. The first: ${faultList[0]}` : '';
+			const err = faultList.length > 0 ? `${moduleName}: ${faultText({ faultList })}` : '';
 			return { err, statementByKey };
 		};
 

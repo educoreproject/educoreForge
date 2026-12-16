@@ -1,8 +1,8 @@
 'use strict';
 
-// The order of the lines in a block. Strings are compared as JavaScript compares them, never by a
-// language's rules.
+// The order of the lines in a block.
 
+const { compareText } = require('../../../../compareText');
 const { edgeToLine } = require('./lineForms');
 
 // A specification names a sort field by its place on the line; this is the same field in memory.
@@ -13,8 +13,6 @@ const edgeFieldNameBySortName = {
 	'fromRef.source': 'fromSourceName',
 	'toRef.source': 'toSourceName',
 };
-
-const compareText = (first, second) => (first < second ? -1 : first > second ? 1 : 0);
 
 const edgeSortNameList = ({ header, specification }) => {
 	const { producerRuleTable, ruleList } = specification;
@@ -40,4 +38,4 @@ const sortEdges = ({ edgeList, header, specification }) => {
 	});
 };
 
-module.exports = { compareText, edgeSortNameList, sortNodes, sortEdges };
+module.exports = { edgeSortNameList, sortNodes, sortEdges };

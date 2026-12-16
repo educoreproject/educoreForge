@@ -3,6 +3,7 @@
 // Reads the two SQL files of the IDS database: which CEDS properties each reference table is for, and the tables' rows.
 // They have different encodings. Read as UTF-8, the one with the rows would itself lose letters.
 
+const { faultText } = require('../../../../../frameworkLib/faultText');
 const crypto = require('crypto');
 const fs = require('fs');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
@@ -10,8 +11,6 @@ const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { rowsFileName, rowsEncoding } = require('../repairRules.json');
 const readTableProperties = require('./readTableProperties');
 const readReferenceRows = require('./readReferenceRows');
-
-const shownFaultCount = 10;
 
 const useOneLineEnd = (text) => text.replaceAll('\r\n', '\n');
 
@@ -35,7 +34,7 @@ const readReferenceFiles =
 				const rowsText = useOneLineEnd(new TextDecoder(rowsEncoding).decode(fileBuffer));
 				const { rowList, skippedInsertCount, faultList } = readReferenceRows(rowsText);
 				if (faultList.length > 0) {
-					next(`${faultList.length} faults in ${rowsFileName}:\n${faultList.slice(0, shownFaultCount).join('\n')}`);
+					next(faultText({ faultList, where: rowsFileName }));
 					return;
 				}
 				const rowsSha256 = crypto.createHash('sha256').update(fileBuffer).digest('hex');

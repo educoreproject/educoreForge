@@ -2,10 +2,11 @@
 
 // Writes the record of one bridge: every element, what was chosen and why.
 
-const { sha256, compareText, writeCompactText } = require('./compactText');
+const { sha256, writeCompactText } = require('./compactText');
 const { describeGeneration } = require('./generation');
 const { countRecords } = require('./countRecords');
 const edgeTypeByPredicate = require('./edgeTypeByPredicate.json');
+const { compareText } = require('../../../frameworkLib/compareText');
 const { writeDecisionText } = require('../../../frameworkLib/validators/savedDecisions/lib/decisionText');
 const { recordSortKeyList } = require('../../../frameworkLib/validators/savedDecisions/savedDecisions.specification.json');
 

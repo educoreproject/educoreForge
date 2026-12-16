@@ -3,6 +3,7 @@
 // The forge of a standard published as captioned HTML tables in a Markdown document.
 // What differs between two such standards is in the tableProfile.
 
+const { faultText } = require('../../../frameworkLib/faultText');
 const readTables = require('./lib/readTables');
 const makeWalk = require('./lib/walkTables');
 
@@ -15,7 +16,7 @@ const moduleFunction =
 		const { walkTables } = makeWalk({ vocabulary: pluginLib.vocabulary, tableProfile });
 
 		const textOfFaults = ({ faultList, where }) =>
-			`${moduleName}: ${faultList.length} faults in ${where}:\n${faultList.slice(0, 10).join('\n')}`;
+			`${moduleName}: ${faultText({ faultList, where })}`;
 
 		// --------------------------------------------------
 		// READ

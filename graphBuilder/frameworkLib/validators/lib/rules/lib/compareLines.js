@@ -2,7 +2,7 @@
 
 // Compares two lines by the fields that a specification names, such as fromRef.id.
 
-const { compareText } = require('../../blockText/lib/lineOrder');
+const { compareText } = require('../../../../compareText');
 
 const makeLineComparer = ({ sortKeyList }) => {
 	const pathList = sortKeyList.map((sortName) => sortName.split('.'));

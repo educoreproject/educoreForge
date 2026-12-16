@@ -2,7 +2,7 @@
 
 // Whether the names of an object, or a list of labels, stand in order.
 
-const { compareText } = require('./blockText/lib/lineOrder');
+const { compareText } = require('../../compareText');
 
 const isSortedWithoutRepeats = (textList) =>
 	textList.every((text, index) => index === 0 || compareText(textList[index - 1], text) < 0);
