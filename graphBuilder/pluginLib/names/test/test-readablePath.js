@@ -1,7 +1,7 @@
 'use strict';
 
-const { readablePath } = require('../readablePath');
-const { checkEqual, finish } = require('../../../../../test/testKit');
+const readablePath = require('../readablePath');
+const { checkEqual, finish } = require('../../../test/testKit');
 
 const expectedByName = {
 	BirthDate: 'Birth Date',

@@ -1,0 +1,13 @@
+{
+	"fileNote": "What is left out of the comparison, by the carriage of its column and by its place in the structures file.",
+	"byCarriage": {
+		"omittedRestatedMetadata": "restatedMetadataColumn",
+		"omittedVendorExtract": "vendorExtractColumn"
+	},
+	"byStructuresPath": {
+		"_meta": "extractionMetadata",
+		"standardEventMilestones.description": "groupDescription",
+		"entityHierarchy.description": "groupDescription",
+		"standardEventMilestones.proposedElements": "restatedElement"
+	}
+}

@@ -591,7 +591,6 @@
     "predicate",
     "targetKey"
   ],
-  "warnAboveByteCount": 450000000,
   "confidenceByCategory": {
     "strong": 0.9,
     "moderate": 0.7,
@@ -610,12 +609,7 @@
     },
     {
       "ruleName": "fieldGroupsAreWhole",
-      "settings": {
-        "groupNameList": [
-          "judgeSettings",
-          "baseBlocks"
-        ]
-      },
+      "settings": {},
       "failureMessage": "The fields of a group are all present or all absent."
     },
     {

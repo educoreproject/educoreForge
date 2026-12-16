@@ -1,0 +1,6 @@
+{
+	"comparisonVersion": "jsonLdVocabulary-1",
+	"comparisonLimitText": "Every entry of @graph: its type, name, first description, each other description that differs from the first, usage note, status, change history, and every term it refers to, by the statement that refers. An entry about a term of another vocabulary is compared whole. A description that repeats the first one word for word isn't compared, nor are the @context, the order of entries and of references, how often a reference is repeated, and what the program derives: paths, depths, search texts, counts.",
+	"omittedKindList": [],
+	"omissionText": ""
+}

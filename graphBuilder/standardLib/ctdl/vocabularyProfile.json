@@ -43,6 +43,7 @@
 	"correspondencePrefixList": [
 		"ceds"
 	],
+	"statedInverseNameList": ["meta:domainFor", "meta:hasConcept", "skos:narrower", "skos:hasTopConcept"],
 	"perStandardLabelByRole": {
 		"DmeClass": "CtdlClass",
 		"DmeProperty": "CtdlProperty",

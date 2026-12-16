@@ -16,6 +16,7 @@ const { pointToVectors } = require('./lib/pointToVectors');
 const makeFindVectors = require('./lib/findVectors');
 const { makeVoyageEmbedder } = require('./lib/voyageEmbedder');
 const { writeBaseBlock } = require('./lib/writeBaseBlock');
+const makeMakeLayers = require('./lib/makeLayers');
 const { faultText } = require('./lib/faultText');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -27,14 +28,17 @@ const moduleFunction =
 		const readStandard = makeReadStandard({ callPlugin });
 		const buildNodes = makeBuildNodes({ callPlugin });
 		const describeHub = makeDescribeHub({ callPlugin });
+		const makeLayers = makeMakeLayers({ callPlugin });
 
-		// A step that waits for something, and a step that only works it out. Each adds what it gives to what is passed along.
+		// A step that waits for something, and a step that only works it out. Each adds what it gives to what is passed along,
+		// and its warnings to the others'.
+		const addResult = (args, { warningList = [], ...result } = {}) => ({ ...args, ...result, warningList: [...args.warningList, ...warningList] });
 		const waitingStep = (stepFunction) => (args, next) => {
-			stepFunction(args, (err, result) => next(err, { ...args, ...result }));
+			stepFunction(args, (err, result) => next(err, addResult(args, result)));
 		};
 		const plainStep = (stepFunction) => (args, next) => {
 			const { faultList = [], ...result } = stepFunction(args);
-			next(faultText({ faultList }), { ...args, ...result });
+			next(faultText({ faultList }), addResult(args, result));
 		};
 
 		// --------------------------------------------------
@@ -53,12 +57,12 @@ const moduleFunction =
 			plainStep(makeHubCards),
 			plainStep(pointToVectors),
 		];
-		const blockStepList = [plainStep(writeBaseBlock)];
+		const blockStepList = [plainStep(writeBaseBlock), waitingStep(makeLayers)];
 
 		const takeSteps = ({ stepList, standardKey, recipeName }, callback) => {
 			const taskList = new taskListPlus();
 			stepList.forEach((step) => taskList.push(step));
-			pipeRunner(taskList.getList(), { standardKey, recipeName, embedder: settings.embedder }, (err, args) => {
+			pipeRunner(taskList.getList(), { standardKey, recipeName, embedder: settings.embedder, warningList: [] }, (err, args) => {
 				callback(err && `${moduleName}: ${standardKey}: ${err}`, args);
 			});
 		};
@@ -79,9 +83,9 @@ const moduleFunction =
 			const voyageEmbedder = makeVoyageEmbedder({ embedderSettings: settings.embedder, environment: process.env });
 			const findVectors = makeFindVectors({ stores, spendGuard, voyageEmbedder, embedderSettings: settings.embedder });
 
-			const saveBlocks = ({ baseBlock, vectorList }, saveCallback) => {
+			const saveBlocks = ({ baseBlock, layerBlockList, vectorList }, saveCallback) => {
 				const producedBy = `graphBuilder '${recipeName}'`;
-				stores.saveForgeResult({ blockList: [baseBlock], vectorList, producedBy }, saveCallback);
+				stores.saveForgeResult({ blockList: [baseBlock, ...layerBlockList], vectorList, producedBy }, saveCallback);
 			};
 
 			const stepList = [...nodeStepList, waitingStep(findVectors), ...blockStepList, waitingStep(saveBlocks)];

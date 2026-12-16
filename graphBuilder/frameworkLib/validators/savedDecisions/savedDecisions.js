@@ -1,5 +1,6 @@
 'use strict';
 
+const { isUtf8 } = require('buffer');
 const { checkFields } = require('../lib/checkFields');
 const { findRules, checkStructure } = require('../lib/runRules');
 const specification = require('./savedDecisions.specification.json');
@@ -34,7 +35,7 @@ const parseParts = ({ decisionText }) => {
 
 const findProblems = ({ decisionBuffer }) => {
 	const decisionText = decisionBuffer.toString('utf8');
-	const { parts, fault } = parseParts({ decisionText });
+	const { parts, fault } = isUtf8(decisionBuffer) ? parseParts({ decisionText }) : { fault: 'It is not UTF-8.' };
 	if (fault) {
 		return [{ ruleName: partsRuleName, message: `${partsMessage} ${fault}`, where: '', count: 1 }];
 	}
