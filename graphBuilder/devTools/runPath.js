@@ -15,6 +15,7 @@
 //     expected            what its result must hold. More may be there
 //     expectedErrorList   instead: texts that must be in its error
 //     goldRecipe          the recipe whose blocks compareGold must find in the result
+//     askGraph            a tool and its arguments, run on the graph the step made. It must end with 0
 //     changesNothing      the database must have as many rows after it as before
 
 const fs = require('fs');
@@ -80,8 +81,14 @@ const judgeGold = ({ goldRecipe, resultFilePath }) => {
 	return compared.status === 0 ? [] : [`compareGold isn't satisfied. ${compared.stderr}`];
 };
 
+const judgeGraph = ({ askGraph, graphName }) => {
+	const asked = spawnSync('node', [...askGraph, `--graphName=${graphName}`], { cwd: programFolder, encoding: 'utf8' });
+	console.log(`${asked.stdout}${asked.stderr}`.trimEnd());
+	return asked.status === 0 ? [] : [`${askGraph[0]} isn't satisfied`];
+};
+
 const judgeStep = ({ step, ran, result, resultFilePath }) => {
-	const { expected = {}, expectedErrorList, goldRecipe } = step;
+	const { expected = {}, expectedErrorList, goldRecipe, askGraph } = step;
 	if (expectedErrorList) {
 		return judgeError({ expectedErrorList, ran });
 	}
@@ -91,6 +98,7 @@ const judgeStep = ({ step, ran, result, resultFilePath }) => {
 	return [
 		...matchExpected({ expected, actual: result }),
 		...(goldRecipe ? judgeGold({ goldRecipe, resultFilePath }) : []),
+		...(askGraph ? judgeGraph({ askGraph, graphName: result.graph.graphName }) : []),
 	];
 };
 

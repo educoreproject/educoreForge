@@ -7,7 +7,9 @@ const makeReadNodeProperties = require('./readNodeProperties');
 // Nodes and edges that the program adds for its own use.
 const ownRoleList = ['DmeStandardRoot', 'DmeEmbedText', 'HubReference', 'HubDefinition'];
 const sourceRoleList = ['DmeClass', 'DmeProperty', 'DmeOptionSet', 'DmeOptionValue'];
-const readEdgePropertyNameList = ['provenanceTier', 'locator', 'referenceConstruct'];
+const readEdgePropertyNameList = ['locator'];
+const derivedEdgePropertyNameList = ['provenanceTier', 'referenceConstruct'];
+const knownEdgePropertyNameList = [...readEdgePropertyNameList, ...derivedEdgePropertyNameList];
 
 // What a graph says, as statements of the kind the source gives. What no rule reads becomes a statement too, and the source
 // has none like it.
@@ -59,7 +61,7 @@ const makeReadGraph = ({ addStatement, openapiProfile, keywordTableByPosition, s
 		const { edgeType, fromStableId, toStableId, propertyByName } = edge;
 
 		Object.keys(propertyByName)
-			.filter((propertyName) => !readEdgePropertyNameList.includes(propertyName))
+			.filter((propertyName) => !knownEdgePropertyNameList.includes(propertyName))
 			.forEach((propertyName) =>
 				statements.addUnread(...describeEdge(edge), propertyName, JSON.stringify(propertyByName[propertyName]))
 			);

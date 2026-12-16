@@ -282,10 +282,7 @@
     },
     {
       "ruleName": "edgesAreSorted",
-      "settings": {
-        "sortKeyListHeldBy": "producerRuleTable.edgeSortKeyList",
-        "tiesAreAcceptedInAnyOrder": true
-      },
+      "settings": {},
       "failureMessage": "Edges are out of order."
     },
     {

@@ -7,8 +7,8 @@
 // A standard that has no bridge.js yet is listed, and its bridges count as not made.
 
 const commandLineParser = require('qtools-parse-command-line');
-const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { blockList: goldBlockList } = require('../gold/goldAnswerKey.json');
+const { runAtMost } = require('../../frameworkLib/runAtMost');
 const { bridgeAndCompare, prepareToBridge } = require('./lib/bridgeAndCompare');
 
 const { values } = commandLineParser.getParameters();
@@ -39,22 +39,20 @@ prepareToBridge({ databaseFilePath }, (prepareErr, bridgeParts) => {
 	const readyList = goldPairList.filter(isReady);
 	const waitingList = goldPairList.filter((pair) => !isReady(pair));
 
-	const taskList = new taskListPlus();
-	readyList.forEach(([sourceKey, targetKey]) => {
-		taskList.push((wrongList, next) => {
-			bridgeAndCompare({ ...bridgeParts, sourceKey, targetKey, say }, (err, isRight) => {
-				if (err) {
-					say(err);
-				}
-				next('', err || !isRight ? [...wrongList, `${sourceKey} to ${targetKey}`] : wrongList);
-			});
+	const remake = ([sourceKey, targetKey], callback) => {
+		bridgeAndCompare({ ...bridgeParts, sourceKey, targetKey, say }, (err, isRight) => {
+			if (err) {
+				say(err);
+			}
+			callback('', !err && isRight);
 		});
-	});
+	};
 
-	pipeRunner(taskList.getList(), [], (err, wrongList) => {
+	runAtMost({ limit: 1, itemList: readyList, worker: remake }, (err, isRightList) => {
+		const wrongList = readyList.filter((pair, index) => !isRightList[index]);
 		stores.close();
 		say(`${readyList.length - wrongList.length} of the gold's ${goldPairList.length} pairs of standards are right`);
-		wrongList.forEach((pairText) => say(`  wrong: ${pairText}`));
+		wrongList.forEach(([sourceKey, targetKey]) => say(`  wrong: ${sourceKey} to ${targetKey}`));
 		waitingList.forEach(([sourceKey, targetKey]) => say(`  no bridge.js yet: ${sourceKey} to ${targetKey}`));
 		process.exitCode = wrongList.length + waitingList.length > 0 ? 1 : 0;
 	});

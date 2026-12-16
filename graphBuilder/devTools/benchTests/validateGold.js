@@ -110,6 +110,21 @@ if (!eachByStructure[nameList[0]]) {
 	process.exit(1);
 }
 
+const tableNameByStructure = {
+	manifest: 'manifests',
+	judgeAnswer: 'judgmentCacheEntries',
+	embedding: 'vectorCacheEntries',
+	savedDecisions: 'decisionBlocks',
+};
+const findTable = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?");
+const missingList = nameList
+	.map((structureName) => tableNameByStructure[structureName] || 'blocks')
+	.filter((tableName) => !findTable.get(tableName));
+if (missingList.length > 0) {
+	process.stderr.write(`${databaseFilePath} has no table ${[...new Set(missingList)].join(', ')}\n`);
+	process.exit(1);
+}
+
 const mostShown = 10;
 let wrongTotal = 0;
 

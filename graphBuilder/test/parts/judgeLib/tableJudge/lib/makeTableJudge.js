@@ -7,8 +7,11 @@ const { createHash } = require('crypto');
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 
+// A call that brought no reply, and may have been paid for.
+const lostCall = { provider: 'table', model: 'table', inputTokens: 10, outputTokens: 0, dollars: 0, outcome: 'unknown' };
+
 const makeTableJudge = ({ settings }) => {
-	const { dollarsPerQuestion, answerByElementName } = settings;
+	const { dollarsPerQuestion, answerByElementName, losesFirstCall } = settings;
 	const tableHash = sha256(JSON.stringify(answerByElementName));
 	const judgeKind = `tableJudge:1:cfg-${tableHash.slice(0, 12)}`;
 
@@ -57,6 +60,7 @@ const makeTableJudge = ({ settings }) => {
 				},
 			},
 			callList: [
+				...(losesFirstCall ? [lostCall] : []),
 				{
 					provider: 'table',
 					model: 'table',

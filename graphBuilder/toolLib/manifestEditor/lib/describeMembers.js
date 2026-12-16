@@ -4,24 +4,10 @@
 // reads meaning from the sentence, so its wording is fixed.
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const { memberSentence } = require('../../../frameworkLib/memberSentence');
 const { getBlockKind } = require('../../../frameworkLib/validators/lib/blockKinds');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-
-// --------------------------------------------------
-// THE WORDING
-
-const endingBySubjectForm = {
-	base: ({ recipeName }) => `, forged by recipe '${recipeName}'`,
-	layer: ({ header, recipeName }) =>
-		` (layer '${header.layerKey}' version ${header.layerVersion} of ${header.standardKey}), forged by recipe '${recipeName}'`,
-	relationship: ({ bridgeName, recipeName }) => `, bridged by bridge '${bridgeName}' from recipe '${recipeName}'`,
-};
-
-const writeSentence = ({ blockType, subject, header, bridgeName, recipeName }) => {
-	const { subjectForm } = getBlockKind({ blockType });
-	return `${blockType} schema block for ${subject}${endingBySubjectForm[subjectForm]({ header, bridgeName, recipeName })}`;
-};
 
 // --------------------------------------------------
 // THE BRIDGE'S NAME: in the saved decisions' header. A block without decisions names its source instead
@@ -60,11 +46,11 @@ const describeFromBlock = ({ stores, schemaBlockRefId, recipeName }, callback) =
 		}
 		const { blockType, subject, header } = block;
 		if (getBlockKind({ blockType }).subjectForm !== 'relationship') {
-			callback('', writeSentence({ blockType, subject, header, recipeName }));
+			callback('', memberSentence({ blockType, subject, header, recipeName }));
 			return;
 		}
 		findBridgeName({ stores, block }, (nameErr, bridgeName) => {
-			callback(nameErr, nameErr ? undefined : writeSentence({ blockType, subject, bridgeName, recipeName }));
+			callback(nameErr, nameErr ? undefined : memberSentence({ blockType, subject, bridgeName, recipeName }));
 		});
 	});
 };
@@ -132,4 +118,4 @@ const describeMembers = ({ stores, memberList, memberDescriptionByRefId, recipeN
 	});
 };
 
-module.exports = { describeMembers, writeSentence };
+module.exports = { describeMembers };

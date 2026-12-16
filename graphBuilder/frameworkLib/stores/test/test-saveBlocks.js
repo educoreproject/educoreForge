@@ -96,6 +96,13 @@ makeTestStores(({ stores, databaseFilePath }) => {
 	// --------------------------------------------------
 	// A RELATIONSHIP BLOCK AND ITS DECISIONS
 
+	const untypedBuffer = Buffer.from(relationship.blockBuffer.toString().replace('"type":"CLOSE_MATCH"', '"type":""'));
+	const untypedBlock = { ...relationship, blockBuffer: untypedBuffer, schemaBlockRefId: sha256(untypedBuffer) };
+	stores.saveBridgeResult({ block: untypedBlock, decisions, producedBy }, (err) => {
+		checkIncludes('a link without a type', err, 'type is empty');
+		checkEqual('and nothing was saved', [count('blocks'), count('decisionBlocks')], [1, 0]);
+	});
+
 	stores.saveBridgeResult(
 		{ block: relationship, decisions: { ...decisions, decisionBuffer: Buffer.from('{"header":{}}') }, producedBy },
 		(err) => checkIncludes('decisions with a fault', err, 'threePartsInOrder'),

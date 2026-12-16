@@ -9,6 +9,7 @@
 	],
 	"nativeTermIdList": [],
 	"correspondencePrefixList": [],
+	"statedInverseNameList": ["meta:domainFor", "meta:hasConcept", "skos:narrower", "skos:hasTopConcept"],
 	"perStandardLabelByRole": {
 		"DmeClass": "CtdlasnClass",
 		"DmeProperty": "CtdlasnProperty",

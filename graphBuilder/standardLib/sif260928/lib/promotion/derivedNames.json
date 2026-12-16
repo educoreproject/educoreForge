@@ -1,0 +1,44 @@
+{
+	"fileNote": "What the program makes of the rows, by label. It is ignored. Anything that is neither here nor read counts as invented.",
+	"everywhere": ["searchText", "parentId", "path", "depth", "crossRefs"],
+	"propertyNameListByLabel": {
+		"Sif260928Object": ["name", "objectName", "fieldCount"],
+		"Sif260928Field": [
+			"obligation",
+			"repeatable",
+			"cedsElementId",
+			"questionRefId",
+			"objectName",
+			"relativePath",
+			"parentPath",
+			"xpathDepth",
+			"isAttribute",
+			"sharedBlock"
+		],
+		"Sif260928Container": ["name", "objectName"],
+		"Sif260928Question": [
+			"name",
+			"description",
+			"questionRefId",
+			"relativePath",
+			"contextText",
+			"instanceCount",
+			"sharedBlock",
+			"objectNameList",
+			"objectNameSampleList",
+			"cedsElementId"
+		],
+		"Sif260928Codeset": ["name", "formatCellText", "valueCount"],
+		"Sif260928CodesetValue": ["name", "valueOrdinal"]
+	},
+	"edgePropertyNameListByEdgeType": {
+		"HAS_CLASS": [],
+		"HAS_PROPERTY": [],
+		"HAS_OPTION_SET": [],
+		"HAS_VALUE": [],
+		"HAS_FIELD": [],
+		"HAS_CHILD": [],
+		"HAS_INSTANCE": [],
+		"REFERENCES_OBJECT": ["resolvedThrough"]
+	}
+}

@@ -50,7 +50,7 @@ const pickReply = replyWith({
 	questionId: 'matchingCandidate',
 	choice: '2',
 	confidence: 0.75,
-	probabilities: { 1: 0.125, 2: 0.75, NONE: 0.0625 },
+	probabilities: { 1: 0.1875, 2: 0.75, NONE: 0.0625 },
 });
 const relationReply = replyWith({
 	questionId: 'relationToChosenCandidate',
@@ -80,7 +80,7 @@ typedModelList.forEach(([questionFormName, candidateNoun, typedModel]) => {
 
 const typedRationale =
 	'jev:jev-1.13.0:data:cfg-cf8d41f82791 chose "Birth Date" with probability 0.75 and confidence 0.75. ' +
-	'Next: "Death Date" (0.125), NONE (0.0625). Jev reports probabilities, not reasons; this rationale is ' +
+	'Next: "Death Date" (0.1875), NONE (0.0625). Jev reports probabilities, not reasons; this rationale is ' +
 	'written by jevJudgeClient from those numbers. Relation: closeMatch with probability 0.5 and confidence ' +
 	'0.5. Next: exactMatch (0.25), broadMatch (0.2).';
 
@@ -95,8 +95,8 @@ chosen.judge.ask({ question }, (err, { judgeAnswer, callList }) => {
 		judgeSummary: {
 			judgePickConfidence: 0.75,
 			judgeTopProbability: 0.75,
-			judgeRunnerUpMargin: 0.625,
-			judgeProbabilityByChoice: { 1: 0.125, 2: 0.75, NONE: 0.0625 },
+			judgeRunnerUpMargin: 0.5625,
+			judgeProbabilityByChoice: { 1: 0.1875, 2: 0.75, NONE: 0.0625 },
 			judgeRelationConfidence: 0.5,
 			judgeRelationProbabilityByPredicate: {
 				exactMatch: 0.25,
@@ -189,6 +189,27 @@ const strangeReply = replyWith({
 makeTestJudge([strangeReply]).judge.ask({ question }, (err, { callList }) => {
 	checkIncludes('a choice that was not offered', err, "'9' was not offered");
 	checkEqual('it was paid for', callList.length, 1);
+});
+
+// A saved answer stays for good, so numbers that make no sense are refused.
+const refuseNumbers = ({ what, confidence, probabilities, part }) =>
+	makeTestJudge([replyWith({ questionId: 'matchingCandidate', choice: '2', confidence, probabilities })]).judge.ask(
+		{ question },
+		(err) => checkIncludes(what, err, part),
+	);
+const rightShares = { 1: 0.1875, 2: 0.75, NONE: 0.0625 };
+refuseNumbers({ what: 'a confidence of 7', confidence: 7, probabilities: rightShares, part: 'its confidence is 7' });
+refuseNumbers({
+	what: 'a probability below 0',
+	confidence: 1,
+	probabilities: { 1: -0.5, 2: 1, NONE: 0.5 },
+	part: 'one of its probabilities',
+});
+refuseNumbers({
+	what: 'every probability is 1',
+	confidence: 1,
+	probabilities: { 1: 1, 2: 1, NONE: 1 },
+	part: 'do not add up to 1',
 });
 
 const timeout = { err: 'no reply', mayHaveBeenCharged: true };
