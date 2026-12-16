@@ -30,13 +30,15 @@ const moduleFunction =
 		const describeHub = makeDescribeHub({ callPlugin });
 		const makeLayers = makeMakeLayers({ callPlugin });
 
-		// A step that waits for something, and a step that only works it out. Each adds what it gives to what is passed along.
+		// A step that waits for something, and a step that only works it out. Each adds what it gives to what is passed along,
+		// and its warnings to the others'.
+		const addResult = (args, { warningList = [], ...result } = {}) => ({ ...args, ...result, warningList: [...args.warningList, ...warningList] });
 		const waitingStep = (stepFunction) => (args, next) => {
-			stepFunction(args, (err, result) => next(err, { ...args, ...result }));
+			stepFunction(args, (err, result) => next(err, addResult(args, result)));
 		};
 		const plainStep = (stepFunction) => (args, next) => {
 			const { faultList = [], ...result } = stepFunction(args);
-			next(faultText({ faultList }), { ...args, ...result });
+			next(faultText({ faultList }), addResult(args, result));
 		};
 
 		// --------------------------------------------------
@@ -60,7 +62,7 @@ const moduleFunction =
 		const takeSteps = ({ stepList, standardKey, recipeName }, callback) => {
 			const taskList = new taskListPlus();
 			stepList.forEach((step) => taskList.push(step));
-			pipeRunner(taskList.getList(), { standardKey, recipeName, embedder: settings.embedder }, (err, args) => {
+			pipeRunner(taskList.getList(), { standardKey, recipeName, embedder: settings.embedder, warningList: [] }, (err, args) => {
 				callback(err && `${moduleName}: ${standardKey}: ${err}`, args);
 			});
 		};
