@@ -1,0 +1,6 @@
+{
+	"comparisonVersion": "usecase-documents-1",
+	"comparisonLimitText": "Every single value of every use case document, at its JSON pointer. Each document is rebuilt from the graph, so the order of lists is compared, and whether a thing is said in full or referred to. The order of the members of an object isn't compared, nor is what the program derives: prerequisites found from the data, the other side of a relationship, the addresses of what is cited.",
+	"omittedKindList": ["registryEntry", "formatSchema"],
+	"omissionText": "registryEntry: each entry of resolutionRegistry.json. It says how a citation is written out, and the graph has the citations written out. formatSchema: the JSON Schema that the documents are written to. It says what a document may hold, not what one does."
+}

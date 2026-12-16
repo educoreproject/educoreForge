@@ -1,0 +1,6 @@
+{
+	"comparisonVersion": "sif-specification-sheet-1",
+	"comparisonLimitText": "The specification file, rebuilt from the graph character by character: every row with its eight cells and its line, every table title, the column names, the empty lines. And the two readings of a Description cell: the text without its quotes, and whether it had them. Not compared is what the program makes of the rows: questions, code lists, search texts, the edges, and what follows from the characteristics, the path or the CEDS ID. The list of what RefId fields refer to isn't compared either.",
+	"omittedKindList": ["container"],
+	"omissionText": "container: an element that fields are in and that has no row of its own. The file only has it as a part of their XPaths, and those are compared."
+}
