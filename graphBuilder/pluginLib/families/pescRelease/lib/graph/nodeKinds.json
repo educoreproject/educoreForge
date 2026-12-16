@@ -1,0 +1,27 @@
+{
+	"nodeKindByName": {
+		"release": { "labelSuffix": "Release", "role": "DmeSupport" },
+		"file": { "labelSuffix": "SchemaFile", "role": "DmeSupport" },
+		"type": { "labelSuffix": "Type", "role": "DmeClass" },
+		"anonymousType": { "labelSuffix": "AnonymousType", "role": "DmeClass" },
+		"codeList": { "labelSuffix": "CodeList", "role": "DmeOptionSet" },
+		"code": { "labelSuffix": "Code", "role": "DmeOptionValue" },
+		"dataType": { "labelSuffix": "DataType", "role": "DmeSupport" },
+		"group": { "labelSuffix": "Group", "role": "DmeSupport" },
+		"element": { "labelSuffix": "GlobalElement", "role": "DmeProperty" },
+		"localElement": { "labelSuffix": "Element", "role": "DmeProperty" },
+		"attribute": { "labelSuffix": "Attribute", "role": "DmeProperty" },
+		"occurrence": { "labelSuffix": "Occurrence", "role": "DmeInstance" }
+	},
+	"ownerOfDefinitionByNodeKind": {
+		"type": { "owner": "root", "edgeType": "HAS_CLASS" },
+		"group": { "owner": "root", "edgeType": "HAS_SUPPORT" },
+		"codeList": { "owner": "file", "edgeType": "HAS_DEFINITION" },
+		"dataType": { "owner": "file", "edgeType": "HAS_DEFINITION" },
+		"element": { "owner": "file", "edgeType": "HAS_DEFINITION" }
+	},
+	"orderSemanticsByCompositor": {
+		"sequence": "normative",
+		"choice": "document"
+	}
+}
