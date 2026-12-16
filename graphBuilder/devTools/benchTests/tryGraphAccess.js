@@ -6,7 +6,7 @@
 //     devTools/withDockerLease.sh --memoryGiB=4 --label=tryGraphAccess -- node devTools/benchTests/tryGraphAccess.js
 
 const assert = require('assert');
-const { execFile, spawn } = require('child_process');
+const { spawn } = require('child_process');
 const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const makeGraphAccess = require('../../frameworkLib/graphAccess/graphAccess');
@@ -231,9 +231,10 @@ addStep('a stopped graph is started when it is opened, under its new name', ({ g
 	const newGraphName = `${graphName}_renamed`;
 	graphAccess.keepGraph({ graphHandle }, () => {
 		graphHandle.close(() => {
-			execFile('docker', ['stop', graphName], () => {
+			graphAccess.stopGraph({ graphName }, (stopErr) => {
+				assert.ok(!stopErr, stopErr);
 				graphAccess.renameGraph({ graphName, newGraphName }, (renameErr) => {
-					assert.ok(!renameErr);
+					assert.ok(!renameErr, renameErr);
 					graphAccess.openGraph({ graphName: newGraphName }, (openErr, opened) => {
 						assert.ok(!openErr, openErr);
 						assert.strictEqual(opened.wasStopped, true);

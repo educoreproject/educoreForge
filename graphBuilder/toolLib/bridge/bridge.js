@@ -5,6 +5,7 @@
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
+const { runAtMost } = require('../../frameworkLib/runAtMost');
 const { openPair } = require('./lib/openPair');
 const findLinksByMatchBasis = require('./lib/linkMakers');
 const { countRecords } = require('./lib/countRecords');
@@ -83,22 +84,11 @@ const moduleFunction =
 						return;
 					}
 					const { pair, pairingList } = opened;
-					const taskList = new taskListPlus();
-					pairingList.forEach((pairing) => {
-						taskList.push((args, next) => {
-							const pairingRequest = { pairing, pair, preferredBlockRefIdList, recipeName };
-							runPairing(pairingRequest, (err, pairingReport) =>
-								next(err, { pairingReportList: [...args.pairingReportList, pairingReport] }),
-							);
-						});
-					});
-					pipeRunner(taskList.getList(), { pairingReportList: [] }, (err, args) => {
-						if (err) {
-							callback(err);
-							return;
-						}
-						callback('', { pairingReportList: args.pairingReportList });
-					});
+					const worker = (pairing, whenMade) =>
+						runPairing({ pairing, pair, preferredBlockRefIdList, recipeName }, whenMade);
+					runAtMost({ limit: 1, itemList: pairingList, worker }, (err, pairingReportList) =>
+						callback(err, err ? undefined : { pairingReportList }),
+					);
 				},
 			);
 		};
