@@ -1,5 +1,5 @@
 {
-	"fileNote": "All from nothing, on a copy made with -withoutBlocks: whatever is there afterwards, the run made. Use a fresh copy each time. No older block is there to keep, so the bridge's ID is not the gold's. The graph is asked the four questions, and all must pass. The second step must find every block and the manifest saved.",
+	"fileNote": "All from nothing, on a copy made with -withoutBlocks: whatever is there afterwards, the run made. Use a fresh copy each time. No older block is there to keep, so the bridge's ID is not the gold's. The graph is asked the four questions. Three must pass, and nothingMissing must refuse: only a graph of every standard may be a gold that replaces none. The second step must find every block and the manifest saved.",
 	"stepList": [
 		{
 			"what": "forge two standards, bridge them and make the graph, from an empty database",
@@ -12,7 +12,8 @@
 				]
 			},
 			"askGraph": [
-				"devTools/benchTests/askFourQuestions.js"
+				"devTools/benchTests/askFourQuestions.js",
+				"--expectRefused=nothingMissing"
 			],
 			"expected": {
 				"alreadySaved": false,
