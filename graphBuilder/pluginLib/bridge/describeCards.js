@@ -29,10 +29,12 @@ const describeCards = ({ elementList, block, shownFieldNameList, hiddenPrefixLis
 
 	const readShownName = ({ stableId, propertyByName }) => {
 		const { name, qualifierNames } = propertyByName;
-		const plainName = name === undefined ? stableId : removePrefixes(name);
-		return qualifierNames === undefined
-			? plainName
-			: `${plainName} (${toList(qualifierNames).join('; ')})`;
+		const plainName = name === undefined ? stableId : name;
+		return removePrefixes(
+			qualifierNames === undefined
+				? plainName
+				: `${plainName} (${toList(qualifierNames).join('; ')})`,
+		);
 	};
 
 	const descriptionList = elementList.map(({ stableId }) => {
