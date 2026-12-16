@@ -1,7 +1,7 @@
 'use strict';
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
-const { validate } = require('../../../frameworkLib/validators/graph/graph');
+const { askChecks } = require('./askChecks');
 const { findKind, findRequestFault } = require('./graphKinds');
 const { readGraphFacts } = require('./readGraphFacts');
 const { openResultFolder } = require('./resultFolder');
@@ -9,19 +9,12 @@ const { writePromotion } = require('./writePromotion');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
-const checkByName = {
-	soundGraph: require('./checks/soundGraph'),
-	rebuiltSources: require('./checks/rebuiltSources'),
-	testJudge: require('./checks/testJudge'),
-	nothingMissing: require('./checks/nothingMissing'),
-};
-
 const notPassed = 'skipRestOfPipe';
 
 // Asks a graph everything its new name promises, and gives it the name if every answer is right. A graph that fails isn't
 // touched.
 const promoteGraph =
-	({ callPlugin, graphAccess, settings }) =>
+	({ callPlugin, graphAccess, settings, validateGraph }) =>
 	({ graphName, newGraphName, replacesGraphName, leftOutList = [] }, callback) => {
 		const { xLog } = process.global;
 		const taskList = new taskListPlus();
@@ -63,41 +56,13 @@ const promoteGraph =
 			readGraphFacts({ graphHandle }, (err, graphFacts) => next(err, { ...args, graphFacts }));
 		});
 
-		const askQuestion = ({ checkName, args }, next) => {
-			const { graphFacts, resultFolder } = args;
+		taskList.push((args, next) => {
+			const { graphFacts, newKind, resultFolder } = args;
+			const { checkNameList } = newKind;
 			const { writeRoundTrip } = resultFolder;
-			const request = {
-				...{ graphHandle, graphFacts, replacesGraphName, leftOutList },
-				...{ graphAccess, callPlugin, settings, writeRoundTrip },
-			};
-			checkByName[checkName](request, (err, answer) => {
-				if (err) {
-					next(`${checkName}: ${err}`);
-					return;
-				}
-				const { reasonList, ...found } = answer;
-				const passed = reasonList.length === 0;
-				xLog.status(`${moduleName}: ${checkName}: ${passed ? 'passed' : `${reasonList.length} reasons against`}`);
-				next('', { ...args, ...found, checkList: [...args.checkList, { checkName, passed, reasonList }] });
-			});
-		};
-
-		const askFrom = ({ checkNameList, args }, next) => {
-			const [checkName, ...restList] = checkNameList;
-			if (!checkName) {
-				next('', args);
-				return;
-			}
-			askQuestion({ checkName, args }, (err, answeredArgs) => {
-				if (err) {
-					next(err);
-					return;
-				}
-				askFrom({ checkNameList: restList, args: answeredArgs }, next);
-			});
-		};
-
-		taskList.push((args, next) => askFrom({ checkNameList: args.newKind.checkNameList, args }, next));
+			const question = { checkNameList, graphHandle, graphFacts, replacesGraphName, leftOutList, writeRoundTrip };
+			askChecks({ graphAccess, callPlugin, settings, validateGraph })(question, (err, answer) => next(err, { ...args, ...answer }));
+		});
 
 		// --------------------------------------------------
 		// THE RESULT, BEFORE THE GRAPH IS TOUCHED
@@ -137,7 +102,7 @@ const promoteGraph =
 		});
 
 		taskList.push((args, next) => {
-			validate({ graphHandle }, (err, result) => {
+			validateGraph({ graphHandle }, (err, result) => {
 				const problemText = err ? '' : result.problemList.map(({ message, count }) => `${message}: ${count}`).join('; ');
 				next(err || (problemText && `after writing on it, the graph is wrong: ${problemText}`), args);
 			});
@@ -178,8 +143,7 @@ const promoteGraph =
 			});
 		};
 
-		const firstArgs = { checkList: [], noteList: [], changedMemberList: [], roundTripList: [] };
-		pipeRunner(taskList.getList(), firstArgs, (err, args) => {
+		pipeRunner(taskList.getList(), {}, (err, args) => {
 			if (err && err !== notPassed) {
 				endWithError(err);
 				return;

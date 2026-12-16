@@ -1,12 +1,10 @@
 'use strict';
 
-const { validate } = require('../../../../frameworkLib/validators/graph/graph');
-
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 // The graph keeps its own rules, and replay's count of it didn't fail.
-const soundGraph = ({ graphHandle, graphFacts }, callback) => {
-	validate({ graphHandle }, (err, result) => {
+const soundGraph = ({ graphHandle, graphFacts, validateGraph }, callback) => {
+	validateGraph({ graphHandle }, (err, result) => {
 		if (err) {
 			callback(`${moduleName}: ${err}`);
 			return;
