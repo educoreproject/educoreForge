@@ -4,6 +4,8 @@
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
+const { choosePairings } = require('../../../frameworkLib/choosePairings');
+
 const describeSide = ({ standardKey, block }) => {
 	const [{ sourceName }] = block.nodeByStableId.values();
 	const { version, embeddingModelVersion } = block.header;
@@ -17,7 +19,7 @@ const findBaseFault = ({ standardKey, block: { header, schemaBlockRefId } }) =>
 		: `the block ${schemaBlockRefId} is not a base block of ${standardKey}`;
 
 const openPair = (
-	{ stores, callPlugin, sourceKey, targetKey, baseBlockRefIdByStandardKey },
+	{ stores, callPlugin, sourceKey, targetKey, baseBlockRefIdByStandardKey, otherJudge },
 	callback,
 ) => {
 	const taskList = new taskListPlus();
@@ -42,11 +44,14 @@ const openPair = (
 			callback(err);
 			return;
 		}
-		const { source, target, pairingList } = args;
-		callback('', {
-			pair: { source, target },
-			pairingList: pairingList.filter(({ targetStandardKey }) => targetStandardKey === targetKey),
+		const { source, target } = args;
+		const { fault, pairingList } = choosePairings({
+			pairingList: args.pairingList,
+			source: sourceKey,
+			target: targetKey,
+			...otherJudge,
 		});
+		callback(fault, { pair: { source, target }, pairingList });
 	});
 };
 

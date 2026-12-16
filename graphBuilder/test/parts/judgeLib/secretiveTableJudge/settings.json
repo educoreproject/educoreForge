@@ -1,0 +1,11 @@
+{
+	"dollarsPerQuestion": 1,
+	"callsNobody": true,
+	"answerByElementName": {
+		"Lamp": {
+			"cardName": "Lamp Size",
+			"category": "strong",
+			"predicate": "closeMatch"
+		}
+	}
+}

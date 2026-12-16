@@ -38,32 +38,32 @@
 				{
 					"fieldName": "judgePickConfidence",
 					"valueType": "number",
-					"required": true
+					"required": false
 				},
 				{
 					"fieldName": "judgeTopProbability",
 					"valueType": "number",
-					"required": true
+					"required": false
 				},
 				{
 					"fieldName": "judgeRunnerUpMargin",
 					"valueType": "number",
-					"required": true
+					"required": false
 				},
 				{
 					"fieldName": "judgeProbabilityByChoice",
 					"valueType": "object",
-					"required": true
+					"required": false
 				},
 				{
 					"fieldName": "judgeRelationConfidence",
 					"valueType": "numberOrNull",
-					"required": true
+					"required": false
 				},
 				{
 					"fieldName": "judgeRelationProbabilityByPredicate",
 					"valueType": "objectOrNull",
-					"required": true
+					"required": false
 				}
 			]
 		},

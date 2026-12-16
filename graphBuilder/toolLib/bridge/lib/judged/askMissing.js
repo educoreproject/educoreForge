@@ -4,6 +4,7 @@
 // saved, with its cost, before anything uses it. A run that stops here goes on from here next time.
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const { nameForPeople } = require('../../../../frameworkLib/choosePairings');
 const { runAtMost } = require('../../../../frameworkLib/runAtMost');
 const { checkAnswer } = require('./checkAnswer');
 const { sortCalls, sumDollars } = require('./recordCalls');
@@ -14,7 +15,7 @@ const askMissing = (
 	{ callPlugin, stores, spendGuard, pairing, judgeFacts, generation, answerForm, missingQuestionList, recipeName },
 	callback,
 ) => {
-	const { judgeName, pairingName } = pairing;
+	const { judgeName } = pairing;
 	const { model, maxConcurrency } = judgeFacts;
 	const { xLog } = process.global;
 	const callJudge = ({ methodName, question }, whenAnswered) =>
@@ -107,8 +108,11 @@ const askMissing = (
 			dollars += sumDollars(callList);
 
 			const answerFacts = { question, subjectStableId, callList, judgeAnswer };
-			if (err) {
-				refuseAnswer({ ...answerFacts, fault: err }, whenAsked);
+			// A free judge may have called nobody. One that can cost money must say what it paid.
+			const costIsUnsaid = callList.length === 0 && mostDollars > 0;
+			const askFault = err || (costIsUnsaid && `the judge ${judgeName} answered, and lists no call`);
+			if (askFault) {
+				refuseAnswer({ ...answerFacts, fault: askFault }, whenAsked);
 				return;
 			}
 			// A saved answer is never changed or deleted, so a wrong one must not be saved.
@@ -140,7 +144,7 @@ const askMissing = (
 	taskList.push((args, next) => {
 		const { estimatedList } = args;
 		const mostDollars = sumMost(estimatedList);
-		const missingText = `${pairingName}: ${estimatedList.length} questions have no saved answer. They would cost at most $${mostDollars.toFixed(4)}`;
+		const missingText = `${estimatedList.length} questions have no saved answer. They would cost at most $${mostDollars.toFixed(4)}`;
 		// A judge that costs nothing may be asked all the same.
 		if (spendGuard.getTotals().spendLimit === 0 && mostDollars > 0) {
 			const firstText = estimatedList
@@ -150,14 +154,14 @@ const askMissing = (
 			next(`${missingText}, and the spend limit is 0. The first are ${firstText}`);
 			return;
 		}
-		xLog.status(missingText);
+		xLog.status(`${nameForPeople(pairing)}: ${missingText}`);
 		next('', args);
 	});
 
 	taskList.push((args, next) => {
 		const { estimatedList } = args;
 		runAtMost({ limit: maxConcurrency, itemList: estimatedList, worker: askOne }, (err, answerList) => {
-			const leftText = `${pairingName}: ${estimatedList.length - savedCount} questions are left, ${savedCount} were answered and saved`;
+			const leftText = `${estimatedList.length - savedCount} questions are left, ${savedCount} were answered and saved`;
 			next(err && `${err}. ${leftText}`, { ...args, answerList });
 		});
 	});

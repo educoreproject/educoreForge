@@ -2,19 +2,6 @@
 
 // The two requests: which card, and how the chosen card relates to the element.
 
-const choiceStateWriterByQuestionForm = {
-	matchingInstructionsState: ({ systemPrompt, sourceElement }) => ({
-		matchingInstructions: systemPrompt,
-		sourceElement,
-	}),
-	owningConstructDefinitionState: ({ sourceElement, owningDefinition }) => ({
-		sourceElement:
-			owningDefinition === null
-				? sourceElement
-				: { ...sourceElement, owningConstructDefinition: owningDefinition },
-	}),
-};
-
 const writeRequest = ({ settings, questionId, state, instructions, criteria }) => ({
 	questionId,
 	offeredChoiceList: Object.keys(criteria),
@@ -29,7 +16,7 @@ const writeChoiceRequest = ({ settings, question }) =>
 	writeRequest({
 		settings,
 		questionId: 'matchingCandidate',
-		state: choiceStateWriterByQuestionForm[question.questionFormName](question),
+		state: question.judgeState,
 		instructions: question.instruction,
 		criteria: { ...question.cardByNumber, NONE: question.noneText },
 	});

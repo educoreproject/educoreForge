@@ -1,0 +1,10 @@
+{
+	"rendererVersion": "bridgeEvidenceRenderer-derivedJudgeSlot-v1",
+	"answerFormName": "matching",
+	"stateFieldNameList": [
+		"matchingInstructions",
+		"sourceElement"
+	],
+	"owningDefinitionFieldName": null,
+	"stateIsHashed": false
+}

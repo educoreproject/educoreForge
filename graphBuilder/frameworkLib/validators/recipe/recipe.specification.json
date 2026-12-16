@@ -42,6 +42,24 @@
           "valueType": "string",
           "required": true,
           "pattern": "^[a-z][a-z0-9]*$"
+        },
+        {
+          "fieldName": "judgeName",
+          "valueType": "string",
+          "required": false,
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        {
+          "fieldName": "questionFormName",
+          "valueType": "string",
+          "required": false,
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        {
+          "fieldName": "discriminator",
+          "valueType": "string",
+          "required": false,
+          "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
         }
       ]
     }
@@ -70,7 +88,12 @@
     {
       "ruleName": "noBridgeIsRepeated",
       "settings": {},
-      "failureMessage": "The same pair is in bridgeList twice."
+      "failureMessage": "The same pair is in bridgeList twice, with the same discriminator or with none."
+    },
+    {
+      "ruleName": "anotherJudgeHasADiscriminator",
+      "settings": {},
+      "failureMessage": "A bridge that names a judge or a wording needs a discriminator, to keep its links apart from those of the standard's own judge. Any other bridge has none."
     },
     {
       "ruleName": "bridgedStandardsAreSupplied",

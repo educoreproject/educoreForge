@@ -238,6 +238,48 @@ const runTests = ({ stores, runBridge, count, baseBlockRefIdByStandardKey }) => 
 	checkEqual('its cost is, and the lost call', count('paidCalls'), callsSoFar + 2);
 
 	// --------------------------------------------------
+	// A JUDGE THAT MAY COST MONEY AND LISTS NO CALL
+
+	const answersBeforeSecret = count('judgmentCacheEntries');
+	const secretive = run({ pairingName: 'toyJudged', pairingChanges: { judgeName: 'secretiveTableJudge' } });
+	checkIncludes('refused', secretive.err, 'the judge secretiveTableJudge answered, and lists no call');
+	checkEqual('and not saved', count('judgmentCacheEntries'), answersBeforeSecret);
+
+	// --------------------------------------------------
+	// ANOTHER JUDGE AND ANOTHER WORDING THAN THE STANDARD'S OWN, NAMED BY THE CALLER
+
+	const callsBeforeOther = count('paidCalls');
+	const otherJudge = { judgeName: 'plainTableJudge', discriminator: 'plain' };
+	const { err: otherErr, report: other } = run({ pairingName: 'toyJudged', ...otherJudge });
+	checkEqual('no error', otherErr, '');
+	checkEqual(
+		'its own answers and links',
+		[other.pairingName, other.askedCount, other.edgeCount],
+		['toyJudged~plain', 3, 1],
+	);
+	checkEqual('it called nobody, so no call is written down', count('paidCalls'), callsBeforeOther);
+
+const otherBlock = openBlock(other.schemaBlockRefId);
+	stores.getBlock({ schemaBlockRefId: other.schemaBlockRefId }, (blockErr, { subject }) =>
+		checkTrue('the block is named apart', subject.endsWith('_close~plain')),
+	);
+	checkEqual(
+		'the link says nothing of probabilities',
+		Object.keys(otherBlock.edgeList[0].propertyByName).filter((name) => /Probability|Margin|PickConfidence/.test(name)),
+		[],
+	);
+
+	const otherWording = { ...otherJudge, questionFormName: 'plainWording', discriminator: 'plainest' };
+	const reworded = run({ pairingName: 'toyJudged', ...otherWording });
+	checkEqual('a wording and an answer form from an extra folder', [reworded.err, reworded.report?.edgeCount], ['', 1]);
+
+	const unable = run({ pairingName: 'toyJudged', questionFormName: 'plainWording', discriminator: 'plain' });
+	checkIncludes("a judge that can't answer the wording", unable.err, "tableJudge can't answer the wording plainWording");
+
+	const unjudged = run({ pairingName: 'toyStated', ...otherJudge });
+	checkIncludes('nothing here is judged', unjudged.err, 'no judge decides the links of toysource to toytarget');
+
+	// --------------------------------------------------
 	// THE WRONG BASE BLOCK
 
 	const { toysource, toytarget } = baseBlockRefIdByStandardKey;

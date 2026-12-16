@@ -22,6 +22,7 @@ const makeAnswerFinder = ({ hiddenNameList, forbiddenPatternList }) => {
 			systemPrompt: question.systemPrompt,
 			userPrompt: question.userPrompt,
 			owningDefinition: question.owningDefinition || '',
+			judgeState: JSON.stringify(question.judgeState),
 		};
 		const faultList = forbiddenList.flatMap(({ forbiddenPattern, wholeWord }) =>
 			Object.entries(textByPartName)

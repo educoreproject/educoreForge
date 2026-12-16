@@ -101,7 +101,7 @@ const moduleFunction =
 				.filter(({ blockType }) => blockType === 'relationship')
 				.map(({ schemaBlockRefId }) => schemaBlockRefId);
 
-			const worker = ({ source, target, pairingList }, done) => {
+			const worker = ({ source, target, pairingList, ...otherJudge }, done) => {
 				xLog.status(`bridging ${source} to ${target}`);
 				const request = {
 					baseBlockRefIdByStandardKey: {
@@ -110,6 +110,7 @@ const moduleFunction =
 					},
 					preferredBlockRefIdList,
 					recipeName,
+					...otherJudge,
 				};
 				bridgePair({ source, target, pairingList, request, bridge: toolByName.bridge, stores }, done);
 			};

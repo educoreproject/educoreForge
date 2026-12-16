@@ -12,16 +12,18 @@ const statedEdgeType = 'DECLARED_CORRESPONDENCE';
 // --------------------------------------------------
 // WHAT ONLY ONE KIND OF LINK SAYS
 
+// A judge may have none of these.
+const judgeNumberNameList = ['judgePickConfidence', 'judgeTopProbability', 'judgeRunnerUpMargin'];
+
 const describeJudgedLink = ({ record, instanceStableId }) => {
 	const { judge, predicate, predicateAssertedBy, confidence, subjectStableId } = record;
-	const { judgePickConfidence, judgeTopProbability, judgeRunnerUpMargin } = judge.judgeSummary;
+	const { judgeSummary } = judge;
+	const numberNameList = judgeNumberNameList.filter((name) => judgeSummary[name] !== undefined);
 	return {
 		predicate,
 		predicateAssertedBy,
 		judgeIdentity: judge.judgeModel,
-		judgePickConfidence,
-		judgeTopProbability,
-		judgeRunnerUpMargin,
+		...Object.fromEntries(numberNameList.map((name) => [name, judgeSummary[name]])),
 		mappingConfidence: confidence,
 		mappingRationale: judge.rationale,
 		objectMatchField: 'EDUcoreHub:semanticSimilarity',
