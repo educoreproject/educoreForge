@@ -1,0 +1,73 @@
+{
+	"fileNote": "Every field a use case can have, by the kind of thing it is in. A field that holds another thing, or a list of them, names that thing's kind.",
+	"fieldTableByKind": {
+		"useCase": {
+			"$explanation": "",
+			"id": "",
+			"shortName": "",
+			"longName": "",
+			"level": "",
+			"scope": "onlyText",
+			"frequency": "",
+			"orderingAsserted": "",
+			"primaryActor": "",
+			"actors": "actor",
+			"interestedParties": "interestedParty",
+			"subject": "subject",
+			"triggeredBy": "event",
+			"assumes": "condition",
+			"guarantees": "guarantee",
+			"valueDrivers": "claimedValueDriver",
+			"resources": "resource",
+			"governs": "citation",
+			"sourceDataRequired": "citation",
+			"relatedUseCases": "relatedUseCase",
+			"scenario": "step",
+			"keyConcepts": "keyConcept",
+			"openIssues": ""
+		},
+		"onlyText": {},
+		"actor": { "identifier": "", "actor": "", "kind": "", "role": "", "interest": "" },
+		"interestedParty": { "identifier": "", "party": "", "kind": "", "interest": "" },
+		"subject": { "ref": "", "identifier": "", "name": "", "constituents": "", "comprises": "citation", "governs": "citation" },
+		"event": { "ref": "", "identifier": "", "name": "" },
+		"condition": { "ref": "", "identifier": "", "statement": "" },
+		"guarantee": { "role": "", "condition": "condition" },
+		"claimedValueDriver": { "notes": "", "valueDriver": "valueDriver" },
+		"valueDriver": { "ref": "", "identifier": "", "title": "", "motivation": "" },
+		"resource": { "identifier": "", "title": "", "url": "" },
+		"relatedUseCase": { "useCase": "", "relationship": "", "notes": "" },
+		"step": {
+			"codedNotation": "",
+			"kind": "",
+			"branchesFrom": "",
+			"condition": "",
+			"dependsOn": "",
+			"invokes": "",
+			"story": "story"
+		},
+		"story": {
+			"ref": "",
+			"identifier": "",
+			"actor": "",
+			"action": "",
+			"intention": "",
+			"benefit": "",
+			"serves": "valueDriver",
+			"consumes": "citation",
+			"produces": "citation",
+			"resources": "resource"
+		},
+		"citation": {
+			"kind": "",
+			"ref": "",
+			"identifier": "",
+			"name": "",
+			"role": "",
+			"standard": "",
+			"linkageStatus": "",
+			"origin": ""
+		},
+		"keyConcept": { "term": "", "definition": "" }
+	}
+}

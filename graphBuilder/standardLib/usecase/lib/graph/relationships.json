@@ -1,0 +1,10 @@
+{
+	"fileNote": "How one use case can be related to another, and how the other is then related to the first. Where inverse is empty, nothing follows for the other.",
+	"child": { "edgeType": "CHILD", "inverse": "parent" },
+	"parent": { "edgeType": "PARENT", "inverse": "child" },
+	"sibling": { "edgeType": "SIBLING", "inverse": "sibling" },
+	"duplicate": { "edgeType": "DUPLICATE", "inverse": "duplicate" },
+	"extends": { "edgeType": "EXTENDS", "inverse": "" },
+	"includes": { "edgeType": "INCLUDES", "inverse": "" },
+	"seededFrom": { "edgeType": "SEEDED_FROM", "inverse": "" }
+}

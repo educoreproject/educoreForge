@@ -1,0 +1,10 @@
+{
+	"layerKey": "textRepair",
+	"displayName": "CEDS V14 text repairs (U+FFFD), from the CEDS IDS v14.0.0.0 reference data",
+	"layerVersion": "14.0.0.0",
+	"layerLabel": "CedsTextRepairLayer",
+	"defaultSnapshot": "01",
+	"sourceFileList": ["CEDS-IDS.sql", "Populate-CEDS-Ref-Tables.sql"],
+	"roleList": ["DmeTextRepair"],
+	"edgeTypeList": ["DECLARES_REPAIR", "REPAIRS_TEXT_OF"]
+}
