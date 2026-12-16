@@ -15,6 +15,7 @@
 		{ "sectionName": "embedder", "settingName": "dollarsPerMillionInputTokens", "settingType": "number" },
 		{ "sectionName": "embedder", "settingName": "apiKeyEnvironmentName", "settingType": "text" },
 		{ "sectionName": "promotion", "settingName": "promotionResultFolder", "settingType": "text" },
+		{ "sectionName": "downloads", "settingName": "downloadFolder", "settingType": "text" },
 		{ "sectionName": "plugins", "settingName": "extraPluginFolderList", "settingType": "textList" }
 	]
 }

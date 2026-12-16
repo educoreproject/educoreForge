@@ -113,6 +113,56 @@ const sourceReadmeText = (facts, callback) => {
 	callback('', { readmeText: `${lineList.join('\n')}${noticeReadmeText || ''}` });
 };
 
+// facts as for sourceReadmeText, and: graphFacetKind, verdict, layerVerdictList [{ layerKey, verdict }],
+// rebuiltFileNameList (for rebuiltSource). Every graph download's README says what is in it and what judged it.
+const graphReadmeText = (facts, callback) => {
+	const { graphFacetKind, verdict, layerVerdictList, rebuiltFileNameList, comparisonLimitText, noticeReadmeText } = facts;
+	if (!wording.graphContentTextByKind[graphFacetKind]) {
+		callback(`${moduleName}: the wording has no words for a graph of kind '${graphFacetKind}'`);
+		return;
+	}
+	const sourceUrlFill = sourceUrlTextOf(facts);
+	const headerFill = fillLines(wording.headerLineList, {
+		...facts,
+		readmeHeadingText: facetTitleOf('graph').readmeHeadingText,
+		sourceUrlLabelText: wording.sourceUrlLabelTextByFacet.graph,
+		sourceUrlText: sourceUrlFill.text,
+	});
+	const whatFill = fillLines(wording.graphWhatThisIsLineList, facts);
+	const contentFill = fillText(wording.graphContentTextByKind[graphFacetKind], {
+		graphStatementCount: verdict.graphStatementCount,
+		rebuiltFileText: quotedList((rebuiltFileNameList || []).map((fileName) => `graph/${fileName}`)),
+	});
+	const verdictFill = fillText(wording.graphVerdictLineText, verdict);
+	const layerFillList = layerVerdictList.map(({ layerKey, verdict: layerVerdict }) => fillText(wording.graphLayerVerdictText, { layerKey, ...layerVerdict }));
+	const layerLineFill = layerVerdictList.length
+		? fillText(wording.graphLayerLineText, { layerVerdictText: layerFillList.map(({ text }) => text).join(wording.listSeparatorText) })
+		: { text: '', missingNameList: [] };
+	const limitFill = fillLines(wording.comparisonLimitLineList, { comparisonLimitText });
+
+	const missingNameList = [
+		...[sourceUrlFill, headerFill, whatFill, contentFill, verdictFill, layerLineFill, limitFill].flatMap(({ missingNameList }) => missingNameList),
+		...layerFillList.flatMap(({ missingNameList }) => missingNameList),
+	];
+	if (missingNameList.length) {
+		callback(`${moduleName}: the wording needs ${[...new Set(missingNameList)].join(', ')}, which the run did not give`);
+		return;
+	}
+	const lineList = [
+		...headerFill.lineList,
+		...whatFill.lineList,
+		'',
+		contentFill.text,
+		verdictFill.text,
+		...(layerLineFill.text ? [layerLineFill.text] : []),
+		...wording.graphComparingHeadingLineList,
+		wording.comparisonRuleText,
+		'',
+		...limitFill.lineList,
+	];
+	callback('', { readmeText: `${lineList.join('\n')}${noticeReadmeText || ''}` });
+};
+
 const noticeTexts = ({ notice, agreementEntryPath }, callback) => {
 	const agreementFill = agreementEntryPath ? fillText(wording.noticeAgreementLineText, { agreementEntryPath }) : { text: '', missingNameList: [] };
 	const agreementReadmeFill = agreementEntryPath ? fillText(wording.noticeAgreementReadmeText, { agreementEntryPath }) : { text: '', missingNameList: [] };
@@ -130,4 +180,4 @@ const noticeTexts = ({ notice, agreementEntryPath }, callback) => {
 	callback('', { noticeFileText: fileFill.lineList.join('\n'), noticeReadmeText: readmeFill.lineList.join('\n') });
 };
 
-module.exports = { sourceReadmeText, noticeTexts, facetTitleOf, fillText };
+module.exports = { sourceReadmeText, graphReadmeText, noticeTexts, facetTitleOf, fillText };

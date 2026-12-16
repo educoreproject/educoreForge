@@ -13,23 +13,18 @@
 //     source/layers/<layerKey>/<the layer's files>     the same, for each layer
 //     NOTICE.txt, <the agreement>                      when the rules give a notice; the agreement checked by its sha256
 
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const { collectSnapshot } = require('./collectSnapshot');
 const { findSnapshotFolder } = require('./findSnapshotFolder');
 const { readSourceUrlRecord, notRecordedText } = require('./sourceUrlRecord');
-const { sourceReadmeText, noticeTexts } = require('./readmeText');
+const { sourceReadmeText } = require('./readmeText');
+const { makeLicenceNotice } = require('./licenceNotice');
 const { buildZipBuffer } = require('./writeZip');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const readmeFileName = 'README_DOWNLOAD.md';
-const noticeFileName = 'NOTICE.txt';
-
-const sha256Of = (contentBuffer) => crypto.createHash('sha256').update(contentBuffer).digest('hex');
 
 const makeSourceZip = ({ settings, rules, standard, layerList, graphFacts, comparisonLimitText, graphUnavailableReason }, callback) => {
 	const { standardKey, snapshotKey } = standard;
@@ -69,27 +64,7 @@ const makeSourceZip = ({ settings, rules, standard, layerList, graphFacts, compa
 	// THE LICENCE NOTICE
 
 	taskList.push((args, next) => {
-		if (!notice) {
-			next('', { ...args, noticeEntryList: [], noticeReadmeText: '' });
-			return;
-		}
-		const { agreementRelativePath, agreementSha256 } = notice;
-		const writeNotice = (agreementEntryList) =>
-			noticeTexts({ notice, agreementEntryPath: agreementRelativePath }, (err, { noticeFileText, noticeReadmeText } = {}) => {
-				const noticeEntryList = [{ entryPath: noticeFileName, contentBuffer: Buffer.from(noticeFileText || '', 'utf8') }, ...agreementEntryList];
-				next(err, { ...args, noticeEntryList, noticeReadmeText });
-			});
-		if (!agreementRelativePath) {
-			writeNotice([]);
-			return;
-		}
-		fs.readFile(path.join(placeList[0].snapshotPath, agreementRelativePath), (readError, agreementBuffer) => {
-			if (readError || sha256Of(agreementBuffer) !== agreementSha256) {
-				next(`${moduleName}: ${standardKey}: the agreement ${agreementRelativePath} ${readError ? `can't be read: ${readError.message}` : 'is not the file the rules name by its sha256'}`);
-				return;
-			}
-			writeNotice([{ entryPath: agreementRelativePath, contentBuffer: agreementBuffer }]);
-		});
+		makeLicenceNotice({ notice, snapshotPath: placeList[0].snapshotPath }, (err, licenceNotice) => next(err, { ...args, ...licenceNotice }));
 	});
 
 	// --------------------------------------------------

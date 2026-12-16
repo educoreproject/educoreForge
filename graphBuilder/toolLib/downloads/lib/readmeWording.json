@@ -50,7 +50,10 @@
 		"- Shipped beside them, not covered by the sums: {companionPathText}."
 	],
 	"excludedLineText": "- Left out: {excludedPathText} ({reasonText}).",
-	"comparingHeadingLineList": ["## Comparing it with the graph", ""],
+	"comparingHeadingLineList": [
+		"## Comparing it with the graph",
+		""
+	],
 	"comparisonRuleText": "The round trip compares the two as statement sets, not as files. When it is clean (invented 0 and lost 0), the source and the graph download are **semantically equal**: within what the round trip models, they make the same statements. That is not a claim of byte-for-byte equality: a change that alters no modelled statement cannot be seen by this comparison.",
 	"graphOfferedText": "The graph download for this standard holds the standard written back out of `{graphName}`, with the validation files. {comparisonRuleText}",
 	"graphWithheldText": "There is no graph download for this standard: {unavailableReason}",
@@ -76,5 +79,22 @@
 		"This download is offered under the {licenceName}. `NOTICE.txt` carries its required notices verbatim and the permission on record{agreementReadmeText}.",
 		""
 	],
-	"noticeAgreementReadmeText": "; `{agreementEntryPath}` is a copy of the agreement"
+	"noticeAgreementReadmeText": "; `{agreementEntryPath}` is a copy of the agreement",
+	"graphWhatThisIsLineList": [
+		"## What this zip is",
+		"",
+		"This standard written back out of the graph `{graphName}` by its plugin, which reads only the graph, together with the files that judge the result."
+	],
+	"graphContentTextByKind": {
+		"statementListing": "- `graph/statementListing.jsonl` is a statement listing, NOT the standard's native format: the {graphStatementCount} statements promotion read back from the graph, the same statements its verdict compares with the source. Each line is one JSON object, `{\"statementKey\": …, \"statement\": {…}}`.",
+		"rebuiltSource": "- `graph/` holds the standard's files rebuilt from the graph by promotion: {rebuiltFileText}."
+	},
+	"graphVerdictLineText": "- `validation/thisGraph/roundTripVerdict.json` is the verdict of the round trip promotion ran against this graph. Its totals: invented {inventedTotal}, lost {lostTotal}, explicitly omitted {explicitlyOmittedTotal}, roundTripClean {roundTripClean}.",
+	"graphLayerLineText": "- `validation/thisGraph/layers/` holds the verdicts of the layers built on this standard in the same graph: {layerVerdictText}. A layer has no download of its own.",
+	"graphLayerVerdictText": "{layerKey} (invented {inventedTotal}, lost {lostTotal})",
+	"graphComparingHeadingLineList": [
+		"",
+		"## Comparing it with the source",
+		""
+	]
 }

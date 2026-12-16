@@ -55,6 +55,7 @@ taskList.push((args, next) => {
 			databaseFilePath: inNewFolder(databaseFilePath),
 			publishedAddressFilePath: inNewFolder(publishedAddressFilePath),
 			promotionResultFolder: inNewFolder('promotionResults'),
+			downloadFolder: inNewFolder('downloads'),
 		},
 	});
 });

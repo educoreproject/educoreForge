@@ -67,7 +67,7 @@ const makeMadeUpPlugins = () => {
 		facetNameList: ['source', 'graph'],
 		graphFacetKindList: ['statementListing', 'rebuiltSource'],
 		offeredStandardList: [
-			{ standardKey: 'madeUpFarms', groupName: 'Farms', graphFacetKind: 'statementListing', layerKeyList: [], descriptionText: 'Made-up farms' },
+			{ standardKey: 'madeUpFarms', groupName: 'Farms', graphFacetKind: 'rebuiltSource', layerKeyList: [], descriptionText: 'Made-up farms' },
 			{ standardKey: 'madeUpPets', groupName: 'Pets', graphFacetKind: 'statementListing', layerKeyList: ['fleas'], descriptionText: 'Made-up pets' },
 			{ standardKey: 'madeUpSecrets', groupName: 'Secrets', graphFacetKind: 'statementListing', layerKeyList: [], descriptionText: 'Made-up secrets' },
 		],
