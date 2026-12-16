@@ -3,7 +3,7 @@
 // Reads an XML file: { root }, with each node as { tag, attributes, children, commentList, text, line }
 
 const readText = require('./readText');
-const { parseXmlTree } = require('../families/pescRelease/lib/reader/parseXmlTree');
+const { parseXmlTree } = require('./lib/parseXmlTree');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
