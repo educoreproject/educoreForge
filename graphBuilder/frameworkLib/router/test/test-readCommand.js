@@ -79,6 +79,13 @@ const refusalTable = [
 	['a.json --spendLimit', '--spendLimit needs a number of dollars'],
 	['-manifest --schemaBlockList=,', '--schemaBlockList needs one or more'],
 	['-list -deleteManifest --manifestId=a', "-deleteManifest doesn't go with -list"],
+	['a.json -list', "-list doesn't go with a recipe"],
+	['--list', 'there is no value --list. It is a switch, with one hyphen: -list'],
+	['-manifest --manifest=f7532ad5', 'there is no value --manifest. Did you mean --manifestId'],
+	['-manifestId=f7532ad5', 'there is no switch -manifestId. It is a value, with two hyphens: --manifestId='],
+	['a.json -repaly', 'Did you mean -replay'],
+	['a.json --spendLimt=2', 'Did you mean --spendLimit'],
+	['-xyz', 'there is no switch -xyz'],
 	['--manifestId=f7532ad5', 'neither a recipe nor a command was given'],
 ];
 
@@ -119,7 +126,7 @@ const tryCommand = ([typedText, jsonRequest, expected], done) => {
 const tryRefusal = ([typedText, expectedPart], done) => {
 	askTyped(typedText, (err) => {
 		checkIncludes(typedText, err, expectedPart);
-		checkEqual('the help page comes after the mistake', err.endsWith(`\n\n${helpText}`), true);
+		checkEqual('only the mistake, and where the help is', err.endsWith('\ngraphBuilder -help shows how'), true);
 		done('');
 	});
 };

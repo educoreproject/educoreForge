@@ -3,6 +3,7 @@
 // Makes a graph from a saved manifest.
 
 const { findManifestId } = require('../findWholeIds');
+const { checkDocker, replayManifest } = require('../makeGraph');
 
 const moduleFunction =
 	({ stores, toolByName }) =>
@@ -12,7 +13,14 @@ const moduleFunction =
 				callback(err);
 				return;
 			}
-			toolByName.replay.run({ actionName: 'replay', manifestId }, callback);
+			const { replay } = toolByName;
+			checkDocker({ replay, graphIsWanted: true }, (dockerErr) => {
+				if (dockerErr) {
+					callback(dockerErr);
+					return;
+				}
+				replayManifest({ replay, manifestId }, callback);
+			});
 		});
 	};
 

@@ -5,10 +5,10 @@
 			"what": "forge every standard and make every bridge",
 			"request": {
 				"fileList": [
-					"test/samples/recipes/goldAll.json"
+					"recipes/goldAll.json"
 				]
 			},
-			"goldRecipe": "test/samples/recipes/goldAll.json",
+			"goldRecipe": "recipes/goldAll.json",
 			"otherIdPlaceList": [
 				"base educoredmeontology"
 			],

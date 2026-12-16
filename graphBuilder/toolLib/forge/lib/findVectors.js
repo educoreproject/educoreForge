@@ -107,7 +107,7 @@ const moduleFunction =
 				return;
 			}
 			const mostDollars = mostDollarsFor(missingList);
-			const missingText = `${missingList.length} texts have no saved vector. They would cost at most $${mostDollars.toFixed(6)}`;
+			const missingText = `${missingList.length} texts have no saved vector of the model ${model}. They would cost at most $${mostDollars.toFixed(6)}`;
 			xLog.status(missingText);
 			if (!spendGuard.reserve({ mostDollars })) {
 				const { spendLimit, spentDollars } = spendGuard.getTotals();

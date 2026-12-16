@@ -8,7 +8,7 @@
 					"replay": true
 				},
 				"fileList": [
-					"test/samples/recipes/caseCtdl.json"
+					"recipes/caseCtdl.json"
 				]
 			},
 			"askGraph": [
@@ -54,7 +54,7 @@
 			"what": "the same once more makes the same, and saves nothing",
 			"request": {
 				"fileList": [
-					"test/samples/recipes/caseCtdl.json"
+					"recipes/caseCtdl.json"
 				]
 			},
 			"changesNothing": true,

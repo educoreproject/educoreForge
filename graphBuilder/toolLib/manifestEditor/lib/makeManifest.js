@@ -5,6 +5,7 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { describeMembers } = require('./describeMembers');
 const { findIncomplete } = require('./findIncomplete');
+const { findSharedPlaces } = require('./findSharedPlaces');
 const { placeBlocks } = require('./placeBlocks');
 const { readRequiredSubjects } = require('./readRequiredSubjects');
 const { sortBlocks } = require('./sortBlocks');
@@ -112,8 +113,16 @@ const makeManifest = ({ stores }) => (request, callback) => {
 			return;
 		}
 		const { manifestId, alreadySaved, memberList, replacedList, addedList, missingBaseList, changedBaseList } = args;
-		const memberCount = memberList.length;
-		callback('', { manifestId, alreadySaved, memberCount, replacedList, addedList, missingBaseList, changedBaseList });
+		callback('', {
+			manifestId,
+			alreadySaved,
+			memberCount: memberList.length,
+			replacedList,
+			addedList,
+			samePlaceList: findSharedPlaces({ memberList }),
+			missingBaseList,
+			changedBaseList,
+		});
 	});
 };
 

@@ -46,10 +46,10 @@
 					"replay": true
 				},
 				"fileList": [
-					"test/samples/recipes/sixStandards.json"
+					"recipes/sixStandards.json"
 				]
 			},
-			"goldRecipe": "test/samples/recipes/sixStandards.json",
+			"goldRecipe": "recipes/sixStandards.json",
 			"expected": {
 				"manifestId": "deed03e50d425ff16ceff8282a6f8513c93db0bd8eb1f9ca8424925065833b66",
 				"alreadySaved": true,
