@@ -13,16 +13,25 @@ const { blockList } = require('../../../devTools/gold/goldAnswerKey.json');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
 
 const goldManifest = { manifestId: 'whole f7532ad5', name: 'theGold', memberList: blockList };
-const recipeFolder = path.join(__dirname, '../../../test/samples/recipes');
+const programFolder = path.join(__dirname, '../../..');
+// the program's own recipes, and those only a test has
+const recipePathOf = (recipeName) =>
+	['recipes', 'test/samples/recipes']
+		.map((folderName) => path.join(programFolder, folderName, `${recipeName}.json`))
+		.find((filePath) => fs.existsSync(filePath));
+
+const programRecipeNameList = fs
+	.readdirSync(path.join(programFolder, 'recipes'))
+	.map((fileName) => path.basename(fileName, '.json'));
 
 // Each part of the test: [a run, what to check of { err, result, noteList }]
 const partList = [];
 const runCommand = (run, check) => partList.push([run, check]);
 
 const runPart = ([run, check], done) => {
-	const { commandName, command, answerByToolName, manifest = goldManifest, plugins = {} } = run;
+	const { commandName, command, answerByToolName, manifest = goldManifest, plugins = {}, stores } = run;
 	const { noteList, ...standIns } = makeStandIns({ manifest, answerByToolName });
-	require(`../lib/commands/${commandName}`)({ ...standIns, ...plugins })(command, (err, result) => {
+	require(`../lib/commands/${commandName}`)({ ...standIns, ...plugins, ...(stores && { stores }) })(command, (err, result) => {
 		check({ err, result, noteList });
 		done('');
 	});
@@ -31,7 +40,7 @@ const runPart = ([run, check], done) => {
 // --------------------------------------------------
 // THE SAMPLE RECIPES
 
-const readSample = (recipeName) => JSON.parse(fs.readFileSync(path.join(recipeFolder, `${recipeName}.json`), 'utf8'));
+const readSample = (recipeName) => JSON.parse(fs.readFileSync(recipePathOf(recipeName), 'utf8'));
 
 // plugins that know every standard of the gold, and list two bridges from each to each
 const goldBaseList = blockList.filter(({ blockType }) => blockType === 'standardBase');
@@ -49,6 +58,9 @@ const pluginsFor = ({ recipe }) => ({
 		}),
 });
 
+const dockerNote = ['replay', { actionName: 'listGraphs' }];
+const noDocker = ({ actionName }) => actionName === 'listGraphs' && 'no daemon';
+
 const goldBaseIdOf = (standardKey) =>
 	goldBaseList.find(({ subject }) => subject.startsWith(`${standardKey}@`)).schemaBlockRefId;
 
@@ -63,7 +75,7 @@ const runRecipe = ({ recipe, recipePath, ...others }, check) =>
 		check,
 	);
 
-['caseOnly', 'caseCtdl', 'caseRefresh', 'goldAll'].forEach((recipeName) => {
+[...programRecipeNameList, 'caseRefresh'].forEach((recipeName) => {
 	const recipe = readSample(recipeName);
 	const { standardList, bridgeList, startFromManifestId } = recipe;
 
@@ -92,7 +104,7 @@ const runRecipe = ({ recipe, recipePath, ...others }, check) =>
 
 	const checkRun = ({ err, result, noteList }) => {
 		checkEqual(`${recipeName}: no error`, err, '');
-		checkEqual(`${recipeName}: forge, then bridge`, noteList.slice(0, -2), workNoteList);
+		checkEqual(`${recipeName}: Docker, forge, then bridge`, noteList.slice(0, -2), [dockerNote, ...workNoteList]);
 
 		const [[editorName, editorRequest], replayNote] = noteList.slice(-2);
 		checkEqual(`${recipeName}: then the manifest`, [editorName, editorRequest.actionName, editorRequest.schemaBlockRefIdList], [
@@ -112,14 +124,14 @@ const runRecipe = ({ recipe, recipePath, ...others }, check) =>
 			[standardList.length, standardList.length, bridgeList.length * 2, 'DEV_new'],
 		);
 	};
-	runRecipe({ recipe, recipePath: path.join(recipeFolder, `${recipeName}.json`) }, checkRun);
+	runRecipe({ recipe, recipePath: recipePathOf(recipeName) }, checkRun);
 });
 
 // --------------------------------------------------
 // WHAT ONE RESULT AND ITS SENTENCES SAY
 
 const refreshRecipe = readSample('caseRefresh');
-const refreshPath = path.join(recipeFolder, 'caseRefresh.json');
+const refreshPath = recipePathOf('caseRefresh');
 const [forgedKey] = refreshRecipe.standardList;
 const [{ target: firstTarget }] = refreshRecipe.bridgeList;
 
@@ -182,7 +194,7 @@ runRecipe(
 		answerByToolName: { bridge: () => 'the bridge broke' },
 	},
 	({ err, noteList }) =>
-		checkEqual('a failed step stops the run', [err, toolNamesIn(noteList)], ['the bridge broke', ['forge', 'bridge']]),
+		checkEqual('a failed step stops the run', [err, toolNamesIn(noteList)], ['the bridge broke', ['replay', 'forge', 'bridge']]),
 );
 
 // --------------------------------------------------
@@ -205,7 +217,7 @@ runCommand({ commandName: 'makeFromBlocks', command: listOfBlocks }, ({ noteList
 
 const manifestId = 'f7532ad5';
 runCommand({ commandName: 'replay', command: { manifestId } }, ({ noteList }) =>
-	checkEqual('replay', noteList, [['replay', { actionName: 'replay', manifestId: 'whole f7532ad5' }]]),
+	checkEqual('replay', noteList, [dockerNote, ['replay', { actionName: 'replay', manifestId: 'whole f7532ad5' }]]),
 );
 runCommand({ commandName: 'deleteManifest', command: { manifestId } }, ({ result }) =>
 	checkEqual('deleteManifest', result, { manifestId: 'whole f7532ad5', deleted: true }),
@@ -233,12 +245,12 @@ runCommand(
 		]),
 );
 runCommand(
-	{ commandName: 'makeFromBlocks', command: { ...listOfBlocks, replay: true }, answerByToolName: { replay: () => 'no daemon' } },
+	{ commandName: 'makeFromBlocks', command: { ...listOfBlocks, replay: true }, answerByToolName: { replay: ({ actionName }) => actionName === 'replay' && 'no memory' } },
 	({ err }) =>
 		checkEqual(
 			'the manifest is saved, and the graph fails',
 			err,
-			'manifest new mani is saved. Making its graph: no daemon. To try again: graphBuilder -replay --manifestId=new mani',
+			'manifest new mani is saved. Making its graph: no memory. To try again: graphBuilder -replay --manifestId=new mani',
 		),
 );
 runCommand({ commandName: 'list', command: {}, answerByToolName: { replay: () => 'no daemon' } }, ({ err, result }) =>
@@ -251,6 +263,28 @@ runCommand({ commandName: 'list', command: { manifestId } }, ({ noteList }) =>
 	checkEqual('list one manifest', noteList, [
 		['manifestEditor', { actionName: 'showManifest', manifestId: 'whole f7532ad5' }],
 	]),
+);
+
+// Docker is asked before any work, and a person hears what to do
+[
+	{ commandName: 'makeFromRecipe', command: { recipePath: refreshPath, replay: true }, plugins: goodPlugins },
+	{ commandName: 'makeFromBlocks', command: { ...listOfBlocks, replay: true } },
+	{ commandName: 'replay', command: { manifestId } },
+].forEach((run) =>
+	runCommand({ ...run, answerByToolName: { replay: noDocker } }, ({ err, noteList }) => {
+		checkIncludes(`${run.commandName} without Docker`, err, "Docker doesn't answer. Start it and try again. It said: no daemon");
+		checkEqual(`${run.commandName} without Docker: nothing was started`, noteList, [dockerNote]);
+	}),
+);
+
+// a manifest's ID where a block's belongs, in capitals
+runCommand(
+	{
+		commandName: 'makeFromBlocks',
+		command: { ...listOfBlocks, schemaBlockList: ['AAAA1111'] },
+		stores: { findId: ({ kind, shortId }, callback) => callback(kind === 'block' ? `there is no block ${shortId}` : '', 'found') },
+	},
+	({ err }) => checkEqual('the other kind of ID', err, 'there is no block aaaa1111. But there is a manifest'),
 );
 
 runAtMost({ limit: 1, itemList: partList, worker: runPart }, finish);

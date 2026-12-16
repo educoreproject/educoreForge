@@ -3,8 +3,8 @@
 // SIF, the implementation specification for North America: one spreadsheet of all objects' fields,
 // and a list, made by hand, of what its RefId fields refer to.
 
-const { faultText } = require('../../frameworkLib/faultText');
 const path = require('path');
+const { faultText } = require('../../frameworkLib/faultText');
 
 const { buildSifGraph } = require('./lib/graph/buildSifGraph');
 const makeSourceReader = require('./lib/readSifSource');

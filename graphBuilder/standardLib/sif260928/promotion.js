@@ -2,8 +2,8 @@
 
 // Can the specification file be rebuilt from the graph?
 
-const { faultText } = require('../../frameworkLib/faultText');
 const path = require('path');
+const { faultText } = require('../../frameworkLib/faultText');
 
 const comparisonFacts = require('./lib/promotion/comparisonFacts.json');
 const { listGraphStatements } = require('./lib/promotion/listGraphStatements');

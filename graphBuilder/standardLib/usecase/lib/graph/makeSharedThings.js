@@ -47,6 +47,9 @@ const makeSharedThings = ({ useCaseList, draft }) => {
 	const addSharedThing = ({ kind, statement, ownStableId, place }) => {
 		const { role, nameFieldName, fieldNameByPropertyName } = sharedKinds[kind];
 		const identifier = statement.ref || statement.identifier;
+		if (statement.ref && Object.keys(statement).length > 1) {
+			draft.noteFault(`${place}: beside the ref to ${identifier} nothing else can be said of the ${kind}`);
+		}
 		const definition = identifier ? definitionByName.get(nameOf({ kind, identifier })) : statement;
 		if (!definition) {
 			draft.noteFault(`${place}: no use case says what the ${kind} ${identifier} is`);

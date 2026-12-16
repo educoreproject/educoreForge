@@ -7,7 +7,8 @@
 // With --layerKey=NAME it's one layer of that standard instead, read from the files that the layer's gold block names.
 // It prints promotion's numbers, and the first ten statements that are lost and invented. --shownCount=N shows N.
 // To see it fail, change a copy of the block's nodes or of the source: --changedNode=stableId:propertyName=value sets one
-// text as it is read, in the block or in the base block below a layer, and --sourceFolder=PATH reads the source from another folder.
+// text as it is read, in the block or in the base block below a layer, and --sourceFolder=PATH reads the source from another folder. --wrongOwner=EDGE_TYPE lets every
+// edge of that type begin at a wrong node.
 
 const commandLineParser = require('qtools-parse-command-line');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
@@ -20,7 +21,7 @@ const makeCompareStandard = require('../../toolLib/promotion/lib/compareStandard
 const { findGoldBase, findGoldLayer } = require('./lib/goldPair');
 
 const { values } = commandLineParser.getParameters();
-const { standardKey = [], layerKey = [], databaseFilePath = [], sourceFolder = [], changedNode = [] } = values;
+const { standardKey = [], layerKey = [], databaseFilePath = [], sourceFolder = [], changedNode = [], wrongOwner = [] } = values;
 const { shownCount = ['10'] } = values;
 const isLayer = layerKey.length > 0;
 const pluginName = isLayer ? `${standardKey[0]}/layers/${layerKey[0]}` : standardKey[0];
@@ -101,6 +102,24 @@ taskList.push((args, next) => {
 		findNode(stableId).propertyByName[propertyName] = propertyValue;
 	});
 	next('', args);
+});
+
+// Each owner gets what the next one had.
+const moveToWrongOwners = ({ block, edgeType }) => {
+	const movedList = block.edgeList.filter((edge) => edge.edgeType === edgeType);
+	const ownerList = [...new Set(movedList.map(({ fromStableId }) => fromStableId))];
+	const otherStableId = [...block.nodeByStableId.keys()].find((stableId) => !ownerList.includes(stableId));
+	const wrongOwnerList = ownerList.length > 1 ? [...ownerList.slice(1), ownerList[0]] : [otherStableId];
+	const wrongOwnerByOwner = new Map(ownerList.map((stableId, index) => [stableId, wrongOwnerList[index]]));
+	movedList.forEach((edge) => {
+		edge.fromStableId = wrongOwnerByOwner.get(edge.fromStableId);
+	});
+	return movedList.length;
+};
+
+taskList.push((args, next) => {
+	const emptyEdgeType = wrongOwner.find((edgeType) => moveToWrongOwners({ block: args.block, edgeType }) === 0);
+	next(emptyEdgeType ? `--wrongOwner=${emptyEdgeType}: the block has no such edge` : '', args);
 });
 
 // --------------------------------------------------

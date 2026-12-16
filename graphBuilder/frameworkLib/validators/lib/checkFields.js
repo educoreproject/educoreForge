@@ -4,6 +4,7 @@
 // The validators use it on every external structure, pluginCaller on every plugin's result.
 
 const { fieldTypes, memberTypes } = require('./fieldTypes');
+const { wordsByPattern } = require('./patternWords.json');
 
 // --------------------------------------------------
 // WORDS FOR A PERSON
@@ -70,6 +71,9 @@ const getPrepared = (fieldList) => {
 	return preparedByFieldList.get(fieldList);
 };
 
+const describePattern = (pattern) =>
+	wordsByPattern[pattern] ? `be ${wordsByPattern[pattern]}` : `fit ${pattern}`;
+
 // --------------------------------------------------
 // ONE FIELD
 // Each check gives the name of the rule that failed and a sentence, or nothing.
@@ -126,7 +130,7 @@ const checkPresent = ({ entry, value, classificationSet }) => {
 	if (entry.patternExpression && fieldValue !== null && !entry.patternExpression.test(fieldValue)) {
 		return {
 			ruleName: 'pattern',
-			message: `${fieldName} is ${showValue(fieldValue)}, and must fit ${entry.pattern}`,
+			message: `${fieldName} is ${showValue(fieldValue)}, and must ${describePattern(entry.pattern)}`,
 		};
 	}
 	if (sameAsFieldName && fieldValue !== value[sameAsFieldName]) {
@@ -168,7 +172,7 @@ const checkInside = ({ entry, fieldValue, where }) => {
 			where,
 			ruleName: 'memberPattern',
 			isRightMember: (member) => memberExpression.test(member),
-			mustBe: `text that fits ${memberPattern}`,
+			mustBe: wordsByPattern[memberPattern] || `text that fits ${memberPattern}`,
 		});
 	}
 	if (!fieldList || fieldValue === null) {

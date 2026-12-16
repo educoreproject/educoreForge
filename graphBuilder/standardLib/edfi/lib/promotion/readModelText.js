@@ -9,7 +9,7 @@
 const { makeUnitReader } = require('./makeUnitReader');
 const phrases = require('./phrases.json');
 const { splitUnits } = require('./splitUnits');
-const { placeOfConstruct, placeOfOption } = require('./statementForms');
+const { modelPlace, placeOfConstruct, placeOfOption } = require('./statementForms');
 const { writePart } = require('./writePart');
 
 const { constructTypeByPhrase, headerByPhrase, clauseByPhrase } = phrases;
@@ -57,7 +57,7 @@ const readModelText = ({ text, fileName }) => {
 		const { typeEnd = '', predicate = 'extends', takes } = reader.takePhrase(headerByPhrase) || {};
 		const constructType = `${firstType}${typeEnd}`;
 		const place = placeOfConstruct({ constructType, constructName: localName });
-		construct = open({ type: constructType, name: localName, place });
+		construct = open({ type: constructType, name: localName, place, ownerPlace: modelPlace });
 		say(construct, 'declaredAs', constructType);
 		say(construct, 'constructNamespace', namespaceName);
 		if (takes) {
@@ -72,14 +72,17 @@ const readModelText = ({ text, fileName }) => {
 		const { localName, namespaceName } = splitName(fullName);
 		const isShared = propertyType.startsWith('shared');
 		const ownName = reader.takePhrase({ named: true }) && reader.take('word');
-		const property = open({ type: propertyType, owner: construct, localName: ownName || localName });
+		const property = open({
+			...{ type: propertyType, owner: construct, localName: ownName || localName },
+			leadsToName: isShared ? localName : ownName || localName,
+		});
 		say(property, ...(isShared ? ['sharedType', fullName] : ['propertyNamespace', namespaceName]));
 		Object.entries(says).forEach(([predicate, object]) => say(property, predicate, object));
 	};
 
 	const openOption = () => {
 		const optionText = reader.take('prose');
-		const option = open({ place: placeOfOption({ ownerPlace: construct.place, optionText }) });
+		const option = open({ place: placeOfOption({ ownerPlace: construct.place, optionText }), ownerPlace: construct.place });
 		say(option, 'itemOf', construct.name);
 		say(option, 'itemText', optionText);
 		say(option, 'itemOrigin', construct.type === 'enumeration' ? 'enumerationItem' : 'mapTypeItem');

@@ -5,8 +5,21 @@
 const { runAtMost } = require('../../runAtMost');
 
 // findWholeIds({ stores, kind, shortIdList }, callback) -> the whole IDs, in the same order
+const otherKind = { block: 'manifest', manifest: 'block' };
+
 const findWholeIds = ({ stores, kind, shortIdList }, callback) => {
-	const worker = (shortId, done) => stores.findId({ kind, shortId }, done);
+	const worker = (givenId, done) => {
+		const shortId = givenId.toLowerCase();
+		stores.findId({ kind, shortId }, (err, wholeId) => {
+			if (!err) {
+				done('', wholeId);
+				return;
+			}
+			stores.findId({ kind: otherKind[kind], shortId }, (otherErr) =>
+				done(otherErr ? err : `${err}. But there is a ${otherKind[kind]}`),
+			);
+		});
+	};
 	runAtMost({ limit: 1, itemList: shortIdList, worker }, callback);
 };
 

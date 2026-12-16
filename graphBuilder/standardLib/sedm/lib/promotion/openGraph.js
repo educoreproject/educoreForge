@@ -10,6 +10,8 @@ const ownerEdgeTypeByRole = {
 	DmeOptionValue: 'HAS_VALUE',
 	DmeSupport: 'HAS_SUPPORT',
 };
+// These hang from the root and from nothing else.
+const rootedRoleList = ['DmeClass', 'DmeSupport'];
 const rootRole = 'DmeStandardRoot';
 const searchRole = 'DmeEmbedText';
 
@@ -42,9 +44,10 @@ const openGraph = ({ nodeList: everyNodeList, edgeList: everyEdgeList, stableUri
 			.filter((propertyName) => !derivedEdgeNameList.includes(propertyName))
 			.forEach((propertyName) => sayUnread(edgeText, propertyName, JSON.stringify(propertyByName[propertyName])));
 
+		const isAtWrongOwner = rootedRoleList.includes(to.role) && from.role !== rootRole;
 		if (edgeType === 'REFERENCES') {
 			referenceList.push({ from, to, locator: propertyByName.locator, edgeText });
-		} else if (edgeType === ownerEdgeTypeByRole[to.role] && !ownerByNode.has(to)) {
+		} else if (edgeType === ownerEdgeTypeByRole[to.role] && !isAtWrongOwner && !ownerByNode.has(to)) {
 			ownerByNode.set(to, from);
 		} else {
 			sayUnread(edgeText);

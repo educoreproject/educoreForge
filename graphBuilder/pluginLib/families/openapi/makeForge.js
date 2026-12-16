@@ -1,7 +1,7 @@
 'use strict';
 
-const { faultText } = require('../../../frameworkLib/faultText');
 const path = require('path');
+const { faultText } = require('../../../frameworkLib/faultText');
 const makeReadDocuments = require('./lib/readDocuments');
 const referencedWalk = require('./lib/referencedWalk');
 const dereferencedWalk = require('./lib/dereferencedWalk');

@@ -6,7 +6,7 @@
 
 const xml2js = require('xml2js');
 
-const { placeOfConstruct, placeOfOption, sayOne } = require('./statementForms');
+const { placeOfConstruct, placeOfOption, sayOne, sayPartOf } = require('./statementForms');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -23,9 +23,12 @@ const sayRecord = ({ record, elementName, fileName }) => {
 		constructName: elementName.replace(/Descriptor$/, ''),
 	});
 	const place = placeOfOption({ ownerPlace, optionText: String(record.CodeValue) });
-	return Object.entries(record).map(([fieldName, found]) =>
-		sayOne({ place, predicate: predicateByElementName[fieldName] || fieldName, object: found, sourceLocation: fileName }),
-	);
+	return [
+		sayPartOf({ place, ownerPlace, sourceLocation: fileName }),
+		...Object.entries(record).map(([fieldName, found]) =>
+			sayOne({ place, predicate: predicateByElementName[fieldName] || fieldName, object: found, sourceLocation: fileName }),
+		),
+	];
 };
 
 const readDescriptorText = ({ text, fileName }, callback) => {

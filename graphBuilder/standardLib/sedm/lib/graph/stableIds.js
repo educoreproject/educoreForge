@@ -17,8 +17,7 @@ const forOptionSetOfElement = ({ elementStableId }) => `${elementStableId}/optio
 const forDeclaredOptionSet = ({ optionSetName }) => `sedm:declaredOptionSet/${encodeForId(optionSetName)}`;
 const forOption = ({ optionSetStableId, optionName }) => `${optionSetStableId}/${encodeForId(optionName)}`;
 
-// An identity may be a number.
 const forSupport = ({ supportKind, identityList }) =>
-	[`sedm:${supportKind}`, ...identityList.map((identity) => encodeForId(String(identity)))].join('/');
+	[`sedm:${supportKind}`, ...identityList.map(encodeForId)].join('/');
 
 module.exports = { forEntity, forElement, forOptionSetOfElement, forDeclaredOptionSet, forOption, forSupport };

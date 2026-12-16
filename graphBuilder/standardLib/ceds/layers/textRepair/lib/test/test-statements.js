@@ -71,8 +71,12 @@ const graph = {
 	edgeList: [
 		makeEdge('layer DECLARES_REPAIR repair'),
 		makeEdge('repair REPAIRS_TEXT_OF value', { provenanceTier: 'spec-authoritative', repairedPropertyName: 'name' }),
+		makeEdge('base HAS_LAYER layer'),
 	],
-	endpointByStableId: new Map([['value', makeValue('Caf�')]]),
+	endpointByStableId: new Map([
+		['value', makeValue('Caf�')],
+		['base', makeNode({ stableId: 'base' })],
+	]),
 };
 const compare = (changedGraph) => compareSides({ source: readSource({}), graph: makeReadGraph({ collectStatements })(changedGraph) });
 const changeRepair = (changedByName) => compare(changeNode(graph, 'repair', changedByName));
@@ -84,7 +88,7 @@ const differenceTable = [
 	['another ID', changeRepair({ repairedCedsId: 'OV2' }), [], ['unread|repair|repairedCedsId|"OV2"', listedKey]],
 	['another text', changeRepair({ repairedText: 'Cafe' }), ['repaired|value|name|0|text|Café'], ['repaired|value|name|0|text|Cafe', listedKey]],
 	['a repair of two', compare({ ...graph, edgeList: [...graph.edgeList, graph.edgeList[1]] }), [...repairedKeyList].sort(), ['unread|repair|not the repair of one node', listedKey]],
-	['a repair of nothing', compare({ ...graph, edgeList: graph.edgeList.slice(0, 1) }), [...repairedKeyList].sort(), ['unread|repair|not the repair of one node', listedKey]],
+	['a repair of nothing', compare({ ...graph, edgeList: graph.edgeList.filter(({ edgeType }) => edgeType !== 'REPAIRS_TEXT_OF') }), [...repairedKeyList].sort(), ['unread|repair|not the repair of one node', listedKey]],
 ];
 differenceTable.forEach(([what, { faultList, lostList, inventedList }, lost, invented]) =>
 	checkEqual(what, [faultList, lostList, inventedList], [[], lost, invented])
