@@ -1,0 +1,14 @@
+{
+	"sourceLayout": "referencedSingleFile",
+	"sourceFormat": "json",
+	"stableIdPrefix": "onerosterresources:",
+	"perStandardLabelByRole": {
+		"DmeClass": "OnerosterResourcesSchema",
+		"DmeProperty": "OnerosterResourcesProperty",
+		"DmeOptionSet": "OnerosterResourcesEnum",
+		"DmeOptionValue": "OnerosterResourcesEnumValue"
+	},
+	"schemaExclusionList": [],
+	"listValuedVendorExtensionNameList": [],
+	"enumMemberTextDeclarationList": []
+}
