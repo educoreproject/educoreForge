@@ -1,5 +1,5 @@
 {
-	"fileNote": "What the family makes of a JSON-LD vocabulary. A statement whose name isn't in valueKindByStatementName stops the forge. A reference between two terms of the vocabulary becomes the edge its row in edgeRuleList says; 'fromTarget' means that the edge starts at the term referred to, which is then the owner. oddReferenceRuleList names references that look like slips of the publisher: they are kept on the node as they stand, and make no edge. inverseStatementNameList names those that only say again, from the other end, what another statement says.",
+	"fileNote": "What the family makes of a JSON-LD vocabulary. A statement whose name isn't in valueKindByStatementName stops the forge. A reference between two terms of the vocabulary becomes the edge its row in edgeRuleList says; 'fromTarget' means that the edge starts at the term referred to, which is then the owner. oddReferenceRuleList names references that look like slips of the publisher: they are kept on the node as they stand, and make no edge. A reference with a row in neither list stops the forge. forwardStatementByInverse names those that only say again, from the other end, what another statement says; the forge stops when the other end doesn't say it.",
 	"languageTag": "en-US",
 	"termKindList": [
 		{ "entryType": "rdfs:Class", "role": "DmeClass", "noun": "classes" },
@@ -38,7 +38,12 @@
 		{ "role": "DmeOptionValue", "statementName": "skos:broader", "targetRole": "DmeOptionSet" },
 		{ "role": "DmeProperty", "statementName": "owl:equivalentProperty", "targetRole": "DmeClass" }
 	],
-	"inverseStatementNameList": ["meta:domainFor", "meta:hasConcept", "skos:narrower", "skos:hasTopConcept"],
+	"forwardStatementByInverse": {
+		"meta:domainFor": "schema:domainIncludes",
+		"meta:hasConcept": "skos:inScheme",
+		"skos:narrower": "skos:broader",
+		"skos:hasTopConcept": "skos:topConceptOf"
+	},
 	"valueKindByStatementName": {
 		"@id": "text",
 		"@type": "text",

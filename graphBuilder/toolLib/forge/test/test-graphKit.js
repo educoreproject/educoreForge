@@ -102,7 +102,11 @@ checkIncludes('no path', faultOfNode({ structural: { parentId: 's:root' } }), 'n
 checkIncludes('empty name', faultOfNode({ name: '' }), 'its name is empty');
 checkIncludes('empty description', faultOfNode({ description: '' }), 'its description is empty');
 checkIncludes('owned name', faultOfNode({ carriedProperties: { sampleId: 'x' } }), 'sampleId has a name the tool owns');
-checkIncludes('null', faultOfNode({ carriedProperties: { note: null } }), 'note is null');
+checkIncludes('a name that is a number', faultOfNode({ name: 7 }), "isn't text");
+[null, ['a', null], ['a', 1], [['a']], NaN, { a: 1 }].forEach((note) => {
+	checkIncludes(`a property ${JSON.stringify(note)}`, faultOfNode({ carriedProperties: { note } }), "its property note isn't a text");
+});
+checkEqual('what a property may be', faultOfNode({ carriedProperties: { a: 1, b: false, c: [], d: ['x', 'y'], e: undefined } }), '');
 checkIncludes('nothing to say', faultOfNode({ searchTextElement: { name: ' ' } }), 'nothing to make its search text of');
 
 const faultOfEdge = (edge) => {
@@ -116,7 +120,15 @@ checkEqual('a good edge', faultOfEdge({}), '');
 checkIncludes('unknown type', faultOfEdge({ edgeType: 'LIKES' }), "type LIKES isn't");
 checkIncludes('no end', faultOfEdge({ toStableId: undefined }), 'an end is missing');
 checkIncludes('properties', faultOfEdge({ edgeProperties: ['a'] }), "aren't an object");
+checkIncludes('a null on an edge', faultOfEdge({ edgeProperties: { note: null } }), "its property note isn't a text");
 checkIncludes('an end never made', faultOfEdge({ toStableId: 's:nobody' }), 's:nobody was never made');
+
+const twice = newKit();
+twice.graphKit.makeNode(goodNode);
+[{ locator: 'a' }, { locator: 'b' }, { locator: 'a' }].forEach((edgeProperties) =>
+	twice.graphKit.addEdge({ edgeType: 'HAS_CLASS', fromStableId: 's:root', toStableId: 's:person', edgeProperties })
+);
+checkEqual('the same edge twice, and another beside it', twice.finishGraph().faultList.length, 1);
 
 // --------------------------------------------------
 // WHEN THE PLUGIN STOPS, ITS FAULT AND THE KIT'S ARE BOTH NAMED

@@ -6,11 +6,10 @@
 // SIF's tables list fields. The objects, and the elements between an object and its fields, are only
 // in the xpaths. An element between them is here called a container.
 
-const { groupInOrder } = require('./groupInOrder');
 const { parentOfXpath } = require('./describePlace');
 
 const findObjects = ({ fieldList }) =>
-	groupInOrder({ itemList: fieldList, textOf: ({ objectPath }) => objectPath }).map((ownList) => {
+	[...Map.groupBy(fieldList, ({ objectPath }) => objectPath).values()].map((ownList) => {
 		const [{ objectPath, objectName, tableTitle }] = ownList;
 		return { objectPath, objectName, fieldCount: ownList.length, tableTitle };
 	});

@@ -7,7 +7,6 @@
 // it, each with its element, because many are just called Code.
 
 const crypto = require('crypto');
-const { groupInOrder } = require('./groupInOrder');
 
 const namedFieldCount = 3;
 
@@ -19,10 +18,12 @@ const makeName = (fieldList) => {
 };
 
 const findCodesets = ({ fieldList }) =>
-	groupInOrder({
-		itemList: fieldList.filter(({ codeValueList }) => codeValueList),
-		textOf: ({ format }) => format,
-	}).map((userList) => {
+	[
+		...Map.groupBy(
+			fieldList.filter(({ codeValueList }) => codeValueList),
+			({ format }) => format,
+		).values(),
+	].map((userList) => {
 		const [{ format, codeValueList }] = userList;
 		return {
 			digest: crypto.createHash('sha256').update(format).digest('hex'),

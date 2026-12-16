@@ -1,0 +1,171 @@
+{
+	"sectionList": [
+		{
+			"sectionPath": [
+				"ontologicalClasses"
+			],
+			"supportKind": "ontologyClass",
+			"perStandardLabel": "SedmOntologyClass",
+			"identityFieldName": "name",
+			"nameFieldName": "name",
+			"descriptionFieldName": "definition",
+			"propertyNameByFieldName": {},
+			"partSection": {
+				"listFieldName": "subtypes",
+				"locator": "subtypeOf",
+				"perStandardLabel": "SedmOntologyClass",
+				"identityFieldName": "name",
+				"nameFieldName": "name",
+				"propertyNameByFieldName": {}
+			}
+		},
+		{
+			"sectionPath": [
+				"complianceCategories"
+			],
+			"supportKind": "complianceCategory",
+			"perStandardLabel": "SedmComplianceCategory",
+			"identityFieldName": "number",
+			"nameFieldName": "name",
+			"descriptionFieldName": "description",
+			"propertyNameByFieldName": {
+				"id": "complianceCategorySourceIdentifier",
+				"number": "complianceCategoryNumber",
+				"ideaIndicators": "ideaIndicatorNumberList",
+				"ideaStatuteRef": "ideaStatuteReference"
+			}
+		},
+		{
+			"sectionPath": [
+				"ideaIndicators"
+			],
+			"supportKind": "ideaIndicator",
+			"perStandardLabel": "SedmIdeaIndicator",
+			"identityFieldName": "number",
+			"nameFieldName": "name",
+			"descriptionFieldName": "description",
+			"propertyNameByFieldName": {
+				"number": "ideaIndicatorNumber",
+				"dataSource": "dataSource"
+			},
+			"referenceList": [
+				{
+					"fieldName": "complianceCategory",
+					"targetKind": "complianceCategory",
+					"locator": "complianceCategory"
+				}
+			]
+		},
+		{
+			"sectionPath": [
+				"standardEventMilestones",
+				"milestoneTypes"
+			],
+			"supportKind": "eventMilestone",
+			"perStandardLabel": "SedmEventMilestone",
+			"identityFieldName": "number",
+			"nameFieldName": "name",
+			"propertyNameByFieldName": {
+				"number": "eventMilestoneNumber",
+				"ideaRequired": "ideaRequired"
+			},
+			"referenceList": [
+				{
+					"fieldName": "complianceCategory",
+					"targetKind": "complianceCategory",
+					"locator": "complianceCategory"
+				}
+			]
+		},
+		{
+			"sectionPath": [
+				"iepComponents"
+			],
+			"supportKind": "iepComponent",
+			"perStandardLabel": "SedmIepComponent",
+			"identityFieldName": "number",
+			"nameFieldName": "name",
+			"descriptionFieldName": "description",
+			"propertyNameByFieldName": {
+				"number": "iepComponentNumber",
+				"abbreviation": "abbreviation",
+				"ageRequirement": "ageRequirement",
+				"dataNeeded": "dataNeededList"
+			},
+			"partSection": {
+				"listFieldName": "subcomponents",
+				"locator": "subcomponentOf",
+				"perStandardLabel": "SedmIepComponent",
+				"identityFieldName": "name",
+				"nameFieldName": "name",
+				"descriptionFieldName": "note",
+				"propertyNameByFieldName": {
+					"fields": "fieldNameList"
+				}
+			}
+		},
+		{
+			"sectionPath": [
+				"entityHierarchy",
+				"relationships"
+			],
+			"supportKind": "entityHierarchy",
+			"perStandardLabel": "SedmEntityHierarchy",
+			"identityFieldName": "parent",
+			"nameFieldName": "parent",
+			"propertyNameByFieldName": {
+				"children": "childNameList",
+				"properties": "propertyNameList"
+			}
+		},
+		{
+			"sectionPath": [
+				"useCases"
+			],
+			"supportKind": "useCase",
+			"perStandardLabel": "SedmUseCase",
+			"identityFieldName": "id",
+			"nameFieldName": "name",
+			"descriptionFieldName": "description",
+			"propertyNameByFieldName": {
+				"id": "useCaseSourceIdentifier",
+				"edFactsCode": "edFactsCode",
+				"dataGroup": "dataGroup",
+				"requiredElementCount": "requiredElementCount",
+				"reportingLevel": "reportingLevelList",
+				"totalPermutations": "totalPermutationsJson",
+				"sourceFile": "sourceFileName"
+			}
+		},
+		{
+			"sectionPath": [
+				"generateEtlTemplates"
+			],
+			"supportKind": "etlTemplate",
+			"perStandardLabel": "SedmEtlTemplate",
+			"identityFieldName": "name",
+			"nameFieldName": "name",
+			"propertyNameByFieldName": {
+				"csvColumn": "csvColumnName"
+			}
+		}
+	],
+	"optionSetSectionName": "optionSets",
+	"omittedPathList": [
+		[
+			"_meta"
+		],
+		[
+			"standardEventMilestones",
+			"description"
+		],
+		[
+			"standardEventMilestones",
+			"proposedElements"
+		],
+		[
+			"entityHierarchy",
+			"description"
+		]
+	]
+}

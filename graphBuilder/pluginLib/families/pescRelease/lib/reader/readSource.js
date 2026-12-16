@@ -21,6 +21,25 @@ const openFileLimit = 4;
 const shownFaultCount = 10;
 const donorInputNamePrefix = 'documentationDonor:';
 
+// What the node of the release says. A field may be null, but it has to be there.
+const entryFieldList = [
+	'releaseName',
+	'standard',
+	'version',
+	'closureDigest',
+	'closureDate',
+	'closureDateEvidence',
+	'verdict',
+	'pinDecisionsApplied',
+	'librariesNamed',
+];
+
+const findMissingFields = ({ releaseEntry, copiedFromManifest }) => [
+	...entryFieldList.filter((fieldName) => releaseEntry?.[fieldName] === undefined).map((fieldName) => `releaseEntry.${fieldName}`),
+	...(copiedFromManifest?.manifestFormat === undefined ? ['copiedFromManifest.manifestFormat'] : []),
+	...(copiedFromManifest?.sourceCorpus?.corpusDigest === undefined ? ['copiedFromManifest.sourceCorpus.corpusDigest'] : []),
+];
+
 const findReferenceFaults = ({ schemaFileList }) => {
 	const { faultList, resolveReference } = makeReferenceResolver({ schemaFileList });
 	const unresolvedFaultList = schemaFileList
@@ -72,6 +91,12 @@ const moduleFunction =
 				next(`${moduleName}: a release has one message file. These are: ${messageFileNameList.join(', ') || 'none'}`);
 				return;
 			}
+			const { definitions } = args.schemaFileList.find(({ layer }) => layer === 'message');
+			const rootNameList = definitions.filter(({ kind }) => kind === 'element').map(({ name }) => name);
+			if (rootNameList.length !== 1) {
+				next(`${moduleName}: ${messageFileNameList[0]} has to define one element. It has: ${rootNameList.join(', ') || 'none'}`);
+				return;
+			}
 			next('', args);
 		});
 
@@ -114,6 +139,11 @@ const moduleFunction =
 			pluginLib.readJson({ filePath: manifestPath }, (err, result) => {
 				if (err) {
 					next(`${moduleName}: ${err}`);
+					return;
+				}
+				const missingFieldList = findMissingFields(result.document);
+				if (missingFieldList.length > 0) {
+					next(`${moduleName}: ${manifestPath} lacks ${missingFieldList.join(', ')}`);
 					return;
 				}
 				next('', { ...args, releaseManifest: result.document });

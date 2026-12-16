@@ -10,7 +10,6 @@
 // says that they differ, and the question is split by ID. Nothing else is made of that column.
 
 const crypto = require('crypto');
-const { groupInOrder } = require('./groupInOrder');
 const { makeReadablePath } = require('./makeReadablePath');
 
 const sampleSize = 12;
@@ -21,7 +20,7 @@ const distinctCedsIdsOf = (fieldList) => [
 
 const splitByCedsId = (fieldList) =>
 	distinctCedsIdsOf(fieldList).length > 1
-		? groupInOrder({ itemList: fieldList, textOf: ({ cedsElementId = '' }) => cedsElementId }).map((partList) => ({
+		? [...Map.groupBy(fieldList, ({ cedsElementId }) => cedsElementId).values()].map((partList) => ({
 				fieldList: partList,
 				splitCedsId: partList[0].cedsElementId,
 			}))
@@ -53,10 +52,11 @@ const describeQuestion = ({ fieldList, splitCedsId = null }) => {
 };
 
 const findQuestions = ({ fieldList }) =>
-	groupInOrder({
-		itemList: fieldList,
-		textOf: ({ name, description, relativePath }) => JSON.stringify([name, description ?? null, relativePath]),
-	})
+	[
+		...Map.groupBy(fieldList, ({ name, description, relativePath }) =>
+			JSON.stringify([name, description ?? null, relativePath]),
+		).values(),
+	]
 		.flatMap(splitByCedsId)
 		.map(describeQuestion);
 

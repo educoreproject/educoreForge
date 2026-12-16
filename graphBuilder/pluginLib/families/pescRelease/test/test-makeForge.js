@@ -2,7 +2,7 @@
 
 // The nodes and edges of a release typed by hand: a message file, a library and one donor.
 
-const { checkEqual, checkTrue, finish } = require('../../../../test/testKit');
+const { checkEqual, checkTrue, checkIncludes, finish } = require('../../../../test/testKit');
 const { schemaFileFrom } = require('../lib/test/schemaFileFrom');
 const makeForge = require('../makeForge');
 
@@ -22,27 +22,25 @@ const messageFile = schemaFileFrom({
 			<xs:element name="Reader" type="m:PersonType" minOccurs="0"/>
 		</xs:sequence></xs:complexType>`,
 });
-const libraryText = ({ stateDocumentation }) => `
+const kindAttribute = '<xs:attribute name="kind" type="xs:string" use="required"/>';
+const libraryText = ({ stateDocumentation = '', personAttribute = '' }) => `
 	<xs:complexType name="PersonType"><xs:choice>
 		<xs:element name="StateCode" type="StateCodeType">${stateDocumentation}</xs:element>
 		<xs:element name="Shade"><xs:simpleType><xs:restriction base="xs:string">
 			<xs:enumeration value="dark "/><xs:enumeration value=""/>
 		</xs:restriction></xs:simpleType></xs:element>
-	</xs:choice><xs:attribute name="kind" type="xs:string" use="required"/></xs:complexType>
+	</xs:choice>${personAttribute}</xs:complexType>
 	<xs:simpleType name="StateCodeType">
 		<xs:annotation><xs:documentation>The states.</xs:documentation></xs:annotation>
 		<xs:restriction base="ShortType"><xs:enumeration value="KS"/></xs:restriction>
 	</xs:simpleType>
 	<xs:simpleType name="ShortType"><xs:restriction base="xs:string"><xs:maxLength value="2"/></xs:restriction></xs:simpleType>
 	<xs:group name="DateGroup"><xs:sequence><xs:element name="Day" type="xs:date"/></xs:sequence></xs:group>
-	<xs:complexType name="LetterType"><xs:sequence><xs:group ref="DateGroup"/></xs:sequence></xs:complexType>
+	<xs:complexType name="LetterType"><xs:sequence><xs:group ref="DateGroup"/></xs:sequence>${kindAttribute}</xs:complexType>
 	<xs:element name="Letter" type="LetterType" abstract="true"/>
 	<xs:element name="Postcard" type="LetterType" substitutionGroup="Letter"/>`;
-const libraryFile = schemaFileFrom({
-	fileName: 'Main.xsd',
-	namespace: libraryNamespace,
-	definitionText: libraryText({ stateDocumentation: '' }),
-});
+const libraryFileWith = (request) =>
+	schemaFileFrom({ fileName: 'Main.xsd', namespace: libraryNamespace, definitionText: libraryText(request) });
 const donorFile = schemaFileFrom({
 	fileName: 'Main_v1.1.0.xsd',
 	namespace: 'urn:org:pesc:core:Main:v1.1.0',
@@ -69,7 +67,7 @@ const releaseManifest = {
 // --------------------------------------------------
 // THE GRAPH, RECORDED
 
-const buildWith = ({ donorSchemaFileList }) => {
+const buildWith = ({ donorSchemaFileList, libraryFile = libraryFileWith({}) }) => {
 	const nodeById = new Map();
 	const edgeList = [];
 	const graphKit = {
@@ -150,7 +148,12 @@ checkTrue('nor has it a name property', !('name' in nodeById.get(shadeList)));
 checkEqual('a code that ends in a space', nodeById.get(`${shadeList}/code/1:dark%20`).name, 'dark ');
 checkEqual('the empty code', nodeById.get(`${shadeList}/code/2:`).carriedProperties.valueIsEmptyString, true);
 checkTrue('has no name', !('name' in nodeById.get(`${shadeList}/code/2:`)));
-checkEqual('an attribute of a reached type', nodeById.get(`${person}/attr/1:kind`).carriedProperties.reachableFromRoot, true);
+checkEqual('an attribute', nodeById.get(`note:type/${libraryNamespace}#LetterType/attr/1:kind`).carriedProperties.useAsWritten, 'required');
+checkIncludes(
+	'an attribute the document reaches',
+	buildWith({ donorSchemaFileList: [], libraryFile: libraryFileWith({ personAttribute: kindAttribute }) }).err,
+	'#PersonType/attr/1:kind, and it would get no occurrence',
+);
 checkEqual('a data type nothing reaches', nodeById.get(`note:dataType/${libraryNamespace}#ShortType`).carriedProperties.reachableFromRoot, false);
 
 checkTrue(
