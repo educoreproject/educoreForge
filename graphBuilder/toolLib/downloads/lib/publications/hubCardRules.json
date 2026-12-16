@@ -1,0 +1,96 @@
+{
+	"comment": "The hub card download (TQ Q8): one cards.csv and one cards.jsonld per hub release, every card a row. Each column reads the card's fields in order, the first with a value wins (a CEDS-like card names one range kind, a CTDL-like card lists several); a list is joined with multivalueSeparator. A hub is any standard whose base block holds hubCardLabel nodes: no hub is named here. A hub whose standard is on the licence-hold list is refused by name. meaningAddressPattern is the hub card's address; its two named parts name the folder.",
+	"multivalueSeparator": "|",
+	"cardColumnList": [
+		{
+			"columnName": "meaningUri",
+			"fieldNameList": [
+				"uri"
+			]
+		},
+		{
+			"columnName": "referenceTier",
+			"fieldNameList": [
+				"referenceTier"
+			]
+		},
+		{
+			"columnName": "domainId",
+			"fieldNameList": [
+				"domainId"
+			]
+		},
+		{
+			"columnName": "domainName",
+			"fieldNameList": [
+				"domainName"
+			]
+		},
+		{
+			"columnName": "propertyKey",
+			"fieldNameList": [
+				"propertyKey"
+			]
+		},
+		{
+			"columnName": "propertyName",
+			"fieldNameList": [
+				"propertyName"
+			]
+		},
+		{
+			"columnName": "range",
+			"fieldNameList": [
+				"rangeOptionSetName",
+				"rangeClassName",
+				"rangeDatatype",
+				"rangeOptionSetNameList",
+				"rangeClassNameList",
+				"rangeDatatypeList"
+			]
+		},
+		{
+			"columnName": "valueKey",
+			"fieldNameList": [
+				"valueKey"
+			]
+		},
+		{
+			"columnName": "valueName",
+			"fieldNameList": [
+				"valueName"
+			]
+		},
+		{
+			"columnName": "termIri",
+			"fieldNameList": [
+				"termIri"
+			]
+		},
+		{
+			"columnName": "termName",
+			"fieldNameList": [
+				"termName"
+			]
+		},
+		{
+			"columnName": "definition",
+			"fieldNameList": [
+				"valueDefinition",
+				"propertyDefinition",
+				"termDefinition"
+			]
+		}
+	],
+	"jsonLdPrefixByName": {
+		"skos": "http://www.w3.org/2004/02/skos/core#",
+		"edcx": "https://w3id.org/EDUcore/sssom/extension#"
+	},
+	"jsonLdTermByColumnName": {
+		"definition": "skos:definition"
+	},
+	"jsonLdOtherColumnPrefix": "edcx",
+	"jsonLdIdColumnName": "meaningUri",
+	"hubCardLabel": "HubReference",
+	"meaningAddressPattern": "^https://w3id\\.org/EDUcore/(?<hubSegment>[^/]+)/hub/(?<hubReleaseSegment>[^/]+)/[^/]+$"
+}
