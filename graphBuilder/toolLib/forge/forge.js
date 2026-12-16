@@ -3,7 +3,7 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const makeOpenStandard = require('./lib/openStandard');
-const checkSnapshot = require('./lib/checkSnapshot');
+const checkSnapshot = require('../../frameworkLib/checkSnapshot');
 const makeReadStandard = require('./lib/readStandard');
 const { settleVersion } = require('./lib/settleVersion');
 const makeBuildNodes = require('./lib/buildNodes');

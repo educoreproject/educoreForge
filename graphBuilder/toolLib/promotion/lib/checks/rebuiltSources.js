@@ -1,7 +1,7 @@
 'use strict';
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
-const checkSnapshot = require('../../../forge/lib/checkSnapshot');
+const checkSnapshot = require('../../../../frameworkLib/checkSnapshot');
 const makeCompareStandard = require('../compareStandard');
 const { findSourceFolder } = require('../findSourceFolder');
 

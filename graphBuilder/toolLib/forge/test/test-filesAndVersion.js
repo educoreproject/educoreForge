@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
-const checkSnapshot = require('../lib/checkSnapshot');
+const checkSnapshot = require('../../../frameworkLib/checkSnapshot');
 const { settleVersion } = require('../lib/settleVersion');
 
 // --------------------------------------------------
