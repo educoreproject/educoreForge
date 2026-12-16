@@ -1,0 +1,8 @@
+{
+	"recipeName": "caseCtdl",
+	"description": "Forge CASE and CTDL, and bridge CASE to CTDL",
+	"standardList": ["case", "ctdl"],
+	"bridgeList": [
+		{ "source": "case", "target": "ctdl" }
+	]
+}

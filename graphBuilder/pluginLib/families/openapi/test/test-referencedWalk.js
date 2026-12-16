@@ -37,7 +37,7 @@ const walk = (schemas) => {
 		openapiProfile,
 	});
 	const { faultList } = walkDocument({
-		document: { components: { schemas } },
+		documentList: [{ sourceFileName: 'pets.json', document: { components: { schemas } } }],
 		graphKit: {
 			rootStableId: 'pets:root',
 			makeNode: (node) => nodeList.push(node),
@@ -104,6 +104,10 @@ checkIncludes('an extension', faultOf({ 'x-new': { a: 1 } }), 'x-new');
 checkIncludes('required names nothing', faultOf({ type: 'string' }, { required: ['even'] }), 'even is not one');
 checkIncludes('a schema without properties', walk({ Pet: { type: 'object' } }).faultList.join(), 'without properties');
 
-checkEqual('what an ID encodes', makeStableIds({ stableIdPrefix: 'a:' }).forEnumMember({ schemaName: 'B', propertyName: 'c', memberText: "d/e's (ü)" }), 'a:B/c/enum/d%2Fe%27s%20%28%C3%BC%29');
+checkEqual(
+	'what an ID encodes',
+	makeStableIds({ stableIdPrefix: 'a:' }).forMember({ optionSetStableId: 'a:B/c/enum', memberText: "d/e's (ü)" }),
+	'a:B/c/enum/d%2Fe%27s%20%28%C3%BC%29'
+);
 
 finish();

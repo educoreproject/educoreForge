@@ -1,0 +1,19 @@
+{
+	"sourceLayout": "dereferencedMultiFile",
+	"sourceFileNameList": [
+		"openApiBundles/organizations-openapi-bundle_v1.json",
+		"openApiBundles/workers-openapi-bundle_v1.json",
+		"openApiBundles/worker-compensation-reports-openapi-bundle_v1.json",
+		"openApiBundles/worker-paid-hours-reports-openapi-bundle_v1.json"
+	],
+	"sourceFormat": "json",
+	"stableIdPrefix": "jedx:",
+	"perStandardLabelByRole": {
+		"DmeClass": "JedxSchema",
+		"DmeProperty": "JedxProperty",
+		"DmeOptionSet": "JedxEnum",
+		"DmeOptionValue": "JedxEnumValue"
+	},
+	"schemaExclusionList": [],
+	"statementOmissionDeclaration": { "emptyValueKeywordList": [], "enumMemberRepeatList": [] }
+}

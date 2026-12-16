@@ -1,0 +1,34 @@
+{
+	"constructTypeListByFamily": {
+		"association": ["association", "associationSubclass"],
+		"choice": ["choice"],
+		"common": ["common", "commonSubclass"],
+		"descriptor": ["descriptor"],
+		"domain": ["domain"],
+		"domainEntity": ["domainEntity", "domainEntitySubclass", "abstractEntity"],
+		"enumeration": ["enumeration"],
+		"inlineCommon": ["inlineCommon"],
+		"interchange": ["interchange"],
+		"sharedDecimal": ["sharedDecimal"],
+		"sharedInteger": ["sharedInteger"],
+		"sharedShort": ["sharedShort"],
+		"sharedString": ["sharedString"]
+	},
+
+	"memberFamilyList": ["domainEntity", "association", "common", "inlineCommon", "descriptor"],
+
+	"referenceByPropertyType": {
+		"association": { "edgeType": "REFERENCES", "family": "association" },
+		"choice": { "edgeType": "REFERENCES", "family": "choice" },
+		"common": { "edgeType": "REFERENCES", "family": "common" },
+		"definingDomainEntity": { "edgeType": "REFERENCES", "family": "domainEntity" },
+		"descriptor": { "edgeType": "HAS_OPTION_SET", "family": "descriptor" },
+		"domainEntity": { "edgeType": "REFERENCES", "family": "domainEntity" },
+		"enumeration": { "edgeType": "HAS_OPTION_SET", "family": "enumeration" },
+		"inlineCommon": { "edgeType": "REFERENCES", "family": "inlineCommon" },
+		"sharedDecimal": { "edgeType": "REFERENCES_TYPE", "family": "sharedDecimal" },
+		"sharedInteger": { "edgeType": "REFERENCES_TYPE", "family": "sharedInteger" },
+		"sharedShort": { "edgeType": "REFERENCES_TYPE", "family": "sharedShort" },
+		"sharedString": { "edgeType": "REFERENCES_TYPE", "family": "sharedString" }
+	}
+}
