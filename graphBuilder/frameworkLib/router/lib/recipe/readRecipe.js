@@ -9,8 +9,7 @@ const path = require('path');
 const JSON5 = require('json5');
 
 const { tryToRun } = require('../../../pluginCaller/lib/callMethod');
-const { checkFields } = require('../../../validators/lib/checkFields');
-const { fieldList } = require('../../../validators/recipe/recipe.specification.json');
+const { validate } = require('../../../validators/recipe/recipe');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -27,15 +26,16 @@ const readRecipe = ({ recipePath }, callback) => {
 			callback(`${doing}: ${thrownText}`);
 			return;
 		}
-		const problemList = checkFields({ fieldList, value: recipe });
-		if (problemList.length > 0) {
-			callback(`${doing}: ${problemList.map(({ message }) => message).join('; ')}`);
-			return;
-		}
-		callback('', {
-			recipe,
-			recipeHash: crypto.createHash('sha256').update(recipeBytes).digest('hex'),
-			recipeFileName: path.basename(recipePath),
+		validate({ recipe }, (err, { problemList }) => {
+			if (problemList.length > 0) {
+				callback(`${doing}: ${problemList.map(({ message }) => message).join('; ')}`);
+				return;
+			}
+			callback('', {
+				recipe,
+				recipeHash: crypto.createHash('sha256').update(recipeBytes).digest('hex'),
+				recipeFileName: path.basename(recipePath),
+			});
 		});
 	});
 };
