@@ -18,6 +18,12 @@ checkIncludes('a gold that follows nothing', faultOf('DEV_a', 'GOLD_EVAL_b'), 'r
 checkIncludes('a name that is a path', faultOf('DEV_a', 'DEMO_../b'), 'is no name for a graph');
 checkIncludes('an old gold that is a path', faultOf('DEV_a', 'GOLD_EVAL_b', '../b'), 'is no name for a graph');
 
+checkIncludes(
+	'something left out of nothing',
+	findRequestFault({ graphName: 'DEV_a', newGraphName: 'GOLD_EVAL_b', replacesGraphName: 'none', leftOutList: ['x'] }),
+	'needs an old gold'
+);
+
 const answerFor = (graphName) => {
 	let answer;
 	mayTearDown({ graphName }, (err, result) => {

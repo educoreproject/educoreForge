@@ -10,7 +10,7 @@ const findKind = ({ graphName }) => kindList.find(({ namePrefix }) => graphName.
 const describePrefixes = () => kindList.map(({ namePrefix }) => namePrefix).join(', ');
 
 // What is wrong with the request, or ''. Whether the new name is free is asked elsewhere.
-const findRequestFault = ({ graphName, newGraphName, replacesGraphName }) => {
+const findRequestFault = ({ graphName, newGraphName, replacesGraphName, leftOutList = [] }) => {
 	const oldKind = findKind({ graphName });
 	const newKind = findKind({ graphName: newGraphName });
 
@@ -27,6 +27,9 @@ const findRequestFault = ({ graphName, newGraphName, replacesGraphName }) => {
 	}
 	if (newKind.checkNameList.includes('nothingMissing') && !replacesGraphName) {
 		return `replacesGraphName is missing: the gold that ${newGraphName} follows, or none`;
+	}
+	if (replacesGraphName === 'none' && leftOutList.length > 0) {
+		return 'leftOutList says what the old gold had and the new one lacks, so it needs an old gold and not none';
 	}
 	return '';
 };

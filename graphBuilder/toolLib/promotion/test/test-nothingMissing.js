@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
+const { readOldGold } = require('../lib/readOldGold');
 const nothingMissing = require('../lib/checks/nothingMissing');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
 
@@ -25,7 +26,7 @@ fs.writeFileSync(
 );
 
 const graphFacts = {
-	standardRootList: [{ sourceName: 'Pets' }],
+	standardRootList: [{ sourceName: 'Pets', standardKey: 'pets' }],
 	hubNameList: ['Barn'],
 	memberList: [
 		{ subject: 'pets@1_base', schemaBlockRefId: 'p2' },
@@ -37,9 +38,17 @@ const graphFacts = {
 const taskList = new taskListPlus();
 const addCase = (request, check) => {
 	taskList.push((args, next) => {
-		nothingMissing({ graphFacts, settings, replacesGraphName: 'GOLD_old', leftOutList: [], ...request }, (err, answer) => {
-			check(err, answer);
-			next('', args);
+		const { replacesGraphName = 'GOLD_old', ...others } = request;
+		readOldGold({ settings, replacesGraphName }, (err, result) => {
+			if (err) {
+				check(err);
+				next('', args);
+				return;
+			}
+			nothingMissing({ graphFacts, leftOutList: [], standardKeyList: ['pets'], ...result, ...others }, (checkErr, answer) => {
+				check(checkErr, answer);
+				next('', args);
+			});
 		});
 	});
 };
@@ -63,6 +72,9 @@ addCase({ leftOutList: ['Farms'], graphFacts: { ...graphFacts, hubNameList: [] }
 });
 addCase({ replacesGraphName: 'none' }, (err, answer) => {
 	checkEqual('with no old gold', [answer.reasonList, answer.noteList.length, answer.changedMemberList], [[], 1, []]);
+});
+addCase({ replacesGraphName: 'none', standardKeyList: ['farms', 'pets', 'zoos'] }, (err, answer) => {
+	checkEqual('with no old gold, every standard', answer.reasonList, ["a gold has every standard, and 2 aren't here: farms, zoos"]);
 });
 addCase({ replacesGraphName: 'GOLD_gone' }, (err) => {
 	checkIncludes('an old gold without its folder', err, "what GOLD_gone held isn't known");

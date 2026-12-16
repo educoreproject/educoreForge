@@ -11,12 +11,15 @@ const checkFileName = 'promotionCheck.json';
 
 const toText = (content) => `${JSON.stringify(content, null, '\t')}\n`;
 
-// The folder of one try. It is filled under refused/, and gets the graph's name only when every check has passed. So a run
-// that stops halfway never takes the name.
-const openResultFolder = ({ settings, newGraphName }, callback) => {
+// The folder of one try. It is filled under refused/, and gets the graph's name only when every check has passed. A run that is
+// stopped after that, and before the graph is renamed, leaves a folder whose name no graph has.
+const openResultFolder = ({ settings, newGraphName, mayMoveLeftover }, callback) => {
 	const { promotionResultFolder } = settings.promotion;
+	const { xLog } = process.global;
 	const namedPath = path.join(promotionResultFolder, newGraphName);
-	const tryPath = path.join(promotionResultFolder, 'refused', `${newGraphName}-${new Date().toISOString().replace(/:/g, '-')}`);
+	const refusedPath = path.join(promotionResultFolder, 'refused');
+	const timeText = new Date().toISOString().replace(/:/g, '-');
+	const tryPath = path.join(refusedPath, `${newGraphName}-${timeText}`);
 
 	const writeFiles = ({ folderPath, fileList }, writeCallback) => {
 		const taskList = new taskListPlus();
@@ -77,11 +80,29 @@ const openResultFolder = ({ settings, newGraphName }, callback) => {
 	// The checks passed, and then the graph couldn't be given its name.
 	const giveNameBack = (giveCallback) => move({ fromPath: namedPath, toPath: tryPath }, giveCallback);
 
-	if (fs.existsSync(namedPath)) {
-		callback(`${moduleName}: there is a result folder for ${newGraphName} already: ${namedPath}`);
+	const resultFolder = { writeRoundTrip, finish, giveNameBack };
+	if (!fs.existsSync(namedPath)) {
+		callback('', resultFolder);
 		return;
 	}
-	callback('', { writeRoundTrip, finish, giveNameBack });
+	// What a gold held is asked of its folder long after the graph is gone, so a person moves that one.
+	if (!mayMoveLeftover) {
+		callback(`${moduleName}: there is no graph ${newGraphName}, but its result folder is there. Move it away first: ${namedPath}`);
+		return;
+	}
+	const leftoverPath = path.join(refusedPath, `${newGraphName}-leftover-${timeText}`);
+	writeFiles({ folderPath: refusedPath, fileList: [] }, (mkdirErr) => {
+		if (mkdirErr) {
+			callback(mkdirErr);
+			return;
+		}
+		move({ fromPath: namedPath, toPath: leftoverPath }, (err) => {
+			if (!err) {
+				xLog.status(`${moduleName}: no graph is named ${newGraphName}, so its old result folder is now ${leftoverPath}`);
+			}
+			callback(err, resultFolder);
+		});
+	});
 };
 
 module.exports = { openResultFolder };
