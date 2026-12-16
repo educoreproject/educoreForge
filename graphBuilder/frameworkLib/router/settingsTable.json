@@ -1,0 +1,20 @@
+{
+	"fileNote": "Every setting the program has. Each must be in the file. A type ending in List is one text with commas between, and it may be empty.",
+	"settingList": [
+		{ "sectionName": "stores", "settingName": "databaseFilePath", "settingType": "text" },
+		{ "sectionName": "stores", "settingName": "publishedAddressFilePath", "settingType": "text" },
+		{ "sectionName": "graph", "settingName": "neo4jImage", "settingType": "text" },
+		{ "sectionName": "graph", "settingName": "portSearchStart", "settingType": "number" },
+		{ "sectionName": "graph", "settingName": "portSearchSpan", "settingType": "number" },
+		{ "sectionName": "graph", "settingName": "readyTimeoutSeconds", "settingType": "number" },
+		{ "sectionName": "graph", "settingName": "structuralVersion", "settingType": "text" },
+		{ "sectionName": "embedder", "settingName": "url", "settingType": "text" },
+		{ "sectionName": "embedder", "settingName": "model", "settingType": "text" },
+		{ "sectionName": "embedder", "settingName": "dimensions", "settingType": "number" },
+		{ "sectionName": "embedder", "settingName": "textsPerCall", "settingType": "number" },
+		{ "sectionName": "embedder", "settingName": "dollarsPerMillionInputTokens", "settingType": "number" },
+		{ "sectionName": "embedder", "settingName": "apiKeyEnvironmentName", "settingType": "text" },
+		{ "sectionName": "promotion", "settingName": "promotionResultFolder", "settingType": "text" },
+		{ "sectionName": "plugins", "settingName": "extraPluginFolderList", "settingType": "textList" }
+	]
+}
