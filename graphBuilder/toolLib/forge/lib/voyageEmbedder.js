@@ -14,6 +14,9 @@ const parseJson = (text) => {
 	}
 };
 
+// fetch says only "fetch failed", and why in the cause.
+const describeFetchFault = ({ message, cause }) => [message, cause && cause.message].filter(Boolean).join(': ');
+
 // fetch works with promises. setImmediate takes what follows out of its chain, where a fault would be swallowed.
 const postToEmbedder = ({ url, apiKey, body }, callback) => {
 	fetch(url, {
@@ -25,7 +28,7 @@ const postToEmbedder = ({ url, apiKey, body }, callback) => {
 		.then((response) => response.text().then((replyText) => ({ statusCode: response.status, replyText })))
 		.then(
 			(reply) => setImmediate(callback, '', reply),
-			(fault) => setImmediate(callback, fault.message)
+			(fault) => setImmediate(callback, describeFetchFault(fault))
 		);
 };
 
