@@ -7,18 +7,15 @@
 // Where this reader shapes a thing otherwise on purpose, the functions below turn the old shape into it.
 
 const assert = require('assert');
-const fs = require('fs');
 const path = require('path');
 const commandLineParser = require('qtools-parse-command-line');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
+const readText = require('../../../pluginLib/readers/readText');
 const makeSourceReader = require('../lib/readEdfiSource');
 
 const sourcePath = path.join(__dirname, '..', 'sourceFiles', '04');
 const { values } = commandLineParser.getParameters();
-
-const readText = ({ filePath }, callback) =>
-	fs.readFile(filePath, 'utf8', (err, text) => callback(err ? err.message : '', { text }));
 
 // --------------------------------------------------
 // FROM THE OLD SHAPE TO THE NEW

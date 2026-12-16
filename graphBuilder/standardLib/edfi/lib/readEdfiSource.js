@@ -7,13 +7,13 @@
 // The source is four folders: the model in MetaEd and its descriptors' values in XML, each once for
 // the core and once for the teacher preparation model (TPDM). The core comes first.
 
-const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const { joinDescriptorValues } = require('./descriptorValues/joinDescriptorValues');
 const { parseDescriptorFile } = require('./descriptorValues/parseDescriptorFile');
 const { parseMetaEd } = require('./metaEd/parseMetaEd');
 const makeFolderParser = require('./parseFolder');
+const makeVersionReader = require('./readProjectVersion');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -21,6 +21,7 @@ const moduleFunction =
 	({ moduleName } = {}) =>
 	({ readText }) => {
 		const { parseFolder } = makeFolderParser({ readText });
+		const { readProjectVersion } = makeVersionReader({ readText });
 
 		const parseModelFile = ({ text, sourceFileName }, callback) => {
 			const { fault, constructList } = parseMetaEd({ text, sourceFileName });
@@ -47,18 +48,12 @@ const moduleFunction =
 			// WHICH VERSION IT IS
 
 			taskList.push((args, next) => {
-				const filePath = path.join(sourcePath, 'metaEdModel', 'package.json');
-				readText({ filePath }, (err, result) => {
+				readProjectVersion({ sourcePath }, (err, result) => {
 					if (err) {
 						next(`${moduleName}: ${err}`);
 						return;
 					}
-					const projectVersion = result.text.match(/"projectVersion"\s*:\s*"([^"]+)"/)?.[1];
-					if (!projectVersion) {
-						next(`${moduleName}: ${filePath} has no projectVersion`);
-						return;
-					}
-					next('', { ...args, projectVersion });
+					next('', { ...args, ...result });
 				});
 			});
 
