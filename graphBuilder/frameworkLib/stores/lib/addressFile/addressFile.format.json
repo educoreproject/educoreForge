@@ -1,0 +1,638 @@
+{
+	"fileNote": "The published address file, exactly as the educore website reads it: every entry of sqlite_master in the order it was made, its text included. Agreed between the two projects; neither changes it alone. Entries whose sql is null SQLite makes by itself (the indexes of unique columns, and sqlite_sequence for an AUTOINCREMENT column). user_version 0 and 1 both mean this format. bytesAsTextColumnList names the columns that hold a text too long for a JavaScript string: they are written from bytes and read as bytes, and SQLite keeps them as text.",
+	"journalMode": "delete",
+	"userVersionList": [
+		0,
+		1
+	],
+	"bytesAsTextColumnList": [
+		{
+			"tableName": "schemaBlocks",
+			"columnName": "text"
+		},
+		{
+			"tableName": "decisionSchemaBlocks",
+			"columnName": "frozenText"
+		}
+	],
+	"schemaEntryList": [
+		{
+			"type": "table",
+			"name": "agents",
+			"tableName": "agents",
+			"sql": "CREATE TABLE agents (\n\tagentIri TEXT PRIMARY KEY,\n\tagentKind TEXT NOT NULL CHECK (agentKind IN ('person', 'judge', 'organisation')),\n\tdisplayName TEXT NOT NULL,\n\tdescription TEXT,\n\thomepageIri TEXT,\n\taliasIriListJson TEXT,\n\tjudgeConfigurationJson TEXT,\n\tnote TEXT\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_agents_1",
+			"tableName": "agents",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "schemaBlocks",
+			"tableName": "schemaBlocks",
+			"sql": "CREATE TABLE schemaBlocks (\n\trefId TEXT PRIMARY KEY CHECK (length(refId) = 64),\n\tkind TEXT NOT NULL,\n\tsubject TEXT,\n\tversion TEXT,\n\trequiresJson TEXT,\n\ttext TEXT NOT NULL,\n\tproducedBy TEXT\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_schemaBlocks_1",
+			"tableName": "schemaBlocks",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "frozenVectors",
+			"tableName": "frozenVectors",
+			"sql": "CREATE TABLE frozenVectors (\n\tvectorId TEXT PRIMARY KEY CHECK (length(vectorId) = 64),\n\tmodelVersion TEXT NOT NULL,\n\tdims INTEGER NOT NULL CHECK (dims > 0),\n\tdtype TEXT NOT NULL,\n\tinputText TEXT NOT NULL,\n\tvector BLOB NOT NULL,\n\tvectorHash TEXT NOT NULL CHECK (length(vectorHash) = 64)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_frozenVectors_1",
+			"tableName": "frozenVectors",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "publishedManifests",
+			"tableName": "publishedManifests",
+			"sql": "CREATE TABLE publishedManifests (\n\tmanifestRefId TEXT PRIMARY KEY CHECK (length(manifestRefId) = 64),\n\tpublicLabel TEXT NOT NULL UNIQUE CHECK (publicLabel <> 'sha256' AND publicLabel <> ''),\n\turi TEXT NOT NULL UNIQUE,\n\turiByContent TEXT NOT NULL UNIQUE,\n\tdefaultLayerByHubJson TEXT,\n\tbasedOnManifestRefId TEXT,\n\trecordedNodeCount INTEGER NOT NULL CHECK (recordedNodeCount >= 0),\n\trecordedEdgeCount INTEGER NOT NULL CHECK (recordedEdgeCount >= 0),\n\tmanifestRecordJson TEXT NOT NULL,\n\tancestorRecordListJson TEXT NOT NULL,\n\tpublishedAt TEXT NOT NULL,\n\tpublishedByAgentIri TEXT NOT NULL REFERENCES agents(agentIri)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_publishedManifests_1",
+			"tableName": "publishedManifests",
+			"sql": null
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_publishedManifests_2",
+			"tableName": "publishedManifests",
+			"sql": null
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_publishedManifests_3",
+			"tableName": "publishedManifests",
+			"sql": null
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_publishedManifests_4",
+			"tableName": "publishedManifests",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "publishedManifestMembers",
+			"tableName": "publishedManifestMembers",
+			"sql": "CREATE TABLE publishedManifestMembers (\n\tmanifestRefId TEXT NOT NULL REFERENCES publishedManifests(manifestRefId),\n\tposition INTEGER NOT NULL,\n\tschemaBlockRefId TEXT NOT NULL REFERENCES schemaBlocks(refId),\n\tmemberDescription TEXT,\n\tproducedByRecipeName TEXT,\n\tPRIMARY KEY (manifestRefId, schemaBlockRefId),\n\tUNIQUE (manifestRefId, position)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_publishedManifestMembers_1",
+			"tableName": "publishedManifestMembers",
+			"sql": null
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_publishedManifestMembers_2",
+			"tableName": "publishedManifestMembers",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "manifestStatusChanges",
+			"tableName": "manifestStatusChanges",
+			"sql": "CREATE TABLE manifestStatusChanges (\n\trowId INTEGER PRIMARY KEY AUTOINCREMENT,\n\tmanifestRefId TEXT NOT NULL REFERENCES publishedManifests(manifestRefId),\n\tregistrationStatus TEXT NOT NULL CHECK (registrationStatus IN ('Incomplete', 'Candidate', 'Recorded', 'Qualified', 'Standard', 'Preferred Standard', 'Superseded', 'Retired')),\n\tregistrationAuthority TEXT NOT NULL REFERENCES agents(agentIri),\n\tchangedAt TEXT NOT NULL,\n\tchangedByAgentIri TEXT NOT NULL REFERENCES agents(agentIri),\n\tnote TEXT\n)"
+		},
+		{
+			"type": "table",
+			"name": "sqlite_sequence",
+			"tableName": "sqlite_sequence",
+			"sql": "CREATE TABLE sqlite_sequence(name,seq)"
+		},
+		{
+			"type": "table",
+			"name": "decisionSchemaBlocks",
+			"tableName": "decisionSchemaBlocks",
+			"sql": "CREATE TABLE decisionSchemaBlocks (\n\tdecisionSchemaBlockHash TEXT PRIMARY KEY CHECK (length(decisionSchemaBlockHash) = 64),\n\tpairKey TEXT NOT NULL,\n\tproducerKind TEXT NOT NULL,\n\tfrozenText TEXT NOT NULL\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_decisionSchemaBlocks_1",
+			"tableName": "decisionSchemaBlocks",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "layerVersions",
+			"tableName": "layerVersions",
+			"sql": "CREATE TABLE layerVersions (\n\tlayerKey TEXT NOT NULL,\n\tversionTag TEXT NOT NULL,\n\tcontentId TEXT NOT NULL CHECK (length(contentId) = 64),\n\tlayerKind TEXT NOT NULL,\n\tdisplayName TEXT NOT NULL,\n\tlayerAuthorAgentIri TEXT NOT NULL REFERENCES agents(agentIri),\n\tstandardListJson TEXT NOT NULL,\n\thubListJson TEXT NOT NULL,\n\tauthorAgentIri TEXT NOT NULL REFERENCES agents(agentIri),\n\tregistrationAuthorityIri TEXT NOT NULL REFERENCES agents(agentIri),\n\tregistrarIri TEXT NOT NULL REFERENCES agents(agentIri),\n\tsubmitterAgentIri TEXT NOT NULL REFERENCES agents(agentIri),\n\tpublishedAt TEXT NOT NULL,\n\tcontentIdBasis TEXT NOT NULL,\n\tmemberListJson TEXT NOT NULL,\n\twholeSetBlockJson TEXT,\n\tsssomPath TEXT,\n\timportRecordJson TEXT,\n\tcopiedFromLayerVersion TEXT,\n\tnote TEXT,\n\tPRIMARY KEY (layerKey, versionTag),\n\tUNIQUE (layerKey, contentId)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_layerVersions_1",
+			"tableName": "layerVersions",
+			"sql": null
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_layerVersions_2",
+			"tableName": "layerVersions",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "layerStatusChanges",
+			"tableName": "layerStatusChanges",
+			"sql": "CREATE TABLE layerStatusChanges (\n\trowId INTEGER PRIMARY KEY AUTOINCREMENT,\n\tlayerKey TEXT NOT NULL,\n\tversionTag TEXT NOT NULL,\n\tstatusChangeKind TEXT NOT NULL CHECK (statusChangeKind IN ('atPublication', 'appended')),\n\tregistrationStatus TEXT NOT NULL CHECK (registrationStatus IN ('Incomplete', 'Candidate', 'Recorded', 'Qualified', 'Standard', 'Preferred Standard', 'Superseded', 'Retired')),\n\tsupersededByVersionTag TEXT,\n\tscoreListJson TEXT,\n\tchangedAt TEXT NOT NULL,\n\tchangedByAgentIri TEXT NOT NULL REFERENCES agents(agentIri),\n\tnote TEXT,\n\tFOREIGN KEY (layerKey, versionTag) REFERENCES layerVersions(layerKey, versionTag)\n)"
+		},
+		{
+			"type": "table",
+			"name": "derivedIndexedSources",
+			"tableName": "derivedIndexedSources",
+			"sql": "CREATE TABLE derivedIndexedSources (\n\tsourceKind TEXT NOT NULL CHECK (sourceKind IN ('schemaBlock', 'layerVersion')),\n\tsourceIdentity TEXT NOT NULL,\n\tderivedRowCount INTEGER NOT NULL CHECK (derivedRowCount >= 0),\n\tPRIMARY KEY (sourceKind, sourceIdentity)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedIndexedSources_1",
+			"tableName": "derivedIndexedSources",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "derivedElementIndex",
+			"tableName": "derivedElementIndex",
+			"sql": "CREATE TABLE derivedElementIndex (\n\tschemaBlockRefId TEXT NOT NULL REFERENCES schemaBlocks(refId),\n\tstandardName TEXT NOT NULL,\n\tstandardVersion TEXT NOT NULL,\n\tstandardKey TEXT NOT NULL,\n\telementStableId TEXT NOT NULL,\n\tparentStableId TEXT,\n\tdefinitionText TEXT,\n\tnodeJson TEXT NOT NULL,\n\tPRIMARY KEY (schemaBlockRefId, elementStableId)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedElementIndex_1",
+			"tableName": "derivedElementIndex",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "derivedHubCards",
+			"tableName": "derivedHubCards",
+			"sql": "CREATE TABLE derivedHubCards (\n\tschemaBlockRefId TEXT NOT NULL REFERENCES schemaBlocks(refId),\n\tmeaningIri TEXT NOT NULL,\n\thubSegment TEXT NOT NULL,\n\thubReleaseSegment TEXT NOT NULL,\n\thubName TEXT,\n\thubVersion TEXT,\n\tlabel TEXT,\n\tdefinition TEXT,\n\tpropertyName TEXT,\n\tpropertyKey TEXT,\n\treferenceTier TEXT,\n\tdomainId TEXT,\n\tdomainName TEXT,\n\tdomainUri TEXT,\n\tdomainDefinition TEXT,\n\tPRIMARY KEY (schemaBlockRefId, meaningIri)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedHubCards_1",
+			"tableName": "derivedHubCards",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "derivedAnswerEdges",
+			"tableName": "derivedAnswerEdges",
+			"sql": "CREATE TABLE derivedAnswerEdges (\n\tschemaBlockRefId TEXT NOT NULL REFERENCES schemaBlocks(refId),\n\tsubjectStableId TEXT NOT NULL,\n\tsubjectStandardName TEXT NOT NULL,\n\tsubjectStandardVersion TEXT,\n\tmeaningIri TEXT NOT NULL,\n\thubSegment TEXT NOT NULL,\n\thubName TEXT NOT NULL,\n\thubVersion TEXT NOT NULL,\n\trelationType TEXT NOT NULL,\n\tdecisionBlockHash TEXT,\n\tUNIQUE (schemaBlockRefId, subjectStableId, meaningIri, relationType, decisionBlockHash)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedAnswerEdges_1",
+			"tableName": "derivedAnswerEdges",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "derivedLayerVersionCounts",
+			"tableName": "derivedLayerVersionCounts",
+			"sql": "CREATE TABLE derivedLayerVersionCounts (\n\tlayerKey TEXT NOT NULL,\n\tversionTag TEXT NOT NULL,\n\tcountScope TEXT NOT NULL CHECK (countScope IN ('standard', 'hub')),\n\tscopeName TEXT NOT NULL,\n\trowCount INTEGER NOT NULL,\n\tmappedCount INTEGER NOT NULL,\n\tabstainedCount INTEGER NOT NULL,\n\tPRIMARY KEY (layerKey, versionTag, countScope, scopeName),\n\tFOREIGN KEY (layerKey, versionTag) REFERENCES layerVersions(layerKey, versionTag)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedLayerVersionCounts_1",
+			"tableName": "derivedLayerVersionCounts",
+			"sql": null
+		},
+		{
+			"type": "index",
+			"name": "layerStatusChangesOnePublicationRow",
+			"tableName": "layerStatusChanges",
+			"sql": "CREATE UNIQUE INDEX layerStatusChangesOnePublicationRow ON layerStatusChanges(layerKey, versionTag) WHERE statusChangeKind = 'atPublication'"
+		},
+		{
+			"type": "index",
+			"name": "derivedElementIndexByElement",
+			"tableName": "derivedElementIndex",
+			"sql": "CREATE INDEX derivedElementIndexByElement ON derivedElementIndex(standardName, standardVersion, elementStableId)"
+		},
+		{
+			"type": "index",
+			"name": "derivedElementIndexByParent",
+			"tableName": "derivedElementIndex",
+			"sql": "CREATE INDEX derivedElementIndexByParent ON derivedElementIndex(schemaBlockRefId, parentStableId)"
+		},
+		{
+			"type": "index",
+			"name": "derivedAnswerEdgesByMeaning",
+			"tableName": "derivedAnswerEdges",
+			"sql": "CREATE INDEX derivedAnswerEdgesByMeaning ON derivedAnswerEdges(meaningIri)"
+		},
+		{
+			"type": "index",
+			"name": "derivedAnswerEdgesBySubject",
+			"tableName": "derivedAnswerEdges",
+			"sql": "CREATE INDEX derivedAnswerEdgesBySubject ON derivedAnswerEdges(subjectStableId, hubSegment)"
+		},
+		{
+			"type": "index",
+			"name": "publishedManifestMembersByBlock",
+			"tableName": "publishedManifestMembers",
+			"sql": "CREATE INDEX publishedManifestMembersByBlock ON publishedManifestMembers(schemaBlockRefId)"
+		},
+		{
+			"type": "index",
+			"name": "derivedHubCardsByHubDomain",
+			"tableName": "derivedHubCards",
+			"sql": "CREATE INDEX derivedHubCardsByHubDomain ON derivedHubCards(hubSegment, hubReleaseSegment, domainId, meaningIri)"
+		},
+		{
+			"type": "trigger",
+			"name": "agentsNoUpdate",
+			"tableName": "agents",
+			"sql": "CREATE TRIGGER agentsNoUpdate BEFORE UPDATE ON agents BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (agents)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "agentsNoDelete",
+			"tableName": "agents",
+			"sql": "CREATE TRIGGER agentsNoDelete BEFORE DELETE ON agents BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (agents)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "schemaBlocksNoUpdate",
+			"tableName": "schemaBlocks",
+			"sql": "CREATE TRIGGER schemaBlocksNoUpdate BEFORE UPDATE ON schemaBlocks BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (schemaBlocks)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "schemaBlocksNoDelete",
+			"tableName": "schemaBlocks",
+			"sql": "CREATE TRIGGER schemaBlocksNoDelete BEFORE DELETE ON schemaBlocks BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (schemaBlocks)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "frozenVectorsNoUpdate",
+			"tableName": "frozenVectors",
+			"sql": "CREATE TRIGGER frozenVectorsNoUpdate BEFORE UPDATE ON frozenVectors BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (frozenVectors)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "frozenVectorsNoDelete",
+			"tableName": "frozenVectors",
+			"sql": "CREATE TRIGGER frozenVectorsNoDelete BEFORE DELETE ON frozenVectors BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (frozenVectors)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "publishedManifestsNoUpdate",
+			"tableName": "publishedManifests",
+			"sql": "CREATE TRIGGER publishedManifestsNoUpdate BEFORE UPDATE ON publishedManifests BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (publishedManifests)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "publishedManifestsNoDelete",
+			"tableName": "publishedManifests",
+			"sql": "CREATE TRIGGER publishedManifestsNoDelete BEFORE DELETE ON publishedManifests BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (publishedManifests)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "publishedManifestMembersNoUpdate",
+			"tableName": "publishedManifestMembers",
+			"sql": "CREATE TRIGGER publishedManifestMembersNoUpdate BEFORE UPDATE ON publishedManifestMembers BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (publishedManifestMembers)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "publishedManifestMembersNoDelete",
+			"tableName": "publishedManifestMembers",
+			"sql": "CREATE TRIGGER publishedManifestMembersNoDelete BEFORE DELETE ON publishedManifestMembers BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (publishedManifestMembers)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "manifestStatusChangesNoUpdate",
+			"tableName": "manifestStatusChanges",
+			"sql": "CREATE TRIGGER manifestStatusChangesNoUpdate BEFORE UPDATE ON manifestStatusChanges BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (manifestStatusChanges)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "manifestStatusChangesNoDelete",
+			"tableName": "manifestStatusChanges",
+			"sql": "CREATE TRIGGER manifestStatusChangesNoDelete BEFORE DELETE ON manifestStatusChanges BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (manifestStatusChanges)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "decisionSchemaBlocksNoUpdate",
+			"tableName": "decisionSchemaBlocks",
+			"sql": "CREATE TRIGGER decisionSchemaBlocksNoUpdate BEFORE UPDATE ON decisionSchemaBlocks BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (decisionSchemaBlocks)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "decisionSchemaBlocksNoDelete",
+			"tableName": "decisionSchemaBlocks",
+			"sql": "CREATE TRIGGER decisionSchemaBlocksNoDelete BEFORE DELETE ON decisionSchemaBlocks BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (decisionSchemaBlocks)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "layerVersionsNoUpdate",
+			"tableName": "layerVersions",
+			"sql": "CREATE TRIGGER layerVersionsNoUpdate BEFORE UPDATE ON layerVersions BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (layerVersions)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "layerVersionsNoDelete",
+			"tableName": "layerVersions",
+			"sql": "CREATE TRIGGER layerVersionsNoDelete BEFORE DELETE ON layerVersions BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (layerVersions)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "layerStatusChangesNoUpdate",
+			"tableName": "layerStatusChanges",
+			"sql": "CREATE TRIGGER layerStatusChangesNoUpdate BEFORE UPDATE ON layerStatusChanges BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (layerStatusChanges)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "layerStatusChangesNoDelete",
+			"tableName": "layerStatusChanges",
+			"sql": "CREATE TRIGGER layerStatusChangesNoDelete BEFORE DELETE ON layerStatusChanges BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (layerStatusChanges)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedIndexedSourcesNoUpdate",
+			"tableName": "derivedIndexedSources",
+			"sql": "CREATE TRIGGER derivedIndexedSourcesNoUpdate BEFORE UPDATE ON derivedIndexedSources BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedIndexedSources)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedIndexedSourcesNoDelete",
+			"tableName": "derivedIndexedSources",
+			"sql": "CREATE TRIGGER derivedIndexedSourcesNoDelete BEFORE DELETE ON derivedIndexedSources BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedIndexedSources)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedElementIndexNoUpdate",
+			"tableName": "derivedElementIndex",
+			"sql": "CREATE TRIGGER derivedElementIndexNoUpdate BEFORE UPDATE ON derivedElementIndex BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedElementIndex)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedElementIndexNoDelete",
+			"tableName": "derivedElementIndex",
+			"sql": "CREATE TRIGGER derivedElementIndexNoDelete BEFORE DELETE ON derivedElementIndex BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedElementIndex)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedHubCardsNoUpdate",
+			"tableName": "derivedHubCards",
+			"sql": "CREATE TRIGGER derivedHubCardsNoUpdate BEFORE UPDATE ON derivedHubCards BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedHubCards)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedHubCardsNoDelete",
+			"tableName": "derivedHubCards",
+			"sql": "CREATE TRIGGER derivedHubCardsNoDelete BEFORE DELETE ON derivedHubCards BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedHubCards)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAnswerEdgesNoUpdate",
+			"tableName": "derivedAnswerEdges",
+			"sql": "CREATE TRIGGER derivedAnswerEdgesNoUpdate BEFORE UPDATE ON derivedAnswerEdges BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAnswerEdges)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAnswerEdgesNoDelete",
+			"tableName": "derivedAnswerEdges",
+			"sql": "CREATE TRIGGER derivedAnswerEdgesNoDelete BEFORE DELETE ON derivedAnswerEdges BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAnswerEdges)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedLayerVersionCountsNoUpdate",
+			"tableName": "derivedLayerVersionCounts",
+			"sql": "CREATE TRIGGER derivedLayerVersionCountsNoUpdate BEFORE UPDATE ON derivedLayerVersionCounts BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedLayerVersionCounts)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedLayerVersionCountsNoDelete",
+			"tableName": "derivedLayerVersionCounts",
+			"sql": "CREATE TRIGGER derivedLayerVersionCountsNoDelete BEFORE DELETE ON derivedLayerVersionCounts BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedLayerVersionCounts)'); END"
+		},
+		{
+			"type": "table",
+			"name": "derivedAssertionSources",
+			"tableName": "derivedAssertionSources",
+			"sql": "CREATE TABLE derivedAssertionSources (\n\tsourceKind TEXT NOT NULL CHECK (sourceKind IN ('decisionBlock', 'curatedVersion')),\n\tsourceIdentity TEXT NOT NULL,\n\tderivedRowCount INTEGER NOT NULL CHECK (derivedRowCount >= 0),\n\tPRIMARY KEY (sourceKind, sourceIdentity)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedAssertionSources_1",
+			"tableName": "derivedAssertionSources",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "derivedAssertionBlocks",
+			"tableName": "derivedAssertionBlocks",
+			"sql": "CREATE TABLE derivedAssertionBlocks (\n\tdecisionBlockHash TEXT PRIMARY KEY,\n\tblockForm TEXT NOT NULL CHECK (blockForm IN ('machine', 'setWithRecordId', 'setWithoutRecordId')),\n\tsubjectStandardName TEXT,\n\tsubjectStandardVersion TEXT,\n\tedgeShapeFault TEXT,\n\tobjectSourceVersionJson TEXT,\n\tFOREIGN KEY (decisionBlockHash) REFERENCES decisionSchemaBlocks(decisionSchemaBlockHash)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedAssertionBlocks_1",
+			"tableName": "derivedAssertionBlocks",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "derivedAssertions",
+			"tableName": "derivedAssertions",
+			"sql": "CREATE TABLE derivedAssertions (\n\tdecisionBlockHash TEXT NOT NULL,\n\trowOrdinal INTEGER NOT NULL,\n\tsubjectStableId TEXT NOT NULL,\n\tassertionId TEXT,\n\tassertionRecordJson TEXT,\n\tinterpretationEntryJson TEXT,\n\tPRIMARY KEY (decisionBlockHash, rowOrdinal),\n\tFOREIGN KEY (decisionBlockHash) REFERENCES decisionSchemaBlocks(decisionSchemaBlockHash)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedAssertions_1",
+			"tableName": "derivedAssertions",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "derivedCuratedAssertionIds",
+			"tableName": "derivedCuratedAssertionIds",
+			"sql": "CREATE TABLE derivedCuratedAssertionIds (\n\tlayerKey TEXT NOT NULL,\n\tversionTag TEXT NOT NULL,\n\tdecisionBlockHash TEXT NOT NULL,\n\trowOrdinal INTEGER NOT NULL,\n\tassertionId TEXT NOT NULL,\n\tPRIMARY KEY (layerKey, versionTag, rowOrdinal),\n\tFOREIGN KEY (layerKey, versionTag) REFERENCES layerVersions(layerKey, versionTag),\n\tFOREIGN KEY (decisionBlockHash, rowOrdinal) REFERENCES derivedAssertions(decisionBlockHash, rowOrdinal)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedCuratedAssertionIds_1",
+			"tableName": "derivedCuratedAssertionIds",
+			"sql": null
+		},
+		{
+			"type": "index",
+			"name": "derivedAssertionsByAssertion",
+			"tableName": "derivedAssertions",
+			"sql": "CREATE INDEX derivedAssertionsByAssertion ON derivedAssertions(decisionBlockHash, assertionId, rowOrdinal)"
+		},
+		{
+			"type": "index",
+			"name": "derivedAssertionsBySubject",
+			"tableName": "derivedAssertions",
+			"sql": "CREATE INDEX derivedAssertionsBySubject ON derivedAssertions(decisionBlockHash, subjectStableId, rowOrdinal)"
+		},
+		{
+			"type": "index",
+			"name": "derivedCuratedAssertionIdsByAssertion",
+			"tableName": "derivedCuratedAssertionIds",
+			"sql": "CREATE INDEX derivedCuratedAssertionIdsByAssertion ON derivedCuratedAssertionIds(decisionBlockHash, assertionId, layerKey, versionTag, rowOrdinal)"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAssertionSourcesNoUpdate",
+			"tableName": "derivedAssertionSources",
+			"sql": "CREATE TRIGGER derivedAssertionSourcesNoUpdate BEFORE UPDATE ON derivedAssertionSources BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAssertionSources)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAssertionSourcesNoDelete",
+			"tableName": "derivedAssertionSources",
+			"sql": "CREATE TRIGGER derivedAssertionSourcesNoDelete BEFORE DELETE ON derivedAssertionSources BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAssertionSources)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAssertionBlocksNoUpdate",
+			"tableName": "derivedAssertionBlocks",
+			"sql": "CREATE TRIGGER derivedAssertionBlocksNoUpdate BEFORE UPDATE ON derivedAssertionBlocks BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAssertionBlocks)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAssertionBlocksNoDelete",
+			"tableName": "derivedAssertionBlocks",
+			"sql": "CREATE TRIGGER derivedAssertionBlocksNoDelete BEFORE DELETE ON derivedAssertionBlocks BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAssertionBlocks)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAssertionsNoUpdate",
+			"tableName": "derivedAssertions",
+			"sql": "CREATE TRIGGER derivedAssertionsNoUpdate BEFORE UPDATE ON derivedAssertions BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAssertions)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAssertionsNoDelete",
+			"tableName": "derivedAssertions",
+			"sql": "CREATE TRIGGER derivedAssertionsNoDelete BEFORE DELETE ON derivedAssertions BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAssertions)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedCuratedAssertionIdsNoUpdate",
+			"tableName": "derivedCuratedAssertionIds",
+			"sql": "CREATE TRIGGER derivedCuratedAssertionIdsNoUpdate BEFORE UPDATE ON derivedCuratedAssertionIds BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedCuratedAssertionIds)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedCuratedAssertionIdsNoDelete",
+			"tableName": "derivedCuratedAssertionIds",
+			"sql": "CREATE TRIGGER derivedCuratedAssertionIdsNoDelete BEFORE DELETE ON derivedCuratedAssertionIds BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedCuratedAssertionIds)'); END"
+		},
+		{
+			"type": "table",
+			"name": "derivedAbstentionSources",
+			"tableName": "derivedAbstentionSources",
+			"sql": "CREATE TABLE derivedAbstentionSources (\n\tsourceKind TEXT NOT NULL CHECK (sourceKind IN ('decisionBlockAbstentions')),\n\tsourceIdentity TEXT NOT NULL,\n\tderivedRowCount INTEGER NOT NULL CHECK (derivedRowCount >= 0),\n\tPRIMARY KEY (sourceKind, sourceIdentity)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedAbstentionSources_1",
+			"tableName": "derivedAbstentionSources",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "derivedAbstentionRecords",
+			"tableName": "derivedAbstentionRecords",
+			"sql": "CREATE TABLE derivedAbstentionRecords (\n\tdecisionBlockHash TEXT NOT NULL,\n\trowOrdinal INTEGER NOT NULL,\n\tabstentionRecordJson TEXT NOT NULL,\n\tPRIMARY KEY (decisionBlockHash, rowOrdinal),\n\tFOREIGN KEY (decisionBlockHash, rowOrdinal) REFERENCES derivedAssertions(decisionBlockHash, rowOrdinal)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedAbstentionRecords_1",
+			"tableName": "derivedAbstentionRecords",
+			"sql": null
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAbstentionSourcesNoUpdate",
+			"tableName": "derivedAbstentionSources",
+			"sql": "CREATE TRIGGER derivedAbstentionSourcesNoUpdate BEFORE UPDATE ON derivedAbstentionSources BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAbstentionSources)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAbstentionSourcesNoDelete",
+			"tableName": "derivedAbstentionSources",
+			"sql": "CREATE TRIGGER derivedAbstentionSourcesNoDelete BEFORE DELETE ON derivedAbstentionSources BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAbstentionSources)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAbstentionRecordsNoUpdate",
+			"tableName": "derivedAbstentionRecords",
+			"sql": "CREATE TRIGGER derivedAbstentionRecordsNoUpdate BEFORE UPDATE ON derivedAbstentionRecords BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAbstentionRecords)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedAbstentionRecordsNoDelete",
+			"tableName": "derivedAbstentionRecords",
+			"sql": "CREATE TRIGGER derivedAbstentionRecordsNoDelete BEFORE DELETE ON derivedAbstentionRecords BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedAbstentionRecords)'); END"
+		},
+		{
+			"type": "table",
+			"name": "derivedDeclaredCorrespondenceSources",
+			"tableName": "derivedDeclaredCorrespondenceSources",
+			"sql": "CREATE TABLE derivedDeclaredCorrespondenceSources (\n\tsourceKind TEXT NOT NULL CHECK (sourceKind IN ('schemaBlockDeclaredCorrespondences')),\n\tsourceIdentity TEXT NOT NULL,\n\tderivedRowCount INTEGER NOT NULL CHECK (derivedRowCount >= 0),\n\tPRIMARY KEY (sourceKind, sourceIdentity)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedDeclaredCorrespondenceSources_1",
+			"tableName": "derivedDeclaredCorrespondenceSources",
+			"sql": null
+		},
+		{
+			"type": "table",
+			"name": "derivedDeclaredCorrespondences",
+			"tableName": "derivedDeclaredCorrespondences",
+			"sql": "CREATE TABLE derivedDeclaredCorrespondences (\n\tschemaBlockRefId TEXT NOT NULL REFERENCES schemaBlocks(refId),\n\tsubjectStableId TEXT NOT NULL,\n\tsubjectStandardName TEXT NOT NULL,\n\tsubjectStandardVersion TEXT,\n\ttargetStableId TEXT NOT NULL,\n\ttargetStandardName TEXT NOT NULL,\n\ttargetStandardVersion TEXT,\n\tsourcePredicate TEXT,\n\tmatchBasis TEXT,\n\tdecisionBlockHash TEXT,\n\tUNIQUE (schemaBlockRefId, subjectStableId, targetStableId, sourcePredicate, decisionBlockHash)\n)"
+		},
+		{
+			"type": "index",
+			"name": "sqlite_autoindex_derivedDeclaredCorrespondences_1",
+			"tableName": "derivedDeclaredCorrespondences",
+			"sql": null
+		},
+		{
+			"type": "index",
+			"name": "derivedDeclaredCorrespondencesByTarget",
+			"tableName": "derivedDeclaredCorrespondences",
+			"sql": "CREATE INDEX derivedDeclaredCorrespondencesByTarget ON derivedDeclaredCorrespondences(targetStandardName, targetStableId)"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedDeclaredCorrespondenceSourcesNoUpdate",
+			"tableName": "derivedDeclaredCorrespondenceSources",
+			"sql": "CREATE TRIGGER derivedDeclaredCorrespondenceSourcesNoUpdate BEFORE UPDATE ON derivedDeclaredCorrespondenceSources BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedDeclaredCorrespondenceSources)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedDeclaredCorrespondenceSourcesNoDelete",
+			"tableName": "derivedDeclaredCorrespondenceSources",
+			"sql": "CREATE TRIGGER derivedDeclaredCorrespondenceSourcesNoDelete BEFORE DELETE ON derivedDeclaredCorrespondenceSources BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedDeclaredCorrespondenceSources)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedDeclaredCorrespondencesNoUpdate",
+			"tableName": "derivedDeclaredCorrespondences",
+			"sql": "CREATE TRIGGER derivedDeclaredCorrespondencesNoUpdate BEFORE UPDATE ON derivedDeclaredCorrespondences BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedDeclaredCorrespondences)'); END"
+		},
+		{
+			"type": "trigger",
+			"name": "derivedDeclaredCorrespondencesNoDelete",
+			"tableName": "derivedDeclaredCorrespondences",
+			"sql": "CREATE TRIGGER derivedDeclaredCorrespondencesNoDelete BEFORE DELETE ON derivedDeclaredCorrespondences BEGIN SELECT RAISE(ABORT, 'uriContract is write-once: rows are never updated or deleted (a status change is a new history row) (derivedDeclaredCorrespondences)'); END"
+		}
+	]
+}

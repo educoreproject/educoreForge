@@ -15,13 +15,12 @@ const Database = require('better-sqlite3');
 const commandLineParser = require('qtools-parse-command-line');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { attempt } = require('../../frameworkLib/stores/lib/attempt');
+const { makeEmptyAddressFile } = require('../../frameworkLib/stores/stores');
 
 // The small tests of the stores make their databases from the same file.
 const tablesFilePath = path.join(__dirname, '../../frameworkLib/stores/test/databaseTables.sql');
 const firstSettingsFilePath = path.join(__dirname, 'firstSettings.ini');
 
-// The program only asks whether a manifest is in it. The publishing commands, which are elsewhere, fill it.
-const publishedTable = 'CREATE TABLE publishedManifests (manifestRefId TEXT PRIMARY KEY)';
 
 const { values } = commandLineParser.getParameters();
 const [givenFolder] = values.newFolder || [];
@@ -46,6 +45,7 @@ taskList.push((args, next) => {
 
 // --------------------------------------------------
 // THE THREE FILES
+// The file of published addresses is made in the format the website reads, with no rows.
 
 const makeDatabase = ({ filePath, tablesText }) => {
 	const database = new Database(filePath);
@@ -58,10 +58,13 @@ taskList.push((args, next) => {
 	const makeFiles = () => {
 		fs.mkdirSync(newFolder, { recursive: true });
 		makeDatabase({ filePath: databaseFilePath, tablesText: fs.readFileSync(tablesFilePath, 'utf8') });
-		makeDatabase({ filePath: publishedAddressFilePath, tablesText: publishedTable });
 		fs.writeFileSync(settingsFilePath, fs.readFileSync(firstSettingsFilePath, 'utf8').replaceAll('NEW_FOLDER', () => newFolder));
 	};
 	attempt({ doing: `making a database in ${newFolder}`, work: makeFiles }, (err) => next(err, args));
+});
+
+taskList.push((args, next) => {
+	makeEmptyAddressFile({ addressFilePath: args.publishedAddressFilePath }, (err) => next(err, args));
 });
 
 pipeRunner(taskList.getList(), {}, (err, { settingsFilePath } = {}) => {

@@ -8,7 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { checkEqual, checkIncludes, finish } = require('../../test/testKit');
 const { readSettings } = require('../../frameworkLib/router/lib/readSettings');
-const { openStores } = require('../../frameworkLib/stores/stores');
+const { openStores, openAddressFile } = require('../../frameworkLib/stores/stores');
 
 const parentFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'graphBuilder empty-'));
 process.on('exit', () => fs.rmSync(parentFolder, { recursive: true, force: true }));
@@ -37,7 +37,11 @@ readSettings({ environment: { GRAPHBUILDER_SETTINGS: settingsFilePath } }, (err,
 		stores.isManifestPublished({ manifestId: 'a'.repeat(64) }, (askError, answer) => {
 			checkEqual('nothing is published', [askError, answer], ['', { published: false }]);
 			stores.close();
-			finish();
+			openAddressFile({ addressFilePath: settings.stores.publishedAddressFilePath, accessMode: 'read' }, (addressError, addressFile) => {
+				checkEqual('its address file is in the agreed format', addressError, '');
+				addressFile && addressFile.close();
+				finish();
+			});
 		});
 	});
 });
