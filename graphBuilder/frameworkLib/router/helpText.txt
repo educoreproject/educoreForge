@@ -54,9 +54,26 @@ DESCRIPTION
         reaches the limit stops. Run it again and the saved answers are
         free, so the new limit goes entirely to new questions.
 
+RECIPE
+    {
+        "recipeName": "caseCtdl",
+        "description": "CASE, and its links to CTDL",
+        "standardList": ["case", "ctdl"],
+        "bridgeList": [{ "source": "case", "target": "ctdl" }]
+    }
+    Add "startFromManifestId" to take what isn't in standardList from a
+    manifest. There are more in the folder recipes.
+
+SETTINGS
+    graphBuilderSettings.ini says where the database is, among others.
+    The environment variable GRAPHBUILDER_SETTINGS names the file. Copy
+    graphBuilderSettings.sample.ini to begin.
+
 RESULT
     Results go to standard output, progress to standard error.
     Exit 0 means it worked.
+    Ctrl-C stops a run. What is saved stays, and the same command goes
+    on from there.
 
 EXAMPLES
     graphBuilder recipes/case.json -replay --spendLimit=2

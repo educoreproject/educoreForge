@@ -20,11 +20,12 @@ const pairing = {
 const emptyPairing = { ...pairing, pairingName: 'none', schemaBlockRefId: null, edgeCount: 0 };
 const rightResult = { standardList: [base], layerList: [layer], pairingList: [pairing, emptyPairing] };
 
-const faultsOf = (change) => {
+const faultsOf = (change, otherIdPlaceList = []) => {
 	const { comparedList, extraPlaceList } = compareResultWithGold({
 		result: { ...rightResult, ...change },
 		recipe,
 		goldBlockList,
+		otherIdPlaceList,
 	});
 	return [
 		...comparedList.flatMap(({ place, faultList }) => faultList.map((fault) => `${place}: ${fault}`)),
@@ -62,6 +63,13 @@ checkEqual(
 checkEqual('another ID', faultsOf({ layerList: [{ ...layer, schemaBlockRefId: 'L2' }] }), [
 	"layer a, extra: its ID is L2, and the gold's is L1",
 ]);
+checkEqual('another ID that is known', faultsOf({ layerList: [{ ...layer, schemaBlockRefId: 'L2' }] }, ['layer a, extra']), []);
+checkEqual('a known place must still be made', faultsOf({ layerList: [] }, ['layer a, extra']).length, 1);
+checkEqual(
+	'and have the right counts',
+	faultsOf({ standardList: [{ ...base, schemaBlockRefId: 'A2', nodeCount: 6 }] }, ['base a']),
+	["base a: nodeCount is 6, and the gold's is 5"],
+);
 checkIncludes('a link too many', faultsOf({ pairingList: [{ ...pairing, edgeCount: 3 }] }).join(), 'edgeCount is 3');
 checkIncludes('a question asked', faultsOf({ pairingList: [{ ...pairing, askedCount: 1 }] }).join(), '1 questions had no');
 checkEqual('a pairing the gold lacks', faultsOf({ pairingList: [pairing, { ...pairing, pairingName: 'more' }] }), [

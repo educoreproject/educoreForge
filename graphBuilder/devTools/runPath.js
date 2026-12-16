@@ -15,6 +15,7 @@
 //     expected            what its result must hold. More may be there
 //     expectedErrorList   instead: texts that must be in its error
 //     goldRecipe          the recipe whose blocks compareGold must find in the result
+//     otherIdPlaceList    the blocks of goldRecipe that are known to get another ID
 //     askGraph            a tool and its arguments, run on the graph the step made. It must end with 0
 //     changesNothing      the database must have as many rows after it as before
 
@@ -74,8 +75,12 @@ const judgeError = ({ expectedErrorList, ran }) => [
 	...expectedErrorList.filter((text) => !ran.stderr.includes(text)).map((text) => `the error doesn't say: ${text}`),
 ];
 
-const judgeGold = ({ goldRecipe, resultFilePath }) => {
-	const argumentList = [`--runResultFilePath=${resultFilePath}`, `--recipeFilePath=${path.join(toolFolder, goldRecipe)}`];
+const judgeGold = ({ goldRecipe, otherIdPlaceList = [], resultFilePath }) => {
+	const argumentList = [
+		`--runResultFilePath=${resultFilePath}`,
+		`--recipeFilePath=${path.join(toolFolder, goldRecipe)}`,
+		...otherIdPlaceList.map((place) => `--otherIdPlace=${place}`),
+	];
 	const compared = spawnSync('node', [path.join(__dirname, 'compareGold.js'), ...argumentList], { encoding: 'utf8' });
 	console.log(compared.stdout.trimEnd());
 	return compared.status === 0 ? [] : [`compareGold isn't satisfied. ${compared.stderr}`];
@@ -88,7 +93,7 @@ const judgeGraph = ({ askGraph, graphName }) => {
 };
 
 const judgeStep = ({ step, ran, result, resultFilePath }) => {
-	const { expected = {}, expectedErrorList, goldRecipe, askGraph } = step;
+	const { expected = {}, expectedErrorList, goldRecipe, otherIdPlaceList, askGraph } = step;
 	if (expectedErrorList) {
 		return judgeError({ expectedErrorList, ran });
 	}
@@ -97,7 +102,7 @@ const judgeStep = ({ step, ran, result, resultFilePath }) => {
 	}
 	return [
 		...matchExpected({ expected, actual: result }),
-		...(goldRecipe ? judgeGold({ goldRecipe, resultFilePath }) : []),
+		...(goldRecipe ? judgeGold({ goldRecipe, otherIdPlaceList, resultFilePath }) : []),
 		...(askGraph ? judgeGraph({ askGraph, graphName: result.graph.graphName }) : []),
 	];
 };

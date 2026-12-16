@@ -3,7 +3,7 @@
 	"stepList": [
 		{
 			"what": "a text without an embedding stops the forge, and nothing is saved",
-			"request": { "fileList": ["test/samples/recipes/caseOnly.json"] },
+			"request": { "fileList": ["recipes/case.json"] },
 			"changesNothing": true,
 			"expectedErrorList": ["container for particulars about"]
 		}

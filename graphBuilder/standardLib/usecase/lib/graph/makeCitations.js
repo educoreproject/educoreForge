@@ -9,6 +9,8 @@
 // element that no standard has. What is another standard's only gets a reference node here. The
 // bridge links it to that standard.
 
+const { referenceKindOf } = require('./referenceKindOf');
+
 // By what is cited, where the kind of edge depends on it.
 const requirementEdgeTypeByReferenceKind = {
 	element: 'REQUIRES',
@@ -18,13 +20,6 @@ const requirementEdgeTypeByReferenceKind = {
 };
 
 const idPlace = '{id}';
-
-const referenceKindOf = ({ kind, linkageStatus }) => {
-	if (kind === 'standard-wholesale') {
-		return 'standardWholesale';
-	}
-	return kind === 'element' && linkageStatus === 'orphan' ? 'orphan' : kind;
-};
 
 // The registry says how a standard's short identifiers are written out. The node's ID has the short
 // form, and what it cites is the long one, so that both ways to write it are one node.

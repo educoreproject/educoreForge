@@ -181,7 +181,7 @@ const moduleFunction =
 					return;
 				}
 				if (answer.published) {
-					callback(`${doing}: it is published`);
+					callback(`${doing}: it is published, so it can't be deleted`);
 					return;
 				}
 				attemptTransaction({ database, doing, work: deleteBoth }, callback);

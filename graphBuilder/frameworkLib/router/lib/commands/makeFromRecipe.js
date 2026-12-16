@@ -5,7 +5,7 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const { runAtMost } = require('../../../runAtMost');
-const { makeGraph } = require('../makeGraph');
+const { checkDocker, makeGraph } = require('../makeGraph');
 const { findManifestId } = require('../findWholeIds');
 const { checkRecipe } = require('../checkRecipe');
 const { readRecipe } = require('../recipe/readRecipe');
@@ -64,6 +64,13 @@ const moduleFunction =
 			const { recipe, baseBlockRefIdByStandardKey } = args;
 			const localCallback = (err, pairingListList) => next(err, { ...args, pairingListList });
 			checkRecipe({ recipe, baseBlockRefIdByStandardKey, callPlugin, listPlugins }, localCallback);
+		});
+
+		// --------------------------------------------------
+		// CAN A GRAPH BE MADE?
+
+		taskList.push((args, next) => {
+			checkDocker({ replay: toolByName.replay, graphIsWanted: replay }, (err) => next(err, args));
 		});
 
 		// --------------------------------------------------

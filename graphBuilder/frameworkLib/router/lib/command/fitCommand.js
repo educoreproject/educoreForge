@@ -4,6 +4,7 @@
 // What fits no row is refused by the name of what is wrong.
 
 const { commandList, valueTypeByName } = require('../../commandTable.json');
+const { explainUnknownSwitch, explainUnknownValue } = require('./explainUnknownName');
 
 // --------------------------------------------------
 // THE VALUES
@@ -37,13 +38,20 @@ const readValue = ({ valueName, given }) => {
 // --------------------------------------------------
 // THE ROWS
 
-const switchNameSet = new Set(
-	commandList.flatMap(({ knownBySwitch, allowedSwitchList }) => [knownBySwitch, ...allowedSwitchList]).filter(Boolean),
-);
+const knownNames = {
+	switchNameList: [
+		...new Set(commandList.flatMap(({ knownBySwitch, allowedSwitchList }) => [knownBySwitch, ...allowedSwitchList])),
+	].filter(Boolean),
+	valueNameList: Object.keys(valueTypeByName),
+};
 
 const listUnknownNames = ({ switchNameList, valueNameList }) => [
-	...switchNameList.filter((name) => !switchNameSet.has(name)).map((name) => `there is no switch -${name}`),
-	...valueNameList.filter((name) => !valueTypeByName[name]).map((name) => `there is no value --${name}`),
+	...switchNameList
+		.filter((name) => !knownNames.switchNameList.includes(name))
+		.map((name) => explainUnknownSwitch({ name, ...knownNames })),
+	...valueNameList
+		.filter((name) => !knownNames.valueNameList.includes(name))
+		.map((name) => explainUnknownValue({ name, ...knownNames })),
 ];
 
 const isKnownBy = ({ row, switchNameList, fileList }) =>
@@ -118,4 +126,4 @@ const fitCommand = ({ switches, values, fileList }) => {
 		: { err: rowList[0].misfitList.join('; ') };
 };
 
-module.exports = { fitCommand };
+module.exports = { fitCommand, knownNames };

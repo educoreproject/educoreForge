@@ -3,13 +3,9 @@
 // Writes the document of one use case again, from its node and what that leads to. What the
 // document doesn't have is undefined.
 
-const relationships = require('../graph/relationships.json');
+const { relationshipByEdgeType } = require('./relationshipByEdgeType');
 const { rebuildScenario } = require('./rebuildScenario');
 
-const { fileNote, ...relationshipTable } = relationships;
-const relationshipByEdgeType = Object.fromEntries(
-	Object.entries(relationshipTable).map(([relationship, { edgeType }]) => [edgeType, relationship]),
-);
 const requirementEdgeTypeList = ['REQUIRES', 'REQUIRES_STANDARD', 'REQUIRES_ORPHAN', 'REQUIRES_ARTIFACT'];
 
 const rebuildSubject = ({ found: { edge, target }, rebuilders }) => {

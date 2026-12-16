@@ -112,6 +112,15 @@ checkEqual(
 	['case|uc:send|/scenario/0/story/actor|"actor:thief"'],
 );
 
+checkEqual(
+	'an edge back from a use case that nobody named',
+	findNew({
+		nodeList: [...nodeList, makeNode('uc:burn', 'DmeUseCase', {})],
+		edgeList: edgeList.map((edge) => (edge.edgeType === 'CHILD' ? { ...edge, fromStableId: 'uc:burn' } : edge)),
+	}).filter((statementKey) => !statementKey.startsWith('case|uc:burn|')),
+	['unread|edge|uc:burn CHILD uc:send|edgeOrigin|"derivedInverse"'],
+);
+
 checkEqual('the values of a document', listValues({ value: { 'a/b': [1, { c: null }], d: [], e: undefined } }), [
 	{ pointer: '/a~1b/0', value: 1 },
 	{ pointer: '/a~1b/1/c', value: null },

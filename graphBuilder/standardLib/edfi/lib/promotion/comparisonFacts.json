@@ -1,6 +1,6 @@
 {
 	"comparisonVersion": "edfi-metaed-and-descriptors-1",
-	"comparisonLimitText": "Everything that the MetaEd files say of a construct, a property, an option and a listed member, and every field of the descriptor files' records, each as one statement. Runs of spaces and line ends in a text count as one space, except in the text of an option, which is compared as written. A property's own name is taken from the graph's name without the role before it. Not compared are the order of declarations, comments, the kind of construct that a domain or an interchange writes before a member's name, and the file and line that each came from. Nor are edges compared, except those to members: the others repeat what the nodes say.",
+	"comparisonLimitText": "Everything that the MetaEd files say of a construct, a property, an option and a listed member, and every field of the descriptor files' records, each as one statement. Runs of spaces and line ends in a text count as one space, except in the text of an option, which is compared as written. A property's own name is taken from the graph's name without the role before it. Not compared are the order of declarations, comments, the kind of construct that a domain or an interchange writes before a member's name, and the file and line that each came from. The edges are compared too: what is part of what, the members, and which construct a property, a subclass, an extension or a subdomain names, by its kind and name.",
 	"omittedKindList": [],
 	"omissionText": ""
 }

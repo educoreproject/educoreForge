@@ -3,7 +3,7 @@
 // Makes a stored, published manifest again from its own blocks. It writes: give it a copy of the database.
 //
 //     node devTools/benchTests/remakeManifest.js --databaseFilePath=<copy> --publishedAddressFilePath=<file>
-//         --manifestId=<a published manifest> --listedBlockId=<one of its blocks>
+//         --manifestId=<a published manifest> --listedBlockId=<one of its blocks>, both whole
 
 const assert = require('assert');
 const commandLineParser = require('qtools-parse-command-line');
@@ -41,7 +41,7 @@ addStep('the stores are open', (args, next) => {
 });
 
 addStep('show: what it has, and what is newer', ({ run }, next) => {
-	run({ actionName: 'showManifest', manifestId: manifestId.slice(0, 8) }, (err, shown) => {
+	run({ actionName: 'showManifest', manifestId }, (err, shown) => {
 		if (err) {
 			next(err);
 			return;
@@ -108,7 +108,7 @@ addStep('the new one can be deleted, and the published one cannot', ({ run, back
 			assert.match(refusal, /published/);
 			run({ actionName: 'list' }, (listErr, { manifestList }) => {
 				assert.ok(!manifestList.some((oneManifest) => oneManifest.manifestId === backwards.manifestId));
-				assert.ok(manifestList.some((oneManifest) => oneManifest.manifestId.startsWith(manifestId)));
+				assert.ok(manifestList.some((oneManifest) => oneManifest.manifestId === manifestId));
 				next(listErr);
 			});
 		});

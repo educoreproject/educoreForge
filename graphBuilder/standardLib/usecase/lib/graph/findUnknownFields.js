@@ -3,7 +3,16 @@
 // Finds the fields that the graph has no place for: findUnknownFields({ found, kind, place }) gives
 // a fault for each. A new version of the format could add one, and it would be lost without a word.
 
-const { fieldTableByKind } = require('./fields.json');
+const { fieldTableByKind, citationFieldListByReferenceKind } = require('./fields.json');
+const { referenceKindOf } = require('./referenceKindOf');
+
+// What can be said of a citation depends on what it cites. A kind that nobody knows is a fault elsewhere.
+const findUnknownCitationFields = ({ citation, place }) => {
+	const fieldList = citationFieldListByReferenceKind[referenceKindOf(citation)] || Object.keys(citation);
+	return Object.keys(citation)
+		.filter((fieldName) => !fieldList.includes(fieldName))
+		.map((fieldName) => `${place}.${fieldName}: a field that the graph has no place for`);
+};
 
 const findUnknownFields = ({ found, kind, place }) => {
 	if (Array.isArray(found)) {
@@ -11,6 +20,9 @@ const findUnknownFields = ({ found, kind, place }) => {
 	}
 	if (found === null || typeof found !== 'object') {
 		return [];
+	}
+	if (kind === 'citation') {
+		return findUnknownCitationFields({ citation: found, place });
 	}
 	return Object.entries(found).flatMap(([fieldName, fieldValue]) => {
 		const kindOfField = fieldTableByKind[kind][fieldName];

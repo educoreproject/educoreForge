@@ -139,8 +139,10 @@ const askMissing = (
 
 	taskList.push((args, next) => {
 		const { estimatedList } = args;
-		const missingText = `${pairingName}: ${estimatedList.length} questions have no saved answer. They would cost at most $${sumMost(estimatedList).toFixed(4)}`;
-		if (spendGuard.getTotals().spendLimit === 0) {
+		const mostDollars = sumMost(estimatedList);
+		const missingText = `${pairingName}: ${estimatedList.length} questions have no saved answer. They would cost at most $${mostDollars.toFixed(4)}`;
+		// A judge that costs nothing may be asked all the same.
+		if (spendGuard.getTotals().spendLimit === 0 && mostDollars > 0) {
 			const firstText = estimatedList
 				.slice(0, namedInErrorCount)
 				.map(({ subjectStableId }) => subjectStableId)

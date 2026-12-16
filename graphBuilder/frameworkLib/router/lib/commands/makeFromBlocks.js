@@ -6,7 +6,7 @@ const crypto = require('crypto');
 
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
-const { makeGraph } = require('../makeGraph');
+const { checkDocker, makeGraph } = require('../makeGraph');
 const { findWholeIds, findManifestId } = require('../findWholeIds');
 
 const shortLength = 8;
@@ -39,6 +39,13 @@ const moduleFunction =
 		taskList.push((args, next) => {
 			const localCallback = (err, manifestId) => next(err, { ...args, manifestId });
 			findManifestId({ stores, shortId: command.manifestId }, localCallback);
+		});
+
+		// --------------------------------------------------
+		// CAN A GRAPH BE MADE?
+
+		taskList.push((args, next) => {
+			checkDocker({ replay: toolByName.replay, graphIsWanted: replay }, (err) => next(err, args));
 		});
 
 		// --------------------------------------------------

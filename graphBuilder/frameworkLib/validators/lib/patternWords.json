@@ -1,0 +1,9 @@
+{
+	"fileNote": "What a pattern asks for, in words a person can follow. A pattern that isn't here is shown as it is.",
+	"wordsByPattern": {
+		"^[a-z][a-z0-9]*$": "small letters and digits only, beginning with a letter",
+		"^[A-Za-z][A-Za-z0-9]{0,63}$": "letters and digits only, beginning with a letter, 64 at most",
+		"^[0-9a-f]{8,64}$": "an ID, or its first 8 characters or more, in small letters",
+		"\\S": "more than blanks"
+	}
+}

@@ -37,8 +37,10 @@ const graph = {
 		makeEdge('base/class HAS_PRIMARY_CONCEPT Person', ofRow({ guideClassName: 'One', guidePageNumber: 24 })),
 		makeEdge('base/day HAS_EVENT_DATE_CONCEPT Person', ofDate(2)),
 		makeEdge('base/day HAS_EVENT_DATE_CONCEPT Event', ofDate(1)),
+		makeEdge('base HAS_LAYER layer'),
 	],
 	endpointByStableId: new Map([
+		['base', makeNode({ stableId: 'base' })],
 		['base/class', makeNode({ stableId: 'base/class', cedsId: 'C1' })],
 		['base/day', makeNode({ stableId: 'base/day', cedsId: 'P1' })],
 	]),

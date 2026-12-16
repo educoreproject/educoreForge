@@ -5,7 +5,12 @@
 // Such a list can name an element, and then it says again what the sheet says of that element. The
 // element has its options already, so the list gets no node. But it must say the same.
 
+const { listUnknownFields } = require('./listUnknownFields');
 const stableIds = require('./stableIds');
+
+const optionSetFieldList = ['cedsElementName', 'values'];
+const ownValueFieldList = ['code', 'name', 'description'];
+const restatedValueFieldList = ['code', 'name'];
 
 const makeDeclaredOptionSets = ({ optionSetByName, elementList, graphKit, vocabulary }) => {
 	const { rootStableId } = graphKit;
@@ -50,14 +55,27 @@ const makeDeclaredOptionSets = ({ optionSetByName, elementList, graphKit, vocabu
 		);
 	};
 
+	const listUnknownOfSet = ([optionSetName, optionSet]) => {
+		const place = `optionSets.${optionSetName}`;
+		const knownNameList = optionSet.cedsElementName ? restatedValueFieldList : ownValueFieldList;
+		return [
+			...listUnknownFields({ found: optionSet, knownNameList: optionSetFieldList, place }),
+			...optionSet.values.flatMap((optionValue, index) =>
+				listUnknownFields({ found: optionValue, knownNameList, place: `${place}.values[${index}]` }),
+			),
+		];
+	};
+
 	const [restatedList, ownList] = [true, false].map((isRestated) =>
 		Object.entries(optionSetByName).filter(([, { cedsElementName }]) => Boolean(cedsElementName) === isRestated),
 	);
 	ownList.forEach(makeOptionSet);
 
-	return restatedList
+	const unknownFieldFaultList = Object.entries(optionSetByName).flatMap(listUnknownOfSet);
+	const contradictionFaultList = restatedList
 		.filter(([, optionSet]) => !saysTheSame(optionSet))
 		.map(([optionSetName, { cedsElementName }]) => `optionSets.${optionSetName}: its options aren't those of the element ${cedsElementName} in the sheet`);
+	return [...unknownFieldFaultList, ...contradictionFaultList];
 };
 
 module.exports = { makeDeclaredOptionSets };

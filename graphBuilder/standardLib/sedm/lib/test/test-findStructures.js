@@ -95,7 +95,7 @@ checkEqual(
 	'what the profile does not know, at every depth',
 	find({ news: [], post: { stamps: [], price: 3 }, boxes: [{ number: 1, name: 'Big', weight: 2 }] }).faultList,
 	['the structures: news', 'post: price', 'boxes[0]: weight'].map((text) =>
-		text.replace(/: (.+)$/, ": structuresProfile.json doesn't say what $1 is"),
+		text.replace(/: (.+)$/, ": nothing says what $1 is"),
 	),
 );
 

@@ -58,16 +58,14 @@
 			"produces": "citation",
 			"resources": "resource"
 		},
-		"citation": {
-			"kind": "",
-			"ref": "",
-			"identifier": "",
-			"name": "",
-			"role": "",
-			"standard": "",
-			"linkageStatus": "",
-			"origin": ""
-		},
 		"keyConcept": { "term": "", "definition": "" }
+	},
+	"citationFieldListByReferenceKind": {
+		"element": ["kind", "standard", "identifier", "name", "role", "linkageStatus"],
+		"orphan": ["kind", "standard", "identifier", "name", "role", "linkageStatus"],
+		"standardWholesale": ["kind", "standard", "name", "role", "linkageStatus"],
+		"intermediate": ["kind", "identifier", "name", "role", "linkageStatus"],
+		"artifact": ["kind", "identifier", "name", "origin", "role", "linkageStatus"],
+		"subject": ["kind", "ref", "name", "role", "linkageStatus"]
 	}
 }

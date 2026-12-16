@@ -1,10 +1,19 @@
 {
-	"fileNote": "All from nothing, on a copy made with -withoutBlocks: whatever is there afterwards, the run made. Use a fresh copy each time. No older block is there to keep, so the bridge's ID is not the gold's. The graph is asked the four questions. One refuses: CTDL's source can't be rebuilt while CTDL has no promotion.js. The second step must find every block and the manifest saved.",
+	"fileNote": "All from nothing, on a copy made with -withoutBlocks: whatever is there afterwards, the run made. Use a fresh copy each time. No older block is there to keep, so the bridge's ID is not the gold's. The graph is asked the four questions, and all must pass. The second step must find every block and the manifest saved.",
 	"stepList": [
 		{
 			"what": "forge two standards, bridge them and make the graph, from an empty database",
-			"request": { "switches": { "replay": true }, "fileList": ["test/samples/recipes/caseCtdl.json"] },
-			"askGraph": ["devTools/benchTests/askFourQuestions.js", "--expectRefused=rebuiltSources"],
+			"request": {
+				"switches": {
+					"replay": true
+				},
+				"fileList": [
+					"recipes/caseCtdl.json"
+				]
+			},
+			"askGraph": [
+				"devTools/benchTests/askFourQuestions.js"
+			],
 			"expected": {
 				"alreadySaved": false,
 				"memberCount": 3,
@@ -15,23 +24,56 @@
 						"nodeCount": 547,
 						"edgeCount": 796
 					},
-					{ "standardKey": "ctdl", "alreadySaved": false, "nodeCount": 16127, "edgeCount": 150777 }
+					{
+						"standardKey": "ctdl",
+						"alreadySaved": false,
+						"nodeCount": 16127,
+						"edgeCount": 150777
+					}
 				],
 				"pairingList": [
-					{ "alreadySaved": false, "keptOlderBlock": false, "savedAnswerCount": 201, "askedCount": 0, "edgeCount": 30 }
+					{
+						"alreadySaved": false,
+						"keptOlderBlock": false,
+						"savedAnswerCount": 201,
+						"askedCount": 0,
+						"edgeCount": 30
+					}
 				],
-				"spend": { "spentDollars": 0, "heldDollars": 0 },
-				"graph": { "nodeCount": 16674, "edgeCount": 151603 }
+				"spend": {
+					"spentDollars": 0,
+					"heldDollars": 0
+				},
+				"graph": {
+					"nodeCount": 16674,
+					"edgeCount": 151603
+				}
 			}
 		},
 		{
 			"what": "the same once more makes the same, and saves nothing",
-			"request": { "fileList": ["test/samples/recipes/caseCtdl.json"] },
+			"request": {
+				"fileList": [
+					"recipes/caseCtdl.json"
+				]
+			},
 			"changesNothing": true,
 			"expected": {
 				"alreadySaved": true,
-				"standardList": [{ "alreadySaved": true }, { "alreadySaved": true }],
-				"pairingList": [{ "alreadySaved": true, "edgeCount": 30 }]
+				"standardList": [
+					{
+						"alreadySaved": true
+					},
+					{
+						"alreadySaved": true
+					}
+				],
+				"pairingList": [
+					{
+						"alreadySaved": true,
+						"edgeCount": 30
+					}
+				]
 			}
 		}
 	]

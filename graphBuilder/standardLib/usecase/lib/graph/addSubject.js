@@ -48,7 +48,7 @@ const addSubject = ({ document, caseStableId, caseName, sourceFileName, draft, a
 		addOwn({ citationList: governs, edgeType: 'GOVERNS', listName: 'governs' });
 	}
 
-	return { stableId, tokenList: [stableId, definition.name] };
+	return { stableId, tokenList: [stableId, definition.name].filter(Boolean) };
 };
 
 module.exports = { addSubject };

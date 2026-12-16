@@ -7,16 +7,16 @@ const { everywhere, propertyNameListByLabel, edgePropertyNameListByEdgeType } = 
 
 const sayUnread = (...partList) => ({ statementKey: ['unread', ...partList].join('|'), statement: {} });
 
-const listUnread = ({ nodeList, edgeList, readNameListByLabel, findLabel, stableUriPropertyName }) => {
-	const listOfProperties = ({ place, propertyByName, knownNames }) =>
-		Object.entries(propertyByName)
-			.filter(([propertyName]) => !knownNames.has(propertyName))
-			.map(([propertyName, found]) => sayUnread(place, propertyName, JSON.stringify(found)));
+const listUnreadProperties = ({ place, propertyByName, knownNames }) =>
+	Object.entries(propertyByName)
+		.filter(([propertyName]) => !knownNames.has(propertyName))
+		.map(([propertyName, found]) => sayUnread(place, propertyName, JSON.stringify(found)));
 
-	const ofNode = ({ stableId, labels, propertyByName }) => {
+const listUnreadNodeProperties = ({ nodeList, readNameListByLabel, findLabel, stableUriPropertyName }) =>
+	nodeList.flatMap(({ stableId, labels, propertyByName }) => {
 		const label = findLabel(labels);
 		return label
-			? listOfProperties({
+			? listUnreadProperties({
 					place: stableId,
 					propertyByName,
 					knownNames: new Set([
@@ -27,17 +27,15 @@ const listUnread = ({ nodeList, edgeList, readNameListByLabel, findLabel, stable
 					]),
 				})
 			: [sayUnread(stableId)];
-	};
+	});
 
-	const ofEdge = ({ edgeType, fromStableId, toStableId, propertyByName = {} }) => {
+const listUnreadEdgeProperties = ({ edgeList }) =>
+	edgeList.flatMap(({ edgeType, fromStableId, toStableId, propertyByName = {} }) => {
 		const place = `${fromStableId} ${edgeType} ${toStableId}`;
 		const knownNameList = edgePropertyNameListByEdgeType[edgeType];
 		return knownNameList
-			? listOfProperties({ place, propertyByName, knownNames: new Set(['provenanceTier', ...knownNameList]) })
+			? listUnreadProperties({ place, propertyByName, knownNames: new Set(['provenanceTier', ...knownNameList]) })
 			: [sayUnread(place)];
-	};
+	});
 
-	return [...nodeList.flatMap(ofNode), ...edgeList.flatMap(ofEdge)];
-};
-
-module.exports = { listUnread, sayUnread };
+module.exports = { listUnreadNodeProperties, listUnreadEdgeProperties, sayUnread };
