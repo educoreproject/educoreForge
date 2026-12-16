@@ -14,14 +14,14 @@ const checkByName = {
 //
 //     gives { checkList: [{ checkName, passed, reasonList }], noteList, changedMemberList, roundTripList }
 const askChecks =
-	({ graphAccess, callPlugin, settings, validateGraph }) =>
+	({ graphAccess, callPlugin, standardKeyList, settings, validateGraph }) =>
 	({ checkNameList, ...question }, callback) => {
 		const { xLog } = process.global;
 		const taskList = new taskListPlus();
 
 		checkNameList.forEach((checkName) => {
 			taskList.push((args, next) => {
-				const request = { ...question, graphAccess, callPlugin, settings, validateGraph };
+				const request = { ...question, graphAccess, callPlugin, standardKeyList, settings, validateGraph };
 				checkByName[checkName](request, (err, answer) => {
 					if (err) {
 						next(err);
@@ -29,7 +29,7 @@ const askChecks =
 					}
 					const { reasonList, ...found } = answer;
 					const passed = reasonList.length === 0;
-					xLog.status(`${checkName}: ${passed ? 'passed' : `${reasonList.length} reasons against`}`);
+					xLog.status(`${checkName}: ${passed ? 'passed' : `refused, for ${reasonList.length} reasons: ${reasonList.slice(0, 3).join('; ')}`}`);
 					next('', { ...args, ...found, checkList: [...args.checkList, { checkName, passed, reasonList }] });
 				});
 			});

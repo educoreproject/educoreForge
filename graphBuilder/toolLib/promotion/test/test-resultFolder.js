@@ -7,6 +7,9 @@ const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { openResultFolder } = require('../lib/resultFolder');
 const { checkEqual, checkIncludes, checkTrue, finish } = require('../../../test/testKit');
 
+const statusList = [];
+process.global = { xLog: { status: (text) => statusList.push(text) } };
+
 const promotionResultFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'resultFolder-'));
 const settings = { promotion: { promotionResultFolder } };
 const newGraphName = 'DEMO_pets';
@@ -54,10 +57,23 @@ taskList.push((args, next) => {
 });
 taskList.push((args, next) => {
 	openResultFolder({ settings, newGraphName }, (err) => {
-		checkIncludes('a name that is taken', err, 'there is a result folder for DEMO_pets already');
+		checkIncludes('a gold that is gone keeps its folder', err, `Move it away first: ${namedPath}`);
 		next('', args);
 	});
 });
+// of a graph that may be torn down, it is moved aside
+taskList.push((args, next) => {
+	const leftoverPath = path.join(promotionResultFolder, 'leftoverTest');
+	const ownSettings = { promotion: { promotionResultFolder: leftoverPath } };
+	fs.mkdirSync(path.join(leftoverPath, newGraphName), { recursive: true });
+	openResultFolder({ settings: ownSettings, newGraphName, mayMoveLeftover: true }, (err) => {
+		checkEqual('the leftover no longer has the name', fs.readdirSync(leftoverPath), ['refused']);
+		checkIncludes('it is kept', fs.readdirSync(path.join(leftoverPath, 'refused')).join(), 'DEMO_pets-leftover-');
+		checkIncludes('and the person is told', statusList.join(), 'DEMO_pets-leftover-');
+		next(err, args);
+	});
+});
+
 taskList.push((args, next) => {
 	args.resultFolder.giveNameBack((err) => {
 		checkEqual('the name is free again', fs.existsSync(namedPath), false);

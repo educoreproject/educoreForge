@@ -1,12 +1,5 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-
-const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-
-const noOldGold = 'none';
-
 // --------------------------------------------------
 // THE THREE PARTS
 
@@ -22,6 +15,15 @@ const findMissingNames = ({ graphFacts, oldGold, leftOutList }) => {
 			.map(({ name, what }) => `the ${what} ${name} is in ${oldGold.graphName} and not here`),
 		...leftOutList.filter((name) => hereList.includes(name)).map((name) => `${name} is in leftOutList, and it is here`),
 	];
+};
+
+// With no old gold to say what there must be, it is every standard this program knows. A graph of some of them is no gold.
+const findUnforgedStandards = ({ graphFacts, standardKeyList }) => {
+	const hereList = graphFacts.standardRootList.map(({ standardKey }) => standardKey);
+	const missingList = standardKeyList.filter((standardKey) => !hereList.includes(standardKey));
+	return missingList.length === 0
+		? []
+		: [`a gold has every standard, and ${missingList.length} aren't here: ${missingList.join(', ')}`];
 };
 
 const findMissingBlocks = ({ memberList }) => {
@@ -56,38 +58,15 @@ const listChangedMembers = ({ memberList, oldGold }) => {
 // --------------------------------------------------
 // THE CHECK
 
-// The old gold needn't be running: its result folder says what it held.
-const readOldGold = ({ settings, replacesGraphName }, callback) => {
-	if (replacesGraphName === noOldGold) {
-		callback('', { graphName: noOldGold, standardNameList: [], hubNameList: [], memberList: [] });
-		return;
-	}
-	const filePath = path.join(settings.promotion.promotionResultFolder, replacesGraphName, 'promotionCheck.json');
-	fs.readFile(filePath, 'utf8', (readError, text) => {
-		if (readError) {
-			callback(`${moduleName}: what ${replacesGraphName} held isn't known: ${readError.message}`);
-			return;
-		}
-		callback('', JSON.parse(text));
-	});
-};
-
-const nothingMissing = ({ graphFacts, settings, replacesGraphName, leftOutList }, callback) => {
-	readOldGold({ settings, replacesGraphName }, (err, oldGold) => {
-		if (err) {
-			callback(err);
-			return;
-		}
-		const hasOldGold = replacesGraphName !== noOldGold;
-		callback('', {
-			reasonList: [
-				...findMissingNames({ graphFacts, oldGold, leftOutList }),
-				...findMissingBlocks(graphFacts),
-				...findLeftOutLinks(graphFacts),
-			],
-			noteList: hasOldGold ? [] : ['there was no old gold to compare with'],
-			changedMemberList: hasOldGold ? listChangedMembers({ memberList: graphFacts.memberList, oldGold }) : [],
-		});
+const nothingMissing = ({ graphFacts, oldGold, leftOutList, standardKeyList }, callback) => {
+	callback('', {
+		reasonList: [
+			...(oldGold ? findMissingNames({ graphFacts, oldGold, leftOutList }) : findUnforgedStandards({ graphFacts, standardKeyList })),
+			...findMissingBlocks(graphFacts),
+			...findLeftOutLinks(graphFacts),
+		],
+		noteList: oldGold ? [] : ['there was no old gold to compare with'],
+		changedMemberList: oldGold ? listChangedMembers({ memberList: graphFacts.memberList, oldGold }) : [],
 	});
 };
 

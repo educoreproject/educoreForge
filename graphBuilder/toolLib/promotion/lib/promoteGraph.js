@@ -3,6 +3,7 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { askChecks } = require('./askChecks');
 const { findKind, findRequestFault } = require('./graphKinds');
+const { readOldGold } = require('./readOldGold');
 const { readGraphFacts } = require('./readGraphFacts');
 const { openResultFolder } = require('./resultFolder');
 const { writePromotion } = require('./writePromotion');
@@ -14,7 +15,7 @@ const notPassed = 'skipRestOfPipe';
 // Asks a graph everything its new name promises, and gives it the name if every answer is right. A graph that fails isn't
 // touched.
 const promoteGraph =
-	({ callPlugin, graphAccess, settings, validateGraph }) =>
+	({ callPlugin, standardKeyList, graphAccess, settings, validateGraph }) =>
 	({ graphName, newGraphName, replacesGraphName, leftOutList = [] }, callback) => {
 		const { xLog } = process.global;
 		const taskList = new taskListPlus();
@@ -27,7 +28,7 @@ const promoteGraph =
 		// THE REQUEST
 
 		taskList.push((args, next) => {
-			const fault = findRequestFault({ graphName, newGraphName, replacesGraphName });
+			const fault = findRequestFault({ graphName, newGraphName, replacesGraphName, leftOutList });
 			next(fault, { ...args, newKind: findKind({ graphName: newGraphName }) });
 		});
 
@@ -39,7 +40,17 @@ const promoteGraph =
 		});
 
 		taskList.push((args, next) => {
-			openResultFolder({ settings, newGraphName }, (err, resultFolder) => next(err, { ...args, resultFolder }));
+			if (!args.newKind.checkNameList.includes('nothingMissing')) {
+				next('', args);
+				return;
+			}
+			readOldGold({ settings, replacesGraphName }, (err, result) => next(err, { ...args, ...result }));
+		});
+
+		// No graph has the new name, so a folder that has it is a leftover: a promotion was stopped halfway, or the graph is gone.
+		taskList.push((args, next) => {
+			const mayMoveLeftover = args.newKind.mayBeTornDown;
+			openResultFolder({ settings, newGraphName, mayMoveLeftover }, (err, resultFolder) => next(err, { ...args, resultFolder }));
 		});
 
 		// --------------------------------------------------
@@ -57,11 +68,11 @@ const promoteGraph =
 		});
 
 		taskList.push((args, next) => {
-			const { graphFacts, newKind, resultFolder } = args;
+			const { graphFacts, newKind, oldGold, resultFolder } = args;
 			const { checkNameList } = newKind;
 			const { writeRoundTrip } = resultFolder;
-			const question = { checkNameList, graphHandle, graphFacts, replacesGraphName, leftOutList, writeRoundTrip };
-			askChecks({ graphAccess, callPlugin, settings, validateGraph })(question, (err, answer) => next(err, { ...args, ...answer }));
+			const question = { checkNameList, graphHandle, graphFacts, oldGold, leftOutList, writeRoundTrip };
+			askChecks({ graphAccess, callPlugin, standardKeyList, settings, validateGraph })(question, (err, answer) => next(err, { ...args, ...answer }));
 		});
 
 		// --------------------------------------------------
