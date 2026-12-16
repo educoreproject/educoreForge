@@ -13,10 +13,10 @@ if [ "$command" = ps ] && [[ "$*" == *creationId* ]]; then
 	command=created
 fi
 answer="$FAKE_DOCKER_FOLDER/$command"
+[ -f "$answer.out" ] && cat "$answer.out"
 if [ -f "$answer.err" ]; then
 	cat "$answer.err" >&2
 	[ -f "$answer.once" ] && rm "$answer.err"
 	exit 1
 fi
-[ -f "$answer.out" ] && cat "$answer.out"
 exit 0
