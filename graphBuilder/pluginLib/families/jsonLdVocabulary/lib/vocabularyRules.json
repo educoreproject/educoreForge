@@ -1,0 +1,75 @@
+{
+	"fileNote": "What the family makes of a JSON-LD vocabulary. A statement whose name isn't in valueKindByStatementName stops the forge. A reference between two terms of the vocabulary becomes the edge its row in edgeRuleList says; 'fromTarget' means that the edge starts at the term referred to, which is then the owner. oddReferenceRuleList names references that look like slips of the publisher: they are kept on the node as they stand, and make no edge. inverseStatementNameList names those that only say again, from the other end, what another statement says.",
+	"languageTag": "en-US",
+	"termKindList": [
+		{ "entryType": "rdfs:Class", "role": "DmeClass", "noun": "classes" },
+		{ "entryType": "rdf:Property", "role": "DmeProperty", "noun": "properties" },
+		{ "entryType": "skos:ConceptScheme", "role": "DmeOptionSet", "noun": "concept schemes" },
+		{ "entryType": "skos:Concept", "role": "DmeOptionValue", "noun": "concepts" }
+	],
+	"nameStatementNameList": ["rdfs:label", "skos:prefLabel"],
+	"descriptionStatementNameList": ["dct:description", "rdfs:comment", "skos:definition"],
+	"extraDescriptionList": [
+		{ "statementName": "rdfs:comment", "propertyName": "rdfsComment" },
+		{ "statementName": "skos:definition", "propertyName": "skosDefinition" }
+	],
+	"statusRule": { "statementName": "vs:term_status", "removedPrefix": "vs:" },
+	"usageNoteStatementName": "vann:usageNote",
+	"changeHistoryStatementName": "meta:changeHistory",
+	"datatypeRule": {
+		"statementName": "schema:rangeIncludes",
+		"prefixList": ["xsd"],
+		"termIdList": ["rdf:langString", "rdf:HTML", "rdfs:Literal"]
+	},
+	"edgeRuleList": [
+		{ "role": "DmeClass", "statementName": "rdfs:subClassOf", "targetRole": "DmeClass", "edgeType": "SUBCLASS_OF", "direction": "toTarget" },
+		{ "role": "DmeProperty", "statementName": "schema:domainIncludes", "targetRole": "DmeClass", "edgeType": "HAS_PROPERTY", "direction": "fromTarget" },
+		{ "role": "DmeProperty", "statementName": "meta:targetScheme", "targetRole": "DmeOptionSet", "edgeType": "HAS_OPTION_SET", "direction": "toTarget" },
+		{ "role": "DmeProperty", "statementName": "schema:rangeIncludes", "targetRole": "DmeClass", "edgeType": "REFERENCES", "direction": "toTarget" },
+		{ "role": "DmeProperty", "statementName": "meta:targetScheme", "targetRole": "DmeClass", "edgeType": "REFERENCES", "direction": "toTarget", "edgeProperties": { "locator": "meta:targetScheme" } },
+		{ "role": "DmeProperty", "statementName": "rdfs:subPropertyOf", "targetRole": "DmeProperty", "edgeType": "SUBPROPERTY_OF", "direction": "toTarget" },
+		{ "role": "DmeProperty", "statementName": "owl:inverseOf", "targetRole": "DmeProperty", "edgeType": "INVERSE_OF", "direction": "toTarget" },
+		{ "role": "DmeOptionValue", "statementName": "skos:inScheme", "targetRole": "DmeOptionSet", "edgeType": "HAS_VALUE", "direction": "fromTarget" },
+		{ "role": "DmeOptionValue", "statementName": "skos:broader", "targetRole": "DmeOptionValue", "edgeType": "BROADER_CONCEPT", "direction": "toTarget" },
+		{ "role": "DmeOptionValue", "statementName": "skos:topConceptOf", "targetRole": "DmeOptionSet", "edgeType": "TOP_CONCEPT_OF", "direction": "toTarget" },
+		{ "role": "DmeOptionValue", "statementName": "skos:relatedMatch", "targetRole": "DmeOptionValue", "edgeType": "RELATED_CONCEPT", "direction": "toTarget" }
+	],
+	"oddReferenceRuleList": [
+		{ "role": "DmeOptionValue", "statementName": "skos:broader", "targetRole": "DmeOptionSet" },
+		{ "role": "DmeProperty", "statementName": "owl:equivalentProperty", "targetRole": "DmeClass" }
+	],
+	"inverseStatementNameList": ["meta:domainFor", "meta:hasConcept", "skos:narrower", "skos:hasTopConcept"],
+	"valueKindByStatementName": {
+		"@id": "text",
+		"@type": "text",
+		"rdfs:label": "languageMap",
+		"skos:prefLabel": "languageMap",
+		"dct:description": "languageMap",
+		"rdfs:comment": "languageMap",
+		"skos:definition": "languageMap",
+		"vann:usageNote": "languageMap",
+		"vs:term_status": "text",
+		"meta:changeHistory": "text",
+		"schema:domainIncludes": "referenceList",
+		"schema:rangeIncludes": "referenceList",
+		"meta:targetScheme": "referenceList",
+		"rdfs:subClassOf": "referenceList",
+		"skos:inScheme": "referenceList",
+		"meta:domainFor": "referenceList",
+		"meta:hasConcept": "referenceList",
+		"rdfs:subPropertyOf": "referenceList",
+		"owl:inverseOf": "referenceList",
+		"owl:equivalentClass": "referenceList",
+		"owl:equivalentProperty": "referenceList",
+		"skos:broader": "referenceList",
+		"skos:narrower": "referenceList",
+		"skos:topConceptOf": "referenceList",
+		"skos:hasTopConcept": "referenceList",
+		"skos:narrowMatch": "referenceList",
+		"skos:relatedMatch": "referenceList",
+		"skos:exactMatch": "referenceList",
+		"skos:closeMatch": "referenceList",
+		"skos:broadMatch": "referenceList",
+		"owl:sameAs": "referenceList"
+	}
+}
