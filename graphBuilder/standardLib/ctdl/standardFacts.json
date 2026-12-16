@@ -1,0 +1,47 @@
+{
+	"standardKey": "ctdl",
+	"standardSource": "CTDL",
+	"standardDisplayName": "Credential Transparency Description Language",
+	"standardKind": "dataStandard",
+	"standardFamily": "CTDL",
+	"releaseLabel": "CTDL",
+	"standardUsageTips": null,
+	"descriptionSource": "each term's dct:description, else rdfs:comment, else skos:definition (en-US) in the CTDL JSON-LD schema",
+	"nativeIdentifierPropertyName": "uri",
+	"stableUriPropertyName": "uri",
+	"stableIdPattern": {
+		"pattern": "^(ctdl:root(/embedText/[0-9a-f]{64})?|(ceterms|accommodation|actionStat|agentSector|agreementCat|alignment|array|assessMethod|assessUse|audLevel|audience|claimType|collectionCategory|compare|costType|credentialStat|creditUnit|deliveryType|financialAid|format|inputType|learnMethod|lifeCycle|logic|lrEvidence|lrMethod|lrOutcome|lrSource|orgType|pathwayType|residency|scheduleFrequency|scheduleTiming|score|serviceType|statementCat|support):[A-Za-z0-9_]+)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "ctdl:root",
+	"rootLabel": "CtdlRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": {
+		"embedTextLabel": "CtdlEmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name",
+				"description"
+			],
+			"DmeProperty": [
+				"name",
+				"description"
+			],
+			"DmeOptionSet": [
+				"name",
+				"description"
+			]
+		}
+	},
+	"defaultSnapshot": "02",
+	"sourceFileName": "ctdl-schema.json",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [
+		"foreignTermEntryList"
+	],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

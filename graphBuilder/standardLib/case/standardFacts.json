@@ -1,0 +1,44 @@
+{
+	"standardKey": "case",
+	"standardSource": "CASE",
+	"standardDisplayName": "CASE 1.1 (CASE)",
+	"standardKind": "dataStandard",
+	"standardFamily": "CASE",
+	"releaseLabel": "CASE",
+	"standardUsageTips": "CASE 1.1 is an OpenAPI 3.0 data model for publishing competency frameworks and academic standards: a CFDocument (the framework) holds CFItems (its statements), related by CFAssociations (isChildOf, exactMatchOf, …), with definitions (CFConcept, CFSubject, CFLicense, CFItemType, CFAssociationGrouping) and rubrics (CFRubric, CFRubricCriterion, CFRubricCriterionLevel). A DmeClass is a schema of components.schemas (39, named …DType as the publisher names them, including 13 empty *ExtensionDType containers and five imsx_* / Link* plumbing schemas); the CFPckg* schemas are the package forms of CFDocument, CFItem and CFAssociation, so their properties repeat those. A DmeProperty is one property of one schema. A property whose value is another schema has a REFERENCES edge to it: referenceConstruct $ref for a single value, items for an array; locator is the JSON pointer. An enum is a DmeOptionSet owned by its property; associationType is EXTENSIBLE (anyOf an enum and a pattern), and its compositionBranches says so. x_1edtechConfidentiality, x_1edtechPrivacy and x_1edtechConfidentialityNormal are 1EdTech's privacy annotations (the last two JSON lists). isRequired is the schema's required list.",
+	"descriptionSource": "each schema's and each property's OpenAPI 'description', carried verbatim from the publisher's YAML (a block scalar keeps its final newline: 39 schema and 29 property descriptions end in one): CASE publishes one for all 39 schemas and for 164 of 201 properties; the 37 properties that are a bare $ref carry none, because OpenAPI 3.0 allows no sibling of $ref. Most property descriptions end with the 1EdTech model's datatype ('Model Primitive Datatype = NormalizedString.'). Option sets and their values publish no description.",
+	"nativeIdentifierPropertyName": null,
+	"stableUriPropertyName": "caseStableId",
+	"stableIdPattern": {
+		"pattern": "^(case:root(/embedText/[0-9a-f]{64})?|case:[A-Za-z@_$][A-Za-z0-9@_$.-]*(/[A-Za-z@_$][A-Za-z0-9@_$.-]*(/enum(/[A-Za-z0-9@_$.:%-]+)?)?)?)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "case:root",
+	"rootLabel": "CaseRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": {
+		"embedTextLabel": "CaseEmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name",
+				"description"
+			],
+			"DmeProperty": [
+				"name",
+				"description"
+			],
+			"DmeOptionSet": [
+				"name"
+			]
+		}
+	},
+	"defaultSnapshot": "01",
+	"sourceFileName": "imscasev1p1_openapi3_v1p0.yaml",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

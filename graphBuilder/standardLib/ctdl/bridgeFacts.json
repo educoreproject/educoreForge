@@ -1,0 +1,15 @@
+{
+	"candidateNoun": "CTDL candidate",
+	"forbiddenPatternList": [
+		"\\b(?:ceterms|ceasn|qdata):[A-Za-z][A-Za-z0-9_]*"
+	],
+	"pairingList": [
+		{
+			"pairingName": "ctdlCedsDeclaredCorrespondence",
+			"sourceStandardKey": "ctdl",
+			"targetStandardKey": "ceds",
+			"matchBasis": "declared",
+			"discriminator": ""
+		}
+	]
+}

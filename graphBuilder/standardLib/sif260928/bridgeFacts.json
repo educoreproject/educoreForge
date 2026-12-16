@@ -1,0 +1,81 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "sif260928CedsDerivedPlugin",
+			"sourceStandardKey": "sif260928",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "Sif260928Question",
+			"subjectListFile": "bridgeData/sif260928ScopeWithoutIdentifierLeak.json",
+			"shownFieldNameList": [
+				"name",
+				"description",
+				"relativePath",
+				"contextText",
+				"instanceCount",
+				"objectNameSampleList",
+				"objectDomain"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"cedsElementId",
+				"cedsId",
+				"crossRefs",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"sectionFile": "bridgeData/objectDomainAssignment.tsv",
+			"edgesGoTo": "each instance, by HAS_INSTANCE",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "sif260928CtdlDerivedPlugin",
+			"sourceStandardKey": "sif260928",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "Sif260928Question",
+			"subjectListFile": "bridgeData/sif260928ScopeWithoutIdentifierLeak.json",
+			"shownFieldNameList": [
+				"name",
+				"description",
+				"relativePath",
+				"contextText",
+				"instanceCount",
+				"objectNameSampleList",
+				"objectDomain"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"cedsElementId",
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"edgesGoTo": "each instance, by HAS_INSTANCE",
+			"discriminator": ""
+		}
+	]
+}

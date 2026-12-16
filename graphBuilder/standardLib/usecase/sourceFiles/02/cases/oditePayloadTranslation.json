@@ -1,0 +1,258 @@
+{
+  "$explanation": "EDUcore Enhanced Cockburn v0.11 case document. VETTED 2026-12-02 under TQ's ruling Q31 (an accurate port of the author's text counts as vetted; author and vetter of record: Goodell), on the evidence of VETTING-portCheck-120226.md and CHANGES-faithfulPort-120226.md. Ported from Annex A ('EDUcore Use Case Data Package' JSON) of the ODITE proposal Google Doc 13_uis0x9uu_rLRQIMZR4UQKZWgSw6cNvUPayjCjRIgk, read 2026-12-02. The rest of the doc (executive summary, sections 1 to 12) is cited only in openIssues, where it disagrees with or widens Annex A.  [Faithful re-port by Milo (AI), 2026-12-02, authorized by TQ. It replaces the 2026-11-30 port, which a check (VETTING-portCheck-120226.md) found to have 17 faults; CHANGES-faithfulPort-120226.md lists what was done for each. Text is the author's wherever the schema has a slot for it; first-person user stories ('As X, I want to A, so that B') are recast into the schema's action and intention slots with the author's verbs and words. (1) SPECIFICATIONS PER STEP: Annex A gives every user story a specification. The v0.11 user story has no 'specifications' field, but its consumes and produces lists admit a standard-wholesale citation, so each step carries its own author's specification there, on the step the author put it: step 1 CTDLASN, step 2 CEDS, step 3 SCD, steps 4 and 5 CASE. Step 4 cites CASE under produces (it writes the CASE object); steps 1, 2, 3 and 5 cite under consumes. Each citation's role text gives the author's specification id, title, version and URL verbatim, because the schema has no version or URL field on a citation. (2) DATA ELEMENTS: only the two Annex A cites as dataDefinitionReferences: DDR-01 (ceasn:Competency, step 1) and DDR-02 (case:CFItemDType, the CASE forge's stableId for CFItem, step 4). No sourceDataRequired list: Annex A has none, and its two elements are already on their steps. No SCD element is cited, because Annex A cites none. (3) IDENTIFIERS minted into the schema's namespaces: UC-001 -> uc:odite-payload-translation; ACT-SYS-01 -> actor:odite-api-consumer; ACT-SYS-02 -> actor:odite-translation-service; US-SYS-REQ-01 (US-API-01) -> us:odite-submit-translation-request; US-SYS-VAL-02 (US-API-02) -> us:odite-validate-request; US-SYS-MAP-03 (US-API-03) -> us:odite-map-through-spine; US-SYS-SER-04 (US-API-04) -> us:odite-serialize-target; US-SYS-RES-05 (US-API-05) -> us:odite-return-translation; VD-01 -> vd:ecosystem-integration-efficiency. Annex A gives no ids for the stakeholders, trigger, preconditions, guarantees or subject; their ip:, event:, cond: and subj: ids are minted. (4) SHAPE CHANGES the schema forces: Annex A lists the ODITE Translation Service under interestedParties; it acts in steps 2 to 5, so it is an actor here, and Annex A's stakeholders are the interestedParties. personFlag false became kind system / service. Step labels and step types have no slot and are dropped. Topic TOP-01 has no slot; its name and description are carried verbatim as scope. The failed end condition has no slot (guarantee roles are success, minimum, invariant); it is carried verbatim as a second minimum guarantee, since it states what holds when the goal fails. Annex A's empty useCaseRelationships is omitted. (5) SUPPLIED BY THE PORTER, not the author, because the schema requires them: level, subject, and every actor and interested-party interest (written 'Not stated in Annex A.'); each is listed in openIssues. Beyond these, the porter's text is limited to labels that say where the author's text came from: citation role strings, resource titles, and the 'Topic TOP-01' label in scope.]",
+  "id": "uc:odite-payload-translation",
+  "shortName": "ODITE Real-Time API Payload Translation",
+  "longName": "System-to-System Synchronous Competency Object Standard Conversion",
+  "level": "user-goal",
+  "scope": "Topic TOP-01, Interoperability & Data Translation: Synchronous, machine-to-machine data object mapping across heterogeneous learning outcome standards.",
+  "openIssues": [
+    "PORT: re-ported faithfully from Annex A by Milo (AI) on 2026-12-02 and NOT vetted. The author should confirm it.",
+    "SUPPLIED BY THE PORTER, NOT THE AUTHOR (the schema requires them): level 'user-goal'; subject 'Competency object' (from Annex A's phrase 'source competency object'); the interest of both actors and of all four interested parties, each written 'Not stated in Annex A.'. The scope slot holds Annex A's topic TOP-01 verbatim, not a scope the author wrote.",
+    "SCOPE, FOR THE AUTHOR: Annex A walks one path, CTDL-ASN to CASE, and this case follows it. The executive summary says the MVP translates competency definition data between five standards, which suggests any standard to any other. Which scope does the author intend for this use case?",
+    "CTDL-ASN URL: Annex A's SPEC-01 gives https://credreg.net/ctdl/terms, the CTDL terms page. CTDL-ASN's own terms are at https://credreg.net/ctdlasn/terms, the base of Annex A's own DDR-01 URL. Carried verbatim; the author may want to correct it.",
+    "SPECIFICATION CITATIONS ON STEPS: the schema has no 'cites a specification' field on a user story, so each step's specification is a standard-wholesale citation in that step's consumes (steps 1, 2, 3, 5) or produces (step 4). In the graph that reads as CONSUMES or PRODUCES the whole standard, which says more than Annex A's 'specifications'. In particular Annex A does not say how the validation step (2) uses CEDS or how the mapping step (3) uses SCD.",
+    "A precondition says the source payload is already valid according to its source specification, yet step 2 validates it and the minimum guarantee and failed end condition handle an invalid one. Kept as the author wrote both.",
+    "ENDPOINT: Annex A writes /v1/translate (trigger) and https://educore.org/docs/api/v1/translate (RES-API-01); section 1 of the proposal writes POST /api/v1/translate. The earlier port said on 2026-11-30 that the RES-API-01 URL does not exist yet; not re-checked here.",
+    "VERSIONS: the schema has no version field (ruling Q7). Annex A's versions (CTDL-ASN 2023, CEDS NDOP, SCD 2022, CASE 1.1) are kept in each citation's role text and in the resource titles. The SCD standard in the graph is the forged working draft (scd-staging 439f092f, an EDUcore forge ruling asking the committee to cite the working revision), while Annex A cites the 2022 edition at standards.ieee.org.",
+    "DDR-02: Annex A's 'CASE CFItem Object Definition' (https://www.1edtech.org/standards/case/v1p1/CFItem) is cited by the CASE forge's stableId case:CFItemDType; whether Annex A's URL resolves was not checked.",
+    "The registry entries for CTDLASN, CASE and SCD are drafts and must be vetted with this case (resolutionRegistry-additions.json beside this file).",
+    "This file is a draft beside the case in snapshot 02 on branch odite/p4look; it has not replaced that case."
+  ],
+  "primaryActor": "actor:odite-api-consumer",
+  "actors": [
+    {
+      "actor": "API Consumer System",
+      "identifier": "actor:odite-api-consumer",
+      "kind": "system",
+      "role": "An automated external software system (e.g., LMS, Credential Registry, or LXP) initiating real-time standard transformation requests.",
+      "interest": "Not stated in Annex A."
+    },
+    {
+      "actor": "ODITE Translation Service",
+      "identifier": "actor:odite-translation-service",
+      "kind": "service",
+      "role": "The middleware translation engine responsible for receiving, validating, mapping, and returning standard-compliant data objects.",
+      "interest": "Not stated in Annex A."
+    }
+  ],
+  "interestedParties": [
+    {
+      "party": "EdTech Platform Developers",
+      "identifier": "ip:edtech-platform-developers",
+      "interest": "Not stated in Annex A."
+    },
+    {
+      "party": "LMS and LXP Software Engineers",
+      "identifier": "ip:lms-lxp-engineers",
+      "interest": "Not stated in Annex A."
+    },
+    {
+      "party": "State and Federal Education Data System Administrators",
+      "identifier": "ip:education-data-system-administrators",
+      "interest": "Not stated in Annex A."
+    },
+    {
+      "party": "Standardization Bodies (1EdTech, Credential Engine, IEEE, Ed-Fi Alliance)",
+      "identifier": "ip:standardization-bodies",
+      "interest": "Not stated in Annex A."
+    }
+  ],
+  "triggeredBy": {
+    "name": "API Consumer System sends an HTTP POST request to the ODITE `/v1/translate` endpoint containing a source competency object and specifying the target standard in the `Accept` header.",
+    "identifier": "event:odite-translation-requested"
+  },
+  "assumes": [
+    {
+      "statement": "Source JSON-LD/JSON payload is valid according to the source specification (e.g., CTDL-ASN).",
+      "identifier": "cond:odite-source-payload-valid"
+    },
+    {
+      "statement": "ODITE mapping rules engine and canonical spine schema models are fully initialized.",
+      "identifier": "cond:odite-spine-initialized"
+    }
+  ],
+  "guarantees": [
+    {
+      "role": "success",
+      "condition": {
+        "statement": "The source competency object is successfully validated, mapped onto the logical canonical spine, transformed into the target object type (e.g., 1EdTech CASE), and returned in an HTTP 200 OK response payload without loss of core semantic data.",
+        "identifier": "cond:odite-target-object-returned"
+      }
+    },
+    {
+      "role": "minimum",
+      "condition": {
+        "statement": "The ODITE service validates the inbound payload structure. If the request is invalid or unparseable, the service returns a standard HTTP 4xx/5xx error response with structured diagnostic diff details, ensuring no partial or corrupted models are generated.",
+        "identifier": "cond:odite-no-partial-object"
+      }
+    },
+    {
+      "role": "minimum",
+      "condition": {
+        "statement": "The API call fails with an HTTP error status code and detailed validation error report; no invalid object transformation is executed.",
+        "identifier": "cond:odite-failed-end-condition"
+      }
+    }
+  ],
+  "valueDrivers": [
+    {
+      "valueDriver": {
+        "title": "Ecosystem Integration Efficiency",
+        "identifier": "vd:ecosystem-integration-efficiency",
+        "motivation": "Eliminates point-to-point custom integrations by providing a unified translation API interface."
+      }
+    }
+  ],
+  "scenario": [
+    {
+      "codedNotation": "1",
+      "kind": "main",
+      "story": {
+        "identifier": "us:odite-submit-translation-request",
+        "actor": "actor:odite-api-consumer",
+        "action": "issues an HTTP POST request containing a source competency object (e.g., CTDL-ASN) and specifies the desired standard (e.g., CASE 1.1) in the Accept header",
+        "intention": "it can request a synchronous, real-time conversion",
+        "consumes": [
+          {
+            "kind": "standard-wholesale",
+            "standard": "CTDLASN",
+            "role": "Annex A SPEC-01 for this step: Credential Transparency Description Language (CTDL-ASN), version 2023, https://credreg.net/ctdl/terms"
+          },
+          {
+            "kind": "element",
+            "identifier": "ceasn:Competency",
+            "standard": "CTDLASN",
+            "name": "Competency",
+            "role": "Annex A DDR-01 for this step: CTDL-ASN Competency Entity (class), https://credreg.net/ctdlasn/terms/Competency"
+          }
+        ],
+        "resources": [
+          {
+            "url": "https://educore.org/docs/api/v1/translate",
+            "title": "ODITE Endpoint Specifications"
+          }
+        ]
+      }
+    },
+    {
+      "codedNotation": "2",
+      "kind": "main",
+      "dependsOn": [
+        "1"
+      ],
+      "story": {
+        "identifier": "us:odite-validate-request",
+        "actor": "actor:odite-translation-service",
+        "action": "parses and validates the incoming payload syntax and header constraints",
+        "intention": "invalid or unsupported transformation requests are caught immediately",
+        "consumes": [
+          {
+            "kind": "standard-wholesale",
+            "standard": "CEDS",
+            "role": "Annex A SPEC-02 for this step: Common Education Data Standards (CEDS), version NDOP, https://ceds.ed.gov/"
+          }
+        ]
+      }
+    },
+    {
+      "codedNotation": "3",
+      "kind": "main",
+      "dependsOn": [
+        "2"
+      ],
+      "story": {
+        "identifier": "us:odite-map-through-spine",
+        "actor": "actor:odite-translation-service",
+        "action": "maps the source CTDL-ASN data structure onto the internal canonical spine model and cross-walks the fields to the target CASE format (Dependency: This includes transformation rules when applicable.)",
+        "intention": "semantic alignment is maintained",
+        "consumes": [
+          {
+            "kind": "standard-wholesale",
+            "standard": "SCD",
+            "role": "Annex A SPEC-03 for this step: IEEE 1484.20.3 Standard for Shareable Competency Definitions, version 2022, https://standards.ieee.org/ieee/1484.20.3/10536/"
+          }
+        ]
+      }
+    },
+    {
+      "codedNotation": "4",
+      "kind": "main",
+      "dependsOn": [
+        "3"
+      ],
+      "story": {
+        "identifier": "us:odite-serialize-target",
+        "actor": "actor:odite-translation-service",
+        "action": "serializes the mapped model into a fully valid target object structure (e.g., CASE CFItem JSON)",
+        "intention": "the resulting payload complies with the target specification",
+        "produces": [
+          {
+            "kind": "standard-wholesale",
+            "standard": "CASE",
+            "role": "Annex A SPEC-04 for this step: 1EdTech CASE v1.1 Specification, version 1.1, https://www.1edtech.org/standards/case"
+          },
+          {
+            "kind": "element",
+            "identifier": "case:CFItemDType",
+            "standard": "CASE",
+            "name": "CFItemDType",
+            "role": "Annex A DDR-02 for this step: CASE CFItem Object Definition (class), https://www.1edtech.org/standards/case/v1p1/CFItem; cited by the CASE forge's stableId for CFItem"
+          }
+        ]
+      }
+    },
+    {
+      "codedNotation": "5",
+      "kind": "main",
+      "dependsOn": [
+        "4"
+      ],
+      "story": {
+        "identifier": "us:odite-return-translation",
+        "actor": "actor:odite-translation-service",
+        "action": "returns an HTTP 200 OK response containing the converted target object (CASE CFItem) payload to the calling system",
+        "intention": "it can consume the transformed competency data seamlessly",
+        "consumes": [
+          {
+            "kind": "standard-wholesale",
+            "standard": "CASE",
+            "role": "Annex A SPEC-04 for this step: 1EdTech CASE v1.1 Specification, version 1.1, https://www.1edtech.org/standards/case"
+          }
+        ],
+        "resources": [
+          {
+            "url": "https://educore.org/docs/api/v1/translate",
+            "title": "ODITE Endpoint Specifications"
+          }
+        ]
+      }
+    }
+  ],
+  "subject": {
+    "name": "Competency object",
+    "identifier": "subj:odite-competency-object"
+  },
+  "resources": [
+    {
+      "url": "https://docs.google.com/document/d/13_uis0x9uu_rLRQIMZR4UQKZWgSw6cNvUPayjCjRIgk/edit?tab=t.0",
+      "title": "EDUcore ODITE MVP proposal, Annex A (source of this port)"
+    },
+    {
+      "url": "https://credreg.net/ctdl/terms",
+      "title": "Credential Transparency Description Language (CTDL-ASN), version 2023 (Annex A SPEC-01, step 1)"
+    },
+    {
+      "url": "https://ceds.ed.gov/",
+      "title": "Common Education Data Standards (CEDS), version NDOP (Annex A SPEC-02, step 2)"
+    },
+    {
+      "url": "https://standards.ieee.org/ieee/1484.20.3/10536/",
+      "title": "IEEE 1484.20.3 Standard for Shareable Competency Definitions, version 2022 (Annex A SPEC-03, step 3)"
+    },
+    {
+      "url": "https://www.1edtech.org/standards/case",
+      "title": "1EdTech CASE v1.1 Specification, version 1.1 (Annex A SPEC-04, steps 4 and 5)"
+    }
+  ],
+  "orderingAsserted": true
+}

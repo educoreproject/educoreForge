@@ -1,0 +1,57 @@
+{
+	"standardKey": "pesctestscorereport1v1v0",
+	"standardSource": "PESC-TestScoreReport-1.1.0",
+	"standardDisplayName": "PESC Test Score Report v1.1.0",
+	"standardKind": "dataStandard",
+	"standardFamily": "PESC",
+	"releaseLabel": "TestScoreReport",
+	"standardUsageTips": "PESC keeps its mappings on INSTANCE nodes. A PESC element declaration (DmeProperty, the node search finds) carries no match edge; it has one occurrence (DmeInstance) per place it appears in the document, reached by HAS_INSTANCE, and the occurrences carry the mappings. They arrive as dme_find_mappings rows with direction 'outgoingViaInstance' (or rows carrying instanceGroupList / instanceCount / viaInstanceGroupList), and in dme_graph_retriever as instanceView.mappingsViaInstances. Group them by the occurrence's sectionPath, e.g. CollegeTranscript/Student/Person: present each hub concept ONCE with the document sections that hold it and the instance count, never one repeated line per instance. If different sections carry different hub concepts for the same element, say so plainly — the meaning differs by context; it is not an error. Each PESC release (College Transcript, High School Transcript, …) is its own standard with its own card.",
+	"descriptionSource": "xs:documentation: the schema component's own xs:annotation/xs:documentation text (the first non-blank one)",
+	"nativeIdentifierPropertyName": null,
+	"stableUriPropertyName": "pesctestscorereport1v1v0StableId",
+	"stableIdPattern": {
+		"pattern": "^pesctestscorereport1v1v0:[A-Za-z]+(/.+)?$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "pesctestscorereport1v1v0:root",
+	"rootLabel": "PescTestScoreReport1v1v0Root",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [
+		"DmeSupport",
+		"DmeInstance",
+		"DmeOptionSet",
+		"DmeOptionValue"
+	],
+	"embedTextFacts": {
+		"embedTextLabel": "PescTestScoreReport1v1v0EmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name",
+				"documentation"
+			],
+			"DmeProperty": [
+				"name",
+				"documentation",
+				"effectiveDocumentation",
+				"contextText"
+			],
+			"DmeOptionSet": [
+				"name",
+				"documentation"
+			]
+		}
+	},
+	"defaultSnapshot": "01",
+	"sourceFileName": null,
+	"extraSourceFileList": [
+		{
+			"inputName": "releaseManifestEntry",
+			"relativePath": "releaseManifestEntry.json"
+		}
+	],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

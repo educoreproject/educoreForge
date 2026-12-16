@@ -1,0 +1,44 @@
+{
+	"standardKey": "jedx",
+	"standardSource": "JEDx",
+	"standardDisplayName": "Jobs and Employment Data Exchange (JEDx)",
+	"standardKind": "dataStandard",
+	"standardFamily": "JEDx",
+	"releaseLabel": "JEDx",
+	"standardUsageTips": "JEDx (the Jobs and Employment Data Exchange, from the U.S. Chamber of Commerce Foundation's T3 network) is published by HR Open as four OpenAPI bundles (organizations, workers, worker compensation reports, worker paid hours reports) built from HR Open 4.3/4.5 JSON schema types. The four share one model: a DmeClass is a schema (e.g. WorkerType, OrganizationType, JobType, WorkerCompensationReportNounType), present once however many bundles use it (bundleMembership lists them); a DmeProperty is one property of one schema. A property whose value is another schema has a REFERENCES edge to it (referenceConstruct inline, inlineItems for an array, allOf/anyOf for composition). An HR Open code list (CountryCodeList, CurrencyCodeList, PayTypeCodeList, ...) is a DmeOptionSet of the root; a property that narrows one has its own option set. Inline objects that are no schema of the model are classes of their own (stableId <Owner>/<property>/inline, name <Owner>.<property>.inline). Twelve schemas are API message envelopes (*-schema_v1, ConfirmMessageType, MetaType).",
+	"descriptionSource": "each schema's and each property's JSON Schema 'description', carried verbatim: JEDx publishes one for 180 of its 191 schemas and 631 of their 665 direct properties (measured 2026-10-23). A property's description is the text written at that property, which overrides the description of the HR Open type it inlines at 16,057 sites; the type's own description stays on the type. Code-list values publish no description; enumNames, where a code list has them, are carried per value.",
+	"nativeIdentifierPropertyName": null,
+	"stableUriPropertyName": "jedxStableId",
+	"stableIdPattern": {
+		"pattern": "^(jedx:root(/embedText/[0-9a-f]{64})?|jedx:codeList/[A-Za-z@_$][A-Za-z0-9@_$.-]*(/[A-Za-z0-9@_$.:%-]+)?|jedx:[A-Za-z@_$][A-Za-z0-9@_$.-]*(/[A-Za-z0-9@_$.-]+)*(/enum(/[A-Za-z0-9@_$.:%-]+)?)?)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "jedx:root",
+	"rootLabel": "JedxRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": {
+		"embedTextLabel": "JedxEmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name",
+				"description"
+			],
+			"DmeProperty": [
+				"name",
+				"description"
+			],
+			"DmeOptionSet": [
+				"name"
+			]
+		}
+	},
+	"defaultSnapshot": "02",
+	"sourceFileName": null,
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

@@ -1,0 +1,9 @@
+{
+	"candidateNoun": "CEDS candidate",
+	"forbiddenPatternList": [
+		"P\\d{6}",
+		"C\\d{6}",
+		"NI\\d+"
+	],
+	"pairingList": []
+}

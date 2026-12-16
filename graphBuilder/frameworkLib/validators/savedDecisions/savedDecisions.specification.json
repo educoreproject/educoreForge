@@ -1,0 +1,662 @@
+{
+  "structureName": "savedDecisions",
+  "structureVersion": "1",
+  "partNameList": [
+    "header",
+    "decisionRecordList",
+    "refusalList"
+  ],
+  "headerFieldList": [
+    {
+      "fieldName": "frameworkGeneration",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "bridgeFramework-v1"
+      ]
+    },
+    {
+      "fieldName": "frameworkFingerprint",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "rendererVersion",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "bridgeName",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "pluginVersion",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "declarationDigest",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "labelTableDigest",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "remodelTableDigest",
+      "valueType": "stringOrNull",
+      "required": true,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "matchBasis",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "derived",
+        "declared",
+        "declaredNodeIdentity",
+        "declaredIdentity"
+      ]
+    },
+    {
+      "fieldName": "producerKind",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "inferred",
+        "authored"
+      ]
+    },
+    {
+      "fieldName": "judgeKind",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "predicateRule",
+      "valueType": "stringOrNull",
+      "required": true,
+      "allowedValueList": [
+        "judgeSlot-v1",
+        "categoryTable-v1",
+        null
+      ]
+    },
+    {
+      "fieldName": "judgeTemperaturePolicy",
+      "valueType": "any",
+      "required": false,
+      "fieldGroup": "judgeSettings"
+    },
+    {
+      "fieldName": "judgeMaxTokens",
+      "valueType": "any",
+      "required": false,
+      "fieldGroup": "judgeSettings"
+    },
+    {
+      "fieldName": "judgeToolSchemaSha256",
+      "valueType": "string",
+      "required": false,
+      "pattern": "^[0-9a-f]{64}$",
+      "fieldGroup": "judgeSettings"
+    },
+    {
+      "fieldName": "judgeCategoryFloorByCategory",
+      "valueType": "object",
+      "required": false,
+      "fieldGroup": "judgeSettings"
+    },
+    {
+      "fieldName": "candidateRetrieval",
+      "valueType": "objectOrNull",
+      "required": true
+    },
+    {
+      "fieldName": "subjectScopeDigest",
+      "valueType": "stringOrNull",
+      "required": true,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "sourceWindow",
+      "valueType": "any",
+      "required": true
+    },
+    {
+      "fieldName": "blindingDeclaration",
+      "valueType": "stringList",
+      "required": true
+    },
+    {
+      "fieldName": "sourceStandardName",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "sourceVersion",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "hubName",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "hubVersion",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "sourceBaseBlockRefId",
+      "valueType": "string",
+      "required": false,
+      "pattern": "^[0-9a-f]{64}$",
+      "fieldGroup": "baseBlocks"
+    },
+    {
+      "fieldName": "hubBaseBlockRefId",
+      "valueType": "string",
+      "required": false,
+      "pattern": "^[0-9a-f]{64}$",
+      "fieldGroup": "baseBlocks"
+    },
+    {
+      "fieldName": "sourceChannelDigestByKey",
+      "valueType": "object",
+      "required": true
+    },
+    {
+      "fieldName": "contentionCensus",
+      "valueType": "object",
+      "required": true
+    },
+    {
+      "fieldName": "cardinalityCensus",
+      "valueType": "object",
+      "required": true
+    },
+    {
+      "fieldName": "generation",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    }
+  ],
+  "recordFieldList": [
+    {
+      "fieldName": "abstained",
+      "valueType": "boolean",
+      "onClassificationList": [
+        "judged"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "assertingSubjectList",
+      "valueType": "stringList",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "attestationChannelList",
+      "valueType": "stringList",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "cardCollapseList",
+      "valueType": "list",
+      "onClassificationList": [
+        "judged"
+      ],
+      "requiredThere": false
+    },
+    {
+      "fieldName": "classification",
+      "valueType": "string",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true,
+      "allowedValueList": [
+        "judged",
+        "specified",
+        "orphan"
+      ]
+    },
+    {
+      "fieldName": "confidence",
+      "valueType": "numberOrNull",
+      "onClassificationList": [
+        "judged"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "filteredPoolStableIdList",
+      "valueType": "stringList",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "instanceStableIdList",
+      "valueType": "stringList",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": false
+    },
+    {
+      "fieldName": "judge",
+      "valueType": "object",
+      "onClassificationList": [
+        "judged"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "judgedReason",
+      "valueType": "stringOrNull",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "judgmentPartitionLabel",
+      "valueType": "stringOrNull",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": false
+    },
+    {
+      "fieldName": "keyPoolStableIdList",
+      "valueType": "stringList",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "lossyEcho",
+      "valueType": "boolean",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "mappingMethod",
+      "valueType": "string",
+      "onClassificationList": [
+        "judged",
+        "specified"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "neighbourTrace",
+      "valueType": "objectOrNull",
+      "onClassificationList": [
+        "judged",
+        "orphan"
+      ],
+      "requiredThere": false
+    },
+    {
+      "fieldName": "objectStableId",
+      "valueType": "stringOrNull",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "predicate",
+      "valueType": "stringOrNull",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "predicateAssertedBy",
+      "valueType": "stringOrNull",
+      "onClassificationList": [
+        "judged",
+        "specified"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "qualifiedCardStableIdList",
+      "valueType": "stringList",
+      "onClassificationList": [
+        "judged"
+      ],
+      "requiredThere": false
+    },
+    {
+      "fieldName": "reason",
+      "valueType": "string",
+      "onClassificationList": [
+        "orphan"
+      ],
+      "requiredThere": true,
+      "allowedValueList": [
+        "noCardUnderKey",
+        "noCandidate"
+      ]
+    },
+    {
+      "fieldName": "remodelApplied",
+      "valueType": "null",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "renderedPoolStableIdList",
+      "valueType": "stringList",
+      "onClassificationList": [
+        "judged"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "resolution",
+      "valueType": "stringOrNull",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true,
+      "allowedValueList": [
+        "judged",
+        "specified",
+        null
+      ]
+    },
+    {
+      "fieldName": "retrievalHitList",
+      "valueType": "list",
+      "onClassificationList": [
+        "judged",
+        "orphan"
+      ],
+      "requiredThere": false
+    },
+    {
+      "fieldName": "retrievalSeatList",
+      "valueType": "list",
+      "onClassificationList": [
+        "judged"
+      ],
+      "requiredThere": false
+    },
+    {
+      "fieldName": "retrievalVoteList",
+      "valueType": "list",
+      "onClassificationList": [
+        "judged",
+        "orphan"
+      ],
+      "requiredThere": false
+    },
+    {
+      "fieldName": "sourceDomainSuperseded",
+      "valueType": "null",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "sourceLabel",
+      "valueType": "stringOrNull",
+      "onClassificationList": [
+        "judged",
+        "specified"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "sourceLabelList",
+      "valueType": "stringList",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "sourceSideMismatch",
+      "valueType": "null",
+      "onClassificationList": [
+        "judged"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "subjectStableId",
+      "valueType": "string",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "suppliedTupleByTarget",
+      "valueType": "object",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "targetCanonicalKeyList",
+      "valueType": "stringList",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    },
+    {
+      "fieldName": "targetKey",
+      "valueType": "string",
+      "onClassificationList": [
+        "judged",
+        "specified",
+        "orphan"
+      ],
+      "requiredThere": true
+    }
+  ],
+  "judgeFieldList": [
+    {
+      "fieldName": "category",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "strong",
+        "moderate",
+        "weakButReal",
+        "none"
+      ]
+    },
+    {
+      "fieldName": "choice",
+      "valueType": "string",
+      "required": true
+    },
+    {
+      "fieldName": "judgeModel",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "judgeSummary",
+      "valueType": "object",
+      "required": false
+    },
+    {
+      "fieldName": "predicate",
+      "valueType": "string",
+      "required": false
+    },
+    {
+      "fieldName": "promptHash",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "rationale",
+      "valueType": "string",
+      "required": true,
+      "pattern": "\\S"
+    },
+    {
+      "fieldName": "rendererVersion",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    }
+  ],
+  "recordSortKeyList": [
+    "subjectStableId",
+    "objectStableId",
+    "predicate",
+    "targetKey"
+  ],
+  "warnAboveByteCount": 450000000,
+  "confidenceByCategory": {
+    "strong": 0.9,
+    "moderate": 0.7,
+    "weakButReal": 0.5
+  },
+  "ruleList": [
+    {
+      "ruleName": "threePartsInOrder",
+      "settings": {},
+      "failureMessage": "The text is one JSON object with exactly header, decisionRecordList and refusalList, in that order."
+    },
+    {
+      "ruleName": "textRewritesToItself",
+      "settings": {},
+      "failureMessage": "Writing the parsed text again must give the same characters."
+    },
+    {
+      "ruleName": "fieldGroupsAreWhole",
+      "settings": {
+        "groupNameList": [
+          "judgeSettings",
+          "baseBlocks"
+        ]
+      },
+      "failureMessage": "The fields of a group are all present or all absent."
+    },
+    {
+      "ruleName": "generationAgrees",
+      "settings": {},
+      "failureMessage": "generation must be built from the header's other fields."
+    },
+    {
+      "ruleName": "recordsAreSorted",
+      "settings": {},
+      "failureMessage": "Records are out of order."
+    },
+    {
+      "ruleName": "predicateFollowsObject",
+      "settings": {},
+      "failureMessage": "predicate is null exactly when objectStableId is null."
+    },
+    {
+      "ruleName": "abstainedFollowsChoice",
+      "settings": {},
+      "failureMessage": "abstained is true exactly when objectStableId is null and the judge's choice is NONE."
+    },
+    {
+      "ruleName": "chosenCardWasOffered",
+      "settings": {
+        "onClassificationList": [
+          "judged",
+          "specified",
+          "orphan"
+        ]
+      },
+      "failureMessage": "A chosen objectStableId must be in filteredPoolStableIdList."
+    },
+    {
+      "ruleName": "confidenceFollowsCategory",
+      "settings": {},
+      "failureMessage": "confidence does not agree with the judge's category."
+    },
+    {
+      "ruleName": "noEdgeIsMadeTwice",
+      "settings": {},
+      "failureMessage": "Two records would make the same edge."
+    }
+  ]
+}

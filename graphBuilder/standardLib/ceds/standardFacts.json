@@ -1,0 +1,55 @@
+{
+	"standardKey": "ceds",
+	"standardSource": "CEDS",
+	"standardDisplayName": "Common Education Data Standards",
+	"standardKind": "dataStandard",
+	"standardFamily": "CEDS",
+	"releaseLabel": "CEDS",
+	"standardUsageTips": "CEDS is the hub. A CEDS HubReference is a tuple: domain class + property + range [+ value], keyed by canonicalKey (the CEDS Global ID). It decomposes via HAS_CEDS_DOMAIN / HAS_CEDS_PROPERTY / HAS_CEDS_RANGE / HAS_CEDS_VALUE / HAS_CEDS_QUALIFIER; its range may be an option set, another CEDS class (a reference), or a datatype. Present a CEDS anchor as its full tuple — domain · property · range [· value], the cedsTuple field from dme_find_mappings — never as a bare Global ID: the Global ID is the tuple's durable key, not its meaning.",
+	"descriptionSource": "dc:description: the Dublin Core description literal of each term in the CEDS ontology RDF (every value carried)",
+	"nativeIdentifierPropertyName": "cedsId",
+	"stableUriPropertyName": "uri",
+	"stableIdPattern": {
+		"pattern": "^https?://\\S+$",
+		"trimmed": false
+	},
+	"rootStableIdFrom": "sourceUrl",
+	"rootLabel": "CedsOntology",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [
+		"DmeEditHistoryEntry",
+		"DmeRestriction",
+		"DmeVocabularyTerm"
+	],
+	"embedTextFacts": {
+		"embedTextLabel": "CedsEmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name",
+				"definition",
+				"description"
+			],
+			"DmeProperty": [
+				"name",
+				"definition",
+				"description",
+				"prefLabel",
+				"comment"
+			],
+			"DmeOptionSet": [
+				"name",
+				"definition",
+				"description",
+				"prefLabel",
+				"comment"
+			]
+		}
+	},
+	"defaultSnapshot": "01",
+	"sourceFileName": "CEDS-Ontology.rdf",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": "https://w3id.org/EDUcore/CEDStandards/layer/"
+}

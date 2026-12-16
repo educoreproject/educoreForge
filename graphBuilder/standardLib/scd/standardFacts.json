@@ -1,0 +1,29 @@
+{
+	"standardKey": "scd",
+	"standardSource": "SCD",
+	"standardDisplayName": "IEEE 1484.20.3 Shareable Competency Definitions (SCD), working draft",
+	"standardKind": "dataStandard",
+	"standardFamily": "SCD",
+	"releaseLabel": "SCD",
+	"standardUsageTips": "SCD is IEEE 1484.20.3 Shareable Competency Definitions, forged from the WORKING DRAFT (scd-staging 439f092f), not the 2022 published edition. A DmeClass is one of the six Clause 5 classes (CompetencyDefinition, CompetencyFramework, ResourceAssociation, Rubric, RubricCriterion, RubricCriterionLevel); a DmeProperty is one row of that class's property table, identified by class and alias, with the Definition as description and Range Includes, Ord. and Card. verbatim. Every term carries its Clause 8 IRI as termIri: where SCD reuses another standard's term (termNamespace ceasn, ceterms, ceds, dcterms, schema, dcat, adms) the IRI IS that standard's term, so the same termIri on two properties means the same term; each term node REFERENCES the DmeSupport namespace node (Table 11) its Namespace cell names. A definition that says 'See NOTE n' carries that NOTE verbatim as referencedNotes. The two DmeOptionSets are the ResourceAssociation associationType vocabulary (whose values are themselves property IRIs) and the Rubric method concept scheme.",
+	"descriptionSource": "the Clause 5 Definition cell (Tables 1 to 9; 'The definitions in tables in 5.1 through 5.6 are normative'). The Clause 8 Description cell (for a reused term, the definition published at its IRI) is carried separately as termDescription, never merged.",
+	"nativeIdentifierPropertyName": "termIri",
+	"stableUriPropertyName": "scdStableId",
+	"stableIdPattern": {
+		"pattern": "^scd:(root|namespace:[A-Za-z][A-Za-z0-9]*|[A-Za-z][A-Za-z0-9]*(/[A-Za-z][A-Za-z0-9]*(/vocab(/[A-Za-z][A-Za-z0-9]*)?)?)?)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "scd:root",
+	"rootLabel": "ScdRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": null,
+	"defaultSnapshot": "01",
+	"sourceFileName": "1484.20.3-2022.md",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

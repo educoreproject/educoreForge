@@ -1,0 +1,142 @@
+{
+  "structureName": "manifest",
+  "structureVersion": "1",
+  "manifestFieldList": [
+    {
+      "fieldName": "manifestId",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "name",
+      "valueType": "string",
+      "required": true,
+      "pattern": "\\S"
+    },
+    {
+      "fieldName": "description",
+      "valueType": "string",
+      "required": true,
+      "pattern": "\\S"
+    },
+    {
+      "fieldName": "recipeName",
+      "valueType": "string",
+      "required": true,
+      "pattern": "\\S"
+    },
+    {
+      "fieldName": "recipeHash",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "recipeFileName",
+      "valueType": "string",
+      "required": false
+    },
+    {
+      "fieldName": "basedOnManifestId",
+      "valueType": "string",
+      "required": false,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "createdAt",
+      "valueType": "string",
+      "required": false
+    }
+  ],
+  "memberFieldList": [
+    {
+      "fieldName": "schemaBlockRefId",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "position",
+      "valueType": "wholeNumber",
+      "required": true
+    },
+    {
+      "fieldName": "description",
+      "valueType": "string",
+      "required": true,
+      "pattern": "\\S"
+    },
+    {
+      "fieldName": "producedByRecipeName",
+      "valueType": "string",
+      "required": false
+    },
+    {
+      "fieldName": "blockType",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "standardBase",
+        "layer",
+        "relationship"
+      ]
+    },
+    {
+      "fieldName": "subject",
+      "valueType": "string",
+      "required": true,
+      "pattern": "\\S"
+    },
+    {
+      "fieldName": "requiredSchemaBlockRefIdList",
+      "valueType": "stringList",
+      "required": false,
+      "memberPattern": "^[0-9a-f]{64}$"
+    }
+  ],
+  "firstMemberRuleList": [
+    {
+      "ruleName": "ontologyFirst",
+      "standardKey": "educoredmeontology",
+      "reason": "The EDUcore ontology's nodes name the terms the other standards use."
+    }
+  ],
+  "ruleList": [
+    {
+      "ruleName": "idMatchesMembers",
+      "settings": {},
+      "failureMessage": "The manifest ID is not the one its members give."
+    },
+    {
+      "ruleName": "thereIsAMember",
+      "settings": {},
+      "failureMessage": "A manifest lists at least one block."
+    },
+    {
+      "ruleName": "noBlockIsRepeated",
+      "settings": {},
+      "failureMessage": "A block is listed twice."
+    },
+    {
+      "ruleName": "positionsRunFromZero",
+      "settings": {},
+      "failureMessage": "Positions are 0, 1, 2 and so on, with no gap and no repeat."
+    },
+    {
+      "ruleName": "requiredBlocksComeFirst",
+      "settings": {},
+      "failureMessage": "A block is loaded before one it depends on."
+    },
+    {
+      "ruleName": "firstMemberRulesHold",
+      "settings": {},
+      "failureMessage": "This block, when present, must be at position 0."
+    },
+    {
+      "ruleName": "notBasedOnItself",
+      "settings": {},
+      "failureMessage": "A manifest cannot start from itself."
+    }
+  ]
+}

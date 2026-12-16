@@ -1,0 +1,60 @@
+{
+  "structureName": "embedding",
+  "structureVersion": "1",
+  "fieldList": [
+    {
+      "fieldName": "embeddingModelVersion",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "embeddingDims",
+      "valueType": "wholeNumber",
+      "required": true,
+      "allowedValueList": [
+        1024
+      ]
+    },
+    {
+      "fieldName": "textHash",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "sourceText",
+      "valueType": "string",
+      "required": true,
+      "pattern": "[\\s\\S]"
+    },
+    {
+      "fieldName": "vectorBase64",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[A-Za-z0-9+/]+=*$"
+    }
+  ],
+  "ruleList": [
+    {
+      "ruleName": "vectorHasTheRightLength",
+      "settings": {},
+      "failureMessage": "The vector does not decode to embeddingDims numbers."
+    },
+    {
+      "ruleName": "everyNumberIsFinite",
+      "settings": {},
+      "failureMessage": "The vector holds something that is not a finite number."
+    },
+    {
+      "ruleName": "vectorIsNotAllZero",
+      "settings": {},
+      "failureMessage": "The vector is all zeros."
+    },
+    {
+      "ruleName": "textMatchesItsHash",
+      "settings": {},
+      "failureMessage": "textHash is not the hash of sourceText."
+    }
+  ]
+}

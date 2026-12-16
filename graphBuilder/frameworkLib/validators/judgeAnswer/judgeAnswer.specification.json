@@ -1,0 +1,24 @@
+{
+	"structureName": "judgeAnswer",
+	"structureVersion": "1",
+	"addressFieldList": [
+		{
+			"fieldName": "promptHash",
+			"valueType": "string",
+			"required": true,
+			"pattern": "^[0-9a-f]{64}$"
+		},
+		{
+			"fieldName": "model",
+			"valueType": "string",
+			"required": true,
+			"pattern": "^.+#judgeConfig:[0-9a-f]{64}$"
+		},
+		{
+			"fieldName": "rendererVersion",
+			"valueType": "string",
+			"required": true,
+			"pattern": "."
+		}
+	]
+}

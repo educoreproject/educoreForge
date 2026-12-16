@@ -1,0 +1,89 @@
+{
+	"standardKey": "pescacademiceportfolio1v0v0",
+	"standardSource": "PESC-AcademicEportfolio-1.0.0",
+	"standardDisplayName": "PESC Academic ePortfolio v1.0.0",
+	"standardKind": "dataStandard",
+	"standardFamily": "PESC",
+	"releaseLabel": "AcademicEportfolio",
+	"standardUsageTips": "PESC keeps its mappings on INSTANCE nodes. A PESC element declaration (DmeProperty, the node search finds) carries no match edge; it has one occurrence (DmeInstance) per place it appears in the document, reached by HAS_INSTANCE, and the occurrences carry the mappings. They arrive as dme_find_mappings rows with direction 'outgoingViaInstance' (or rows carrying instanceGroupList / instanceCount / viaInstanceGroupList), and in dme_graph_retriever as instanceView.mappingsViaInstances. Group them by the occurrence's sectionPath, e.g. CollegeTranscript/Student/Person: present each hub concept ONCE with the document sections that hold it and the instance count, never one repeated line per instance. If different sections carry different hub concepts for the same element, say so plainly — the meaning differs by context; it is not an error. Each PESC release (College Transcript, High School Transcript, …) is its own standard with its own card.",
+	"descriptionSource": "xs:documentation: the schema component's own xs:annotation/xs:documentation text (the first non-blank one)",
+	"nativeIdentifierPropertyName": null,
+	"stableUriPropertyName": "pescacademiceportfolio1v0v0StableId",
+	"stableIdPattern": {
+		"pattern": "^pescacademiceportfolio1v0v0:[A-Za-z]+(/.+)?$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "pescacademiceportfolio1v0v0:root",
+	"rootLabel": "PescAcademicEportfolio1v0v0Root",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [
+		"DmeSupport",
+		"DmeInstance",
+		"DmeOptionSet",
+		"DmeOptionValue"
+	],
+	"embedTextFacts": {
+		"embedTextLabel": "PescAcademicEportfolio1v0v0EmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name",
+				"documentation"
+			],
+			"DmeProperty": [
+				"name",
+				"documentation",
+				"effectiveDocumentation",
+				"contextText"
+			],
+			"DmeOptionSet": [
+				"name",
+				"documentation"
+			]
+		}
+	},
+	"defaultSnapshot": "01",
+	"sourceFileName": null,
+	"extraSourceFileList": [
+		{
+			"inputName": "releaseManifestEntry",
+			"relativePath": "releaseManifestEntry.json"
+		},
+		{
+			"inputName": "documentationDonor:AcademicRecord_v1.11.0.xsd",
+			"relativePath": "donorLibraries/AcademicRecord_v1.11.0.xsd"
+		},
+		{
+			"inputName": "documentationDonor:AcademicRecord_v1.12.0.xsd",
+			"relativePath": "donorLibraries/AcademicRecord_v1.12.0.xsd"
+		},
+		{
+			"inputName": "documentationDonor:AcademicRecord_v1.13.0.xsd",
+			"relativePath": "donorLibraries/AcademicRecord_v1.13.0.xsd"
+		},
+		{
+			"inputName": "documentationDonor:AcademicRecord_v1.14.0.xsd",
+			"relativePath": "donorLibraries/AcademicRecord_v1.14.0.xsd"
+		},
+		{
+			"inputName": "documentationDonor:CoreMain_v1.17.0.xsd",
+			"relativePath": "donorLibraries/CoreMain_v1.17.0.xsd"
+		},
+		{
+			"inputName": "documentationDonor:CoreMain_v1.18.0.xsd",
+			"relativePath": "donorLibraries/CoreMain_v1.18.0.xsd"
+		},
+		{
+			"inputName": "documentationDonor:CoreMain_v1.19.0.xsd",
+			"relativePath": "donorLibraries/CoreMain_v1.19.0.xsd"
+		},
+		{
+			"inputName": "documentationDonor:CoreMain_v1.19.1.xsd",
+			"relativePath": "donorLibraries/CoreMain_v1.19.1.xsd"
+		}
+	],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

@@ -1,0 +1,333 @@
+{
+  "structureName": "baseBlock",
+  "structureVersion": "1",
+  "headerFieldList": [
+    {
+      "fieldName": "kind",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "header"
+      ]
+    },
+    {
+      "fieldName": "blockType",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "standardBase"
+      ]
+    },
+    {
+      "fieldName": "serializerVersion",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "2"
+      ]
+    },
+    {
+      "fieldName": "standardKey",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[a-z][a-z0-9]*$"
+    },
+    {
+      "fieldName": "version",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "stableUriPropertyName",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "resolutionKey",
+      "valueType": "string",
+      "required": true,
+      "pattern": ".",
+      "sameAsFieldName": "stableUriPropertyName"
+    },
+    {
+      "fieldName": "embeddingRefGrammar",
+      "valueType": "wholeNumber",
+      "required": true,
+      "allowedValueList": [
+        2
+      ]
+    },
+    {
+      "fieldName": "embeddingModelVersion",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "embeddingEncoding",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "base64"
+      ]
+    },
+    {
+      "fieldName": "embeddingDtype",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "float32"
+      ]
+    },
+    {
+      "fieldName": "embeddingByteOrder",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "little-endian"
+      ]
+    },
+    {
+      "fieldName": "embeddingDims",
+      "valueType": "wholeNumber",
+      "required": true,
+      "allowedValueList": [
+        1024
+      ]
+    }
+  ],
+  "nodeLineFieldList": [
+    {
+      "fieldName": "kind",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "node"
+      ]
+    },
+    {
+      "fieldName": "ref",
+      "valueType": "object",
+      "required": true,
+      "fieldList": [
+        {
+          "fieldName": "source",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        },
+        {
+          "fieldName": "id",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        }
+      ]
+    },
+    {
+      "fieldName": "labels",
+      "valueType": "stringList",
+      "required": true
+    },
+    {
+      "fieldName": "stableId",
+      "valueType": "string",
+      "required": true,
+      "pattern": "."
+    },
+    {
+      "fieldName": "properties",
+      "valueType": "propertyObject",
+      "required": true
+    },
+    {
+      "fieldName": "embeddingRef",
+      "valueType": "string",
+      "required": false,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+      "fieldName": "embeddingModelVersion",
+      "valueType": "string",
+      "required": false,
+      "requiredWithFieldName": "embeddingRef"
+    }
+  ],
+  "edgeLineFieldList": [
+    {
+      "fieldName": "kind",
+      "valueType": "string",
+      "required": true,
+      "allowedValueList": [
+        "edge"
+      ]
+    },
+    {
+      "fieldName": "type",
+      "valueType": "string",
+      "required": true,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    {
+      "fieldName": "fromRef",
+      "valueType": "object",
+      "required": true,
+      "fieldList": [
+        {
+          "fieldName": "source",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        },
+        {
+          "fieldName": "id",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        }
+      ]
+    },
+    {
+      "fieldName": "toRef",
+      "valueType": "object",
+      "required": true,
+      "fieldList": [
+        {
+          "fieldName": "source",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        },
+        {
+          "fieldName": "id",
+          "valueType": "string",
+          "required": true,
+          "pattern": "."
+        }
+      ]
+    },
+    {
+      "fieldName": "properties",
+      "valueType": "propertyObject",
+      "required": true
+    }
+  ],
+  "ruleList": [
+    {
+      "ruleName": "textIsWellFormed",
+      "settings": {},
+      "failureMessage": "The text must be UTF-8, end with exactly one line feed, and hold no blank line and no carriage return."
+    },
+    {
+      "ruleName": "linesAreInOrder",
+      "settings": {},
+      "failureMessage": "Line 1 is the header, then every node, then every edge."
+    },
+    {
+      "ruleName": "everyLineRewritesToItself",
+      "settings": {},
+      "failureMessage": "Writing the line again from its parsed values must give the same characters."
+    },
+    {
+      "ruleName": "stableIdIsUnique",
+      "settings": {},
+      "failureMessage": "stableId must equal ref.id and appear once in the block."
+    },
+    {
+      "ruleName": "requiredLabelsArePresent",
+      "settings": {
+        "requiredLabelList": [
+          "ForgedNode",
+          "StandardBase"
+        ]
+      },
+      "failureMessage": "The node lacks a required label."
+    },
+    {
+      "ruleName": "propertyValuesAreLists",
+      "settings": {
+        "emptyListIsAllowed": true
+      },
+      "failureMessage": "Every property value is a list of one type: strings, finite numbers, or true/false."
+    },
+    {
+      "ruleName": "forbiddenPropertyNames",
+      "settings": {
+        "forbiddenPropertyNameList": [
+          "_source",
+          "_id",
+          "stableId",
+          "embedding"
+        ],
+        "forbiddenNameHeldByPropertyName": "vectorPropertyName"
+      },
+      "failureMessage": "This name is held elsewhere in the line and must not be a property."
+    },
+    {
+      "ruleName": "nodesAreSorted",
+      "settings": {
+        "sortKeyList": [
+          "stableId"
+        ]
+      },
+      "failureMessage": "Nodes are sorted by stableId."
+    },
+    {
+      "ruleName": "edgesAreSorted",
+      "settings": {
+        "sortKeyList": [
+          "fromRef.id",
+          "type",
+          "toRef.id"
+        ],
+        "tiesAreAcceptedInAnyOrder": true
+      },
+      "failureMessage": "Edges are out of order."
+    },
+    {
+      "ruleName": "noEdgeIsRepeated",
+      "settings": {},
+      "failureMessage": "The same edge, with the same properties, appears twice."
+    },
+    {
+      "ruleName": "edgeProvenanceIsRight",
+      "settings": {
+        "allowedProvenanceTierList": [
+          "structural"
+        ]
+      },
+      "failureMessage": "Every edge carries provenanceTier with an allowed value."
+    },
+    {
+      "ruleName": "vectorModelIsConsistent",
+      "settings": {},
+      "failureMessage": "A node with a vector names the header's model in embeddingModelVersion, both on the line and in properties. A node without one names it in neither."
+    },
+    {
+      "ruleName": "oneSourceInTheBlock",
+      "settings": {},
+      "failureMessage": "A base block holds one standard, so one source."
+    },
+    {
+      "ruleName": "bothEndsAreInTheBlock",
+      "settings": {},
+      "failureMessage": "An edge of a base block joins two nodes of the block."
+    },
+    {
+      "ruleName": "vectorPointerMatchesItsText",
+      "settings": {
+        "sourceTextPropertyNameHeldBy": "embedSourceProperty",
+        "sourceTextPropertyNameWhenAbsent": "searchText",
+        "hashedPartList": [
+          "embeddingModelVersion",
+          "embeddingDims",
+          "sourceText"
+        ],
+        "partSeparator": "\u0000"
+      },
+      "failureMessage": "embeddingRef must be the hash worked out from the node's own text."
+    }
+  ]
+}

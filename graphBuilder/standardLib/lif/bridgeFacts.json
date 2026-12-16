@@ -1,0 +1,74 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "lifCedsDerivedPlugin",
+			"sourceStandardKey": "lif",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "LifProperty",
+			"subjectListFile": "bridgeData/lifJudgedSubjects.json",
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"dataType",
+				"dataFormat",
+				"isRequired"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		},
+		{
+			"pairingName": "lifCtdlDerivedPlugin",
+			"sourceStandardKey": "lif",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "LifProperty",
+			"subjectListFile": "bridgeData/lifJudgedSubjects.json",
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"dataType",
+				"dataFormat",
+				"isRequired"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		}
+	]
+}

@@ -1,0 +1,27 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "usecaseCedsDeclaredCorrespondence",
+			"sourceStandardKey": "usecase",
+			"targetStandardKey": "ceds",
+			"matchBasis": "declared",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "usecaseCtdlasnCitationCtdlasnDeclaredCorrespondence",
+			"sourceStandardKey": "usecase",
+			"targetStandardKey": "ctdlasn",
+			"matchBasis": "declared",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "usecaseCaseCitationCaseDeclaredCorrespondence",
+			"sourceStandardKey": "usecase",
+			"targetStandardKey": "case",
+			"matchBasis": "declared",
+			"discriminator": ""
+		}
+	]
+}

@@ -1,0 +1,1079 @@
+{
+	"attestationChannelList": [
+		"channelA",
+		"channelB",
+		"promotionStamp"
+	],
+	"attestationFieldList": [
+		{
+			"channel": "all",
+			"meaning": "buildAttestation:<gate>: the row's address, derived from the gate name alone (no pid, no clock)",
+			"name": "stableId",
+			"type": "string"
+		},
+		{
+			"channel": "all",
+			"meaning": "the gate whose verdict this row records; rows MERGE on it",
+			"name": "gate",
+			"type": "string"
+		},
+		{
+			"channel": "all",
+			"meaning": "what the gate said: pass, fail, notRun or passWithAllowedLoss; notRun never means pass",
+			"name": "verdict",
+			"type": "string",
+			"valueListName": "BUILD_ATTESTATION_VERDICT_LIST"
+		},
+		{
+			"channel": "all",
+			"meaning": "true when a producer supplied the verdict; false when the row is the expected-list default (notRun)",
+			"name": "verdictSupplied",
+			"type": "boolean"
+		},
+		{
+			"channel": "all",
+			"meaning": "true when the gate is on its channel's expected list (ATTESTATION_GATE_LIST_BY_CHANNEL)",
+			"name": "expected",
+			"type": "boolean"
+		},
+		{
+			"channel": "all",
+			"meaning": "the gate's own words for its verdict, with the counts it measured",
+			"name": "detail",
+			"type": "string"
+		},
+		{
+			"channel": "all",
+			"meaning": "the token of the channel that wrote the row: channelA, channelB or promotionStamp",
+			"name": "writtenOnChannel",
+			"type": "string",
+			"valueListName": "ATTESTATION_CHANNEL_LIST"
+		},
+		{
+			"channel": "all",
+			"meaning": "the channel's prose: why the row is written where it is",
+			"name": "writtenOnChannelNote",
+			"type": "string"
+		},
+		{
+			"channel": "channelA",
+			"gateList": [
+				"fidelity",
+				"roundTrip"
+			],
+			"meaning": "statements the gate found in the graph that its source does not hold",
+			"name": "inventedTotal",
+			"type": "integer"
+		},
+		{
+			"channel": "channelA",
+			"gateList": [
+				"roundTrip"
+			],
+			"meaning": "true when every standard that ran round-tripped clean, losing and inventing nothing",
+			"name": "roundTripClean",
+			"type": "boolean"
+		},
+		{
+			"channel": "channelA",
+			"gateList": [
+				"roundTrip"
+			],
+			"meaning": "source statements the round trip could not find again, summed over the standards that ran",
+			"name": "lostTotal",
+			"type": "integer"
+		},
+		{
+			"channel": "channelA",
+			"gateList": [
+				"roundTrip"
+			],
+			"meaning": "source statements a forge declares it does not carry, summed over the standards that ran",
+			"name": "explicitlyOmittedTotal",
+			"type": "integer"
+		},
+		{
+			"channel": "channelA",
+			"gateList": [
+				"roundTrip"
+			],
+			"meaning": "one line per standard that ran, and one per standard LAYER that ran (token '<standard>:<layerKey>', e.g. 'ceds:guide'; lane DES): what its round trip omitted by declaration, by kind with counts, the rule (module) that declares it, and the rule's caveat — e.g. \"pesccollegetranscript1v8v0: whitespace 28,428, comment 907, processingInstruction 4 (rule: lib/pesc-release-forge/roundTripPair.js); comments may carry content (PLAN G20)\" (G21)",
+			"name": "explicitOmissionDeclarationList",
+			"type": "stringList"
+		},
+		{
+			"channel": "channelA",
+			"gateList": [
+				"roundTrip"
+			],
+			"meaning": "how many standards the round trip ran over; a standard's layers are not counted (they add lines to explicitOmissionDeclarationList)",
+			"name": "standardCount",
+			"type": "integer"
+		},
+		{
+			"channel": "channelB",
+			"gateList": [
+				"usagePatternVerification"
+			],
+			"meaning": "usage-pattern exemplars re-executed against the finished graph",
+			"name": "exemplarCount",
+			"type": "integer"
+		},
+		{
+			"channel": "channelB",
+			"gateList": [
+				"usagePatternVerification"
+			],
+			"meaning": "exemplars that returned rows against the finished graph",
+			"name": "verifiedCount",
+			"type": "integer"
+		},
+		{
+			"channel": "channelA",
+			"gateList": [
+				"embeddingCoverage"
+			],
+			"meaning": "nodes, cards and texts lacking the vector their embed input requires, plus vectors with no embed input",
+			"name": "missingVectorTotal",
+			"type": "integer"
+		},
+		{
+			"channel": "promotionStamp",
+			"meaning": "the evidence file a promotion-stamp verdict was read from",
+			"name": "evidencePath",
+			"type": "string"
+		},
+		{
+			"channel": "promotionStamp",
+			"meaning": "sha256 of that evidence file",
+			"name": "evidenceSha256",
+			"type": "string"
+		}
+	],
+	"attestationGateListByChannel": {
+		"channelA": [
+			"fidelity",
+			"roundTrip",
+			"goldEvalCheck",
+			"embeddingCoverage",
+			"forgeCensus"
+		],
+		"channelB": [
+			"usagePatternVerification"
+		],
+		"promotionStamp": [
+			"goldEvalCheck",
+			"replay",
+			"reforgeDeterminism"
+		]
+	},
+	"attestationLabelSetByChannel": {
+		"channelA": [
+			"ForgedNode",
+			"BuildAttestation",
+			"GraphMeta"
+		],
+		"channelB": [
+			"BuildAttestation",
+			"GraphMeta"
+		],
+		"promotionStamp": [
+			"BuildAttestation",
+			"GraphMeta"
+		]
+	},
+	"bridgePairLabelPatternSource": "^BridgedRelation_[A-Z0-9]+_[A-Z0-9]+$",
+	"bridgePairLabelPrefix": "BridgedRelation",
+	"buildAttestationVerdictList": [
+		"pass",
+		"fail",
+		"notRun",
+		"passWithAllowedLoss"
+	],
+	"dmeTextFieldRule": {
+		"declarationRoleList": [
+			"DmeClass",
+			"DmeProperty"
+		],
+		"sourceTextPropertyNameList": [
+			"documentation"
+		],
+		"textPropertyName": "description"
+	},
+	"engineVersionsNameList": [
+		"replayManager",
+		"replayEngine",
+		"serializer",
+		"forgeFramework",
+		"bridgeFramework"
+	],
+	"fulltextIndexDeclaration": {
+		"analyzer": "standard",
+		"indexNameSuffix": "_fulltext",
+		"label": "ForgedNode",
+		"propertyNameList": [
+			"name",
+			"description"
+		],
+		"searchedVectorSlotPropertyName": "embedding"
+	},
+	"graphContractVersion": "1",
+	"hubSlotList": [
+		"DOMAIN",
+		"PROPERTY",
+		"RANGE",
+		"VALUE",
+		"QUALIFIER"
+	],
+	"hubTermSlotList": [
+		"TERM"
+	],
+	"integerValuedPropertyNameList": [
+		"byteCount",
+		"classCount",
+		"closeMappedProperties",
+		"codeCount",
+		"codePosition",
+		"contentEdgeCount",
+		"contentNodeCount",
+		"contextPathCount",
+		"decimalPlaces",
+		"depth",
+		"documentDepth",
+		"documentPosition",
+		"embeddingDims",
+		"emitTimeRowCount",
+		"exactMappedProperties",
+		"exemplarCount",
+		"explicitlyOmittedTotal",
+		"fieldCount",
+		"finishTimeRowCount",
+		"instanceCount",
+		"inventedTotal",
+		"lostTotal",
+		"maxCount",
+		"maxLength",
+		"meaningBearingEdgeCount",
+		"minCount",
+		"minItems",
+		"minLength",
+		"missingVectorTotal",
+		"optionValueCount",
+		"position",
+		"propertyCount",
+		"sequence",
+		"sequenceOrdinal",
+		"sequencePosition",
+		"siblingCount",
+		"sourceLineNumber",
+		"standardCount",
+		"subdomainPosition",
+		"totalDigits",
+		"unkindedMappingEdgeCount",
+		"valueCount",
+		"valueOrdinal",
+		"verifiedCount",
+		"xpathDepth"
+	],
+	"layerScopeRule": {
+		"layerLabel": "StandardLayer",
+		"layerRoleList": [
+			"DmeLayerRoot",
+			"DmeConcept",
+			"DmeTextRepair"
+		],
+		"rule": "a node labelled StandardLayer belongs to a LAYER of its standard (a separately published companion such as the CEDS Ontology Guide V14 Appendix A), not to the standard itself: exclude it from a standard's counts, searches and name lookups, and reach it through the layer edges (HAS_LAYER, HAS_PRIMARY_CONCEPT, HAS_SECONDARY_CONCEPT, HAS_EVENT_DATE_CONCEPT, REPAIRS_TEXT_OF)",
+		"schemaBlockKindList": [
+			"standardBase",
+			"hub",
+			"relationship",
+			"layer"
+		]
+	},
+	"listNameRuleExemptionByName": {
+		"declaredCorrespondenceList": "JSON string (ctdl-family-forge jsonLdVocabularyWalk.js; a concept's declared skos correspondences)",
+		"fileAnnotationList": "JSON string (pesc-release-forge walk.js)",
+		"fileCommentList": "JSON string (pesc-release-forge walk.js; forgeClean lane CLEAN, G20)",
+		"foreignTermEntryList": "JSON string (ctdl-family-forge jsonLdVocabularyHooks.js; on each CTDL-family root, the terms it imports)",
+		"importList": "JSON string (pesc-release-forge walk.js)",
+		"nativeDeclarationAnomalyList": "JSON string (ctdl-family-forge jsonLdVocabularyWalk.js; what a node's own declaration says oddly)",
+		"rdfTypeList": "JSON string (forges/dcterms dctermsWalk.js; a term's rdf:type IRIs, verbatim)",
+		"schemaAttributeList": "JSON string (pesc-release-forge walk.js)",
+		"standardsIncluded": "a Cypher literal list on the passport, never through pgToStored"
+	},
+	"listValuedPropertyNameList": [
+		"attestationChannelList",
+		"propertyNameList",
+		"explicitOmissionDeclarationList",
+		"qualifierKeys",
+		"qualifierNames",
+		"rangeClassIdList",
+		"rangeClassNameList",
+		"rangeOptionSetIdList",
+		"rangeOptionSetNameList",
+		"rangeDatatypeList",
+		"mappingKindList",
+		"mappingSourceList",
+		"mappingEdgeTypes",
+		"properties",
+		"sourceFiles",
+		"declaredTypes",
+		"allDomainIds",
+		"allDomainNames",
+		"alternative",
+		"additionalDescriptionList",
+		"contextPathSampleList",
+		"occurrenceSectionList",
+		"reachableViaList",
+		"documentationValueList",
+		"derivationDocumentationValueList",
+		"librariesNamed",
+		"rootChangeLogLineList",
+		"precedingCommentList",
+		"objectNameList",
+		"objectNameSampleList",
+		"requiresSchemaBlockRefIdList",
+		"gateList"
+	],
+	"manifestRecipeFieldList": [
+		{
+			"meaning": "the content address of the manifest this graph was replayed from (64 hex)",
+			"name": "manifestRefId",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the manifest's name in the store",
+			"name": "name",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the recipe's description, carried to the manifest",
+			"name": "description",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the recipe that composed the manifest (its file basename)",
+			"name": "recipeName",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "sha256 of the recipe file the build read",
+			"name": "recipeHash",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the recipe file's name",
+			"name": "recipeFileName",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the manifest the operator named as this build's parent; absent when none was named",
+			"name": "basedOnManifestRefId",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "operatorNamed, or none named at build: why basedOnManifestRefId is or is not present",
+			"name": "basedOnManifestRefIdBasis",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "when the manifest was saved to the store",
+			"name": "createdAt",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "true on the recipe this graph was BUILT_FROM; false on an ancestor reached by BASED_ON",
+			"name": "isRootOfThisGraph",
+			"required": true,
+			"type": "boolean"
+		},
+		{
+			"meaning": "honestly null: no store records the previous build",
+			"name": "previousManifestId",
+			"required": false,
+			"type": "string"
+		}
+	],
+	"meaningTierRowFieldListByShape": {
+		"mappingEdge": [
+			"edgeType",
+			"mappingKind",
+			"mappingSource",
+			"tierCount"
+		],
+		"tieredEdge": [
+			"edgeType",
+			"provenanceTier",
+			"tierCount"
+		]
+	},
+	"passportFieldList": [
+		{
+			"meaning": "constant discriminator graphProvenance (ruled -Key exception)",
+			"name": "passportKey",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "ISO-8601 instant finish ran; the verb's only clock",
+			"name": "builtAt",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "the manifest this graph was replayed from (64 hex)",
+			"name": "manifestRefId",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "container name; the stamp overwrites with the promoted name",
+			"name": "graphName",
+			"required": true,
+			"type": "string",
+			"writer": "finish+stamp"
+		},
+		{
+			"meaning": "the name finish saw",
+			"name": "scratchGraphName",
+			"required": false,
+			"type": "string",
+			"writer": "stamp"
+		},
+		{
+			"meaning": "nodes carrying _source",
+			"name": "contentNodeCount",
+			"required": true,
+			"type": "integer",
+			"writer": "finish"
+		},
+		{
+			"meaning": "edges with no :GraphMeta endpoint",
+			"name": "contentEdgeCount",
+			"required": true,
+			"type": "integer",
+			"writer": "finish"
+		},
+		{
+			"meaning": "distinct _source values",
+			"name": "standardCount",
+			"required": true,
+			"type": "integer",
+			"writer": "finish"
+		},
+		{
+			"meaning": "sorted distinct _source values",
+			"name": "standardsIncluded",
+			"required": true,
+			"type": "stringList",
+			"writer": "finish"
+		},
+		{
+			"meaning": "mapping edges + non-structural tiered edges",
+			"name": "meaningBearingEdgeCount",
+			"required": true,
+			"type": "integer",
+			"writer": "finish"
+		},
+		{
+			"meaning": "array of {edgeType, mappingKind, mappingSource, tierCount} | {edgeType, provenanceTier, tierCount}",
+			"name": "meaningTierBreakdown",
+			"parse": "MEANING_TIER_ROW_FIELD_LIST_BY_SHAPE",
+			"required": true,
+			"type": "jsonString",
+			"writer": "finish"
+		},
+		{
+			"meaning": "provenance verdict",
+			"name": "trustworthyForMeaning",
+			"required": true,
+			"type": "boolean",
+			"writer": "finish"
+		},
+		{
+			"meaning": "noMeaningBearingEdges | invalidDebugPresent | allMeaningBearingEdgesCarryAValidTier",
+			"name": "trustBasis",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "the verdict in words; provenance, not correctness",
+			"name": "trustNote",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "why no previous build is recorded",
+			"name": "previousManifestRefIdBasis",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "{ replayManager, replayEngine, serializer, forgeFramework, bridgeFramework }",
+			"name": "engineVersions",
+			"parse": "ENGINE_VERSIONS_NAME_LIST",
+			"required": true,
+			"type": "jsonString",
+			"writer": "finish"
+		},
+		{
+			"meaning": "the one distinct embeddingModelVersion over :ForgedNode; refused when ≠ 1",
+			"name": "embeddingModelVersion",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "the one distinct vector width over embedding and textEmbedding; refused when ≠ 1",
+			"name": "embeddingDims",
+			"required": true,
+			"type": "integer",
+			"writer": "finish"
+		},
+		{
+			"meaning": "present ONLY when the graph carries no vector (--vectorize=false): names that fact; then the two fields above are absent by declaration",
+			"name": "embeddingBasis",
+			"required": false,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "sorted distinct judge identities over mapping edges; [] when none",
+			"name": "judgeIdentityList",
+			"required": true,
+			"type": "stringList",
+			"writer": "finish"
+		},
+		{
+			"meaning": "sorted distinct renderer versions over mapping edges; [] when none",
+			"name": "rendererVersionList",
+			"required": true,
+			"type": "stringList",
+			"writer": "finish"
+		},
+		{
+			"meaning": "copied from the ManifestRecipe this graph was BUILT_FROM",
+			"name": "recipeHash",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "copied from the same row",
+			"name": "recipeName",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "the VECTOR index names as created, rewritten by the stamp after the rename (§10)",
+			"name": "vectorIndexNameList",
+			"required": true,
+			"type": "stringList",
+			"writer": "finish+stamp"
+		},
+		{
+			"meaning": "sha256 of the canonical graphContract.json this build ran with",
+			"name": "graphContractSha256",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "the one frameworkFingerprint every bridge run report carried; absent when none or when they disagree",
+			"name": "frameworkFingerprint",
+			"required": false,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "present iff frameworkFingerprint is absent: why",
+			"name": "frameworkFingerprintBasis",
+			"required": false,
+			"type": "string",
+			"writer": "finish"
+		},
+		{
+			"meaning": "the graph's structural version (V.<number>), declared by the operator in graphBuilder.ini [replay-manager]; it moves when the graph's STRUCTURE moves (a new tier, a new edge kind), never with content",
+			"name": "structuralVersion",
+			"required": true,
+			"type": "string",
+			"writer": "finish"
+		}
+	],
+	"passportRetiredFieldNameList": [
+		{
+			"name": "replayEngineVersion",
+			"replacedBy": "engineVersions.replayEngine"
+		},
+		{
+			"name": "serializerVersion",
+			"replacedBy": "engineVersions.serializer"
+		},
+		{
+			"name": "nodeCountAtBuild",
+			"replacedBy": "contentNodeCount"
+		},
+		{
+			"name": "edgeCountAtBuild",
+			"replacedBy": "contentEdgeCount"
+		},
+		{
+			"name": "manifestKey",
+			"replacedBy": "manifestRefId"
+		},
+		{
+			"name": "standardsBreakdown",
+			"replacedBy": "DESCRIBES -> StandardDefinition"
+		},
+		{
+			"name": "provenanceTierComplete",
+			"replacedBy": "trustworthyForMeaning + trustBasis"
+		},
+		{
+			"name": "status",
+			"replacedBy": "none: retired"
+		},
+		{
+			"name": "graphType",
+			"replacedBy": "none: the GNC-001 prefix of graphName"
+		},
+		{
+			"name": "owner",
+			"replacedBy": "none: retired"
+		},
+		{
+			"name": "builtBy",
+			"replacedBy": "none: retired"
+		},
+		{
+			"name": "description",
+			"replacedBy": "ManifestRecipe.description"
+		},
+		{
+			"name": "classRangeModeled",
+			"replacedBy": "none: retired capability flag"
+		},
+		{
+			"name": "codesetMatching",
+			"replacedBy": "none: retired capability flag"
+		},
+		{
+			"name": "equivalenceLayer",
+			"replacedBy": "none: retired capability flag"
+		},
+		{
+			"name": "legacyEdgeCount",
+			"replacedBy": "none: retired capability flag"
+		},
+		{
+			"name": "legacyEdgesPresent",
+			"replacedBy": "none: retired capability flag"
+		}
+	],
+	"producerLocalLabelPatternSourceList": [
+		"^(Ceds|Edfi|Sif|Sif260928|Pesc[A-Za-z0-9]+|Ctdl|Ctdlasn|Ctdlqdata|OpenBadges|Jedx|Lif|Clr|Case|Eduapi|Sedm|Scd|Scd2022|Dcterms|Educoredmeontology|Oneroster|Medbiq|Uc)[A-Z]",
+		"^StandardBase$",
+		"^StandardLayer$",
+		"^BridgedRelation_"
+	],
+	"recipeBlockFieldList": [
+		{
+			"meaning": "the member block's content address (64 hex)",
+			"name": "schemaBlockRefId",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the block kind: standardBase, relationship or layer (a separately published companion of one standard, lane DES 2026-10-12)",
+			"name": "kind",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the block subject: <standardKey>@<version>_base or a relationship pair subject",
+			"name": "subject",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the block's version column",
+			"name": "version",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "the member's position in the manifest",
+			"name": "position",
+			"required": true,
+			"type": "integer"
+		},
+		{
+			"meaning": "carried text saying why the block is in the recipe; not a warrant",
+			"name": "purpose",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "where the purpose text came from (machine-generated by the builder on this store generation)",
+			"name": "purposeSource",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the template that generated the purpose text",
+			"name": "purposeTemplateSite",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the recipe whose build added this block to this manifest",
+			"name": "producedByRecipeName",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "the base blocks a relationship block requires, sorted",
+			"name": "requiresSchemaBlockRefIdList",
+			"required": false,
+			"type": "stringList"
+		},
+		{
+			"meaning": "a relationship block's first standard",
+			"name": "pairA",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "its version",
+			"name": "pairAVersion",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "a relationship block's second standard",
+			"name": "pairB",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "its version",
+			"name": "pairBVersion",
+			"required": false,
+			"type": "string"
+		}
+	],
+	"selfDocRetiredFieldNameByLabel": {
+		"ManifestRecipe": {
+			"basedOn": "basedOnManifestRefId",
+			"isBuildManifest": "isRootOfThisGraph",
+			"label": "name",
+			"manifestKey": "manifestRefId",
+			"note": "description"
+		},
+		"RecipeBlock": {
+			"blockId": "schemaBlockRefId",
+			"blockType": "kind",
+			"producedBy": "none: the manifest recipeName"
+		},
+		"StandardDefinition": {
+			"closeEdgeCount": "closeMappedProperties",
+			"description": "none",
+			"displayName": "standardName",
+			"exactEdgeCount": "exactMappedProperties",
+			"mappingDisposition": "mappingKindList + mappingSourceList",
+			"nodeCount": "none",
+			"objectVersions": "none",
+			"optionSetCount": "none",
+			"source": "sourceKey",
+			"subjectVersions": "none"
+		}
+	},
+	"standardDefinitionFieldList": [
+		{
+			"meaning": "the standard's _source: THE filter vocabulary every standard filter takes",
+			"name": "sourceKey",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the forge token, used in block subjects and labels",
+			"name": "standardKey",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the standard's display name",
+			"name": "standardName",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the version the forge stamped, which entered the content address",
+			"name": "version",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "where the version came from",
+			"name": "versionSource",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the version the standard publishes",
+			"name": "publishedVersion",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "true when version and publishedVersion deliberately differ",
+			"name": "versionDisagreement",
+			"required": true,
+			"type": "boolean"
+		},
+		{
+			"meaning": "why they differ, when they do",
+			"name": "versionNote",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "the source snapshot on disk the forge read",
+			"name": "snapshotKey",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the source's format (RDF, XSD, MetaEd model, …)",
+			"name": "sourceFormat",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "where the source is published",
+			"name": "sourceUrl",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "the standard's property-role nodes",
+			"name": "propertyCount",
+			"required": true,
+			"type": "integer"
+		},
+		{
+			"meaning": "its class-role nodes",
+			"name": "classCount",
+			"required": true,
+			"type": "integer"
+		},
+		{
+			"meaning": "its option-value-role nodes",
+			"name": "optionValueCount",
+			"required": true,
+			"type": "integer"
+		},
+		{
+			"meaning": "its properties carrying an EXACT_MATCH to the hub",
+			"name": "exactMappedProperties",
+			"required": true,
+			"type": "integer"
+		},
+		{
+			"meaning": "its properties carrying a CLOSE_MATCH to the hub",
+			"name": "closeMappedProperties",
+			"required": true,
+			"type": "integer"
+		},
+		{
+			"meaning": "present only in a graph holding more than one hub: JSON, per hub name, its exactMappedProperties and closeMappedProperties (every hub listed, zero stated)",
+			"name": "mappedPropertyCountByHub",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "the distinct mappingKind values its match edges carry",
+			"name": "mappingKindList",
+			"required": true,
+			"type": "stringList"
+		},
+		{
+			"meaning": "the distinct mappingSource values its match edges carry",
+			"name": "mappingSourceList",
+			"required": true,
+			"type": "stringList"
+		},
+		{
+			"meaning": "the match edge types its edges use",
+			"name": "mappingEdgeTypes",
+			"required": true,
+			"type": "stringList"
+		},
+		{
+			"meaning": "match edges carrying no mappingKind",
+			"name": "unkindedMappingEdgeCount",
+			"required": false,
+			"type": "integer"
+		},
+		{
+			"meaning": "what kind of standard it is, as its forge declares",
+			"name": "standardKind",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "how to read the standard in this graph, as its forge declares; absent when the forge declares null (forgeDeclarationContract allows it: sif, pesc260805)",
+			"name": "standardUsageTips",
+			"required": false,
+			"type": "string"
+		},
+		{
+			"meaning": "the family the standard belongs to (STANDARD_FAMILY: CEDS, EdFi, SIF, PESC, CTDL, CTDLASN, CTDLQData, PESCLD, OpenBadges, JEDx, LIF, CLR, CASE, EduAPI, SEDM, OneRoster, MedBiquitous, UseCase), declared by its forge; a family name in a DME standard filter expands to these (ruling A5)",
+			"name": "standardFamily",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "which member of its family the standard is, version-free (CollegeTranscript, not CollegeTranscript-1.8.0); a one-member family repeats the family name",
+			"name": "releaseLabel",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "where in the standard's SOURCE its description text is read from (PESC xs:documentation, CEDS dc:description, ...), declared by its forge (lane FIX, Fix 3)",
+			"name": "descriptionSource",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the property name carrying the standard's OWN native identifier on its content nodes, declared by its forge, so a reader never assumes one standard's identifier name for every standard",
+			"name": "nativeIdentifierPropertyName",
+			"required": false,
+			"type": "string"
+		}
+	],
+	"structuralVersionPatternSource": "^V\\.[0-9]+$",
+	"usagePatternFieldList": [
+		{
+			"meaning": "the exemplar's name",
+			"name": "patternName",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the question a consumer actually has",
+			"name": "question",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the Cypher that answers it",
+			"name": "cypher",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "what the answer must not be taken to mean",
+			"name": "caveat",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "the label the Cypher enters from",
+			"name": "entryLabel",
+			"required": true,
+			"type": "string"
+		},
+		{
+			"meaning": "rows at emit time: provenance of the query-validity check, not proof",
+			"name": "emitTimeRowCount",
+			"required": true,
+			"type": "integer"
+		},
+		{
+			"meaning": "rows against the finished graph: the count that carries weight",
+			"name": "finishTimeRowCount",
+			"required": false,
+			"type": "integer"
+		},
+		{
+			"meaning": "defect (zero rows fails the build) or finding (zero rows is a true answer)",
+			"name": "zeroRowMeaning",
+			"required": true,
+			"type": "string"
+		}
+	],
+	"useCaseScopeRule": {
+		"rule": "a node in a use-case role belongs to a use-case standard (standardKind useCaseCorpus): it is a case, a story, an actor, a condition, an event, a value driver, a subject, a resource or a reference that CITES another standard, never a data element; exclude these roles from a data standard's counts and unmapped-field lists, and follow a citation from its reference node by DECLARED_CORRESPONDENCE to the cited standard's own node",
+		"standardKind": "useCaseCorpus",
+		"useCaseRoleList": [
+			"DmeUseCase",
+			"DmeUserStory",
+			"DmeActor",
+			"DmeCondition",
+			"DmeEvent",
+			"DmeValueDriver",
+			"DmeSubject",
+			"DmeDataReference",
+			"DmeExternalReference",
+			"DmeResource"
+		]
+	},
+	"userEdgeRule": {
+		"matchRelationPolicy": "refuse",
+		"matchRelationTypeList": [
+			"EXACT_MATCH",
+			"CLOSE_MATCH",
+			"BROAD_MATCH",
+			"NARROW_MATCH"
+		]
+	},
+	"userEdgeStampFieldList": [
+		"userAuthored",
+		"userRefId",
+		"userEdgeRefId",
+		"authoredAt"
+	],
+	"userEmbeddingRule": {
+		"userVectorPolicy": "textOnly"
+	},
+	"userLinkTargetRule": {
+		"linkableRoleList": [
+			"DmeClass",
+			"DmeOptionSet",
+			"DmeOptionValue",
+			"DmeProperty"
+		],
+		"retiredStandardKeyNameList": [
+			"uri"
+		],
+		"standardKeyName": "stableId",
+		"targetLabel": "ForgedNode"
+	},
+	"vectorIndexSlotTable": {
+		"embedding": {
+			"indexNameSuffix": "_vector",
+			"label": "ForgedNode"
+		},
+		"textEmbedding": {
+			"indexNameSuffix": "_embedText_vector",
+			"label": "DmeEmbedText"
+		}
+	}
+}

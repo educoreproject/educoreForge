@@ -1,0 +1,31 @@
+{
+	"standardKey": "ctdlasn",
+	"standardSource": "CTDLASN",
+	"standardDisplayName": "Credential Transparency Description Language — Achievement Standards Network (CTDL-ASN)",
+	"standardKind": "dataStandard",
+	"standardFamily": "CTDLASN",
+	"releaseLabel": "CTDLASN",
+	"standardUsageTips": null,
+	"descriptionSource": "each term's dct:description, else rdfs:comment, else skos:definition (en-US) in the CTDL-ASN JSON-LD schema",
+	"nativeIdentifierPropertyName": "uri",
+	"stableUriPropertyName": "uri",
+	"stableIdPattern": {
+		"pattern": "^(ctdlasn:root|(ceasn|asn|evalCat|publicationStatus|skos):[A-Za-z0-9_]+)$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "ctdlasn:root",
+	"rootLabel": "CtdlasnRoot",
+	"parserVersion": "1",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": null,
+	"defaultSnapshot": "02",
+	"sourceFileName": "ctdlasn.json",
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [],
+	"rootExtraPropertyNameList": [
+		"foreignTermEntryList"
+	],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

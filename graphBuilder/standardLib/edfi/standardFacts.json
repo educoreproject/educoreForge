@@ -1,0 +1,50 @@
+{
+	"standardKey": "edfi",
+	"standardSource": "EdFi",
+	"standardDisplayName": "Ed-Fi Data Standard",
+	"standardKind": "dataStandard",
+	"standardFamily": "EdFi",
+	"releaseLabel": "EdFi",
+	"standardUsageTips": "Ed-Fi keeps its mappings directly on its properties (no instance nodes). The same property name often appears in several Ed-Fi entities or common types (e.g. BirthDate in the BirthData inline common and in ApplicantProfile), each with its own mapping and confidence: name the owning entity when presenting, and do not merge their confidences.",
+	"descriptionSource": "MetaEd 'documentation': the documentation text written on each Ed-Fi model construct and property",
+	"nativeIdentifierPropertyName": "metaEdId",
+	"stableUriPropertyName": "edfiStableId",
+	"stableIdPattern": {
+		"pattern": "^edfi:[A-Za-z]+(/.+)?$",
+		"trimmed": true
+	},
+	"rootStableIdFrom": "declared",
+	"rootStableId": "edfi:root",
+	"rootLabel": "EdfiRoot",
+	"parserVersion": "2",
+	"nonEmbeddableRoleList": [],
+	"embedTextFacts": {
+		"embedTextLabel": "EdfiEmbedText",
+		"textPropertyListByRole": {
+			"DmeClass": [
+				"name",
+				"description"
+			],
+			"DmeProperty": [
+				"name",
+				"description"
+			],
+			"DmeOptionSet": [
+				"name",
+				"description"
+			]
+		}
+	},
+	"defaultSnapshot": "04",
+	"sourceFileName": null,
+	"extraSourceFileList": [],
+	"logicalSourceFileNameList": [
+		"metaEdModel",
+		"tpdmCommunityModel",
+		"descriptorCodeValues",
+		"tpdmDescriptorCodeValues"
+	],
+	"rootExtraPropertyNameList": [],
+	"unknownVersionAllowed": false,
+	"layerNamespace": null
+}

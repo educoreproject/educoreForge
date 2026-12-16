@@ -1,0 +1,9 @@
+{
+	"fileNote": "The kinds of graph, told by the start of the name. The first row that fits wins, so GOLD_EVAL_ comes before GOLD_.",
+	"kindList": [
+		{ "kindName": "goldEval", "namePrefix": "GOLD_EVAL_", "madeFromKindList": ["scratch"], "checkNameList": ["soundGraph", "rebuiltSources", "testJudge", "nothingMissing"], "writesCertificate": true, "mayBeTornDown": false },
+		{ "kindName": "gold", "namePrefix": "GOLD_", "madeFromKindList": ["goldEval"], "checkNameList": ["soundGraph", "rebuiltSources", "testJudge", "nothingMissing"], "writesCertificate": true, "mayBeTornDown": false },
+		{ "kindName": "demo", "namePrefix": "DEMO_", "madeFromKindList": ["scratch"], "checkNameList": ["soundGraph"], "writesCertificate": false, "mayBeTornDown": true },
+		{ "kindName": "scratch", "namePrefix": "DEV_", "madeFromKindList": [], "checkNameList": [], "writesCertificate": false, "mayBeTornDown": true }
+	]
+}

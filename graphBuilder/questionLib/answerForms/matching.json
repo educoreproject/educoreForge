@@ -1,0 +1,95 @@
+{
+	"structureName": "answerForm.matching",
+	"structureVersion": "1",
+	"fieldList": [
+		{
+			"fieldName": "choice",
+			"valueType": "string",
+			"required": true,
+			"pattern": "^([1-9][0-9]*|NONE)$"
+		},
+		{
+			"fieldName": "category",
+			"valueType": "string",
+			"required": true,
+			"allowedValueList": [
+				"strong",
+				"moderate",
+				"weakButReal",
+				"none"
+			]
+		},
+		{
+			"fieldName": "rationale",
+			"valueType": "string",
+			"required": true,
+			"pattern": "\\S"
+		},
+		{
+			"fieldName": "chosenStableId",
+			"valueType": "stringOrNull",
+			"required": true
+		},
+		{
+			"fieldName": "judgeSummary",
+			"valueType": "object",
+			"required": true,
+			"fieldList": [
+				{
+					"fieldName": "judgePickConfidence",
+					"valueType": "number",
+					"required": true
+				},
+				{
+					"fieldName": "judgeTopProbability",
+					"valueType": "number",
+					"required": true
+				},
+				{
+					"fieldName": "judgeRunnerUpMargin",
+					"valueType": "number",
+					"required": true
+				},
+				{
+					"fieldName": "judgeProbabilityByChoice",
+					"valueType": "object",
+					"required": true
+				},
+				{
+					"fieldName": "judgeRelationConfidence",
+					"valueType": "numberOrNull",
+					"required": true
+				},
+				{
+					"fieldName": "judgeRelationProbabilityByPredicate",
+					"valueType": "objectOrNull",
+					"required": true
+				}
+			]
+		},
+		{
+			"fieldName": "predicate",
+			"valueType": "string",
+			"required": true,
+			"allowedValueList": [
+				"exactMatch",
+				"closeMatch",
+				"broadMatch",
+				"narrowMatch",
+				"none"
+			]
+		}
+	],
+	"ruleList": [
+		{
+			"ruleName": "noneMeansNone",
+			"settings": {},
+			"failureMessage": "When choice is NONE, category and predicate are none and chosenStableId is null. Otherwise none of them is."
+		},
+		{
+			"ruleName": "noUnknownField",
+			"settings": {},
+			"failureMessage": "The answer has a field this form does not know."
+		}
+	]
+}

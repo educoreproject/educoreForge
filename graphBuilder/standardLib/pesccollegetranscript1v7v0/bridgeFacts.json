@@ -1,0 +1,86 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "pescCollegeTranscript1v7v0CedsDerivedPlugin",
+			"sourceStandardKey": "pesccollegetranscript1v7v0",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "owningConstructDefinitionState",
+			"judgeName": "jev",
+			"subjectLabel": "PescCollegeTranscript1v7v0Element",
+			"subjectListFile": "bridgeData/pescCollegeTranscript1v7v0ReachableSubjects.json",
+			"shownFieldNameList": [
+				"documentSection",
+				"name",
+				"effectiveDocumentation",
+				"owningTypeName",
+				"typeName",
+				"contextPathSampleList",
+				"minOccursAsWritten",
+				"maxOccursAsWritten",
+				"codeListName",
+				"codeListDocumentation"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"cedsId",
+				"crossRefs",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"sectionFile": "bridgeData/pescCollegeTranscript1v7v0SectionPartition.tsv",
+			"edgesGoTo": "each instance, by HAS_INSTANCE",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "pescCollegeTranscript1v7v0CtdlDerivedPlugin",
+			"sourceStandardKey": "pesccollegetranscript1v7v0",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "embedTextVote-v1",
+			"searchSettings": {
+				"hitsPerText": 40,
+				"k": 40,
+				"minScore": 0.3,
+				"neighbourVote": null
+			},
+			"questionFormName": "owningConstructDefinitionState",
+			"judgeName": "jev",
+			"subjectLabel": "PescCollegeTranscript1v7v0Element",
+			"subjectListFile": "bridgeData/pescCollegeTranscript1v7v0ReachableSubjects.json",
+			"shownFieldNameList": [
+				"documentSection",
+				"name",
+				"effectiveDocumentation",
+				"owningTypeName",
+				"typeName",
+				"contextPathSampleList",
+				"minOccursAsWritten",
+				"maxOccursAsWritten",
+				"codeListName",
+				"codeListDocumentation"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"sectionFile": "bridgeData/pescCollegeTranscript1v7v0SectionPartition.tsv",
+			"edgesGoTo": "each instance, by HAS_INSTANCE",
+			"discriminator": ""
+		}
+	]
+}

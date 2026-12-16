@@ -1,0 +1,13 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "scd2022ScdEditionScdDeclaredCorrespondence",
+			"sourceStandardKey": "scd2022",
+			"targetStandardKey": "scd",
+			"matchBasis": "declared",
+			"discriminator": ""
+		}
+	]
+}

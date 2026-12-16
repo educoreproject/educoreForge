@@ -1,0 +1,136 @@
+{
+	"candidateNoun": null,
+	"forbiddenPatternList": [],
+	"pairingList": [
+		{
+			"pairingName": "scdCedsDerivedPlugin",
+			"sourceStandardKey": "scd",
+			"targetStandardKey": "ceds",
+			"matchBasis": "derived",
+			"searchName": "cosineTopK-v1",
+			"searchSettings": {
+				"k": 40,
+				"minScore": 0.3
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "ScdProperty",
+			"subjectListFile": "bridgeData/scdJudgedSubjectIdList.json",
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"rangeIncludes",
+				"cardinality",
+				"ordinality",
+				"referencedNotes",
+				"scdAnnotation"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		},
+		{
+			"pairingName": "scdCtdlDerivedPlugin",
+			"sourceStandardKey": "scd",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "cosineTopK-v1",
+			"searchSettings": {
+				"k": 40,
+				"minScore": 0.3
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "ScdProperty",
+			"subjectListFile": "bridgeData/scdJudgedSubjectIdList.json",
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"rangeIncludes",
+				"cardinality",
+				"ordinality",
+				"referencedNotes",
+				"scdAnnotation"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": ""
+		},
+		{
+			"pairingName": "scdCedsReuseCedsDeclaredCorrespondence",
+			"sourceStandardKey": "scd",
+			"targetStandardKey": "ceds",
+			"matchBasis": "declared",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "scdCtdlReuseCtdlDeclaredCorrespondence",
+			"sourceStandardKey": "scd",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "declared",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "scdCtdlasnCitationCtdlasnDeclaredCorrespondence",
+			"sourceStandardKey": "scd",
+			"targetStandardKey": "ctdlasn",
+			"matchBasis": "declared",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "scdDctermsCitationDctermsDeclaredCorrespondence",
+			"sourceStandardKey": "scd",
+			"targetStandardKey": "dcterms",
+			"matchBasis": "declared",
+			"discriminator": ""
+		},
+		{
+			"pairingName": "scdBorrowedCtdlDerivedPlugin",
+			"sourceStandardKey": "scd",
+			"targetStandardKey": "ctdl",
+			"matchBasis": "derived",
+			"searchName": "cosineTopK-v1",
+			"searchSettings": {
+				"k": 40,
+				"minScore": 0.3
+			},
+			"questionFormName": "matchingInstructionsState",
+			"judgeName": "jev",
+			"subjectLabel": "ScdProperty",
+			"subjectListFile": "bridgeData/scdBorrowedJudgedSubjectIdList.json",
+			"shownFieldNameList": [
+				"name",
+				"path",
+				"description",
+				"rangeIncludes",
+				"cardinality",
+				"ordinality",
+				"referencedNotes",
+				"scdAnnotation"
+			],
+			"guidanceList": [],
+			"hiddenNameList": [
+				"crossRefs",
+				"cedsId",
+				"cedsOriginalAnchorPropertyName",
+				"cedsOptionCode",
+				"cedsOptionOriginalAnchorPropertyName"
+			],
+			"discriminator": "borrowed"
+		}
+	]
+}
