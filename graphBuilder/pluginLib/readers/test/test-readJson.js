@@ -17,7 +17,12 @@ readJson({ filePath }, (err, result) => {
 	readJson({ filePath }, (damagedError, damagedResult) => {
 		checkIncludes('the damaged file is named', damagedError, 'sample.json: Unexpected end');
 		checkEqual('no result', damagedResult, undefined);
-		fs.rmSync(path.dirname(filePath), { recursive: true });
-		finish();
+
+		fs.writeFileSync(filePath, '{ "a": 1, "a": 2 }');
+		readJson({ filePath }, (repeatedError) => {
+			checkIncludes('a name twice', repeatedError, 'sample.json: line 1: the name "a" stands twice');
+			fs.rmSync(path.dirname(filePath), { recursive: true });
+			finish();
+		});
 	});
 });

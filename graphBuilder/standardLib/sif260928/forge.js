@@ -14,7 +14,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 const moduleFunction =
 	({ moduleName } = {}) =>
 	({ pluginLib }) => {
-		const { readText, vocabulary, completeForge } = pluginLib;
+		const { readText, vocabulary, readablePath, completeForge } = pluginLib;
 		const { readSifSource } = makeSourceReader({ readText });
 
 		// The file states no version of itself, and nobody publishes it in this form at any address.
@@ -33,7 +33,7 @@ const moduleFunction =
 		const describeRoot = (request, callback) => callback('', {});
 
 		const buildGraph = ({ parsed, graphKit }, callback) => {
-			const { faultList, unresolvedXpathList } = buildSifGraph({ parsed, graphKit, vocabulary });
+			const { faultList, unresolvedXpathList } = buildSifGraph({ parsed, graphKit, vocabulary, readablePath });
 			if (faultList.length > 0) {
 				callback(`${moduleName}: ${faultList.length} faults in the source:\n${faultList.join('\n')}`);
 				return;

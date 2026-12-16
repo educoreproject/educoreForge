@@ -1,6 +1,8 @@
 'use strict';
 
-// An XML name in its two parts, and an attribute's value by its name.
+// An XML name in its two parts, an attribute's value by its name, and what a schema's prefixes mean.
+
+const { namespaceByPrefixAlways } = require('./schemaConstructs.json');
 
 const splitName = (writtenName) => {
 	const colonIndex = writtenName.indexOf(':');
@@ -10,4 +12,15 @@ const splitName = (writtenName) => {
 const attributeOf = (node, attributeName) =>
 	node.attributeList.find((attribute) => attribute.attributeName === attributeName)?.attributeValue;
 
-module.exports = { splitName, attributeOf };
+// { prefix: namespace }. The default namespace has the empty prefix.
+const findNamespaces = ({ schemaAttributeList }) => ({
+	...namespaceByPrefixAlways,
+	...Object.fromEntries(
+		schemaAttributeList
+			.map(({ attributeName, attributeValue }) => [/^xmlns(?::(.+))?$/.exec(attributeName), attributeValue])
+			.filter(([prefixMatch]) => prefixMatch)
+			.map(([prefixMatch, namespace]) => [prefixMatch[1] || '', namespace]),
+	),
+});
+
+module.exports = { splitName, attributeOf, findNamespaces };

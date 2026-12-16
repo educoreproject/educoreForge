@@ -1,18 +1,11 @@
 'use strict';
 
-// Reads a JSON file: { document }
+// Reads a JSON file: { document }. A name that stands twice in one object is an error.
 
 const readText = require('./readText');
+const { parseJson } = require('./lib/parseJson');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
-
-const parseJson = (jsonText) => {
-	try {
-		return { err: '', document: JSON.parse(jsonText) };
-	} catch (parseError) {
-		return { err: parseError.message };
-	}
-};
 
 const moduleFunction =
 	({ moduleName } = {}) =>
@@ -22,7 +15,7 @@ const moduleFunction =
 				callback(`${moduleName}: ${readError}`);
 				return;
 			}
-			const { err, document } = parseJson(result.text);
+			const { err, document } = parseJson({ jsonText: result.text });
 			if (err) {
 				callback(`${moduleName}: ${filePath}: ${err}`);
 				return;

@@ -12,7 +12,7 @@ process.global = { xLog: { status: () => {} } };
 
 const freeGuard = () => makeSpendGuard({ spendLimit: 1 });
 
-const runTests = ({ stores, runBridge, count }) => {
+const runTests = ({ stores, runBridge, count, baseBlockRefIdByStandardKey }) => {
 	const run = (request) => {
 		let outcome;
 		runBridge({ spendGuard: freeGuard(), ...request }, (err, result) => {
@@ -210,12 +210,14 @@ const runTests = ({ stores, runBridge, count }) => {
 	const paid = (spendGuard) =>
 		run({ pairingName: 'toyJudged', pairingChanges: { judgeName: 'paidTableJudge' }, spendGuard });
 	const answersBefore = count('judgmentCacheEntries');
+	const callsBefore = count('paidCalls');
 	const tooLittle = makeSpendGuard({ spendLimit: 2 });
 	const stopped = paid(tooLittle);
 	checkIncludes('limit 2: it stops', stopped.err, 'the spend limit is reached');
 	checkIncludes('and says what is left', stopped.err, '1 questions are left, 2 were answered and saved');
 	checkEqual('two dollars are spent and none held', tooLittle.getTotals(), { spendLimit: 2, spentDollars: 2, heldDollars: 0 });
 	checkEqual('both answers are saved', count('judgmentCacheEntries') - answersBefore, 2);
+	checkEqual('each has a row, and so has the call before it that was lost', count('paidCalls') - callsBefore, 4);
 
 	const { report: finished } = paid(makeSpendGuard({ spendLimit: 2 }));
 	checkEqual('with more money it goes on from there', [finished.savedAnswerCount, finished.askedCount, finished.dollars], [2, 1, 1]);
@@ -228,7 +230,17 @@ const runTests = ({ stores, runBridge, count }) => {
 	const wrong = run({ pairingName: 'toyJudged', pairingChanges: { judgeName: 'wrongTableJudge' } });
 	checkIncludes('a category nobody knows: refused', wrong.err, "toysource:door: the judge's answer is wrong");
 	checkEqual('the answer is not saved', count('judgmentCacheEntries'), answersSoFar);
-	checkEqual('its cost is', count('paidCalls'), callsSoFar + 1);
+	checkEqual('its cost is, and the lost call', count('paidCalls'), callsSoFar + 2);
+
+	// --------------------------------------------------
+	// THE WRONG BASE BLOCK
+
+	const { toysource, toytarget } = baseBlockRefIdByStandardKey;
+	const changedOver = run({
+		pairingName: 'toyJudged',
+		baseBlockRefIdByStandardKey: { toysource: toytarget, toytarget: toysource },
+	});
+	checkIncludes('the two blocks changed over', changedOver.err, `the block ${toytarget} is not a base block of toysource`);
 };
 
 makeToyBridge((err, toyBridge) => {

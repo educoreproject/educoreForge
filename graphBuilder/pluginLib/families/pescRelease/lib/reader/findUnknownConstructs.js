@@ -5,7 +5,7 @@
 // anything that a construct can't do without. The modules
 // that describe the tree afterwards trust it.
 
-const { constructByName } = require('./xsdConstructs.json');
+const { constructByName, valuePatternByAttribute } = require('./xsdConstructs.json');
 
 const atLine = ({ node }) => `line ${node.line}, ${node.tag}`;
 
@@ -27,6 +27,14 @@ const findAttributeFaults = ({ node, construct }) => {
 		.map((attributeName) => `${atLine({ node })}: attribute '${attributeName}' is unknown here`)
 		.concat(missingFaultList);
 };
+
+const findValueFaults = ({ node }) =>
+	Object.entries(node.attributes)
+		.filter(([attributeName, value]) => {
+			const valuePattern = valuePatternByAttribute[attributeName];
+			return valuePattern && !new RegExp(valuePattern).test(value);
+		})
+		.map(([attributeName, value]) => `${atLine({ node })}: '${value}' is no value of '${attributeName}'`);
 
 const findTextFaults = ({ node, construct }) =>
 	construct.holdsText || node.text.trim() === '' ? [] : [`${atLine({ node })}: text '${node.text.trim()}' is unknown here`];
@@ -65,6 +73,7 @@ const findFaultsBelow = ({ node, constructName }) => {
 	});
 	return [
 		...findAttributeFaults({ node, construct }),
+		...findValueFaults({ node }),
 		...findTextFaults({ node, construct }),
 		...findCommentFaults({ node, construct }),
 		...findRepeatFaults({ node, construct }),

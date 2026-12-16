@@ -138,26 +138,10 @@
 			"columnName": "Note"
 		}
 	],
-	"constraintCarriageByType": {
-		"": "scalar",
-		"maxLength": "scalar",
-		"lengthRange": "scalar",
-		"pattern": "scalar",
-		"picklist": "picklist"
-	},
 	"booleanByCellText": {
 		"TRUE": true,
 		"FALSE": false
 	},
-	"conflictResolutionList": [
-		{
-			"shapeID": "PersonShape",
-			"propertyID": "pesc:hasSummary",
-			"columnName": "mandatory",
-			"resolvedCellText": "TRUE",
-			"rule": "the publisher's merged TTL takes TRUE (sh:minCount 1, sh:severity sh:Warning); person-tap.csv says FALSE, summary-related-tap.csv says TRUE"
-		}
-	],
 	"curiePattern": "^([A-Za-z][A-Za-z0-9]*):([A-Za-z0-9_.-]+)$",
 	"listConstraintType": "picklist",
 	"constraintTypeList": [

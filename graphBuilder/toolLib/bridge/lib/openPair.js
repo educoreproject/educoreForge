@@ -11,6 +11,11 @@ const describeSide = ({ standardKey, block }) => {
 	return { standardKey, sourceName, version, embeddingModelVersion, schemaBlockRefId, block };
 };
 
+const findBaseFault = ({ standardKey, block: { header, schemaBlockRefId } }) =>
+	header.blockType === 'standardBase' && header.standardKey === standardKey
+		? ''
+		: `the block ${schemaBlockRefId} is not a base block of ${standardKey}`;
+
 const openPair = (
 	{ stores, callPlugin, sourceKey, targetKey, baseBlockRefIdByStandardKey },
 	callback,
@@ -19,9 +24,10 @@ const openPair = (
 
 	const openSide = ({ sideName, standardKey }) => (args, next) => {
 		const schemaBlockRefId = baseBlockRefIdByStandardKey[standardKey];
-		stores.blockShelf.openBlock({ schemaBlockRefId }, (err, block) =>
-			next(err, err ? args : { ...args, [sideName]: describeSide({ standardKey, block }) }),
-		);
+		stores.blockShelf.openBlock({ schemaBlockRefId }, (err, block) => {
+			const fault = err || findBaseFault({ standardKey, block });
+			next(fault, fault ? args : { ...args, [sideName]: describeSide({ standardKey, block }) });
+		});
 	};
 	taskList.push(openSide({ sideName: 'source', standardKey: sourceKey }));
 	taskList.push(openSide({ sideName: 'target', standardKey: targetKey }));

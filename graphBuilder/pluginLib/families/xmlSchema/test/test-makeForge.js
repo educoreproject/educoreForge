@@ -2,96 +2,10 @@
 
 // A folder of two schemas typed by hand, read and built, and the same folder with one fault at a time.
 
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
-const readText = require('../../../readers/readText');
-const makeForge = require('../makeForge');
+const { commonText, notesText, readAndBuild } = require('./notesSample');
 const { checkEqual, checkTrue, checkIncludes, finish } = require('../../../../test/testKit');
-
-// Another prefix than in the notes file, for the same namespaces.
-const commonText = `<!-- before --><xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="http://ns.example.org/common/v1/"
-	targetNamespace="http://ns.example.org/common/v1/">
-	<xs:simpleType name="Shade"><!-- shades -->
-		<xs:annotation><xs:documentation>How dark it is.</xs:documentation></xs:annotation>
-		<xs:restriction base="xs:string">
-			<xs:enumeration value="dark (very)"/><xs:enumeration value="light"/><xs:enumeration value="light"/>
-		</xs:restriction>
-	</xs:simpleType>
-	<xs:simpleType name="Short"><xs:restriction base="xs:string"><xs:maxLength value="2"/></xs:restriction></xs:simpleType>
-	<xs:attributeGroup name="marks"><xs:attribute name="kind" type="Short"/></xs:attributeGroup>
-</xs:schema>`;
-const notesText = `<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:c="http://ns.example.org/common/v1/"
-	xmlns:n="http://ns.example.org/notes/v1/" xmlns:web="http://www.w3.org/1999/xhtml"
-	targetNamespace="http://ns.example.org/notes/v1/">
-	<xsd:import namespace="http://ns.example.org/common/v1/" schemaLocation="http://ns.example.org/common.xsd"/>
-	<xsd:import namespace="http://www.w3.org/1999/xhtml" schemaLocation="nowhere.xsd"/>
-	<xsd:element name="Note" type="n:NoteType"/>
-	<xsd:complexType name="NoteType">
-		<xsd:annotation><xsd:documentation>A short letter.</xsd:documentation><xsd:documentation>Or a long one.</xsd:documentation></xsd:annotation>
-		<xsd:sequence><!-- in order -->
-			<xsd:element name="Shade" type="c:Shade" minOccurs="0"/>
-			<xsd:element name="Body" type="web:div"/>
-			<xsd:element ref="n:Note"/>
-			<xsd:element name="Sender"><xsd:complexType><xsd:attributeGroup ref="c:marks"/></xsd:complexType></xsd:element>
-		</xsd:sequence>
-		<xsd:attribute name="size"><xsd:simpleType><xsd:restriction base="xsd:string"><xsd:enumeration value="A4"/></xsd:restriction></xsd:simpleType></xsd:attribute>
-	</xsd:complexType>
-	<xsd:complexType name="LetterType"><xsd:complexContent><xsd:extension base="n:NoteType"/></xsd:complexContent></xsd:complexType>
-</xsd:schema>`;
-
-const xmlSchemaProfile = {
-	schemaSetList: [
-		{ schemaSetName: 'Notes', entryFileList: ['notes/notes.xsd'] },
-		{ schemaSetName: 'Common', entryFileList: ['common.xsd'] },
-	],
-	filePathByLocation: { 'http://ns.example.org/common.xsd': 'common.xsd' },
-	foreignNamespaceList: [{ namespace: 'http://www.w3.org/1999/xhtml', reason: 'not ours' }],
-	excludedFileList: [{ filePath: 'service.wsdl', reason: 'no data' }],
-	labelByNodeKind: {
-		schemaFile: 'NotesFile',
-		class: 'NotesType',
-		property: 'NotesField',
-		optionSet: 'NotesOptionSet',
-		optionValue: 'NotesValue',
-		support: 'NotesSupport',
-	},
-};
-
-// --------------------------------------------------
-// READ AND BUILD
-
-const pluginLib = { readText, completeForge: (methods) => methods };
-
-const readAndBuild = ({ textByPath = {}, changedProfile = {} }, callback) => {
-	const sourcePath = fs.mkdtempSync(path.join(os.tmpdir(), 'xmlSchema-'));
-	fs.mkdirSync(path.join(sourcePath, 'notes'));
-	const allTextByPath = { 'common.xsd': commonText, 'notes/notes.xsd': notesText, 'service.wsdl': 'no XML', ...textByPath };
-	Object.entries(allTextByPath).forEach(([filePath, text]) => fs.writeFileSync(path.join(sourcePath, filePath), text));
-
-	const nodeById = new Map();
-	const edgeList = [];
-	const graphKit = {
-		rootStableId: 'notes:root',
-		makeNode: (node) => nodeById.set(node.stableId, node),
-		addOptionValue: (value) => nodeById.set(value.optionValueStableId, value),
-		addEdge: (edge) => edgeList.push(edge),
-	};
-	const forge = makeForge({ pluginLib })({
-		standardFacts: { standardKey: 'notes' },
-		xmlSchemaProfile: { ...xmlSchemaProfile, ...changedProfile },
-	});
-	forge.readSource({ sourcePath }, (readError, result) => {
-		fs.rmSync(sourcePath, { recursive: true });
-		if (readError) {
-			callback(readError, {});
-			return;
-		}
-		forge.buildGraph({ ...result, graphKit }, (err) => callback(err, { nodeById, edgeList }));
-	});
-};
 
 const taskList = new taskListPlus();
 
@@ -189,6 +103,7 @@ checkRefused(
 );
 checkRefused('an unknown tag', changeNotes('<xsd:sequence>', '<xsd:sequence><xsd:key/>'), 'notes/notes.xsd line 9: <xsd:key>');
 checkRefused('a tag of another namespace', changeNotes('<xsd:sequence>', '<xsd:sequence><web:any/>'), "<web:any> isn't known here");
+checkRefused('a value that means nothing', changeNotes('minOccurs="0"', 'minOccurs="few"'), "'few' is no value of 'minOccurs'");
 checkRefused('an unknown attribute', changeNotes('minOccurs="0"', 'id="x"'), "unknown attribute 'id'");
 checkRefused('a definition without a name', changeNotes(' name="NoteType"', ''), "<xsd:complexType> has no 'name'");
 checkRefused('a field without a name', changeNotes(' name="Shade"', ''), "<xsd:element> has no 'name'");

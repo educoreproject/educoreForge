@@ -4,6 +4,9 @@
 //
 //     NOTE 3—The text of the note.
 
+// a citation in another form, such as "See NOTES 3 and 4", whose numbers listCitedNumbers doesn't find
+const hasUnreadCitation = (text) => /NOTE(?! \d)/.test(text);
+
 const listCitedNumbers = (text) => [...text.matchAll(/NOTE (\d+)/g)].map(([, noteNumber]) => noteNumber);
 
 const findNotes = ({ table, noteNumberList }) => {
@@ -16,4 +19,4 @@ const findNotes = ({ table, noteNumberList }) => {
 	};
 };
 
-module.exports = { findNotes, listCitedNumbers };
+module.exports = { findNotes, hasUnreadCitation, listCitedNumbers };
