@@ -1,0 +1,34 @@
+{
+	"fileNote": "Four tools through the real program, on a copy that has the gold's blocks. The second step starts from the first one's manifest, so it needs the first.",
+	"stepList": [
+		{
+			"what": "a manifest of three of the gold's blocks",
+			"request": {
+				"switches": { "manifest": true },
+				"values": { "schemaBlockList": ["6e15c658", "58d2e392", "f330d4d4"] }
+			},
+			"expected": {
+				"manifestId": "67c5d3ad9def6f635d6f60b73b1e4b1c6df928543c6ca2ca621d7165359692e2",
+				"memberCount": 3,
+				"missingBaseList": [],
+				"changedBaseList": []
+			}
+		},
+		{
+			"what": "forge one standard and bridge it, starting from that manifest, and make the graph",
+			"request": { "switches": { "replay": true }, "fileList": ["test/samples/recipes/path1.json"] },
+			"goldRecipe": "test/samples/recipes/path1.json",
+			"expected": {
+				"manifestId": "67c5d3ad9def6f635d6f60b73b1e4b1c6df928543c6ca2ca621d7165359692e2",
+				"alreadySaved": true,
+				"standardList": [{ "standardKey": "case", "alreadySaved": true, "nodeCount": 547, "edgeCount": 796 }],
+				"layerList": [],
+				"pairingList": [
+					{ "keptOlderBlock": true, "subjectCount": 201, "savedAnswerCount": 201, "askedCount": 0, "edgeCount": 30 }
+				],
+				"spend": { "spentDollars": 0, "heldDollars": 0 },
+				"graph": { "nodeCount": 16674, "edgeCount": 151603 }
+			}
+		}
+	]
+}
