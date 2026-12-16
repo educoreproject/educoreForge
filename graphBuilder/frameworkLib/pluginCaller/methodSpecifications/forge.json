@@ -19,7 +19,7 @@
 					{ "fieldName": "trimmed", "valueType": "boolean", "required": true }
 				] },
 				{ "fieldName": "rootStableIdFrom", "valueType": "string", "required": true, "allowedValueList": ["declared","sourceUrl"] },
-				{ "fieldName": "rootStableId", "valueType": "stringOrNull", "required": true },
+				{ "fieldName": "rootStableId", "valueType": "string", "required": false },
 				{ "fieldName": "rootLabel", "valueType": "string", "required": true },
 				{ "fieldName": "parserVersion", "valueType": "string", "required": true },
 				{ "fieldName": "nonEmbeddableRoleList", "valueType": "stringList", "required": true },
@@ -88,12 +88,12 @@
 					{ "fieldName": "hubVersionSegment", "valueType": "string", "required": true },
 					{ "fieldName": "rootFieldNames", "valueType": "object", "required": true },
 					{ "fieldName": "embedTextTemplateByTier", "valueType": "object", "required": true },
-					{ "fieldName": "qualifiedReference", "valueType": "objectOrNull", "required": true },
+					{ "fieldName": "qualifiedReference", "valueType": "object", "required": false },
 					{ "fieldName": "provenanceLabel", "valueType": "object", "required": true, "fieldList": [
 						{ "fieldName": "forgeModule", "valueType": "string", "required": true },
 						{ "fieldName": "forgeModuleVersion", "valueType": "string", "required": true }
 					] },
-					{ "fieldName": "edgeDefinitionBySlot", "valueType": "objectOrNull", "required": true }
+					{ "fieldName": "edgeDefinitionBySlot", "valueType": "object", "required": false }
 				] }
 			]
 		},
