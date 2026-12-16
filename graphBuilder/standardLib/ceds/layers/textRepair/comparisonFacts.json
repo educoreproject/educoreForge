@@ -1,0 +1,6 @@
+{
+	"comparisonVersion": "cedsTextRepair-1",
+	"comparisonLimitText": "Every text of the CEDS nodes that has a replacement character, with what is decided about it: the repaired text and the row it is from, or why there is none. The decision is made again here from the rows and the CEDS nodes. The two SQL files are read by the same reader as the layer's, so a mistake of that reader doesn't show. Whether the IDS text is right isn't asked. Nor is what the program writes of its own compared: descriptions, counts, what the layer's root says beside the list of unrepaired texts.",
+	"omittedKindList": [],
+	"omissionText": ""
+}
