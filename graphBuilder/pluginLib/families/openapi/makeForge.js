@@ -1,8 +1,7 @@
 'use strict';
 
 const path = require('path');
-const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
-const readDocument = require('./lib/readDocument');
+const makeReadDocuments = require('./lib/readDocuments');
 const referencedWalk = require('./lib/referencedWalk');
 const dereferencedWalk = require('./lib/dereferencedWalk');
 
@@ -21,36 +20,23 @@ const moduleFunction =
 		const { sourceFormat, sourceLayout } = openapiProfile;
 		const { walkDocument } = walkBySourceLayout[sourceLayout]({ vocabulary: pluginLib.vocabulary, openapiProfile });
 
+		const readDocuments = makeReadDocuments({ readText: pluginLib.readText });
+
 		// A standard of one file is given that file. One of several is given their folder, and its profile lists them.
 		const sourceFileNameList = sourceFileName ? [sourceFileName] : openapiProfile.sourceFileNameList;
-		const pathOfFile = ({ sourcePath, fileName }) => (sourceFileName ? sourcePath : path.join(sourcePath, fileName));
 
 		// --------------------------------------------------
 		// READ
 
 		const readSource = ({ sourcePath }, callback) => {
-			const taskList = new taskListPlus();
+			const sourceFolder = sourceFileName ? path.dirname(sourcePath) : sourcePath;
 
-			sourceFileNameList.forEach((fileName) => {
-				taskList.push((args, next) => {
-					const localCallback = (err, result) => {
-						if (err) {
-							next(`${moduleName}: ${err}`);
-							return;
-						}
-						const { document } = result;
-						next('', { ...args, documentList: [...args.documentList, { sourceFileName: fileName, document }] });
-					};
-					readDocument({ sourcePath: pathOfFile({ sourcePath, fileName }), sourceFormat }, localCallback);
-				});
-			});
-
-			pipeRunner(taskList.getList(), { documentList: [] }, (err, args) => {
+			readDocuments({ sourceFolder, sourceFileNameList, sourceFormat }, (err, parsed) => {
 				if (err) {
-					callback(err);
+					callback(`${moduleName}: ${err}`);
 					return;
 				}
-				callback('', { parsed: { documentList: args.documentList } });
+				callback('', { parsed });
 			});
 		};
 

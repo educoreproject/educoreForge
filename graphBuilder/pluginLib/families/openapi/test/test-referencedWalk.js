@@ -102,6 +102,10 @@ checkIncludes('a wrong kind', faultOf({ type: ['string', 'null'] }), 'not what t
 checkIncludes('a member that is not text', faultOf({ enum: [3] }), 'the member 3');
 checkIncludes('an extension', faultOf({ 'x-new': { a: 1 } }), 'x-new');
 checkIncludes('required names nothing', faultOf({ type: 'string' }, { required: ['even'] }), 'even is not one');
+checkIncludes('required that is no list', faultOf({}, { required: true }), 'Pet: required is not a list');
+checkIncludes('properties that are a list', walk({ Pet: { properties: [{}] } }).faultList.join(), 'Pet: properties is not an object');
+checkIncludes('a branch that is no list', faultOf({ oneOf: {} }), 'odd: oneOf is not a list');
+checkIncludes('a branch that says nothing', faultOf({ oneOf: [{}] }), 'odd/oneOf/0: a branch that says nothing');
 checkIncludes('a schema without properties', walk({ Pet: { type: 'object' } }).faultList.join(), 'without properties');
 
 checkEqual(
