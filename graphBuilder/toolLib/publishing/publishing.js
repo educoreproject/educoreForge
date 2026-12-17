@@ -12,7 +12,7 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 const moduleFunction =
 	({ moduleName } = {}) =>
 	({ stores, settings }) => {
-		const addressFilePath = settings.stores.publishedAddressFilePath;
+		const addressFilePath = settings.stores.uriContractFilePath;
 		const actionByName = {
 			publishManifest: publishManifest({ stores, addressFilePath }),
 			appendStatus: appendStatus({ addressFilePath }),

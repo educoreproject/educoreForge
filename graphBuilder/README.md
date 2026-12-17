@@ -32,7 +32,7 @@ Education data standards come as spreadsheets, web-service descriptions, schemas
 
 ## Set it up
 
-You need a Mac, Node 24 and Docker. A copy of an existing working database saves you money, because everything in it is already paid for. If you know whoever keeps one, ask for the folder with its `graphBuilderSettings.ini`.
+You need a Mac, Node 24 and Docker. A copy of an existing working database saves you money, because everything in it is already paid for. If you know whoever keeps one, ask for the folder with its `graphBuilder.ini`.
 
 1. Get the libraries.
 
@@ -56,7 +56,7 @@ You need a Mac, Node 24 and Docker. A copy of an existing working database saves
    From a copy of someone's:
 
    ```
-   node devTools/prepareDatabase/copyDatabase.js --settingsFilePath=THEIRS/graphBuilderSettings.ini --newFolder=MINE
+   node devTools/prepareDatabase/copyDatabase.js --settingsFilePath=THEIRS/graphBuilder.ini --newFolder=MINE
    ```
 
    Or an empty one:
@@ -68,7 +68,7 @@ You need a Mac, Node 24 and Docker. A copy of an existing working database saves
    Then, either way:
 
    ```
-   export GRAPHBUILDER_SETTINGS=MINE/graphBuilderSettings.ini
+   export GRAPHBUILDER_SETTINGS=MINE/graphBuilder.ini
    ```
 
    The new settings file already names the new database. Every setting must be there; `frameworkLib/router/settingsTable.json` lists them.

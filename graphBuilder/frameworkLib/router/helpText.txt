@@ -140,9 +140,9 @@ RECIPE
     manifest. There are more in the folder recipes.
 
 SETTINGS
-    graphBuilderSettings.ini says where the database is, among others.
+    graphBuilder.ini says where the database is, among others.
     The environment variable GRAPHBUILDER_SETTINGS names the file. Copy
-    graphBuilderSettings.sample.ini to begin.
+    graphBuilder.sample.ini to begin.
 
 RESULT
     Results go to standard output, progress to standard error.

@@ -19,7 +19,7 @@ const runTool = (...argumentList) => {
 	return { status, printed: stdout + stderr };
 };
 
-const settingsFilePath = path.join(newFolder, 'graphBuilderSettings.ini');
+const settingsFilePath = path.join(newFolder, 'graphBuilder.ini');
 checkEqual('what it prints', runTool(`--newFolder=${newFolder}`), {
 	status: 0,
 	printed: `export GRAPHBUILDER_SETTINGS=${settingsFilePath}\n`,
@@ -37,7 +37,7 @@ readSettings({ environment: { GRAPHBUILDER_SETTINGS: settingsFilePath } }, (err,
 		stores.isManifestPublished({ manifestId: 'a'.repeat(64) }, (askError, answer) => {
 			checkEqual('nothing is published', [askError, answer], ['', { published: false }]);
 			stores.close();
-			openAddressFile({ addressFilePath: settings.stores.publishedAddressFilePath, accessMode: 'read' }, (addressError, addressFile) => {
+			openAddressFile({ addressFilePath: settings.stores.uriContractFilePath, accessMode: 'read' }, (addressError, addressFile) => {
 				checkEqual('its address file is in the agreed format', addressError, '');
 				addressFile && addressFile.close();
 				finish();

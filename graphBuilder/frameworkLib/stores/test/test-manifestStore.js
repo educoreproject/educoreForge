@@ -6,7 +6,7 @@ const { makeTestStores, countRows } = require('./makeTestStores');
 const { makeBaseBlock } = require('../../validators/test/madeUpThings');
 const { sha256 } = require('../lib/sha256');
 
-makeTestStores(({ stores, databaseFilePath, publishedAddressFilePath }) => {
+makeTestStores(({ stores, databaseFilePath, uriContractFilePath }) => {
 	const blockList = [makeBaseBlock({ standardKey: 'ant' }), makeBaseBlock({ standardKey: 'bee' })];
 	stores.saveForgeResult({ blockList, vectorList: [], producedBy: 'x' }, (err) => checkEqual('the blocks', err, ''));
 	const [antId, beeId] = blockList.map(({ schemaBlockRefId }) => schemaBlockRefId);
@@ -98,7 +98,7 @@ makeTestStores(({ stores, databaseFilePath, publishedAddressFilePath }) => {
 	stores.getManifest({ manifestId: expectedId }, (err) => checkIncludes('members that do not give the ID', err, 'idMatchesMembers'));
 	database.close();
 
-	const publishedAddressDatabase = new Database(publishedAddressFilePath);
+	const publishedAddressDatabase = new Database(uriContractFilePath);
 	publishedAddressDatabase.prepare('INSERT INTO publishedManifests VALUES (?)').run(expectedId);
 	publishedAddressDatabase.close();
 	stores.deleteManifest({ manifestId: expectedId }, (err) => checkIncludes('published: refused', err, 'it is published'));

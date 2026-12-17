@@ -5,7 +5,7 @@
 // database it is given, and deletes it at the end. Run it through withDockerLease.sh.
 //
 //     devTools/withDockerLease.sh --memoryGiB=4 --label=replayOne -- node --max-old-space-size=14000
-//         devTools/benchTests/replayOne.js --databaseFilePath=<copy> --publishedAddressFilePath=<file>
+//         devTools/benchTests/replayOne.js --databaseFilePath=<copy> --uriContractFilePath=<file>
 //         --schemaBlockList=<ID,ID,…> --graphLabel=<lane>_<what> [--expect=<nodes>,<edges>] [-keep]
 //         [--savedRecordsFilePath=<JSON>]   also shows how the records differ from another graph's
 
@@ -34,8 +34,8 @@ const taskList = new taskListPlus();
 
 taskList.push((args, next) => {
 	const databaseFilePath = firstValue('databaseFilePath');
-	const publishedAddressFilePath = firstValue('publishedAddressFilePath');
-	openStores({ databaseFilePath, publishedAddressFilePath }, (err, stores) => next(err, { ...args, stores }));
+	const uriContractFilePath = firstValue('uriContractFilePath');
+	openStores({ databaseFilePath, uriContractFilePath }, (err, stores) => next(err, { ...args, stores }));
 });
 
 // short IDs will do, as in the program itself

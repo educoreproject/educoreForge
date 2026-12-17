@@ -10,10 +10,10 @@ const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
 const moduleFunction =
 	({ moduleName } = {}) =>
-	({ publishedAddressFilePath }) => {
+	({ uriContractFilePath }) => {
 		const isManifestPublished = ({ manifestId }, callback) => {
 			const readRow = () => {
-				const database = new Database(publishedAddressFilePath, { readonly: true, fileMustExist: true });
+				const database = new Database(uriContractFilePath, { readonly: true, fileMustExist: true });
 				try {
 					return database.prepare('SELECT 1 FROM publishedManifests WHERE manifestRefId = ?').get(manifestId);
 				} finally {
@@ -21,7 +21,7 @@ const moduleFunction =
 				}
 			};
 
-			if (!publishedAddressFilePath) {
+			if (!uriContractFilePath) {
 				callback(`${moduleName}: no path was given for the file of published addresses`);
 				return;
 			}

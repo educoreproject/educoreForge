@@ -2,7 +2,7 @@
 
 // Are the mapping-layer files and hub card files rendered from a manifest what the old tool wrote? Gates L5 and L6.
 //
-//     node devTools/benchTests/comparePublications.js --databaseFilePath=PATH --publishedAddressFilePath=PATH
+//     node devTools/benchTests/comparePublications.js --databaseFilePath=PATH --uriContractFilePath=PATH
 //         --manifestId=HEX --oldFolder=PATH [--writeFolder=PATH]
 //
 // It renders with the very function -makeDownloads calls (renderPublications), reading the store and the address file
@@ -42,7 +42,7 @@ const firstDifferenceOf = (oldText, newText) => {
 	return `line ${at + 1} of ${oldLineList.length} old / ${newLineList.length} new\n      old: ${String(oldLineList[at]).slice(0, 300)}\n      new: ${String(newLineList[at]).slice(0, 300)}`;
 };
 
-const missingName = ['databaseFilePath', 'publishedAddressFilePath', 'manifestId', 'oldFolder'].find((name) => !valueOf(name));
+const missingName = ['databaseFilePath', 'uriContractFilePath', 'manifestId', 'oldFolder'].find((name) => !valueOf(name));
 if (missingName) {
 	say(`comparePublications: --${missingName} is required`);
 	process.exit(1);
@@ -53,7 +53,7 @@ readRules({ rulesFilePath }, (rulesErr, { rules } = {}) => {
 		say(rulesErr);
 		process.exit(1);
 	}
-	openStores({ databaseFilePath: valueOf('databaseFilePath'), publishedAddressFilePath: valueOf('publishedAddressFilePath') }, (openErr, stores) => {
+	openStores({ databaseFilePath: valueOf('databaseFilePath'), uriContractFilePath: valueOf('uriContractFilePath') }, (openErr, stores) => {
 		if (openErr) {
 			say(openErr);
 			process.exit(1);

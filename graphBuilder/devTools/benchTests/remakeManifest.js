@@ -2,7 +2,7 @@
 
 // Makes a stored, published manifest again from its own blocks. It writes: give it a copy of the database.
 //
-//     node devTools/benchTests/remakeManifest.js --databaseFilePath=<copy> --publishedAddressFilePath=<file>
+//     node devTools/benchTests/remakeManifest.js --databaseFilePath=<copy> --uriContractFilePath=<file>
 //         --manifestId=<a published manifest> --listedBlockId=<one of its blocks>, both whole
 
 const assert = require('assert');
@@ -14,7 +14,7 @@ const makeManifestEditor = require('../../toolLib/manifestEditor/manifestEditor'
 
 const { values } = commandLineParser.getParameters();
 const databaseFilePath = values.databaseFilePath[0];
-const publishedAddressFilePath = values.publishedAddressFilePath[0];
+const uriContractFilePath = values.uriContractFilePath[0];
 const manifestId = values.manifestId[0];
 const listedBlockId = values.listedBlockId[0];
 
@@ -35,7 +35,7 @@ const addStep = (stepName, work) => {
 };
 
 addStep('the stores are open', (args, next) => {
-	openStores({ databaseFilePath, publishedAddressFilePath }, (err, stores) => {
+	openStores({ databaseFilePath, uriContractFilePath }, (err, stores) => {
 		next(err, err ? undefined : { stores, run: makeManifestEditor({ stores }).run });
 	});
 });

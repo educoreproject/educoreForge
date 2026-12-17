@@ -249,7 +249,7 @@ const makeSyntheticSample = ({ addressFilePath, agentsFromFilePath, sssomProgram
 	});
 
 	taskList.push((args, next) => {
-		const publishing = makePublishing({ stores: args.stores, settings: { stores: { publishedAddressFilePath: addressFilePath }, sssom: { sssomProgram } } });
+		const publishing = makePublishing({ stores: args.stores, settings: { stores: { uriContractFilePath: addressFilePath }, sssom: { sssomProgram } } });
 		const request = { actionName: 'publishManifest', manifestId: args.manifestId, publicLabel: sampleFacts.publicLabel, registrationStatus: sampleFacts.registrationStatus };
 		publishing.run(request, (err, published) => next(err, { ...args, publishing, published }));
 	});

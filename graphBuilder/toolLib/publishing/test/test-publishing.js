@@ -59,8 +59,8 @@ makeTestStores(({ stores, databaseFilePath }) => {
 	const folder = path.dirname(databaseFilePath);
 	const addressFilePath = path.join(folder, 'address.sqlite');
 	const agentlessFilePath = path.join(folder, 'agentless.sqlite');
-	const publishing = makePublishing({ stores, settings: { stores: { publishedAddressFilePath: addressFilePath } } });
-	const agentlessPublishing = makePublishing({ stores, settings: { stores: { publishedAddressFilePath: agentlessFilePath } } });
+	const publishing = makePublishing({ stores, settings: { stores: { uriContractFilePath: addressFilePath } } });
+	const agentlessPublishing = makePublishing({ stores, settings: { stores: { uriContractFilePath: agentlessFilePath } } });
 	const ids = {};
 	const taskList = new taskListPlus();
 
@@ -338,7 +338,7 @@ makeTestStores(({ stores, databaseFilePath }) => {
 				checkTrue('no clone is left', !fs.existsSync(copyFilePath));
 				const linkFilePath = path.join(folder, 'linkToAddress.sqlite');
 				fs.symlinkSync(addressFilePath, linkFilePath);
-				const linkPublishing = makePublishing({ stores, settings: { stores: { publishedAddressFilePath: linkFilePath } } });
+				const linkPublishing = makePublishing({ stores, settings: { stores: { uriContractFilePath: linkFilePath } } });
 				linkPublishing.run({ actionName: 'appendStatus', manifestId: ids.whole, registrationStatus: 'Candidate' }, (linkErr) => {
 					checkIncludes('an address file given as a link is refused: the rename would replace the link', linkErr, 'is a link; give the path of the file itself');
 					checkTrue('and the link is still a link', fs.lstatSync(linkFilePath).isSymbolicLink());
@@ -391,7 +391,7 @@ makeTestStores(({ stores, databaseFilePath }) => {
 		next('', args);
 	});
 	taskList.push((args, next) => {
-		const twoNamesPublishing = makePublishing({ stores, settings: { stores: { publishedAddressFilePath: twoNamesFilePath } } });
+		const twoNamesPublishing = makePublishing({ stores, settings: { stores: { uriContractFilePath: twoNamesFilePath } } });
 		twoNamesPublishing.run({ actionName: 'publishManifest', manifestId: ids.whole, publicLabel: 'two', registrationStatus: 'Candidate' }, (err) => {
 			checkIncludes('a pair member under two names', err, 'the pair member ant 1 is published under 2 names');
 			checkEqual('and the file is as it was', countRows({ filePath: twoNamesFilePath, tableName: 'schemaBlocks' }), 1);

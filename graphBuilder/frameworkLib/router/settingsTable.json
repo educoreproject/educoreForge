@@ -2,7 +2,7 @@
 	"fileNote": "Every setting the program has. Each must be in the file. A type ending in List is one text with commas between, and it may be empty: ''.",
 	"settingList": [
 		{ "sectionName": "stores", "settingName": "databaseFilePath", "settingType": "text" },
-		{ "sectionName": "stores", "settingName": "publishedAddressFilePath", "settingType": "text" },
+		{ "sectionName": "stores", "settingName": "uriContractFilePath", "settingType": "text" },
 		{ "sectionName": "graph", "settingName": "neo4jImage", "settingType": "text" },
 		{ "sectionName": "graph", "settingName": "portSearchStart", "settingType": "number" },
 		{ "sectionName": "graph", "settingName": "portSearchSpan", "settingType": "number" },

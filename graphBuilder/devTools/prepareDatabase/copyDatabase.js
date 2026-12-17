@@ -5,7 +5,7 @@
 //     node devTools/prepareDatabase/copyDatabase.js --settingsFilePath=PATH --newFolder=PATH [-withoutBlocks]
 //
 // The settings file says which database to copy. In the new folder there will be the working
-// database, the file of published addresses and graphBuilderSettings.ini, the same as the old one
+// database, the file of published addresses and graphBuilder.ini, the same as the old one
 // except for its paths. Set GRAPHBUILDER_SETTINGS to it.
 //
 // The files are cloned, which takes no time and no space until one of them is changed.
@@ -45,15 +45,15 @@ taskList.push((args, next) => {
 		next(`there is no file ${settingsFilePath}`);
 		return;
 	}
-	const { databaseFilePath, publishedAddressFilePath } = configFileProcessor.getConfig(settingsFilePath).stores;
+	const { databaseFilePath, uriContractFilePath } = configFileProcessor.getConfig(settingsFilePath).stores;
 	const inNewFolder = (filePath) => path.join(path.resolve(newFolder), path.basename(filePath));
 	next('', {
 		...args,
 		databaseFilePath,
-		publishedAddressFilePath,
+		uriContractFilePath,
 		newPathBySettingName: {
 			databaseFilePath: inNewFolder(databaseFilePath),
-			publishedAddressFilePath: inNewFolder(publishedAddressFilePath),
+			uriContractFilePath: inNewFolder(uriContractFilePath),
 			promotionResultFolder: inNewFolder('promotionResults'),
 			downloadFolder: inNewFolder('downloads'),
 		},
@@ -111,12 +111,12 @@ const copyPaidTables = ({ oldPath, newPath }) => {
 };
 
 taskList.push((args, next) => {
-	const { databaseFilePath, publishedAddressFilePath, newPathBySettingName } = args;
+	const { databaseFilePath, uriContractFilePath, newPathBySettingName } = args;
 	const copyDatabaseFile = switches.withoutBlocks ? copyPaidTables : cloneFile;
 	const copyFiles = () => {
 		fs.mkdirSync(newFolder, { recursive: true });
 		copyDatabaseFile({ oldPath: databaseFilePath, newPath: newPathBySettingName.databaseFilePath });
-		cloneFile({ oldPath: publishedAddressFilePath, newPath: newPathBySettingName.publishedAddressFilePath });
+		cloneFile({ oldPath: uriContractFilePath, newPath: newPathBySettingName.uriContractFilePath });
 	};
 	attempt({ doing: `copying ${databaseFilePath}`, work: copyFiles }, (err) => next(err, args));
 });
@@ -126,7 +126,7 @@ taskList.push((args, next) => {
 
 taskList.push((args, next) => {
 	const { newPathBySettingName } = args;
-	const newSettingsFilePath = path.join(path.resolve(newFolder), 'graphBuilderSettings.ini');
+	const newSettingsFilePath = path.join(path.resolve(newFolder), 'graphBuilder.ini');
 	const settingsText = Object.entries(newPathBySettingName).reduce(
 		(text, [settingName, newPath]) => text.replace(new RegExp(`^${settingName}\\s*=.*$`, 'm'), `${settingName}=${newPath}`),
 		fs.readFileSync(settingsFilePath, 'utf8'),

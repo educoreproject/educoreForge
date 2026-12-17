@@ -5,7 +5,7 @@
 //     node devTools/prepareDatabase/makeEmptyDatabase.js --newFolder=PATH
 //
 // In the new folder there will be the working database, a file of published addresses that has none,
-// and graphBuilderSettings.ini. Set GRAPHBUILDER_SETTINGS to it.
+// and graphBuilder.ini. Set GRAPHBUILDER_SETTINGS to it.
 //
 // It needs no key. Forging does, the first time: an empty database has no saved embeddings.
 
@@ -36,8 +36,8 @@ taskList.push((args, next) => {
 	const inNewFolder = (fileName) => path.join(newFolder, fileName);
 	const filePaths = {
 		databaseFilePath: inNewFolder('graphBuilderSupport.sqlite'),
-		publishedAddressFilePath: inNewFolder('publishedAddresses.sqlite'),
-		settingsFilePath: inNewFolder('graphBuilderSettings.ini'),
+		uriContractFilePath: inNewFolder('publishedAddresses.sqlite'),
+		settingsFilePath: inNewFolder('graphBuilder.ini'),
 	};
 	const foundList = Object.values(filePaths).filter((filePath) => fs.existsSync(filePath));
 	next(foundList.length > 0 ? `there is already ${foundList.join(' and ')}` : '', { ...args, newFolder, ...filePaths });
@@ -54,7 +54,7 @@ const makeDatabase = ({ filePath, tablesText }) => {
 };
 
 taskList.push((args, next) => {
-	const { newFolder, databaseFilePath, publishedAddressFilePath, settingsFilePath } = args;
+	const { newFolder, databaseFilePath, uriContractFilePath, settingsFilePath } = args;
 	const makeFiles = () => {
 		fs.mkdirSync(newFolder, { recursive: true });
 		makeDatabase({ filePath: databaseFilePath, tablesText: fs.readFileSync(tablesFilePath, 'utf8') });
@@ -64,7 +64,7 @@ taskList.push((args, next) => {
 });
 
 taskList.push((args, next) => {
-	makeEmptyAddressFile({ addressFilePath: args.publishedAddressFilePath }, (err) => next(err, args));
+	makeEmptyAddressFile({ addressFilePath: args.uriContractFilePath }, (err) => next(err, args));
 });
 
 pipeRunner(taskList.getList(), {}, (err, { settingsFilePath } = {}) => {

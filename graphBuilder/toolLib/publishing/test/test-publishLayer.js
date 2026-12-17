@@ -64,7 +64,7 @@ const writeFile = (fileName, text) => {
 };
 const setFilePath = writeFile('toy.sssom.tsv', setTextOf());
 const declarationFilePath = writeFile('declaration.json', JSON.stringify(declaration));
-const publishingWith = (sssomProgram) => makePublishing({ stores: {}, settings: { stores: { publishedAddressFilePath: addressFilePath }, sssom: { sssomProgram } } });
+const publishingWith = (sssomProgram) => makePublishing({ stores: {}, settings: { stores: { uriContractFilePath: addressFilePath }, sssom: { sssomProgram } } });
 const publishing = publishingWith(passingProgram);
 const requestOf = (changes) => ({ actionName: 'publishLayer', layerName: 'toy-rater', versionTag: 'r1', sssomFilePath: setFilePath, layerDeclarationFilePath: declarationFilePath, ...changes });
 

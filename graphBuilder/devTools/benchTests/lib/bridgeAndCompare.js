@@ -19,8 +19,8 @@ const prepareToBridge = ({ databaseFilePath, extraPluginFolderList }, callback) 
 		openPluginCaller({ extraPluginFolderList }, (err, pluginCaller) => next(err, { ...args, ...pluginCaller }));
 	});
 	taskList.push((args, next) => {
-		const publishedAddressFilePath = '';
-		openStores({ databaseFilePath, publishedAddressFilePath }, (err, stores) => next(err, { ...args, stores }));
+		const uriContractFilePath = '';
+		openStores({ databaseFilePath, uriContractFilePath }, (err, stores) => next(err, { ...args, stores }));
 	});
 	pipeRunner(taskList.getList(), {}, (err, args) => {
 		if (err) {

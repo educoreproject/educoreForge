@@ -22,8 +22,8 @@ const versionQueryText = `SELECT layerVersions.rowid AS publishedOrder, layerKey
 const statusQueryText = `SELECT rowId, layerKey, versionTag, statusChangeKind, registrationStatus, supersededByVersionTag, changedAt
 	FROM layerStatusChanges ORDER BY rowId`;
 
-const readRows = ({ publishedAddressFilePath }) => () => {
-	const database = new Database(publishedAddressFilePath, { readonly: true, fileMustExist: true });
+const readRows = ({ uriContractFilePath }) => () => {
+	const database = new Database(uriContractFilePath, { readonly: true, fileMustExist: true });
 	try {
 		return { versionRowList: database.prepare(versionQueryText).all(), statusRowList: database.prepare(statusQueryText).all() };
 	} finally {
@@ -68,14 +68,14 @@ const layerListOf = ({ versionRowList, statusRowList }) => {
 
 const moduleFunction =
 	({ moduleName } = {}) =>
-	({ publishedAddressFilePath }) => {
+	({ uriContractFilePath }) => {
 		const readLayerRegistry = (request, callback) => {
-			if (!publishedAddressFilePath) {
+			if (!uriContractFilePath) {
 				callback(`${moduleName}: no path was given for the file of published addresses`);
 				return;
 			}
 			// The parse of each stored list is inside the attempt, so a malformed row is an error, not a throw.
-			const work = () => layerListOf(readRows({ publishedAddressFilePath })());
+			const work = () => layerListOf(readRows({ uriContractFilePath })());
 			attempt({ doing: `${moduleName}: reading the published mapping layers`, work }, (err, made) => {
 				if (err || made.error) {
 					callback(err || made.error);
@@ -86,12 +86,12 @@ const moduleFunction =
 		};
 
 		const readManifestPublication = ({ manifestId }, callback) => {
-			if (!publishedAddressFilePath) {
+			if (!uriContractFilePath) {
 				callback(`${moduleName}: no path was given for the file of published addresses`);
 				return;
 			}
 			const work = () => {
-				const database = new Database(publishedAddressFilePath, { readonly: true, fileMustExist: true });
+				const database = new Database(uriContractFilePath, { readonly: true, fileMustExist: true });
 				try {
 					return database.prepare('SELECT publicLabel FROM publishedManifests WHERE manifestRefId = ?').get(manifestId);
 				} finally {

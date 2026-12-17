@@ -8,7 +8,7 @@ const { readSettings } = require('../lib/readSettings');
 const { settingList } = require('../settingsTable.json');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
 
-const sampleFilePath = path.join(__dirname, '../../../test/samples/settings/graphBuilderSettings.ini');
+const sampleFilePath = path.join(__dirname, '../../../test/samples/settings/graphBuilder.ini');
 const sampleText = fs.readFileSync(sampleFilePath, 'utf8');
 const instancesFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'test-readSettings-'));
 
@@ -31,7 +31,7 @@ readFrom(sampleFilePath, (err, settings) => {
 });
 
 // the one a person copies
-readFrom(path.join(__dirname, '../../../graphBuilderSettings.sample.ini'), (err) => checkEqual('the sample to copy', err, ''));
+readFrom(path.join(__dirname, '../../../graphBuilder.sample.ini'), (err) => checkEqual('the sample to copy', err, ''));
 
 // --------------------------------------------------
 // EACH ONE TAKEN OUT
@@ -52,7 +52,7 @@ readFrom(wrongFilePath, (err) => checkIncludes('a word for a number', err, "dime
 const readByInstance = (check) => readSettings({ environment: {}, instancesFolder }, check);
 const addInstance = (instanceName) => {
 	fs.mkdirSync(path.join(instancesFolder, instanceName));
-	fs.copyFileSync(sampleFilePath, path.join(instancesFolder, instanceName, 'graphBuilderSettings.ini'));
+	fs.copyFileSync(sampleFilePath, path.join(instancesFolder, instanceName, 'graphBuilder.ini'));
 };
 
 readSettings({ environment: {}, instancesFolder: '/nowhere/at/all' }, (err) =>

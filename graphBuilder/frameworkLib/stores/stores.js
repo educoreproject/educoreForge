@@ -18,7 +18,7 @@ const { makeEmptyAddressFile } = require('./lib/addressFile/makeEmptyAddressFile
 const makeFindId = require('./lib/findId');
 const makeBlockShelf = require('./lib/blockShelf');
 
-const openStores = ({ databaseFilePath, publishedAddressFilePath }, callback) => {
+const openStores = ({ databaseFilePath, uriContractFilePath }, callback) => {
 	openDatabase({ databaseFilePath }, (err, database) => {
 		if (err) {
 			callback(err);
@@ -26,7 +26,7 @@ const openStores = ({ databaseFilePath, publishedAddressFilePath }, callback) =>
 		}
 		const blockStore = makeBlockStore({ database });
 		const blockShelf = makeBlockShelf({ getBlock: blockStore.getBlock });
-		const publishedCheck = makePublishedCheck({ publishedAddressFilePath });
+		const publishedCheck = makePublishedCheck({ uriContractFilePath });
 
 		const close = () => {
 			blockShelf.emptyShelf();
@@ -41,7 +41,7 @@ const openStores = ({ databaseFilePath, publishedAddressFilePath }, callback) =>
 			...makeManifestStore({ database, isManifestPublished: publishedCheck.isManifestPublished }),
 			...makeAnswerStore({ database }),
 			...publishedCheck,
-			...makePublishedLayers({ publishedAddressFilePath }),
+			...makePublishedLayers({ uriContractFilePath }),
 			...makeFindId({ database }),
 			blockShelf,
 			close,

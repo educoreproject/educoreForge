@@ -1,6 +1,6 @@
 'use strict';
 
-// Reads graphBuilderSettings.ini. The environment variable GRAPHBUILDER_SETTINGS names the file.
+// Reads graphBuilder.ini. The environment variable GRAPHBUILDER_SETTINGS names the file.
 // Without it, the file is in the one configs/instanceSpecific folder that has it.
 // Every setting must be there: nothing is filled in. One that is empty on purpose is written '',
 // because the reader of the file drops a name with nothing after it.
@@ -15,9 +15,9 @@ const { settingList } = require('../settingsTable.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
-const settingsFileName = 'graphBuilderSettings.ini';
+const settingsFileName = 'graphBuilder.ini';
 const environmentName = 'GRAPHBUILDER_SETTINGS';
-const sampleText = 'A sample to copy is graphBuilderSettings.sample.ini';
+const sampleText = 'A sample to copy is graphBuilder.sample.ini';
 
 // --------------------------------------------------
 // WHICH FILE

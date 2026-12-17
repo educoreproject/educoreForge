@@ -17,12 +17,12 @@ const makeTestFolder = () => {
 	database.exec(fs.readFileSync(path.join(__dirname, 'databaseTables.sql'), 'utf8'));
 	database.close();
 
-	const publishedAddressFilePath = path.join(folder, 'published.sqlite');
-	const publishedAddressDatabase = new Database(publishedAddressFilePath);
+	const uriContractFilePath = path.join(folder, 'published.sqlite');
+	const publishedAddressDatabase = new Database(uriContractFilePath);
 	publishedAddressDatabase.exec('CREATE TABLE publishedManifests (manifestRefId TEXT PRIMARY KEY)');
 	publishedAddressDatabase.close();
 
-	return { databaseFilePath, publishedAddressFilePath };
+	return { databaseFilePath, uriContractFilePath };
 };
 
 // The rows of a table, read by a connection of the test's own.
