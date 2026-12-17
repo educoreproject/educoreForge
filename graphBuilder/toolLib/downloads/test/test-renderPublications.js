@@ -9,6 +9,9 @@ const { writeBlockText } = require('../../../frameworkLib/validators/lib/blockTe
 const { renderPublications } = require('../lib/publications/renderPublications');
 const { parseSssomText } = require('../../../frameworkLib/sssom/parseSssomText');
 const { machineMemberRowsOf } = require('../lib/publications/machineMemberRows');
+const { recordIdCheckOf } = require('../lib/publications/recordIdCheck');
+const { curatedSetTextOf } = require('../lib/publications/layerSetText');
+const crypto = require('crypto');
 const setRules = require('../lib/publications/layerSetRules.json');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
 
@@ -115,17 +118,51 @@ runOf(['madeuphub'], (err) => {
 	checkIncludes('a held hub\'s cards are refused', err, 'is held back');
 });
 
-// AN ABSOLUTE-ADDRESS SUBJECT. A standard with an element spelling gets its prefix and the old record_id; but its context is
-// keyed by the stableId's own prefix ('https'), which names no standard, so the version is refused, as the old
-// contextDocumentTextList refused it. No layer of 783aef40 has such a subject.
+// AN ABSOLUTE-ADDRESS SUBJECT. A standard with an element spelling gets its prefix and the old record_id. Its context is
+// named for its member's standard (the old renderer keyed it by the prefix 'https' and refused the version); the term is
+// the whole stableId. No layer of 783aef40 has such a subject.
 const listedMade = machineMemberRowsOf({ member: { pairKey: 'madeuphub::madeuplisted@2.0', decisionBlockHash: listedBlockHash }, decisionBlock: listedDecisions, cardByStableId: { [cardAddressOf('sig2')]: { uri: cardAddressOf('sig2'), name: 'Code' } }, subjectLabelByStableId: {} });
 checkEqual('an absolute subject is written by its spelling prefix, with the old record_id', listedMade.memberRows.rowList.map(({ row }) => [row.subject_id, row.record_id]), [
 	[`${listedSpelling.curiePrefix}:P000001`, assertionOf(listedBlockHash, '38c040c46fb7e2aa38bf6e97b8d70902481c978203afb04c150f54add3b49d7c')],
 ]);
 checkEqual('and expands to its element address', listedMade.memberRows.subjectExpansionByPrefix, { [listedSpelling.curiePrefix]: `https://w3id.org/EDUcore/${listedSpelling.standardName}/2.0/${listedSpelling.curiePrefix}:` });
 const listedLayer = { ...layer, layerKey: 'listed', versionList: [{ ...layer.versionList[0], memberBlockList: [{ pairKey: 'madeuphub::madeuplisted@2.0', decisionBlockHash: listedBlockHash }] }] };
-renderPublications({ stores: { ...stores, readLayerRegistry: (request, callback) => callback('', { layerList: [listedLayer] }) }, manifestId: 'madeUp', downloadRules: downloadRulesOf([]) }, (err) => {
-	checkIncludes('but its context is refused, as the old renderer refused it', err, 'the standard https has no name or version for its context');
+renderPublications({ stores: { ...stores, readLayerRegistry: (request, callback) => callback('', { layerList: [listedLayer] }) }, manifestId: 'madeUp', downloadRules: downloadRulesOf([]) }, (err, rendered = {}) => {
+	checkEqual('its version renders', err, '');
+	const contextFile = (rendered.fileList || []).find(({ relativePath }) => relativePath.includes('/context/'));
+	checkEqual('its context is named for its standard, the term the whole stableId', contextFile ? [contextFile.relativePath, Object.keys(JSON.parse(contextFile.contentText)['@context'])[1]] : null, [
+		'mappingLayers/layer/listed/v1/context/madeuplisted.jsonld',
+		encodeURIComponent(`${listedSpelling.stableIdStart}P000001`),
+	]);
+});
+
+// A STANDARD WHOSE IDS CARRY OTHER PREFIXES (as CTDL-ASN's carry asn:, ceasn: and skos:). The member's own pair says which
+// standard its subjects belong to; the prefix does not. Its context is named for the standard, and each term is the whole
+// stableId, so two prefixes with one local name give two terms.
+const treeBlockHash = 'aa'.repeat(32);
+decisionsByHash.set(treeBlockHash, {
+	header: headerOf('MadeTrees'),
+	decisionRecordList: [
+		{ subjectStableId: 'oak:Leaf', objectStableId: cardAddressOf('sig1'), predicate: 'closeMatch', resolution: 'judged', confidence: 0.6, predicateAssertedBy: 'judge', judge },
+		{ subjectStableId: 'elm:Leaf', objectStableId: cardAddressOf('sig2'), predicate: 'closeMatch', resolution: 'judged', confidence: 0.6, predicateAssertedBy: 'judge', judge },
+		{ subjectStableId: 'skos:Leaf', objectStableId: cardAddressOf('sig1'), predicate: 'closeMatch', resolution: 'judged', confidence: 0.6, predicateAssertedBy: 'judge', judge },
+	],
+});
+const treeLayer = { ...layer, layerKey: 'trees', versionList: [{ ...layer.versionList[0], memberBlockList: [{ pairKey: 'madeuphub::madeuptrees@2.0', decisionBlockHash: treeBlockHash }] }] };
+renderPublications({ stores: { ...stores, readLayerRegistry: (request, callback) => callback('', { layerList: [treeLayer] }) }, manifestId: 'madeUp', downloadRules: downloadRulesOf([]) }, (err, rendered = {}) => {
+	checkEqual('a standard whose ids carry other prefixes renders', err, '');
+	const fileByPath = new Map((rendered.fileList || []).map(({ relativePath, contentText }) => [relativePath, contentText]));
+	const contextText = fileByPath.get('mappingLayers/layer/trees/v1/context/madeuptrees.jsonld');
+	checkEqual('its one context is named for its standard, a term for each stableId', contextText ? Object.keys(JSON.parse(contextText)['@context']) : null, ['@version', 'elm%3ALeaf', 'oak%3ALeaf', 'skos%3ALeaf']);
+	// A subject prefix that SSSOM reserves (skos, here also the predicates') would rebind skos:closeMatch in the set's curie_map;
+	// it is written qualified by its standard, and every record_id still recomputes from the row.
+	const setText = fileByPath.get('mappingLayers/layer/trees/v1/set.sssom.tsv') || '';
+	const parsedSet = parseSssomText(setText);
+	checkEqual('a reserved subject prefix is qualified by its standard', (parsedSet.rowList || []).map((row) => row.subject_id).sort(), ['elm:Leaf', 'madeuptrees_skos:Leaf', 'oak:Leaf']);
+	checkEqual('and skos keeps its SSSOM meaning (no curie_map entry)', setText.split('\n').filter((line) => line.startsWith('#  skos:')), []);
+	checkEqual('every record_id of that set recomputes', recordIdCheckOf({ setText }), { checkedRowCount: 3 });
+	checkEqual('each term names the interpretation under the standard', contextText ? JSON.parse(contextText)['@context']['oak%3ALeaf'] : null, { '@id': 'https://w3id.org/EDUcore/MadeTrees/2.0/oak:Leaf@trees/v1' });
+	checkEqual('and no context is named for a prefix', [...fileByPath.keys()].filter((relativePath) => relativePath.includes('/context/')), ['mappingLayers/layer/trees/v1/context/madeuptrees.jsonld']);
 });
 
 const unlistedDecisions = { header: headerOf('MadeWeb'), decisionRecordList: [{ ...listedDecisions.decisionRecordList[0], subjectStableId: 'https://example.org/terms/colour' }] };
@@ -134,5 +171,33 @@ const unlistedLayer = { ...layer, layerKey: 'unlisted', versionList: [{ ...layer
 renderPublications({ stores: { ...stores, readLayerRegistry: (request, callback) => callback('', { layerList: [unlistedLayer] }) }, manifestId: 'madeUp', downloadRules: downloadRulesOf([]) }, (err) => {
 	checkIncludes('an absolute subject of a standard with no element spelling is refused, as the old renderer refused it', err, 'cannot stand in an address');
 });
+
+// A CURATED SET WHOSE SUBJECTS CARRY OTHER PREFIXES. Its row says its standard in subject_source (matched against the
+// layer's sourceIri, as publishing matches it), not in the subject's prefix.
+const curatedText = [
+	'#curie_map:',
+	'#  edc: "https://w3id.org/EDUcore/"',
+	'#mapping_set_id: "https://w3id.org/EDUcore/layer/madeup-person/v1"',
+	'#object_source_version: "1.0"',
+	['subject_id', 'predicate_id', 'object_id', 'mapping_justification', 'author_id', 'subject_source', 'subject_source_version'].join('\t'),
+	['oak:Leaf', 'skos:closeMatch', cardAddressOf('sig1'), 'semapv:ManualMappingCuration', 'https://w3id.org/EDUcore/agent/madeUpPerson', 'urn:educore:madeuptrees:', '2.0'].join('\t'),
+	['skos:Leaf', 'skos:exactMatch', cardAddressOf('sig2'), 'semapv:ManualMappingCuration', 'https://w3id.org/EDUcore/agent/madeUpPerson', 'urn:educore:madeuptrees:', '2.0'].join('\t'),
+	'',
+].join('\n');
+const curatedLayer = {
+	layerKey: 'madeup-person',
+	layerKind: 'human',
+	displayName: 'Made-up person',
+	standardList: [{ standardKey: 'madeuptrees', standardName: 'MadeTrees', sourceIri: 'urn:educore:madeuptrees:' }],
+	hubList: [{ hubKey: 'madeuphub', hubName: 'MadeHub', sourceIri: 'urn:educore:hub:MadeHub:' }],
+};
+const curatedVersion = { versionTag: 'v1', contentId: crypto.createHash('sha256').update(curatedText, 'utf8').digest('hex'), contentIdBasis: 'sha256 of the set', registrationStatus: 'Candidate', publishedAt: '2026-12-17T00:00:00Z' };
+const curatedMade = curatedSetTextOf({ layer: curatedLayer, version: curatedVersion, wholeSetText: curatedText, subjectLabelByStableId: {} });
+checkEqual('a curated set whose subjects carry other prefixes renders', curatedMade.error, undefined);
+checkEqual('its subjects stand under the standard their rows name', curatedMade.subjectStableIdListByStandardKey, { madeuptrees: ['oak:Leaf', 'skos:Leaf'] });
+checkEqual('its reserved subject prefix is qualified', (parseSssomText(curatedMade.setText || '').rowList || []).map((row) => row.subject_id), ['oak:Leaf', 'madeuptrees_skos:Leaf']);
+checkEqual('and every record_id recomputes', curatedMade.setText ? recordIdCheckOf({ setText: curatedMade.setText }) : null, { checkedRowCount: 2 });
+const strayMade = curatedSetTextOf({ layer: curatedLayer, version: { ...curatedVersion, contentId: crypto.createHash('sha256').update(curatedText.replace(/urn:educore:madeuptrees:/g, 'urn:educore:elsewhere:'), 'utf8').digest('hex') }, wholeSetText: curatedText.replace(/urn:educore:madeuptrees:/g, 'urn:educore:elsewhere:'), subjectLabelByStableId: {} });
+checkIncludes('a row naming a source the layer does not list is refused', strayMade.error, 'subject_source urn:educore:elsewhere:');
 
 finish();

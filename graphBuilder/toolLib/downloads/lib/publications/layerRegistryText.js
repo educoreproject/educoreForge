@@ -5,7 +5,7 @@
 //
 //     registryTextOf({ layer, localNameByVersionTag })  ->  { documentText } or { error }
 //     siteRegistryTextOf({ layerKeyList })             ->  { documentText } or { error }
-//     contextTextListOf({ layer, version, subjectStableIdList, standardNameByStandardKey, standardVersionByStandardKey })
+//     contextTextListOf({ layer, version, subjectStableIdListByStandardKey, standardNameByStandardKey, standardVersionByStandardKey })
 //                                                       ->  { contextList: [{ standardKey, documentText }] } or { error }
 //
 // A layer is what readLayerRegistry gives: its versions, each with its status at publication, and its later status changes.
@@ -85,34 +85,36 @@ const siteRegistryTextOf = ({ layerKeyList }) => {
 	return { documentText: `${lineList.join('\n')}\n` };
 };
 
-// A term is the element's local part, encoded as one piece and with ':' escaped (a term holding ':' or '/' would be read as
-// an address); it names the element's interpretation under this layer version.
-const contextTextListOf = ({ layer, version, subjectStableIdList, standardNameByStandardKey, standardVersionByStandardKey }) => {
-	const stableIdListByStandardKey = {};
-	subjectStableIdList.forEach((stableId) => {
-		const standardKey = prefixOf(stableId);
-		stableIdListByStandardKey[standardKey] = [...(stableIdListByStandardKey[standardKey] || []), stableId];
-	});
+// One context per standard, named for its key. A term is the element's local part when the stableId's prefix is the
+// standard's key (the old spelling, kept byte for byte), else the whole stableId, so asn:Leaf and skos:Leaf stay two terms;
+// either is encoded as one piece with ':' escaped (a term holding ':' or '/' would be read as an address). It names the
+// element's interpretation under this layer version.
+const termTextOf = ({ standardKey, stableId }) => {
+	const termSource = prefixOf(stableId) === standardKey ? stableId.slice(standardKey.length + 1) : stableId;
+	const made = encodePiece(termSource);
+	return made.error ? made : { termText: made.pieceText.split(':').join(rules.contextTermColonEscape) };
+};
+
+const contextTextListOf = ({ layer, version, subjectStableIdListByStandardKey, standardNameByStandardKey, standardVersionByStandardKey }) => {
 	const contextList = [];
-	for (const standardKey of Object.keys(stableIdListByStandardKey).sort(byCodePoint)) {
+	for (const standardKey of Object.keys(subjectStableIdListByStandardKey).sort(byCodePoint)) {
 		const standardName = standardNameByStandardKey[standardKey];
 		const standardVersion = standardVersionByStandardKey[standardKey];
 		if (!standardName || !standardVersion) {
 			return { error: `the standard ${standardKey} has no name or version for its context` };
 		}
 		const definitionByTerm = {};
-		for (const stableId of [...stableIdListByStandardKey[standardKey]].sort(byCodePoint)) {
-			const localMade = encodePiece(stableId.slice(standardKey.length + 1));
+		for (const stableId of subjectStableIdListByStandardKey[standardKey]) {
+			const termMade = termTextOf({ standardKey, stableId });
 			const interpretationMade = elementAddressOf({ standardName, standardVersion, stableId, layerKey: layer.layerKey, versionTag: version.versionTag });
-			const fault = firstFault([localMade, interpretationMade]);
+			const fault = firstFault([termMade, interpretationMade]);
 			if (fault) {
 				return { error: fault.error };
 			}
-			const termText = localMade.pieceText.split(':').join(rules.contextTermColonEscape);
-			if (definitionByTerm[termText] !== undefined) {
-				return { error: `two elements of ${standardKey} give the term ${termText}` };
+			if (definitionByTerm[termMade.termText] !== undefined) {
+				return { error: `two elements of ${standardKey} give the term ${termMade.termText}` };
 			}
-			definitionByTerm[termText] = { '@id': interpretationMade.elementAddress };
+			definitionByTerm[termMade.termText] = { '@id': interpretationMade.elementAddress };
 		}
 		contextList.push({ standardKey, documentText: `${JSON.stringify({ '@context': { '@version': 1.1, ...definitionByTerm } }, null, '\t')}\n` });
 	}

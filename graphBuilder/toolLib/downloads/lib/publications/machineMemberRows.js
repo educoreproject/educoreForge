@@ -54,6 +54,7 @@ const machineMemberRowsOf = ({ member, decisionBlock, cardByStableId, subjectLab
 	if (!rules.machineProducerKindList.includes(header.producerKind)) {
 		return { error: `member ${member.pairKey} has producerKind '${header.producerKind}'; a machine layer renders ${rules.machineProducerKindList.join(', ')} blocks only` };
 	}
+	const standardKey = standardKeyOfPairKey(member.pairKey);
 	const standardName = header.sourceStandardName;
 	const standardVersion = String(header.sourceVersion);
 	const hubName = header.hubName;
@@ -85,11 +86,11 @@ const machineMemberRowsOf = ({ member, decisionBlock, cardByStableId, subjectLab
 		if (!subjectPrefixList.some((prefix) => fromStableId.startsWith(`${prefix}:`))) {
 			return { error: `the subject '${fromStableId}' has no CURIE prefix` };
 		}
-		const subjectMade = subjectCurieOf({ stableId: fromStableId, standardName, standardVersion });
+		const subjectMade = subjectCurieOf({ stableId: fromStableId, standardName, standardVersion, standardKey });
 		if (subjectMade.error) {
 			return { error: subjectMade.error };
 		}
-		const judgedMade = subjectCurieOf({ stableId: record.subjectStableId, standardName, standardVersion });
+		const judgedMade = subjectCurieOf({ stableId: record.subjectStableId, standardName, standardVersion, standardKey });
 		if (judgedMade.error) {
 			return { error: `judged subject: ${judgedMade.error}` };
 		}
@@ -192,7 +193,7 @@ const machineMemberRowsOf = ({ member, decisionBlock, cardByStableId, subjectLab
 	return {
 		memberRows: {
 			member: { pairKey: member.pairKey, decisionBlockHash: member.decisionBlockHash },
-			standardKey: standardKeyOfPairKey(member.pairKey),
+			standardKey,
 			standardName,
 			standardVersion,
 			blockHeaderSummary: {

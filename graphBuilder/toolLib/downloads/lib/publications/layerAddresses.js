@@ -18,6 +18,7 @@ const spellingByStandardName = Object.fromEntries(rules.elementSpellingList.map(
 
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 const isAbsoluteAddress = (text) => rules.absoluteAddressStartList.some((start) => text.startsWith(start));
+const isText = (text) => typeof text === 'string' && text.length > 0;
 const prefixOf = (curieText) => curieText.slice(0, curieText.indexOf(':'));
 
 // One piece: NFC UTF-8, each byte kept if its character is literal, else %XX in uppercase hex.
@@ -81,20 +82,30 @@ const elementAddressOf = ({ standardName, standardVersion, stableId, layerKey, v
 	return layerParts.error ? layerParts : { elementAddress: `${elementAddress}@${layerParts.pieceList.join('/')}` };
 };
 
-// The subject CURIE and the curie_map entry that expands it to the element address by plain concatenation.
-const subjectCurieOf = ({ stableId, standardName, standardVersion }) => {
+// The subject CURIE and the curie_map entry that expands it to the element address by plain concatenation. A prefix
+// SSSOM or the set itself reserves (CTDL-ASN's skos:) would rebind that prefix for the whole set, predicates included, so
+// it is written qualified by its standard (ctdlasn_skos:); the expansion, and so the element address, is unchanged.
+const curiePrefixPattern = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const subjectCurieOf = ({ stableId, standardName, standardVersion, standardKey }) => {
+	if (!isText(standardKey) || !curiePrefixPattern.test(standardKey)) {
+		return { error: `the subject ${JSON.stringify(stableId)} comes with no standardKey a CURIE prefix can carry (${JSON.stringify(standardKey)})` };
+	}
 	const made = elementAddressOf({ standardName, standardVersion, stableId });
 	if (made.error) {
 		return made;
 	}
-	const prefix = prefixOf(made.elementSpelling);
-	if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(prefix)) {
+	const elementPrefix = prefixOf(made.elementSpelling);
+	if (!curiePrefixPattern.test(elementPrefix)) {
 		return { error: `the subject ${JSON.stringify(stableId)} has no CURIE prefix a curie_map can hold` };
 	}
-	const localText = made.elementPathText.slice(prefix.length + 1);
+	const localText = made.elementPathText.slice(elementPrefix.length + 1);
 	const expansion = made.elementAddress.slice(0, made.elementAddress.length - localText.length);
-	if (!expansion.endsWith(`/${prefix}:`)) {
-		return { error: `the element address ${made.elementAddress} does not end in /${prefix}: and the local part` };
+	if (!expansion.endsWith(`/${elementPrefix}:`)) {
+		return { error: `the element address ${made.elementAddress} does not end in /${elementPrefix}: and the local part` };
+	}
+	const prefix = rules.reservedCuriePrefixList.includes(elementPrefix) ? `${standardKey}${rules.reservedPrefixQualifierText}${elementPrefix}` : elementPrefix;
+	if (rules.reservedCuriePrefixList.includes(prefix)) {
+		return { error: `the subject prefix ${prefix} is reserved even when qualified` };
 	}
 	return { subjectCurie: `${prefix}:${localText}`, prefix, expansion, elementAddress: made.elementAddress };
 };

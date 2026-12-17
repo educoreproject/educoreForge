@@ -3,20 +3,30 @@
 // The text of one layer version's set: SSSOM/TSV with a YAML header. A machine version is rendered from its member rows; a
 // curated version from its stored whole set, whose bytes are its content id. Ported from the old layerPublication.js.
 //
-//     machineSetTextOf({ layer, version, memberRowsList })                       ->  { setText, rowCount, subjectStableIdList, standardNameByStandardKey, standardVersionByStandardKey } or { error }
+//     machineSetTextOf({ layer, version, memberRowsList })                       ->  { setText, rowCount, subjectStableIdListByStandardKey, standardNameByStandardKey, standardVersionByStandardKey } or { error }
 //     curatedSetTextOf({ layer, version, wholeSetText, subjectLabelByStableId }) ->  the same
 //
 // Only the unfiltered public rendering is written: its sets say public_filter "none".
 
 const rules = require('./layerSetRules.json');
 const { parseSssomText } = require('../../../../frameworkLib/sssom/parseSssomText');
-const { subjectCurieOf, recordIdOf, layerVersionAddressOf, edcCurieOf, prefixOf, sha256 } = require('./layerAddresses');
+const { subjectCurieOf, recordIdOf, layerVersionAddressOf, edcCurieOf, sha256 } = require('./layerAddresses');
 
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const isText = (value) => typeof value === 'string' && value.length > 0;
 const yamlScalar = (value) => JSON.stringify(String(value));
 const tsvCell = (value) => (value === undefined || value === null ? '' : String(value).replace(/[\t\r\n]/g, ' '));
 const curieMapLinePattern = /^#  ([A-Za-z_][A-Za-z0-9_]*): (".*")$/;
+
+// Each subject under the standard it belongs to: a machine member's standard is its pair's (the block says it), never the
+// stableId's prefix, which need not be the standard's key (CTDL-ASN's subjects carry asn:, ceasn: and skos:).
+const stableIdListByStandardKeyOf = (subjectList) => {
+	const stableIdSetByStandardKey = {};
+	subjectList.forEach(({ standardKey, subjectStableId }) => {
+		stableIdSetByStandardKey[standardKey] = (stableIdSetByStandardKey[standardKey] || new Set()).add(subjectStableId);
+	});
+	return Object.fromEntries(Object.entries(stableIdSetByStandardKey).map(([standardKey, stableIdSet]) => [standardKey, [...stableIdSet].sort(byCodePoint)]));
+};
 
 const withSubjectLabelColumn = (columnList) =>
 	columnList.includes(rules.subjectLabelColumn) ? columnList : columnList.flatMap((column) => (column === rules.subjectLabelFollowsColumn ? [column, rules.subjectLabelColumn] : [column]));
@@ -105,7 +115,7 @@ const machineSetTextOf = ({ layer, version, memberRowsList }) => {
 	return {
 		setText,
 		rowCount: rowList.length,
-		subjectStableIdList: [...new Set(memberRowsList.flatMap((memberRows) => memberRows.rowList.map(({ subjectStableId }) => subjectStableId)))].sort(byCodePoint),
+		subjectStableIdListByStandardKey: stableIdListByStandardKeyOf(memberRowsList.flatMap((memberRows) => memberRows.rowList.map(({ subjectStableId }) => ({ standardKey: memberRows.standardKey, subjectStableId })))),
 		standardNameByStandardKey: Object.fromEntries(memberRowsList.map((memberRows) => [memberRows.standardKey, memberRows.standardName])),
 		standardVersionByStandardKey: Object.fromEntries(memberRowsList.map((memberRows) => [memberRows.standardKey, memberRows.standardVersion])),
 	};
@@ -128,6 +138,9 @@ const curatedSetTextOf = ({ layer, version, wholeSetText, subjectLabelByStableId
 	}
 	const hub = layer.hubList[0];
 	const standardByStandardKey = Object.fromEntries(layer.standardList.map((standard) => [standard.standardKey, standard]));
+	// A row names its standard in subject_source, matched against the layer's sourceIri as publishing matches it; the
+	// subject's prefix need not be the standard's key.
+	const standardBySourceIri = Object.fromEntries(layer.standardList.map((standard) => [standard.sourceIri, standard]));
 	const objectSourceVersion = parsed.headerScalarOf('object_source_version');
 	const curieMap = { [rules.urnPrefix]: `${rules.urnPrefix}:` };
 	const legacyCurieMap = {};
@@ -135,12 +148,12 @@ const curatedSetTextOf = ({ layer, version, wholeSetText, subjectLabelByStableId
 	const standardVersionByStandardKey = {};
 	const rowList = [];
 	for (const [rowIndex, row] of parsed.rowList.entries()) {
-		const standardKey = prefixOf(row.subject_id);
-		const standard = standardByStandardKey[standardKey];
+		const standard = standardBySourceIri[row.subject_source];
 		if (standard === undefined || !isText(row.subject_source_version)) {
-			return { error: `${layer.layerKey} row ${rowIndex + 1}: the subject ${row.subject_id} names a standard the layer does not list, or no subject_source_version` };
+			return { error: `${layer.layerKey} row ${rowIndex + 1}: the subject ${row.subject_id} has subject_source ${row.subject_source}, which the layer does not list, or no subject_source_version` };
 		}
-		const subjectMade = subjectCurieOf({ stableId: row.subject_id, standardName: standard.standardName, standardVersion: row.subject_source_version });
+		const { standardKey } = standard;
+		const subjectMade = subjectCurieOf({ stableId: row.subject_id, standardName: standard.standardName, standardVersion: row.subject_source_version, standardKey });
 		if (subjectMade.error) {
 			return { error: `${layer.layerKey} row ${rowIndex + 1}: ${subjectMade.error}` };
 		}
@@ -163,6 +176,7 @@ const curatedSetTextOf = ({ layer, version, wholeSetText, subjectLabelByStableId
 		standardNameByStandardKey[standardKey] = standard.standardName;
 		standardVersionByStandardKey[standardKey] = row.subject_source_version;
 		rowList.push({
+			standardKey,
 			subjectStableId: row.subject_id,
 			row: {
 				...row,
@@ -173,10 +187,11 @@ const curatedSetTextOf = ({ layer, version, wholeSetText, subjectLabelByStableId
 			},
 		});
 	}
-	// The stored set's own prefixes that are not subject prefixes (edc for the predicates) are carried as declared.
+	// The stored set's own prefixes that are not subject prefixes (edc for the predicates) are carried as declared; a subject
+	// prefix keeps the expansion worked out above.
 	parsed.headerLineList.forEach((line) => {
 		const matched = curieMapLinePattern.exec(line);
-		if (matched && standardByStandardKey[matched[1]] === undefined) {
+		if (matched && standardByStandardKey[matched[1]] === undefined && curieMap[matched[1]] === undefined) {
 			curieMap[matched[1]] = JSON.parse(matched[2]);
 		}
 	});
@@ -199,7 +214,7 @@ const curatedSetTextOf = ({ layer, version, wholeSetText, subjectLabelByStableId
 	return {
 		setText,
 		rowCount: rowList.length,
-		subjectStableIdList: [...new Set(rowList.map(({ subjectStableId }) => subjectStableId))].sort(byCodePoint),
+		subjectStableIdListByStandardKey: stableIdListByStandardKeyOf(rowList),
 		standardNameByStandardKey,
 		standardVersionByStandardKey,
 	};

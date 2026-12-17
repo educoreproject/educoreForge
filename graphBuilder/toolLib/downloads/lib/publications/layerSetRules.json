@@ -113,6 +113,9 @@
 		"owl": "http://www.w3.org/2002/07/owl#",
 		"edc": "https://w3id.org/EDUcore/"
 	},
+	"reservedCuriePrefixListComment": "SSSOM's built-in prefixes and the two the set declares itself; a subject prefix among them is written <standardKey>_<prefix> (CTDL-ASN's skos: subjects would rebind skos:closeMatch).",
+	"reservedCuriePrefixList": ["owl", "rdf", "rdfs", "semapv", "skos", "sssom", "xsd", "linkml", "edc", "urn"],
+	"reservedPrefixQualifierText": "_",
 	"builtInAddressStartByPrefix": {
 		"skos": "http://www.w3.org/2004/02/skos/core#",
 		"owl": "http://www.w3.org/2002/07/owl#",
