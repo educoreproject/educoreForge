@@ -36,5 +36,21 @@
 		"machine": "machine",
 		"setWithRecordId": "setWithRecordId",
 		"setWithoutRecordId": "setWithoutRecordId"
-	}
+	},
+	"layerMemberPairKey": {
+		"about": "A layer version's member is named <hubKey>@<version>::<standardKey>@<version>::...; its counts go to that standard and that hub.",
+		"partSeparator": "::",
+		"versionMarker": "@"
+	},
+	"layerCountScopeList": ["standard", "hub"],
+	"setColumnByRoleForCounts": {
+		"object": "object_id",
+		"author": "author_id",
+		"predicate": "predicate_id",
+		"subjectVersion": "subject_source_version"
+	},
+	"setAuthorSeparator": "|",
+	"noTermFoundObjectList": ["sssom:NoTermFound", "https://w3id.org/sssom/NoTermFound"],
+	"curatedContentIdBasis": "frozenSetBytes",
+	"absoluteAddressPattern": "^https?://"
 }

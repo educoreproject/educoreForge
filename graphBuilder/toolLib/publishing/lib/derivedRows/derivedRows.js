@@ -5,5 +5,6 @@
 
 const { schemaBlockRows } = require('./schemaBlockRows');
 const { decisionBlockRows } = require('./decisionBlockRows');
+const { layerVersionCountRows, curatedAssertionIdRows } = require('./layerVersionRows');
 
-module.exports = { schemaBlockRows, decisionBlockRows };
+module.exports = { schemaBlockRows, decisionBlockRows, layerVersionCountRows, curatedAssertionIdRows };

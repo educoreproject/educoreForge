@@ -65,11 +65,19 @@ const writeAssertionId = ({ decisionBlockHash, fromNode, predicateAddress, toNod
 	return `${assertionAddressStart}${decisionBlockHash}/${sha256(addressList.join('\n'))}`;
 };
 
+// A row of a person's set: the same, with its one author's address as a fourth line, so two people
+// asserting one link are two records (ML3 ruling R-c', 2026-10-25).
+const assertionIdWithAuthor = ({ decisionBlockHash, fromNode, predicateAddress, toNode, authorAddress }) => {
+	const addressList = [writeNodeAddress(fromNode), predicateAddress, writeNodeAddress(toNode), authorAddress];
+	return `${assertionAddressStart}${decisionBlockHash}/${sha256(addressList.join('\n'))}`;
+};
+
 // The other node of a decision that found no match, written out in full.
 const noMatchObjectAddress = writePrefixedAddress({ prefixedName: noMatchObject }).address;
 
 module.exports = {
 	writeAssertionId,
+	assertionIdWithAuthor,
 	writePredicateAddress,
 	writePredicateCurie,
 	writePrefixedAddress,
