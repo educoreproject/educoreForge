@@ -4,13 +4,12 @@
 // version's, an interpretation's, and a row's record_id. Each gives { error } or its result; nothing is repaired.
 //
 // SIBLING SPELLINGS, ON PURPOSE: the website answers these addresses. They are the old uriScheme.json's, kept byte for byte.
-// The record_id of a row without an author goes through the bridge's own writeAssertionId, so a set and the graph cannot
-// spell one link two ways; a curated row adds its one author as a fourth line, which writeAssertionId does not write.
+// The record_id of a row goes through frameworkLib/addresses (writeAssertionId, and assertionIdWithAuthor for a curated
+// row's one author), so a set, the graph and the address file cannot spell one link two ways.
 
 const crypto = require('crypto');
 
-const { writeAssertionId } = require('../../../bridge/lib/writeAssertionId');
-const { assertionAddressStart } = require('../../../bridge/lib/addressPrefixes.json');
+const { writeAssertionId, assertionIdWithAuthor } = require('../../../../frameworkLib/addresses/writeAssertionId');
 const rules = require('./layerSetRules.json');
 
 const literalCharacterSet = new Set(rules.literalCharacterText.split(''));
@@ -136,8 +135,15 @@ const recordIdOf = ({ decisionBlockHash, subject, predicateCurie, object, author
 			}),
 		};
 	}
-	const addressList = [subjectMade.nodeAddress, predicateMade.predicateAddress, objectMade.nodeAddress, authorAddress];
-	return { recordId: `${assertionAddressStart}${decisionBlockHash}/${sha256(addressList.join('\n'))}` };
+	return {
+		recordId: assertionIdWithAuthor({
+			decisionBlockHash,
+			fromNode: { stableId: subjectMade.nodeAddress },
+			predicateAddress: predicateMade.predicateAddress,
+			toNode: { stableId: objectMade.nodeAddress },
+			authorAddress,
+		}),
+	};
 };
 
 const layerAddressOf = ({ layerKey }) => {

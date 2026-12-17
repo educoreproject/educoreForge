@@ -9,7 +9,7 @@
 const crypto = require('crypto');
 
 const rules = require('./layerSetRules.json');
-const { parseSssomText } = require('./parseSssomText');
+const { parseSssomText } = require('../../../../frameworkLib/sssom/parseSssomText');
 
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 const curieMapLinePattern = /^#  ([A-Za-z_][A-Za-z0-9_]*): (".*")$/;

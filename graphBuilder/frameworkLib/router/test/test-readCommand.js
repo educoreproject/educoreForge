@@ -66,6 +66,11 @@ const commandTable = [
 		{ switches: { promote: true }, values: { graphName: ['DEV_a'], newGraphName: ['DEMO_a'] } },
 		{ commandName: 'promote', graphName: 'DEV_a', newGraphName: 'DEMO_a' },
 	],
+	[
+		'-publishLayer --layerName=rater-1 --versionTag=r1 --sssomFile=a.tsv --layerDeclarationFile=d.json -dryRun',
+		{ switches: { publishLayer: true, dryRun: true }, values: { layerName: ['rater-1'], versionTag: ['r1'], sssomFile: ['a.tsv'], layerDeclarationFile: ['d.json'] } },
+		{ commandName: 'publishLayer', layerName: 'rater-1', versionTag: 'r1', sssomFile: 'a.tsv', layerDeclarationFile: 'd.json', dryRun: true },
+	],
 ];
 
 const refusalTable = [

@@ -9,7 +9,7 @@
 // Only the unfiltered public rendering is written: its sets say public_filter "none".
 
 const rules = require('./layerSetRules.json');
-const { parseSssomText } = require('./parseSssomText');
+const { parseSssomText } = require('../../../../frameworkLib/sssom/parseSssomText');
 const { subjectCurieOf, recordIdOf, layerVersionAddressOf, edcCurieOf, prefixOf, sha256 } = require('./layerAddresses');
 
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);

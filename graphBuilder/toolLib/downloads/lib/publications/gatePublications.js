@@ -6,21 +6,20 @@
 //       ->  callback(err, { allGreen, fileReportList })
 //
 // folderPath holds the files of fileList, already written. For each set: the record_id of every row recomputes from the
-// row; sssom-py validate exits 0; sssom-py parse keeps every row (it drops a row it cannot read, and still exits 0). For
+// row; sssom-py validate exits 0 and sssom-py parse keeps every row (checkWithSssomPy). For
 // each registry: linkml-validate against the SSSOM schema finds no error, and every mapping_set_group is a status of
 // registrationStatusList (linkml takes any text there). A held standard's rows are not looked for: mapping is not
 // distribution (TQ Q38). gateSettings names the programs: { sssomProgram, linkmlValidateProgram, sssomSchemaFile }. err is
 // only for a gate that could not run; a file that fails is a red report, not an err.
 
-const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { execFile } = require('child_process');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 
 const rules = require('./layerSetRules.json');
 const { recordIdCheckOf } = require('./recordIdCheck');
-const { parseSssomText } = require('./parseSssomText');
+const { checkWithSssomPy } = require('../../../../frameworkLib/sssom/checkWithSssomPy');
+const { parseSssomText } = require('../../../../frameworkLib/sssom/parseSssomText');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -29,35 +28,18 @@ const runProgram = ({ programPath, argumentList }, callback) =>
 		callback('', { exitCode: runError ? (typeof runError.code === 'number' ? runError.code : -1) : 0, outputText: `${stdoutText}\n${stderrText}`, startFault: runError && typeof runError.code !== 'number' ? runError.message : '' })
 	);
 
-const bodyRowCountOf = (tsvText) => tsvText.split('\n').filter((line) => line.length > 0 && !line.startsWith('#')).length - 1;
-
+// sssom-py's reading goes through frameworkLib/sssom/checkWithSssomPy, the one home of the rule that parse must keep every
+// row (validate exits 0 after silently dropping one). Its err is the set's red, not a gate that could not run.
 const gateSet = ({ filePath, contentText, gateSettings }, callback) => {
 	const parsed = parseSssomText(contentText);
 	const recordCheck = recordIdCheckOf({ setText: contentText });
-	const parsedFilePath = path.join(os.tmpdir(), `gatePublications-${process.pid}-${path.basename(path.dirname(filePath))}.tsv`);
-	runProgram({ programPath: gateSettings.sssomProgram, argumentList: ['validate', filePath] }, (err, validateRun) => {
-		if (validateRun.startFault) {
-			callback(`${moduleName}: sssom could not be run (${gateSettings.sssomProgram}): ${validateRun.startFault}`);
-			return;
-		}
-		runProgram({ programPath: gateSettings.sssomProgram, argumentList: ['parse', filePath, '-o', parsedFilePath] }, (err, parseRun) => {
-			const sssomPyRowCount = fs.existsSync(parsedFilePath) ? bodyRowCountOf(fs.readFileSync(parsedFilePath, 'utf8')) : -1;
-			if (fs.existsSync(parsedFilePath)) {
-				fs.unlinkSync(parsedFilePath);
-			}
-			const rowCount = parsed.error ? -1 : parsed.rowList.length;
-			const check = {
-				recordIdRecomputes: recordCheck.error === undefined,
-				sssomValidateExit0: validateRun.exitCode === 0,
-				sssomParseKeepsEveryRow: parseRun.exitCode === 0 && sssomPyRowCount === rowCount,
-			};
-			callback('', {
-				kind: 'set',
-				rowCount,
-				sssomPyRowCount,
-				check,
-				detail: recordCheck.error || (validateRun.exitCode === 0 ? '' : validateRun.outputText.slice(-600)),
-			});
+	const rowCount = parsed.error ? -1 : parsed.rowList.length;
+	checkWithSssomPy({ sssomProgram: gateSettings.sssomProgram, sssomFilePath: filePath, rowCount }, (sssomFault) => {
+		callback('', {
+			kind: 'set',
+			rowCount,
+			check: { recordIdRecomputes: recordCheck.error === undefined, sssomPyKeepsEveryRow: !sssomFault },
+			detail: [recordCheck.error || '', sssomFault || ''].join(' ').trim(),
 		});
 	});
 };
@@ -110,7 +92,7 @@ const gatedFolderStart = 'mappingLayers/';
 const gatePublications = ({ folderPath, fileList, gateSettings }, callback) => {
 	const missingSetting = ['sssomProgram', 'linkmlValidateProgram', 'sssomSchemaFile'].find((settingName) => !gateSettings[settingName]);
 	if (missingSetting) {
-		callback(`${moduleName}: the gate needs the setting ${missingSetting} in [downloads]`);
+		callback(`${moduleName}: the gate needs the setting ${missingSetting} ([sssom] sssomProgram, [downloads] linkmlValidateProgram and sssomSchemaFile)`);
 		return;
 	}
 	const taskList = new taskListPlus();

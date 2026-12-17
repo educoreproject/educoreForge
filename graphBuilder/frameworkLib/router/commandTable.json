@@ -7,7 +7,14 @@
 		"graphName": "text",
 		"newGraphName": "text",
 		"replacesGraphName": "text",
-		"spendLimit": "dollars"
+		"spendLimit": "dollars",
+		"publicLabel": "text",
+		"registrationStatus": "text",
+		"note": "text",
+		"layerName": "text",
+		"versionTag": "text",
+		"sssomFile": "text",
+		"layerDeclarationFile": "text"
 	},
 	"commandList": [
 		{
@@ -73,6 +80,30 @@
 			"allowedValueList": [],
 			"allowedSwitchList": [],
 			"toolNameList": ["replay"]
+		},
+		{
+			"commandName": "publish",
+			"knownBySwitch": "publish",
+			"neededValueList": ["manifestId", "publicLabel", "registrationStatus"],
+			"allowedValueList": ["note"],
+			"allowedSwitchList": ["dryRun"],
+			"toolNameList": ["publishing"]
+		},
+		{
+			"commandName": "publishLayer",
+			"knownBySwitch": "publishLayer",
+			"neededValueList": ["layerName", "versionTag", "sssomFile"],
+			"allowedValueList": ["layerDeclarationFile"],
+			"allowedSwitchList": ["dryRun"],
+			"toolNameList": ["publishing"]
+		},
+		{
+			"commandName": "appendStatus",
+			"knownBySwitch": "appendStatus",
+			"neededValueList": ["manifestId", "registrationStatus"],
+			"allowedValueList": ["note"],
+			"allowedSwitchList": ["dryRun"],
+			"toolNameList": ["publishing"]
 		}
 	]
 }

@@ -1,7 +1,8 @@
 'use strict';
 
 // Opens the database once and hands out every method that uses it. No other code of
-// the program opens SQLite.
+// the program opens SQLite. The published address file is opened apart, by openAddressFile,
+// because only publishing writes it.
 
 const { openDatabase } = require('./lib/openDatabase');
 const makeBlockStore = require('./lib/blockStore');
@@ -10,8 +11,10 @@ const makeSaveResults = require('./lib/saveResults');
 const makeDecisionStore = require('./lib/decisionStore');
 const makeManifestStore = require('./lib/manifestStore');
 const makeAnswerStore = require('./lib/answerStore');
-const makePublishedCheck = require('./lib/publishedCheck');
-const makePublishedLayers = require('./lib/publishedLayers');
+const makePublishedCheck = require('./lib/addressFile/publishedCheck');
+const makePublishedLayers = require('./lib/addressFile/publishedLayers');
+const { openAddressFile } = require('./lib/addressFile/openAddressFile');
+const { makeEmptyAddressFile } = require('./lib/addressFile/makeEmptyAddressFile');
 const makeFindId = require('./lib/findId');
 const makeBlockShelf = require('./lib/blockShelf');
 
@@ -46,4 +49,4 @@ const openStores = ({ databaseFilePath, publishedAddressFilePath }, callback) =>
 	});
 };
 
-module.exports = { openStores };
+module.exports = { openStores, openAddressFile, makeEmptyAddressFile };

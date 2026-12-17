@@ -6,7 +6,8 @@
 //     http://x.org/card
 
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
-const { writeAssertionId, writePredicateAddress } = require('../lib/writeAssertionId');
+const { writeAssertionId, writePredicateAddress, noMatchObjectAddress } = require('../writeAssertionId');
+const { writeManifestAddress, writeManifestByContentAddress } = require('../writeManifestAddress');
 
 const { predicateAddress } = writePredicateAddress({ predicate: 'closeMatch' });
 const decisionBlockHash = 'a'.repeat(64);
@@ -25,5 +26,14 @@ checkEqual('a prefix is written out', writePredicateAddress({ predicate: 'owl:sa
 	predicateAddress: 'http://www.w3.org/2002/07/owl#sameAs',
 });
 checkIncludes('an unknown prefix', writePredicateAddress({ predicate: 'odd:like' }).error, 'unknown prefix odd');
+
+checkEqual('the other node of no match', noMatchObjectAddress, 'https://w3id.org/sssom/NoTermFound');
+checkEqual('a relation of no match', writePredicateAddress({ predicate: 'skos:mappingRelation' }).predicateAddress, 'http://www.w3.org/2004/02/skos/core#mappingRelation');
+checkEqual('a manifest by its label', writeManifestAddress({ publicLabel: 'educore-2026-12-13' }), 'https://w3id.org/EDUcore/manifest/educore-2026-12-13');
+checkEqual(
+	'a manifest by its content',
+	writeManifestByContentAddress({ manifestId: 'f'.repeat(64) }),
+	`https://w3id.org/EDUcore/manifest/sha256/${'f'.repeat(64)}`,
+);
 
 finish();

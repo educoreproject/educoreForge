@@ -189,7 +189,49 @@ const moduleFunction =
 			});
 		};
 
-		return { saveManifest, getManifest, getManifestList, findFirstMembers, deleteManifest };
+		// --------------------------------------------------
+		// THE ROW AS IT IS STORED, AND ITS ANCESTORS'
+		// What publishing copies: the columns under their stored names, a null kept as null. The ancestors are
+		// the chain of basedOnManifestRefId, nearest first, ending where the store's ends; a loop is refused.
+
+		const recordColumnText = 'refId, name, description, recipeName, recipeHash, recipeFileName, basedOnManifestRefId, createdAt';
+
+		const getManifestRecord = ({ manifestId }, callback) => {
+			const readChain = () => {
+				const statement = database.prepare(`SELECT ${recordColumnText} FROM manifests WHERE refId = ?`);
+				const manifestRecord = statement.get(manifestId);
+				if (!manifestRecord) {
+					return { refusal: `there is no manifest ${manifestId}` };
+				}
+				const ancestorRecordList = [];
+				const seenIdList = [manifestId];
+				let parentId = manifestRecord.basedOnManifestRefId;
+				while (parentId) {
+					if (seenIdList.includes(parentId)) {
+						return { refusal: `the manifests it is based on go round in a loop at ${parentId}` };
+					}
+					seenIdList.push(parentId);
+					const parentRecord = statement.get(parentId);
+					if (!parentRecord) {
+						break;
+					}
+					ancestorRecordList.push(parentRecord);
+					parentId = parentRecord.basedOnManifestRefId;
+				}
+				return { manifestRecord, ancestorRecordList };
+			};
+
+			const doing = `${moduleName}: reading the record of manifest ${manifestId}`;
+			attempt({ doing, work: readChain }, (err, found) => {
+				if (err || found.refusal) {
+					callback(err || `${doing}: ${found.refusal}`);
+					return;
+				}
+				callback('', found);
+			});
+		};
+
+		return { saveManifest, getManifest, getManifestRecord, getManifestList, findFirstMembers, deleteManifest };
 	};
 
 module.exports = moduleFunction({ moduleName });

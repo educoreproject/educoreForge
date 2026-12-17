@@ -4,7 +4,7 @@
 // each place where the element is used.
 
 const { sha256 } = require('./compactText');
-const { writeAssertionId, writePredicateAddress } = require('./writeAssertionId');
+const { writeAssertionId, writePredicateAddress } = require('../../../frameworkLib/addresses/writeAssertionId');
 const edgeTypeByPredicate = require('./edgeTypeByPredicate.json');
 
 const statedEdgeType = 'DECLARED_CORRESPONDENCE';

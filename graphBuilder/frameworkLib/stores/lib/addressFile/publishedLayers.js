@@ -12,7 +12,7 @@
 // copiedFromLayerVersion, memberBlockList, wholeSetBlock, registrationStatus (its status at publication) }.
 
 const Database = require('better-sqlite3');
-const { attempt } = require('./attempt');
+const { attempt } = require('../attempt');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 

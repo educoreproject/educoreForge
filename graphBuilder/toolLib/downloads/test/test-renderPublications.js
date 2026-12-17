@@ -7,7 +7,7 @@
 
 const { writeBlockText } = require('../../../frameworkLib/validators/lib/blockText/blockText');
 const { renderPublications } = require('../lib/publications/renderPublications');
-const { parseSssomText } = require('../lib/publications/parseSssomText');
+const { parseSssomText } = require('../../../frameworkLib/sssom/parseSssomText');
 const { machineMemberRowsOf } = require('../lib/publications/machineMemberRows');
 const setRules = require('../lib/publications/layerSetRules.json');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');

@@ -299,7 +299,7 @@ const makeDownloads = ({ settings, stores, rulesFilePath, graphName }, callback)
 			next('', args);
 			return;
 		}
-		gatePublications({ folderPath: writingPath, fileList: gatedFileList, gateSettings: settings.downloads }, (err, { allGreen, fileReportList } = {}) => {
+		gatePublications({ folderPath: writingPath, fileList: gatedFileList, gateSettings: { sssomProgram: settings.sssom.sssomProgram, linkmlValidateProgram: settings.downloads.linkmlValidateProgram, sssomSchemaFile: settings.downloads.sssomSchemaFile } }, (err, { allGreen, fileReportList } = {}) => {
 			if (err) {
 				next(err);
 				return;

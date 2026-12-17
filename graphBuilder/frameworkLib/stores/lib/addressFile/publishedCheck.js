@@ -4,7 +4,7 @@
 // to the publishing commands. It is opened for reading only, and only while the question is asked.
 
 const Database = require('better-sqlite3');
-const { attempt } = require('./attempt');
+const { attempt } = require('../attempt');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 

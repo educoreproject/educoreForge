@@ -12,6 +12,12 @@ SYNOPSIS
     graphBuilder -makeDownloads --graphName=NAME
     graphBuilder -list [--manifestId=ID]
     graphBuilder -deleteManifest --manifestId=ID
+    graphBuilder -publish --manifestId=ID --publicLabel=LABEL
+                 --registrationStatus=STATUS [--note=TEXT] [-dryRun]
+    graphBuilder -appendStatus --manifestId=ID --registrationStatus=STATUS
+                 [--note=TEXT] [-dryRun]
+    graphBuilder -publishLayer --layerName=NAME --versionTag=TAG
+                 --sssomFile=PATH [--layerDeclarationFile=PATH] [-dryRun]
     graphBuilder -help
 
 DESCRIPTION
@@ -57,6 +63,65 @@ DESCRIPTION
 
     -deleteManifest
         Delete a manifest. Never a published one. Its blocks stay.
+
+    -publish
+        Write a manifest into the address file the educore website
+        reads: its blocks, the decisions its links cite, the vectors
+        and the rows the website looks addresses up in. All of it in
+        one go, or nothing. The label becomes part of its public
+        address and is never used again. STATUS is one of Incomplete,
+        Candidate, Recorded, Qualified, Standard, "Preferred
+        Standard", Superseded, Retired. Publishing the same manifest
+        with the same label, status and note again does nothing, and
+        says so; with another status or note it is refused (use
+        -appendStatus).
+
+        It also records the judge's mapping layer versions: the decision
+        blocks the manifest's rows cite, one version per judge
+        configuration (layer JUDGE-cfg-HEX, from each block's
+        judgeKind), tagged with the label, at status Candidate. A
+        judge whose cited blocks are a version already gets none.
+        Publishing an older manifest again, as it was, records the
+        judge versions it lacks and nothing else.
+
+        The writing is done to a copy, FILE.publishing beside the
+        address file, which is read back as the website reads it and
+        only then put in the file's place. A publish that is stopped
+        leaves the address file as it was, and its copy behind: the
+        next is refused, naming the copy, until someone removes it.
+
+        RESTART ANY WEBSITE THAT READS THE ADDRESS FILE after a publish
+        or a status change: a reader that opened it before goes on
+        reading the old file. The result says so, naming the path.
+
+    -appendStatus
+        Give a published manifest a new status. The old ones stay; the
+        newest counts. Written by way of a copy, as -publish is.
+
+    -publishLayer
+        Publish a person's mapping set (SSSOM/TSV) as a version of a
+        mapping layer, at status Candidate. The set must pass our reader
+        and sssom-py's (the setting [sssom] sssomProgram). A tag names one
+        set of bytes forever: the same bytes again are published
+        already; other bytes need a new tag. A layer's first version
+        needs --layerDeclarationFile, a JSON file: layerKind (human,
+        curated or imported), displayName, layerAuthorAgentIri,
+        standardList [{standardKey, standardName, sourceIri}], hubList
+        [{hubKey, hubName, sourceIri}], newAgentList [persons, no
+        e-mail]. A later version takes the layer from its latest
+        version, and refuses a declaration. A judge's versions are not
+        published here: -publish records them.
+
+    -dryRun
+        With -publish, -publishLayer or -appendStatus: everything but putting the copy
+        in the address file's place. Says what would be published, and
+        removes the copy.
+
+    --note=TEXT
+        A value given on the command line is split at its commas, so a
+        note with a comma in it is refused there. Give such a note in
+        JSON on stdin: {"switches":{"publish":true},"values":{"note":
+        ["text, with a comma"], ...}}.
 
     --spendLimit=N
         The most dollars this run may spend on the judge and embeddings.
