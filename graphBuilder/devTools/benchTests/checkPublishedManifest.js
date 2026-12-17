@@ -10,7 +10,8 @@
 // It does not use the code under test for anything. It reads both files itself, read-only, and finds
 // what the manifest should bring with it apart from the publisher: the decision blocks its blocks cite and
 // the vectors its nodes point to, by a plain search of the block texts. The new file must hold those and
-// nothing more: no row in any table that this check did not compare.
+// nothing more: no row in any table that this check did not compare. With -manifestRowsOnly that last
+// is not asked: the file holds other publishes too (a mapping layer's version, say), compared elsewhere.
 //
 // --publishedStatusPosition says which of the reference's status rows the new file's one status row is
 // compared with (0, the first: the status the manifest was published with). Its time and note are not compared.
@@ -22,7 +23,8 @@ const commandLineParser = require('qtools-parse-command-line');
 
 const shownDifferenceCount = 8;
 
-const { values } = commandLineParser.getParameters();
+const { values, switches } = commandLineParser.getParameters();
+const isManifestRowsOnly = Boolean(switches.manifestRowsOnly);
 const valueOf = (name) => (values[name] || [])[0];
 const [publishedFilePath, referenceFilePath, manifestRefId] = ['publishedFilePath', 'referenceFilePath', 'manifestRefId'].map(valueOf);
 const [expectedBlockCount, expectedDecisionBlockCount] = ['expectedBlockCount', 'expectedDecisionBlockCount'].map((name) => Number(valueOf(name)));
@@ -220,7 +222,7 @@ const tableNameList = published
 tableNameList.forEach((tableName) => {
 	const heldCount = published.prepare(`SELECT count(*) FROM ${tableName}`).pluck().get();
 	const comparedCount = comparedCountByTable[tableName] || 0;
-	if (heldCount !== comparedCount) {
+	if (heldCount !== comparedCount && !isManifestRowsOnly) {
 		differenceList.push(`${tableName}: the new file holds ${heldCount} rows, and ${comparedCount} were compared`);
 	}
 });

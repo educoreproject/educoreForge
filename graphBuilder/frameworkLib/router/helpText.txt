@@ -15,6 +15,8 @@ SYNOPSIS
                  --registrationStatus=STATUS [--note=TEXT] [-dryRun]
     graphBuilder -appendStatus --manifestId=ID --registrationStatus=STATUS
                  [--note=TEXT] [-dryRun]
+    graphBuilder -publishLayer --layerName=NAME --versionTag=TAG
+                 --sssomFile=PATH [--layerDeclarationFile=PATH] [-dryRun]
     graphBuilder -help
 
 DESCRIPTION
@@ -78,8 +80,22 @@ DESCRIPTION
         Give a published manifest a new status. The old ones stay; the
         newest counts. Written by way of a copy, as -publish is.
 
+    -publishLayer
+        Publish a person's mapping set (SSSOM/TSV) as a version of a
+        mapping layer, at status Candidate. The set must pass our reader
+        and sssom-py's (the setting [sssom] sssomProgram). A tag names one
+        set of bytes forever: the same bytes again are published
+        already; other bytes need a new tag. A layer's first version
+        needs --layerDeclarationFile, a JSON file: layerKind (human,
+        curated or imported), displayName, layerAuthorAgentIri,
+        standardList [{standardKey, standardName, sourceIri}], hubList
+        [{hubKey, hubName, sourceIri}], newAgentList [persons, no
+        e-mail]. A later version takes the layer from its latest
+        version, and refuses a declaration. A judge's versions are not
+        published here: -publish records them.
+
     -dryRun
-        With -publish or -appendStatus: everything but putting the copy
+        With -publish, -publishLayer or -appendStatus: everything but putting the copy
         in the address file's place. Says what would be published, and
         removes the copy.
 

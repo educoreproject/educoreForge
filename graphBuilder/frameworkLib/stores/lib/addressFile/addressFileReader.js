@@ -60,6 +60,17 @@ const moduleFunction =
 			);
 		};
 
+		// gives a layer's version rows in the order they were published; an empty list when there is no such layer
+		const findLayerVersionList = ({ layerKey }, callback) => {
+			const request = {
+				doing: `reading the versions of layer ${layerKey}`,
+				statementText: 'SELECT * FROM layerVersions WHERE layerKey = ? ORDER BY rowid',
+				valueList: [layerKey],
+				readAll: true,
+			};
+			ask(request, callback);
+		};
+
 		// gives { isHeld }
 		const findDecisionBlock = ({ decisionBlockHash }, callback) => {
 			const request = {
@@ -81,7 +92,7 @@ const moduleFunction =
 			ask(request, (err, rowList) => callback(err, err ? undefined : rowList.map(({ standardName }) => standardName)));
 		};
 
-		return { findAgent, findPublishedManifest, findLatestStatus, findDecisionBlock, findUnheldCitationList, findStandardNameList };
+		return { findAgent, findPublishedManifest, findLatestStatus, findDecisionBlock, findUnheldCitationList, findStandardNameList, findLayerVersionList };
 	};
 
 module.exports = moduleFunction({ moduleName });

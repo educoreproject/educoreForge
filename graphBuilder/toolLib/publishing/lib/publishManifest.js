@@ -8,7 +8,7 @@
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { openAddressFile } = require('../../../frameworkLib/stores/stores');
 const { writeManifestAddress, writeManifestByContentAddress } = require('../../../frameworkLib/addresses/writeManifestAddress');
-const { schemaBlockRows, decisionBlockRows } = require('./derivedRows/derivedRows');
+const { schemaBlockRows } = require('./derivedRows/derivedRows');
 const { readJson } = require('./derivedRows/rowValues');
 const { pairMemberListOf } = require('./derivedRows/declaredCorrespondenceRow');
 const { rowKindByBlockType } = require('./derivedRows/derivedRowRules.json');
@@ -17,6 +17,7 @@ const { makeAnswerConflictFinder } = require('./findAnswerConflicts');
 const { checkPublishRequest } = require('./checkRequest');
 const { readLicenceHoldRulesHash } = require('./readLicenceHoldRulesHash');
 const { writeByCopy } = require('./writeByCopy');
+const { writeDecisionBlock } = require('./writeDecisionBlock');
 const rules = require('../publishingRules.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -139,65 +140,17 @@ const publishBlock = ({ stores, addressFile, writer, member, gathered }, callbac
 // ONE DECISION BLOCK, unless the file holds it already
 
 const publishDecisionBlock = ({ stores, addressFile, writer, decisionBlockHash }, callback) => {
-	const taskList = new taskListPlus();
-
-	taskList.push((args, next) => {
-		addressFile.findDecisionBlock({ decisionBlockHash }, (err, { isHeld } = {}) => next(err, { ...args, isHeld }));
-	});
-
-	taskList.push((args, next) => {
-		if (args.isHeld) {
-			next('', args);
-			return;
-		}
+	const readBlock = (done) =>
 		stores.getDecisions({ decisionBlockHash }, (err, decisionRow) => {
 			if (err) {
-				next(`a link cites decision block ${decisionBlockHash}, which neither the address file nor the store holds: ${err}`);
+				done(`a link cites decision block ${decisionBlockHash}, which neither the address file nor the store holds: ${err}`);
 				return;
 			}
 			const { pairKey, decisionBuffer } = decisionRow;
 			const producerKind = pairKey.split(rules.decisionBlockProducerKindSeparator).slice(-1)[0];
-			const row = { decisionSchemaBlockHash: decisionBlockHash, pairKey, producerKind, frozenText: decisionBuffer };
-			writer.writeRecordRow({ tableName: 'decisionSchemaBlocks', row, identityColumnNameList: ['decisionSchemaBlockHash'] }, (writeErr) => {
-				const derived = writeErr ? undefined : decisionBlockRows({ decisionBlockHash, decisionBuffer });
-				next(writeErr || derived.error, { ...args, derived });
-			});
+			done('', { pairKey, producerKind, frozenText: decisionBuffer });
 		});
-	});
-
-	taskList.push((args, next) => {
-		if (args.isHeld) {
-			next('', args);
-			return;
-		}
-		const { blockFormRow, assertionRowList } = args.derived;
-		const request = {
-			completenessTableName: 'derivedAssertionSources',
-			sourceKind: 'decisionBlock',
-			sourceIdentity: decisionBlockHash,
-			rowGroupList: [
-				{ tableName: 'derivedAssertionBlocks', rowList: [blockFormRow] },
-				{ tableName: 'derivedAssertions', rowList: assertionRowList },
-			],
-		};
-		writer.writeDerivedSource(request, (err) => next(err, args));
-	});
-
-	taskList.push((args, next) => {
-		if (args.isHeld) {
-			next('', args);
-			return;
-		}
-		const request = {
-			completenessTableName: 'derivedAbstentionSources',
-			sourceKind: 'decisionBlockAbstentions',
-			sourceIdentity: decisionBlockHash,
-			rowGroupList: [{ tableName: 'derivedAbstentionRecords', rowList: args.derived.abstentionRowList }],
-		};
-		writer.writeDerivedSource(request, (err) => next(err, args));
-	});
-
-	pipeRunner(taskList.getList(), {}, (err) => callback(err));
+	writeDecisionBlock({ addressFile, writer, decisionBlockHash, readBlock }, (err) => callback(err));
 };
 
 // --------------------------------------------------

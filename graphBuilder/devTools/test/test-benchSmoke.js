@@ -12,6 +12,7 @@ const childProcess = require('child_process');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { checkEqual, finish } = require('../../test/testKit');
 const { makeSyntheticSample } = require('../prepareDatabase/makeSyntheticSampleAddressFile');
+const { writeSssomStandIn } = require('./lib/writeSssomStandIn');
 
 process.global = { xLog: { status: () => {}, result: () => {}, error: () => {} } };
 
@@ -31,7 +32,7 @@ const runBench = (benchName, argumentList) => {
 const taskList = new taskListPlus();
 
 taskList.push((args, next) =>
-	makeSyntheticSample({ addressFilePath, agentsFromFilePath: committedFilePath }, (err, result) => {
+	makeSyntheticSample({ addressFilePath, agentsFromFilePath: committedFilePath, sssomProgram: writeSssomStandIn({ folder }) }, (err, result) => {
 		next(err, { ...args, manifestId: result && result.published.manifestId, databaseFilePath: result && result.databaseFilePath });
 	}),
 );
@@ -55,6 +56,7 @@ taskList.push((args, next) => {
 		`--manifestRefId=${args.manifestId}`,
 		'--expectedBlockCount=4',
 		'--expectedDecisionBlockCount=2',
+		'-manifestRowsOnly',
 	];
 	['definitionLetter', 'missingVector', 'missingDecisionBlock', 'missingIndexedLine', 'swappedColumns'].forEach((faultName) => {
 		const plantedFilePath = path.join(folder, `${faultName}.sqlite`);
@@ -70,6 +72,18 @@ taskList.push((args, next) => {
 		0,
 	);
 	checkEqual('checkAssertionAddresses passes', runBench('checkAssertionAddresses.js', [`--addressFilePath=${addressFilePath}`]).status, 0);
+
+	const layerArgumentList = [`--addressFilePath=${addressFilePath}`, '--expectedVersionCount=1'];
+	checkEqual('checkLayerRows passes', runBench('checkLayerRows.js', layerArgumentList), { status: 0, lastLine: 'pass' });
+	checkEqual('checkLayerRows fails on a version count that is wrong', runBench('checkLayerRows.js', [layerArgumentList[0], '--expectedVersionCount=2']), { status: 1, lastLine: 'FAILED' });
+	['countOff', 'addressLetter', 'missingRow', 'swappedOrder'].forEach((faultName) =>
+		checkEqual(`checkLayerRows fails on ${faultName}`, runBench('checkLayerRows.js', [...layerArgumentList, `--plantFault=${faultName}`]), { status: 1, lastLine: 'FAILED' }),
+	);
+	const layerCompareList = [`--publishedFilePath=${addressFilePath}`, `--referenceFilePath=${committedFilePath}`, '--layerNameList=toy-rater', '--leftOutColumnList=sssomPath', '-layerRowsOnly'];
+	checkEqual('checkPublishedLayer passes against the committed copy', runBench('checkPublishedLayer.js', layerCompareList), { status: 0, lastLine: 'pass' });
+	['countOff', 'pairKeyLetter', 'missingCuratedRow'].forEach((faultName) =>
+		checkEqual(`checkPublishedLayer fails on ${faultName}`, runBench('checkPublishedLayer.js', [...layerCompareList, `--plantFault=${faultName}`]), { status: 1, lastLine: 'FAILED' }),
+	);
 	next('', args);
 });
 

@@ -13,14 +13,21 @@ any real hub's block brings all of its cards (CEDS 117,839), far too many for a 
   (Lamp exactMatch Lamp Name, Door broadMatch Door Size, Sky none, Ghost orphan) and the stated bridge (Door sameAs
   ToyTarget's door, Sky sameAs the Sky Colour card).
 - Rows: 5 hub cards, 3 answer edges (two judged, one stated), 1 declared correspondence, 6 assertions, 2 abstention records,
-  13 elements, 9 vectors, 2 decision blocks. One agent, the publisher. About 400 KB.
-- Empty, as in every publish of a manifest: the four mapping-layer tables (`layerVersions`, `layerStatusChanges`,
-  `derivedLayerVersionCounts`, `derivedCuratedAssertionIds`). Publishing manifests does not write them (the plan's decision 2).
+  13 elements, 9 vectors, 2 decision blocks (3 with the layer's). Two agents, the publisher and the rater. About 400 KB.
+- A made-up person's mapping set, published with `-publishLayer` as layer `toy-rater` version `r1` (Candidate): Lamp
+  exactMatch Lamp Name, Door closeMatch Door Size, Ghost no match. One pair, so one decision block (the whole set and its
+  pair block are the same bytes). It brings the person agent `https://w3id.org/EDUcore/agent/toyRater`, 2 count rows and 3
+  curated addresses, so every layer table the website reads has rows.
 
 **Made by** the real store, bridge tool and publishing tool:
 
-    node devTools/prepareDatabase/makeSyntheticSampleAddressFile.js --addressFilePath=NEW --agentsFromFilePath=<a file holding the publisher's agent row>
+    node devTools/prepareDatabase/makeSyntheticSampleAddressFile.js --addressFilePath=NEW --agentsFromFilePath=<a file holding the publisher's agent row> --sssomProgram=<sssom-py>
+
+Make the committed copy with the real sssom-py (it caught a missing `curie_map` in the toy set). The tests make it again with a
+stand-in (`devTools/test/lib/writeSssomStandIn.js`), since the rows don't depend on sssom-py's verdict and the suite needs no
+Python. The layer version's `sssomPath` is a temporary folder and differs every time; the tests leave it out.
 
 `devTools/test/test-makeSyntheticSampleAddressFile.js` makes it again on every suite run and compares every row with this
-copy (`checkPublishedManifest`, both ways). The only difference it allows is the time the store saved the manifest, inside
-`manifestRecordJson`. If the forge's, bridge's or publishing's output moves, that test fails and this file must be made again.
+copy (`checkPublishedManifest -manifestRowsOnly` and `checkPublishedLayer -layerRowsOnly`, both ways, and every table the same
+size). The only differences it allows are the time the store saved the manifest, inside `manifestRecordJson`, and the layer
+version's time of publishing and `sssomPath`. If the forge's, bridge's or publishing's output moves, that test fails and this file must be made again.

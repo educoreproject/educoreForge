@@ -34,4 +34,21 @@ const checkPublishRequest = ({ manifestId, publicLabel, registrationStatus, note
 const checkStatusRequest = ({ manifestId, registrationStatus, note, dryRun }) =>
 	isFilledText(manifestId) ? checkStatusAndNote({ registrationStatus, note, dryRun }) : 'no manifest was named';
 
-module.exports = { checkPublishRequest, checkStatusRequest };
+// A person's mapping set: the layer's name and the version's tag become parts of public addresses.
+const checkLayerRequest = ({ layerName, versionTag, sssomFilePath, layerDeclarationFilePath, dryRun }) => {
+	if (!isFilledText(layerName) || !new RegExp(rules.layer.layerNamePattern).test(layerName)) {
+		return `the layer name ${JSON.stringify(layerName)} must match ${rules.layer.layerNamePattern}`;
+	}
+	if (!isFilledText(versionTag) || !new RegExp(rules.layer.versionTagPattern).test(versionTag)) {
+		return `the version tag ${JSON.stringify(versionTag)} must match ${rules.layer.versionTagPattern}`;
+	}
+	if (!isFilledText(sssomFilePath)) {
+		return 'no mapping set file was named';
+	}
+	if (layerDeclarationFilePath !== undefined && !isFilledText(layerDeclarationFilePath)) {
+		return `the layer declaration file ${JSON.stringify(layerDeclarationFilePath)} must be left out, or be named`;
+	}
+	return dryRun !== undefined && typeof dryRun !== 'boolean' ? `dryRun ${JSON.stringify(dryRun)} must be left out, or be true or false` : '';
+};
+
+module.exports = { checkPublishRequest, checkStatusRequest, checkLayerRequest };

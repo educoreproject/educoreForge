@@ -10,7 +10,11 @@
 		"spendLimit": "dollars",
 		"publicLabel": "text",
 		"registrationStatus": "text",
-		"note": "text"
+		"note": "text",
+		"layerName": "text",
+		"versionTag": "text",
+		"sssomFile": "text",
+		"layerDeclarationFile": "text"
 	},
 	"commandList": [
 		{
@@ -74,6 +78,14 @@
 			"knownBySwitch": "publish",
 			"neededValueList": ["manifestId", "publicLabel", "registrationStatus"],
 			"allowedValueList": ["note"],
+			"allowedSwitchList": ["dryRun"],
+			"toolNameList": ["publishing"]
+		},
+		{
+			"commandName": "publishLayer",
+			"knownBySwitch": "publishLayer",
+			"neededValueList": ["layerName", "versionTag", "sssomFile"],
+			"allowedValueList": ["layerDeclarationFile"],
 			"allowedSwitchList": ["dryRun"],
 			"toolNameList": ["publishing"]
 		},

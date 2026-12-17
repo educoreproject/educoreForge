@@ -1,16 +1,22 @@
 'use strict';
 
 // Makes the synthetic sample address file: a made-up hub with five cards and a made-up standard judged to
-// it, so that every hub table the website reads has rows. Nothing in it is anyone's standard, so it has no
+// it, and a made-up person's mapping set between them published as a mapping layer, so that every hub table
+// and every layer table the website reads has rows. Nothing in it is anyone's standard, so it has no
 // licence question. The two standards and the judge are the test parts in test/parts (the bridge tool's
 // toys): the standard keys toysource and toytarget, and tableJudge, which answers from a table at no cost.
 //
 //     node devTools/prepareDatabase/makeSyntheticSampleAddressFile.js --addressFilePath=PATH --agentsFromFilePath=PATH
+//         --sssomProgram=PATH
 //
 // --agentsFromFilePath is an address file holding the publisher's agent row; only that row is taken.
+// --sssomProgram is sssom-py, which checks the person's set before it is published. Make the committed copy
+// with the real one; the tests give a stand-in, since the rows do not depend on sssom-py's verdict.
 // The forge, the bridge, the store and the publishing tool are the real ones; only the blocks are written
 // here, as a forge would write them.
 
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { createHash } = require('crypto');
 const commandLineParser = require('qtools-parse-command-line');
@@ -57,6 +63,41 @@ const cardRowList = [
 	{ stableId: meaningOf('doorSize'), name: 'Door Size', propertyDefinition: 'How big a door is.', numbers: [0, 9, 1, 0] },
 	{ stableId: meaningOf('skyColour'), name: 'Sky Colour', propertyDefinition: 'What colour the sky is.', numbers: [0, 0, 1, 0] },
 ];
+
+// --------------------------------------------------
+// A PERSON'S MAPPING SET: a made-up rater's answers for the made-up standard, one of them no match
+
+const raterFacts = {
+	layerName: 'toy-rater',
+	versionTag: 'r1',
+	personIri: 'https://w3id.org/EDUcore/agent/toyRater',
+	standardSourceIri: 'urn:educore:toysource:',
+	hubSourceIri: 'urn:educore:hub:ToyTarget:',
+};
+const raterDeclaration = {
+	layerKind: 'human',
+	displayName: 'toy rater: a made-up person',
+	layerAuthorAgentIri: raterFacts.personIri,
+	standardList: [{ standardKey: 'toysource', standardName: 'ToySource', sourceIri: raterFacts.standardSourceIri }],
+	hubList: [{ hubKey: 'toytarget', hubName: sampleFacts.hubName, sourceIri: raterFacts.hubSourceIri }],
+	newAgentList: [{ agentIri: raterFacts.personIri, agentKind: 'person', displayName: 'toy rater', note: 'made up for the synthetic sample' }],
+};
+const raterSetText =
+	[
+		'#curie_map:',
+		`#  toysource: "${raterFacts.standardSourceIri}"`,
+		'#  urn: "urn:"',
+		`#mapping_set_id: "https://w3id.org/EDUcore/layer/${raterFacts.layerName}/${raterFacts.versionTag}"`,
+		`#mapping_provider: "${raterFacts.personIri}"`,
+		`#subject_source: "${raterFacts.standardSourceIri}"`,
+		'#subject_source_version: "1"',
+		`#object_source: "${raterFacts.hubSourceIri}"`,
+		`#object_source_version: "${sampleFacts.hubVersion}"`,
+		'subject_id\tpredicate_id\tobject_id\tmapping_justification\tauthor_id',
+		`toysource:lamp\tskos:exactMatch\t${meaningOf('lampName')}\tsemapv:ManualMappingCuration\t${raterFacts.personIri}`,
+		`toysource:door\tskos:closeMatch\t${meaningOf('doorSize')}\tsemapv:ManualMappingCuration\t${raterFacts.personIri}`,
+		`toysource:ghost\tskos:mappingRelation\tsssom:NoTermFound\tsemapv:ManualMappingCuration\t${raterFacts.personIri}`,
+	].join('\n') + '\n';
 
 // --------------------------------------------------
 // THE BLOCKS, AS A FORGE WRITES THEM
@@ -142,8 +183,13 @@ const makeHubBlock = () =>
 // --------------------------------------------------
 // FORGE, BRIDGE, SAVE THE MANIFEST, PUBLISH
 
-const makeSyntheticSample = ({ addressFilePath, agentsFromFilePath }, callback) => {
+const makeSyntheticSample = ({ addressFilePath, agentsFromFilePath, sssomProgram }, callback) => {
 	const taskList = new taskListPlus();
+	const raterFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'syntheticSampleRater-'));
+	const raterSetFilePath = path.join(raterFolder, `${raterFacts.layerName}.${raterFacts.versionTag}.sssom.tsv`);
+	const raterDeclarationFilePath = path.join(raterFolder, `${raterFacts.layerName}.declaration.json`);
+	fs.writeFileSync(raterSetFilePath, raterSetText);
+	fs.writeFileSync(raterDeclarationFilePath, JSON.stringify(raterDeclaration));
 
 	taskList.push((args, next) =>
 		makeEmptyAddressFile({ addressFilePath, agentsFromFilePath, agentIriList: [publishingRules.publisherAgentIri] }, (err) => next(err, args)),
@@ -203,17 +249,29 @@ const makeSyntheticSample = ({ addressFilePath, agentsFromFilePath }, callback) 
 	});
 
 	taskList.push((args, next) => {
-		const publishing = makePublishing({ stores: args.stores, settings: { stores: { publishedAddressFilePath: addressFilePath } } });
+		const publishing = makePublishing({ stores: args.stores, settings: { stores: { publishedAddressFilePath: addressFilePath }, sssom: { sssomProgram } } });
 		const request = { actionName: 'publishManifest', manifestId: args.manifestId, publicLabel: sampleFacts.publicLabel, registrationStatus: sampleFacts.registrationStatus };
-		publishing.run(request, (err, published) => next(err, { ...args, published }));
+		publishing.run(request, (err, published) => next(err, { ...args, publishing, published }));
+	});
+
+	taskList.push((args, next) => {
+		const request = {
+			actionName: 'publishLayer',
+			layerName: raterFacts.layerName,
+			versionTag: raterFacts.versionTag,
+			sssomFilePath: raterSetFilePath,
+			layerDeclarationFilePath: raterDeclarationFilePath,
+		};
+		args.publishing.run(request, (err, publishedLayer) => next(err, { ...args, publishedLayer }));
 	});
 
 	pipeRunner(taskList.getList(), {}, (err, args) => {
 		if (args && args.stores) {
 			args.stores.close();
 		}
+		fs.rmSync(raterFolder, { recursive: true, force: true });
 		// databaseFilePath is the working database the sample was made from, in a folder that goes when the process ends.
-		callback(err ? `${moduleName}: ${err}` : '', err ? undefined : { pairingReportList: args.pairingReportList, published: args.published, databaseFilePath: args.databaseFilePath });
+		callback(err ? `${moduleName}: ${err}` : '', err ? undefined : { pairingReportList: args.pairingReportList, published: args.published, publishedLayer: args.publishedLayer, databaseFilePath: args.databaseFilePath });
 	});
 };
 
@@ -224,11 +282,12 @@ if (require.main === module) {
 	const { values } = commandLineParser.getParameters();
 	const [addressFilePath] = values.addressFilePath || [];
 	const [agentsFromFilePath] = values.agentsFromFilePath || [];
-	if (!addressFilePath || !agentsFromFilePath) {
-		console.error(`${moduleName}: give --addressFilePath and --agentsFromFilePath`);
+	const [sssomProgram] = values.sssomProgram || [];
+	if (!addressFilePath || !agentsFromFilePath || !sssomProgram) {
+		console.error(`${moduleName}: give --addressFilePath, --agentsFromFilePath and --sssomProgram`);
 		process.exitCode = 1;
 	} else {
-		makeSyntheticSample({ addressFilePath, agentsFromFilePath }, (err, result) => {
+		makeSyntheticSample({ addressFilePath, agentsFromFilePath, sssomProgram }, (err, result) => {
 			if (err) {
 				console.error(err);
 				process.exitCode = 1;

@@ -5,6 +5,7 @@
 
 const { publishManifest } = require('./lib/publishManifest');
 const { appendStatus } = require('./lib/appendStatus');
+const { publishLayer } = require('./lib/publishLayer');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
 
@@ -15,6 +16,7 @@ const moduleFunction =
 		const actionByName = {
 			publishManifest: publishManifest({ stores, addressFilePath }),
 			appendStatus: appendStatus({ addressFilePath }),
+			publishLayer: publishLayer({ addressFilePath, sssomProgram: settings.sssom && settings.sssom.sssomProgram }),
 		};
 
 		const run = ({ actionName, ...request }, callback) => {

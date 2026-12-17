@@ -14,6 +14,7 @@ const Database = require('better-sqlite3');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { checkEqual, checkTrue, finish } = require('../../test/testKit');
 const { makeSyntheticSample } = require('../prepareDatabase/makeSyntheticSampleAddressFile');
+const { writeSssomStandIn } = require('./lib/writeSssomStandIn');
 
 process.global = { xLog: { status: () => {}, result: () => {}, error: () => {} } };
 
@@ -33,7 +34,7 @@ const countOf = ({ filePath, tableName }) => {
 const taskList = new taskListPlus();
 
 taskList.push((args, next) =>
-	makeSyntheticSample({ addressFilePath: freshFilePath, agentsFromFilePath: committedFilePath }, (err, result) => {
+	makeSyntheticSample({ addressFilePath: freshFilePath, agentsFromFilePath: committedFilePath, sssomProgram: writeSssomStandIn({ folder }) }, (err, result) => {
 		checkEqual('made again with no error', err, '');
 		next(err, { ...args, manifestId: result && result.published.manifestId });
 	}),
@@ -48,6 +49,7 @@ taskList.push((args, next) => {
 			`--manifestRefId=${args.manifestId}`,
 			'--expectedBlockCount=4',
 			'--expectedDecisionBlockCount=2',
+			'-manifestRowsOnly',
 		]);
 	const freshAgainstCommitted = compare(freshFilePath, committedFilePath);
 	const committedAgainstFresh = compare(committedFilePath, freshFilePath);
@@ -70,6 +72,28 @@ taskList.push((args, next) => {
 	const emptyTableNameList = hubTableNameList.filter((tableName) => countOf({ filePath: committedFilePath, tableName }) === 0);
 	checkEqual('every hub table the website reads has rows', emptyTableNameList, []);
 	checkTrue('and it is under a megabyte', fs.statSync(committedFilePath).size < 1024 * 1024);
+	const layerCheckerFilePath = path.join(__dirname, '../benchTests/checkPublishedLayer.js');
+	const layerOutcomeList = [
+		[freshFilePath, committedFilePath],
+		[committedFilePath, freshFilePath],
+	].map(([publishedFilePath, referenceFilePath]) =>
+		childProcess.spawnSync(process.execPath, [layerCheckerFilePath, `--publishedFilePath=${publishedFilePath}`, `--referenceFilePath=${referenceFilePath}`, '--layerNameList=toy-rater', '--leftOutColumnList=sssomPath', '-layerRowsOnly']).stdout.toString().trim().split('\n').pop(),
+	);
+	checkEqual("the toy rater's layer version is what is made today, but its time of publishing (both ways)", layerOutcomeList, ['pass', 'pass']);
+	// each compares only its own publish, so the two together must account for every row: every table the same size
+	const allTableNameList = (() => {
+		const database = new Database(committedFilePath, { readonly: true });
+		const nameList = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' ORDER BY name").pluck().all();
+		database.close();
+		return nameList;
+	})();
+	checkEqual(
+		'and the two files hold the same number of rows in every table',
+		allTableNameList.filter((tableName) => countOf({ filePath: committedFilePath, tableName }) !== countOf({ filePath: freshFilePath, tableName })),
+		[],
+	);
+	const layerTableNameList = ['layerVersions', 'layerStatusChanges', 'derivedLayerVersionCounts', 'derivedCuratedAssertionIds'];
+	checkEqual('every layer table the website reads has rows', layerTableNameList.filter((tableName) => countOf({ filePath: committedFilePath, tableName }) === 0), []);
 	next('', args);
 });
 
