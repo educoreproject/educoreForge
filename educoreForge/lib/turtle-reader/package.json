@@ -1,8 +1,0 @@
-{
-  "name": "turtle-reader",
-  "version": "1.0.0",
-  "private": true,
-  "description": "The shared, strict reader for a small subset of Turtle 1.1 (educoreOntologyForge Phase 2): text in, expanded triples out, every construct outside the subset refused by name. Proven triple for triple against rdflib on the EDUcore ontology files (test/test-turtleReaderIndependent.js). This file does NOT drive test discovery: test/runAllTests.js finds suites by search.",
-  "main": "turtle-reader.js",
-  "license": "UNLICENSED"
-}

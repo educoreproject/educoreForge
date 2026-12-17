@@ -1,7 +1,0 @@
-{
-	"about": "The identity rule's grouped statement (educoreOntologyForge Phase 6, work order Phase 6 item 2) as DATA. The statement groups every meaning by its hub and the elements filling its identity slots, and counts the groups; it is written from the view rule's names (lib/graph-view), never from names typed here. identityShapeCurie names the shape whose slot properties ARE the identity: every property it uses that the graph carries as an edge whose type names the hub ({HUB}) is an identity slot, in the order the ontology file states them. The agreement check runs that shape and this statement over the same fixed sample and refuses a pass unless both name the same meanings.",
-	"identityShapeCurie": "edc:MeaningIdentityShape",
-	"slotFillerSeparatorText": "|",
-	"hubIdentitySeparatorText": "@",
-	"slotListSeparatorText": "#"
-}

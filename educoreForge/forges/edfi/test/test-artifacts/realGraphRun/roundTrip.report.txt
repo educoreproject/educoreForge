@@ -1,7 +1,0 @@
-edfi round-trip diff — reportVersion edfiRoundTrip-1
-source 25723 | emitted 25723 | REPRODUCED 25723 | NOT REPRODUCED 0 (LOST/contentGap 0 / explicitlyOmitted 0) | INVENTED 0
-fidelity 100% (display only — never part of acceptance)
-roundTripClean: true
-inventedTotal (diff + crosswalk guard): 0
-crosswalk guard violations: 0
-comment lines (explicitly omitted, out of statement domain): 19

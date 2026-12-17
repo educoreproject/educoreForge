@@ -1,8 +1,0 @@
-{
-  "name": "shape-check",
-  "version": "1.0.0",
-  "private": true,
-  "description": "One SHACL shape of the EDUcore ontology, run by pySHACL (pinned with rdflib in pinnedPythonPackageList.json) over one N-Triples slice of the graph's RDF view, reporting verdict, focus-node count, every violation and run time (educoreOntologyForge Phase 6). Its Python environment is created on first use at [ontologyShapeCheck] shapeCheckVenvDirPath in graphBuilder.ini. This file does NOT drive test discovery: test/runAllTests.js finds suites by search.",
-  "main": "shape-check.js",
-  "license": "UNLICENSED"
-}

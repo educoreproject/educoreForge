@@ -1,3 +1,0 @@
-# refusal fixture: the SPARQL-style BASE directive
-@prefix ex: <https://example.org/ns/> .
-BASE <https://example.org/>

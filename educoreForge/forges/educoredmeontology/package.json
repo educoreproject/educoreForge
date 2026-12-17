@@ -1,7 +1,0 @@
-{
-	"name": "forge-educoredmeontology",
-	"version": "1.0.0",
-	"main": "forgeEducoredmeontology.js",
-	"description": "EDUcoreDmeOntology forge bundle — EDUcore's own ontology of the DME graph (https://w3id.org/EDUcore/), version 0.1, from its two Turtle files read by the shared reader (lib/turtle-reader): classes, properties, concept schemes and concepts, SHACL shapes, document headers and borrowed terms; CURIE stableIds; every statement to an IRI the files do not define carried verbatim as a crossRef. It does no bridging.",
-	"private": true
-}

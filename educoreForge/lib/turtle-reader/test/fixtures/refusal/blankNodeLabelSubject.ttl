@@ -1,3 +1,0 @@
-# refusal fixture: a subject written as a blank node label
-@prefix ex: <https://example.org/ns/> .
-_:b0 ex:label "nameless" .

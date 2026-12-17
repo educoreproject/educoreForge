@@ -1,3 +1,0 @@
-# refusal fixture: a decimal number
-@prefix ex: <https://example.org/ns/> .
-ex:a ex:p 1.5 .

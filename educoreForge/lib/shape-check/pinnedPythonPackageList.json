@@ -1,7 +1,0 @@
-{
-	"about": "The Python packages the shape check's environment holds, at the versions the Phase 1 spike measured (educoreOntologyForge Phase 6). The environment is created on first use with exactly these; every run reads the installed versions back and refuses by name when one differs, so an environment made for another purpose is never silently used.",
-	"pinnedPackageList": [
-		{ "packageName": "rdflib", "version": "7.6.0" },
-		{ "packageName": "pyshacl", "version": "0.40.2" }
-	]
-}

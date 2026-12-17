@@ -1,3 +1,0 @@
-# refusal fixture: the SPARQL-style PREFIX directive
-@prefix ex: <https://example.org/ns/> .
-PREFIX ex2: <https://example.org/two/>

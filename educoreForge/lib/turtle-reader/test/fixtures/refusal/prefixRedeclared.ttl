@@ -1,3 +1,0 @@
-# refusal fixture: a prefix declared twice
-@prefix ex: <https://example.org/ns/> .
-@prefix ex: <https://example.org/other/> .

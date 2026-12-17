@@ -1,8 +1,0 @@
-{
-  "name": "graph-view",
-  "version": "1.0.0",
-  "private": true,
-  "description": "The graph's RDF view, read from the EDUcore ontology's own Turtle (educoreOntologyForge Phase 5): the Phase 1 spike's rule made a module. Reads ontology and shapes through lib/turtle-reader, builds the view rule from the ontology's edc:graph*/address*/view* annotations (plus the stated supplement for 0.4), and writes the N-Triples slice of a graph for one or more shapes by keyset-paged queries through a query function the caller supplies. This file does NOT drive test discovery: test/runAllTests.js finds suites by search.",
-  "main": "graph-view.js",
-  "license": "UNLICENSED"
-}

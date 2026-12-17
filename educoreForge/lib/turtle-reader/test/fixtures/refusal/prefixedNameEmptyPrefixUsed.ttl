@@ -1,3 +1,0 @@
-# refusal fixture: a prefixed name with the empty prefix
-@prefix ex: <https://example.org/ns/> .
-:a ex:p ex:o .

@@ -1,3 +1,0 @@
-# refusal fixture: a non-ASCII character in a prefixed name
-@prefix ex: <https://example.org/ns/> .
-ex:a ex:p ex:café .

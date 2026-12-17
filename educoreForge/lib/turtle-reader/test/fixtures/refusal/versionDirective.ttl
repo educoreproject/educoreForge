@@ -1,3 +1,0 @@
-# refusal fixture: the RDF 1.2 @version directive
-@prefix ex: <https://example.org/ns/> .
-@version "1.2" .

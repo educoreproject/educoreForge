@@ -1,3 +1,0 @@
-# refusal fixture: an anonymous blank node as a subject
-@prefix ex: <https://example.org/ns/> .
-[] ex:p ex:o .
