@@ -169,18 +169,18 @@ checkEqual(
 // --------------------------------------------------
 // A MAPPING LAYER VERSION
 
-const judgedText = JSON.stringify({ header: {}, decisionRecordList: [{ objectStableId: 'ceds:1' }, { objectStableId: '' }, {}] });
+const judgedText = JSON.stringify({ header: {}, decisionRecordList: [{ objectStableId: 'hubby:1' }, { objectStableId: '' }, {}] });
 const raterHeader = '#object_source_version: "14"\nsubject_id\tpredicate_id\tobject_id\tauthor_id\tsubject_source_version\n';
-const raterText = `${raterHeader}toy:a\tskos:exactMatch\tceds:1\thttps://example.org/rater/1\t2\ntoy:a\tskos:exactMatch\tceds:1\thttps://example.org/rater/2\t2\ntoy:b\tskos:mappingRelation\tsssom:NoTermFound\thttps://example.org/rater/1\t2\ntoy:c\tskos:exactMatch\tceds:2\t\t2\ntoy:d\tskos:exactMatch\tceds:2\thttps://a|https://b\t2\nzzz:e\tskos:exactMatch\tceds:2\thttps://example.org/rater/1\t2\n`;
-const hubList = [{ hubKey: 'ceds', hubName: 'CEDS' }];
+const raterText = `${raterHeader}toy:a\tskos:exactMatch\thubby:1\thttps://example.org/rater/1\t2\ntoy:a\tskos:exactMatch\thubby:1\thttps://example.org/rater/2\t2\ntoy:b\tskos:mappingRelation\tsssom:NoTermFound\thttps://example.org/rater/1\t2\ntoy:c\tskos:exactMatch\thubby:2\t\t2\ntoy:d\tskos:exactMatch\thubby:2\thttps://a|https://b\t2\nzzz:e\tskos:exactMatch\thubby:2\thttps://example.org/rater/1\t2\n`;
+const hubList = [{ hubKey: 'hubby', hubName: 'HUBBY' }];
 const standardList = [{ standardKey: 'toy', standardName: 'TOY' }];
 const counted = layerVersionCountRows({
 	layerKey: 'jev-cfg-x',
 	versionTag: 'v1',
 	hubList,
 	memberList: [
-		{ pairKey: 'ceds@14::toy@2::toyPlugin::inferred', decisionBlockHash: 'j1' },
-		{ pairKey: 'ceds@14::other@1::layer.r::curated', decisionBlockHash: 'r1' },
+		{ pairKey: 'hubby@14::toy@2::toyPlugin::inferred', decisionBlockHash: 'j1' },
+		{ pairKey: 'hubby@14::other@1::layer.r::curated', decisionBlockHash: 'r1' },
 	],
 	frozenTextByHash: { j1: judgedText, r1: raterText },
 });
@@ -188,7 +188,7 @@ checkEqual(
 	'a layer version is counted per standard and per hub: rows, mapped, abstained (a no-match row abstains)',
 	counted.countRowList.map(({ countScope, scopeName, rowCount, mappedCount, abstainedCount }) => [countScope, scopeName, rowCount, mappedCount, abstainedCount]),
 	[
-		['hub', 'CEDS', 9, 6, 3],
+		['hub', 'HUBBY', 9, 6, 3],
 		['standard', 'other', 6, 5, 1],
 		['standard', 'toy', 3, 1, 2],
 	],
@@ -200,7 +200,7 @@ checkIncludes(
 );
 checkIncludes(
 	'a member whose block is not held is refused',
-	layerVersionCountRows({ layerKey: 'l', versionTag: 'v', hubList, memberList: [{ pairKey: 'ceds@14::toy@2', decisionBlockHash: 'gone' }], frozenTextByHash: {} }).error,
+	layerVersionCountRows({ layerKey: 'l', versionTag: 'v', hubList, memberList: [{ pairKey: 'hubby@14::toy@2', decisionBlockHash: 'gone' }], frozenTextByHash: {} }).error,
 	'decision block gone is not held',
 );
 
@@ -208,7 +208,7 @@ const raterHash = 'ab'.repeat(32);
 const curated = curatedAssertionIdRows({ layerKey: 'raters', versionTag: 'r1', decisionBlockHash: raterHash, frozenText: raterText, standardList, hubList });
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 const firstExpected = `https://w3id.org/EDUcore/assertion/${raterHash}/${sha256(
-	['https://w3id.org/EDUcore/TOY/2/toy:a', 'http://www.w3.org/2004/02/skos/core#exactMatch', 'https://w3id.org/EDUcore/CEDS/14/ceds:1', 'https://example.org/rater/1'].join('\n'),
+	['https://w3id.org/EDUcore/TOY/2/toy:a', 'http://www.w3.org/2004/02/skos/core#exactMatch', 'https://w3id.org/EDUcore/HUBBY/14/hubby:1', 'https://example.org/rater/1'].join('\n'),
 )}`;
 checkEqual('a curated row is addressed by subject, relation, object and its one author', curated.curatedAssertionIdRowList[0].assertionId, firstExpected);
 checkEqual(
