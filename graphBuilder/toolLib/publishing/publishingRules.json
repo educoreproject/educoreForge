@@ -27,6 +27,18 @@
 		"hubFieldList": ["hubKey", "hubName", "sourceIri"],
 		"newAgentFieldList": ["agentIri", "agentKind", "displayName", "description", "aliasIriList", "note"],
 		"newAgentKindList": ["person"],
-		"personTextRefusalPattern": "[^\\s@]+@[^\\s@]+\\.[^\\s@]+"
+		"personTextRefusalPattern": "[^\\s@]+@[^\\s@]+\\.[^\\s@]+",
+		"judgeKindNotAJudgeList": ["none"],
+		"judgeKindPattern": "^([A-Za-z][A-Za-z0-9]*):([^:]+):(?:.*:)?(cfg-[0-9a-f]+)$",
+		"judgeKindPartNameList": ["judgeName", "judgeVersion", "configuration"],
+		"judgeAgentDisplayNameTemplate": "{JudgeName} {judgeVersion} ({configuration})",
+		"judgeLayerNameTemplate": "{judgeName}-{configuration}",
+		"judgeAgentIriStart": "https://w3id.org/EDUcore/agent/judge/",
+		"judgeLayerDisplayNameTemplate": "{JudgeName} {judgeVersion} under judge configuration {configuration} (recorded by -publish for each manifest that cites its decisions)",
+		"judgeContentIdBasis": "sortedMemberBlockHashList",
+		"judgeContentIdSeparator": "\n",
+		"standardSourceIriTemplate": "urn:educore:{standardKey}:",
+		"hubSourceIriTemplate": "urn:educore:hub:{hubName}:",
+		"judgeVersionNoteTemplate": "recorded by -publish of manifest {manifestId} ({publicLabel})"
 	}
 }

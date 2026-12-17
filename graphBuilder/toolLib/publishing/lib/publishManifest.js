@@ -18,6 +18,7 @@ const { checkPublishRequest } = require('./checkRequest');
 const { readLicenceHoldRulesHash } = require('./readLicenceHoldRulesHash');
 const { writeByCopy } = require('./writeByCopy');
 const { writeDecisionBlock } = require('./writeDecisionBlock');
+const { recordJudgeLayerVersions } = require('./recordJudgeLayerVersions');
 const rules = require('../publishingRules.json');
 
 const moduleName = __filename.replace(__dirname + '/', '').replace(/.js$/, '');
@@ -295,8 +296,14 @@ const publishInOneTransaction = ({ stores, addressFile, request, manifest, recor
 		taskList.push((args, next) => {
 			const publishedAt = new Date().toISOString();
 			publishManifestRows({ writer, request, manifest, record, counted: args.counted, publishedAt }, (err, addressPair) =>
-				next(err, { ...args, ...addressPair }),
+				next(err, { ...args, ...addressPair, publishedAt }),
 			);
+		});
+
+		// the judge's layer versions for the decision blocks this manifest's rows cite (TQ's ruling, decision 1)
+		taskList.push((args, next) => {
+			const judgeRequest = { addressFile, writer, manifestId: request.manifestId, publicLabel: request.publicLabel, publishedAt: args.publishedAt };
+			recordJudgeLayerVersions(judgeRequest, (err, recorded) => next(err, { ...args, ...recorded }));
 		});
 
 		pipeRunner(taskList.getList(), {}, (err, args) => {
@@ -314,6 +321,7 @@ const publishInOneTransaction = ({ stores, addressFile, request, manifest, recor
 				nodeCount: args.counted.nodeCount,
 				linkCount: args.counted.edgeCount,
 				answerSlotCount: args.answerSlotCount,
+				judgeLayerVersionList: args.judgeLayerVersionList,
 			});
 		});
 	};
@@ -374,9 +382,16 @@ const writeIntoFile = ({ stores, addressFilePath, request, manifest, record }, c
 		});
 	});
 
+	// Published already, as asked: only the judge's layer versions it still lacks are recorded (an older
+	// manifest, published before publishing recorded them). Nothing else is written.
 	taskList.push((args, next) => {
 		if (args.alreadyPublished) {
-			next('', { ...args, published: { changedFile: false, alreadyPublished: true } });
+			const work = (writer, done) =>
+				recordJudgeLayerVersions({ addressFile, writer, manifestId, publicLabel, publishedAt: new Date().toISOString() }, done);
+			addressFile.writeInOneTransaction({ doing: `${moduleName}: recording the judge's layer versions of manifest ${manifestId}`, work }, (err, recorded) => {
+				const changedFile = Boolean(recorded) && recorded.judgeLayerVersionList.some((judgeVersion) => judgeVersion.recorded);
+				next(err, { ...args, published: { changedFile, alreadyPublished: true, ...recorded } });
+			});
 			return;
 		}
 		publishInOneTransaction({ stores, addressFile, request, manifest, record }, (err, published) => next(err, { ...args, published: { changedFile: true, ...published } }));

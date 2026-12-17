@@ -180,6 +180,8 @@ makeTestStores(({ stores, databaseFilePath }) => {
 					nodeCount: 6,
 					linkCount: 5,
 					answerSlotCount: 0,
+					// its one decision block is cited by no answer or correspondence row, so it joins no judge's layer
+					judgeLayerVersionList: [],
 					dryRun: false,
 					replacedLiveFile: true,
 					readerNotice: `restart any website that reads ${addressFilePath}: until it does, it answers from the file it opened before this write`,
@@ -212,6 +214,7 @@ makeTestStores(({ stores, databaseFilePath }) => {
 		const again = { actionName: 'publishManifest', manifestId: ids.whole, publicLabel: 'two', registrationStatus: 'Candidate', note: 'first' };
 		publishing.run(again, (err, result = {}) => {
 			checkEqual('the same again is published already', [err, result.alreadyPublished, result.replacedLiveFile], ['', true, false]);
+			checkEqual('and it records no judge version: its decision block is cited by no row', result.judgeLayerVersionList, []);
 			checkTrue('and the file is untouched', fileBefore.equals(fs.readFileSync(addressFilePath)));
 			publishing.run({ ...again, registrationStatus: 'Standard' }, (statusErr) => {
 				checkIncludes('again with another status: refused, naming the one it has', statusErr, "its status is 'Candidate' with the note \"first\"; nothing is recorded");

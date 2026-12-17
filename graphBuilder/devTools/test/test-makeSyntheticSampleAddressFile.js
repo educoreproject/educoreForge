@@ -77,9 +77,9 @@ taskList.push((args, next) => {
 		[freshFilePath, committedFilePath],
 		[committedFilePath, freshFilePath],
 	].map(([publishedFilePath, referenceFilePath]) =>
-		childProcess.spawnSync(process.execPath, [layerCheckerFilePath, `--publishedFilePath=${publishedFilePath}`, `--referenceFilePath=${referenceFilePath}`, '--layerNameList=toy-rater', '--leftOutColumnList=sssomPath', '-layerRowsOnly']).stdout.toString().trim().split('\n').pop(),
+		childProcess.spawnSync(process.execPath, [layerCheckerFilePath, `--publishedFilePath=${publishedFilePath}`, `--referenceFilePath=${referenceFilePath}`, '--layerNameList=toy-rater,tableJudge-cfg-5b87377a7ee7', '--leftOutColumnList=sssomPath', '-layerRowsOnly']).stdout.toString().trim().split('\n').pop(),
 	);
-	checkEqual("the toy rater's layer version is what is made today, but its time of publishing (both ways)", layerOutcomeList, ['pass', 'pass']);
+	checkEqual("the toy rater's and the table judge's layer versions are what is made today, but their times of publishing (both ways)", layerOutcomeList, ['pass', 'pass']);
 	// each compares only its own publish, so the two together must account for every row: every table the same size
 	const allTableNameList = (() => {
 		const database = new Database(committedFilePath, { readonly: true });

@@ -66,6 +66,14 @@ DESCRIPTION
         says so; with another status or note it is refused (use
         -appendStatus).
 
+        It also records the judge's mapping layer versions: the decision
+        blocks the manifest's rows cite, one version per judge
+        configuration (layer JUDGE-cfg-HEX, from each block's
+        judgeKind), tagged with the label, at status Candidate. A
+        judge whose cited blocks are a version already gets none.
+        Publishing an older manifest again, as it was, records the
+        judge versions it lacks and nothing else.
+
         The writing is done to a copy, FILE.publishing beside the
         address file, which is read back as the website reads it and
         only then put in the file's place. A publish that is stopped

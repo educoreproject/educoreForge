@@ -9,6 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const childProcess = require('child_process');
+const Database = require('better-sqlite3');
 const { pipeRunner, taskListPlus } = require('qtools-asynchronous-pipe-plus')();
 const { checkEqual, finish } = require('../../test/testKit');
 const { makeSyntheticSample } = require('../prepareDatabase/makeSyntheticSampleAddressFile');
@@ -73,17 +74,30 @@ taskList.push((args, next) => {
 	);
 	checkEqual('checkAssertionAddresses passes', runBench('checkAssertionAddresses.js', [`--addressFilePath=${addressFilePath}`]).status, 0);
 
-	const layerArgumentList = [`--addressFilePath=${addressFilePath}`, '--expectedVersionCount=1'];
+	const layerArgumentList = [`--addressFilePath=${addressFilePath}`, '--expectedVersionCount=2'];
 	checkEqual('checkLayerRows passes', runBench('checkLayerRows.js', layerArgumentList), { status: 0, lastLine: 'pass' });
-	checkEqual('checkLayerRows fails on a version count that is wrong', runBench('checkLayerRows.js', [layerArgumentList[0], '--expectedVersionCount=2']), { status: 1, lastLine: 'FAILED' });
+	checkEqual('checkLayerRows fails on a version count that is wrong', runBench('checkLayerRows.js', [layerArgumentList[0], '--expectedVersionCount=3']), { status: 1, lastLine: 'FAILED' });
 	['countOff', 'addressLetter', 'missingRow', 'swappedOrder'].forEach((faultName) =>
 		checkEqual(`checkLayerRows fails on ${faultName}`, runBench('checkLayerRows.js', [...layerArgumentList, `--plantFault=${faultName}`]), { status: 1, lastLine: 'FAILED' }),
 	);
-	const layerCompareList = [`--publishedFilePath=${addressFilePath}`, `--referenceFilePath=${committedFilePath}`, '--layerNameList=toy-rater', '--leftOutColumnList=sssomPath', '-layerRowsOnly'];
+	const layerCompareList = [`--publishedFilePath=${addressFilePath}`, `--referenceFilePath=${committedFilePath}`, '--layerNameList=toy-rater,tableJudge-cfg-5b87377a7ee7', '--leftOutColumnList=sssomPath', '-layerRowsOnly'];
 	checkEqual('checkPublishedLayer passes against the committed copy', runBench('checkPublishedLayer.js', layerCompareList), { status: 0, lastLine: 'pass' });
 	['countOff', 'pairKeyLetter', 'missingCuratedRow'].forEach((faultName) =>
 		checkEqual(`checkPublishedLayer fails on ${faultName}`, runBench('checkPublishedLayer.js', [...layerCompareList, `--plantFault=${faultName}`]), { status: 1, lastLine: 'FAILED' }),
 	);
+
+	// checkOnlyAdded: the committed copy, and that copy with one agent more
+	const beforeFilePath = path.join(folder, 'before.sqlite');
+	const afterFilePath = path.join(folder, 'after.sqlite');
+	fs.copyFileSync(committedFilePath, beforeFilePath);
+	fs.copyFileSync(committedFilePath, afterFilePath);
+	const afterDatabase = new Database(afterFilePath);
+	afterDatabase.prepare('INSERT INTO agents (agentIri, agentKind, displayName) VALUES (?, ?, ?)').run('https://w3id.org/EDUcore/agent/judge/smoke', 'judge', 'smoke');
+	afterDatabase.close();
+	const onlyAddedList = (fromFilePath, toFilePath, addedTableList) => [`--beforeFilePath=${fromFilePath}`, `--afterFilePath=${toFilePath}`, `--addedTableList=${addedTableList}`];
+	checkEqual('checkOnlyAdded passes on a row added to a table named', runBench('checkOnlyAdded.js', onlyAddedList(beforeFilePath, afterFilePath, 'layerVersions,agents')), { status: 0, lastLine: 'pass' });
+	checkEqual('checkOnlyAdded fails on a row added to a table not named', runBench('checkOnlyAdded.js', onlyAddedList(beforeFilePath, afterFilePath, 'layerVersions')), { status: 1, lastLine: 'FAILED' });
+	checkEqual('checkOnlyAdded fails on a row lost', runBench('checkOnlyAdded.js', onlyAddedList(afterFilePath, beforeFilePath, 'agents')), { status: 1, lastLine: 'FAILED' });
 	next('', args);
 });
 

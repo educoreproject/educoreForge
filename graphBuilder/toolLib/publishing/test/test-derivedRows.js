@@ -4,7 +4,7 @@
 // (P3, P4), against hundreds of thousands of published rows; this keeps the odd cases in view.
 
 const crypto = require('crypto');
-const { schemaBlockRows, decisionBlockRows, layerVersionCountRows, curatedAssertionIdRows } = require('../lib/derivedRows/derivedRows');
+const { schemaBlockRows, decisionBlockRows, layerVersionCountRows, curatedAssertionIdRows, countsOfDecisionText } = require('../lib/derivedRows/derivedRows');
 const { checkEqual, checkIncludes, finish } = require('../../../test/testKit');
 const { blockKindList } = require('../../../frameworkLib/validators/lib/blockKinds.json');
 const { rowKindByBlockType } = require('../lib/derivedRows/derivedRowRules.json');
@@ -202,6 +202,35 @@ checkIncludes(
 	'a member whose block is not held is refused',
 	layerVersionCountRows({ layerKey: 'l', versionTag: 'v', hubList, memberList: [{ pairKey: 'hubby@14::toy@2', decisionBlockHash: 'gone' }], frozenTextByHash: {} }).error,
 	'decision block gone is not held',
+);
+
+// a judge's version can be many blocks of hundreds of megabytes: it is counted from each block's counts, read one at a time
+const countMemberList = [
+	{ pairKey: 'hubby@14::toy@2::toyPlugin::inferred', decisionBlockHash: 'j1' },
+	{ pairKey: 'hubby@14::other@1::layer.r::curated', decisionBlockHash: 'r1' },
+];
+const countedFromCounts = layerVersionCountRows({
+	layerKey: 'jev-cfg-x',
+	versionTag: 'v1',
+	hubList,
+	memberList: countMemberList,
+	countedByHash: { j1: countsOfDecisionText({ decisionBlockHash: 'j1', frozenText: judgedText }), r1: countsOfDecisionText({ decisionBlockHash: 'r1', frozenText: raterText }) },
+});
+checkEqual('counted from the blocks\' counts, the same rows as from their texts', countedFromCounts, counted);
+checkIncludes(
+	'given both texts and counts, it is refused',
+	layerVersionCountRows({ layerKey: 'l', versionTag: 'v', hubList, memberList: countMemberList, frozenTextByHash: {}, countedByHash: {} }).error,
+	'one of the two',
+);
+checkIncludes(
+	'given neither, it is refused',
+	layerVersionCountRows({ layerKey: 'l', versionTag: 'v', hubList, memberList: countMemberList }).error,
+	'one of the two',
+);
+checkIncludes(
+	'a member with no counts is refused',
+	layerVersionCountRows({ layerKey: 'l', versionTag: 'v', hubList, memberList: countMemberList, countedByHash: { j1: { error: '', rowCount: 1, mappedCount: 1, abstainedCount: 0 } } }).error,
+	'decision block r1 was not counted',
 );
 
 const raterHash = 'ab'.repeat(32);

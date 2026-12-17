@@ -60,6 +60,35 @@ const moduleFunction =
 			);
 		};
 
+		// gives [{ decisionBlockHash, pairKey }] in pair-key order: the decision blocks a published manifest's rows cite
+		// (its member blocks' answer edges and declared correspondences), as the file holds them
+		const findManifestCitedDecisionBlockList = ({ manifestId }, callback) => {
+			const citingTableNameList = ['derivedAnswerEdges', 'derivedDeclaredCorrespondences'];
+			const citedText = citingTableNameList
+				.map(
+					(tableName) =>
+						`SELECT citing.decisionBlockHash FROM ${tableName} AS citing JOIN publishedManifestMembers AS members ON members.schemaBlockRefId = citing.schemaBlockRefId WHERE members.manifestRefId = ? AND citing.decisionBlockHash IS NOT NULL`,
+				)
+				.join(' UNION ');
+			const request = {
+				doing: `reading the decision blocks manifest ${manifestId} cites`,
+				statementText: `SELECT blocks.decisionSchemaBlockHash AS decisionBlockHash, blocks.pairKey AS pairKey FROM decisionSchemaBlocks AS blocks WHERE blocks.decisionSchemaBlockHash IN (${citedText}) ORDER BY blocks.pairKey, blocks.decisionSchemaBlockHash`,
+				valueList: citingTableNameList.map(() => manifestId),
+				readAll: true,
+			};
+			ask(request, callback);
+		};
+
+		// gives { frozenText } of a held decision block (text, as it was written), or undefined
+		const readDecisionBlockText = ({ decisionBlockHash }, callback) => {
+			const request = {
+				doing: `reading decision block ${decisionBlockHash}`,
+				statementText: 'SELECT CAST(frozenText AS TEXT) AS frozenText FROM decisionSchemaBlocks WHERE decisionSchemaBlockHash = ?',
+				valueList: [decisionBlockHash],
+			};
+			ask(request, callback);
+		};
+
 		// gives a layer's version rows in the order they were published; an empty list when there is no such layer
 		const findLayerVersionList = ({ layerKey }, callback) => {
 			const request = {
@@ -92,7 +121,7 @@ const moduleFunction =
 			ask(request, (err, rowList) => callback(err, err ? undefined : rowList.map(({ standardName }) => standardName)));
 		};
 
-		return { findAgent, findPublishedManifest, findLatestStatus, findDecisionBlock, findUnheldCitationList, findStandardNameList, findLayerVersionList };
+		return { findAgent, findPublishedManifest, findLatestStatus, findDecisionBlock, findUnheldCitationList, findStandardNameList, findLayerVersionList, findManifestCitedDecisionBlockList, readDecisionBlockText };
 	};
 
 module.exports = moduleFunction({ moduleName });

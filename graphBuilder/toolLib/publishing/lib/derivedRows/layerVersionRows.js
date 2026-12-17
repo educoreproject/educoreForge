@@ -4,9 +4,11 @@
 // person's set published without record_id, each row's address (derivedCuratedAssertionIds). Both are
 // worked out from the version's row and the texts of its decision blocks alone.
 //
-//     layerVersionCountRows({ layerKey, versionTag, hubList, memberList, frozenTextByHash })
+//     layerVersionCountRows({ layerKey, versionTag, hubList, memberList, frozenTextByHash | countedByHash })
 //         gives { error, countRowList }: per standard and per hub, the rows, those that name an object
-//         (mapped) and those that don't (abstained), summed over the members, ordered by scope and name
+//         (mapped) and those that don't (abstained), summed over the members, ordered by scope and name.
+//         Give the members' texts, or (for blocks too big to hold together) each one's countsOfDecisionText.
+//     countsOfDecisionText({ decisionBlockHash, frozenText }) gives { error, rowCount, mappedCount, abstainedCount }
 //     curatedAssertionIdRows({ layerKey, versionTag, decisionBlockHash, frozenText, standardList, hubList })
 //         gives { error, curatedAssertionIdRowList, leftOutRowList }
 //
@@ -56,8 +58,11 @@ const countsOfDecisionText = ({ decisionBlockHash, frozenText }) => {
 
 const keyBeforeVersion = (pairKeyPart) => pairKeyPart.slice(0, pairKeyPart.indexOf(layerMemberPairKey.versionMarker));
 
-const layerVersionCountRows = ({ layerKey, versionTag, hubList, memberList, frozenTextByHash }) => {
+const layerVersionCountRows = ({ layerKey, versionTag, hubList, memberList, frozenTextByHash, countedByHash }) => {
 	const where = `layer '${layerKey}' version '${versionTag}'`;
+	if ((frozenTextByHash === undefined) === (countedByHash === undefined)) {
+		return { error: `${where}: give the members' texts or their counts, one of the two` };
+	}
 	const hubNameByHubKey = Object.fromEntries(hubList.map(({ hubKey, hubName }) => [hubKey, hubName]));
 	const countByScopeSlot = new Map();
 	const addTo = ({ countScope, scopeName, counted }) => {
@@ -77,11 +82,14 @@ const layerVersionCountRows = ({ layerKey, versionTag, hubList, memberList, froz
 		if (hubName === undefined || !isFilledText(standardKey)) {
 			return { error: `${where}: member ${pairKey} names a hub the version's hub list doesn't, or no standard` };
 		}
-		const frozenText = frozenTextByHash[decisionBlockHash];
-		if (!isFilledText(frozenText)) {
+		const frozenText = frozenTextByHash && frozenTextByHash[decisionBlockHash];
+		if (countedByHash === undefined && !isFilledText(frozenText)) {
 			return { error: `${where}: decision block ${decisionBlockHash} is not held` };
 		}
-		const counted = countsOfDecisionText({ decisionBlockHash, frozenText });
+		if (countedByHash !== undefined && countedByHash[decisionBlockHash] === undefined) {
+			return { error: `${where}: decision block ${decisionBlockHash} was not counted` };
+		}
+		const counted = countedByHash === undefined ? countsOfDecisionText({ decisionBlockHash, frozenText }) : countedByHash[decisionBlockHash];
 		if (counted.error) {
 			return { error: `${where}: ${counted.error}` };
 		}

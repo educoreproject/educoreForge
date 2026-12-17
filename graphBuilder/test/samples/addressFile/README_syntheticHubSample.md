@@ -13,7 +13,11 @@ any real hub's block brings all of its cards (CEDS 117,839), far too many for a 
   (Lamp exactMatch Lamp Name, Door broadMatch Door Size, Sky none, Ghost orphan) and the stated bridge (Door sameAs
   ToyTarget's door, Sky sameAs the Sky Colour card).
 - Rows: 5 hub cards, 3 answer edges (two judged, one stated), 1 declared correspondence, 6 assertions, 2 abstention records,
-  13 elements, 9 vectors, 2 decision blocks (3 with the layer's). Two agents, the publisher and the rater. About 400 KB.
+  13 elements, 9 vectors, 2 decision blocks (3 with the layer's). Three agents, the publisher, the
+  table judge and the rater. About 400 KB.
+- The table judge's layer version, which `-publish` records (layer `tableJudge-cfg-5b87377a7ee7`, version
+  `synthetic-hub-sample`, Candidate): the judged bridge's one decision block, 2 count rows. The stated bridge's block is
+  authored (judgeKind none), so it is in no judge's version.
 - A made-up person's mapping set, published with `-publishLayer` as layer `toy-rater` version `r1` (Candidate): Lamp
   exactMatch Lamp Name, Door closeMatch Door Size, Ghost no match. One pair, so one decision block (the whole set and its
   pair block are the same bytes). It brings the person agent `https://w3id.org/EDUcore/agent/toyRater`, 2 count rows and 3
