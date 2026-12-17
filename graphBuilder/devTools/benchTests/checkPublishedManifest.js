@@ -11,7 +11,9 @@
 // what the manifest should bring with it apart from the publisher: the decision blocks its blocks cite and
 // the vectors its nodes point to, by a plain search of the block texts. The new file must hold those and
 // nothing more: no row in any table that this check did not compare. With -manifestRowsOnly that last
-// is not asked: the file holds other publishes too (a mapping layer's version, say), compared elsewhere.
+// is not asked: the file holds other publishes too (a mapping layer's version, say), compared elsewhere;
+// and only the agents the manifest brings are compared: its publisher, registration authority, the agents
+// of its status rows, and the judges of any judge version holding a decision block it cites.
 //
 // --publishedStatusPosition says which of the reference's status rows the new file's one status row is
 // compared with (0, the first: the status the manifest was published with). Its time and note are not compared.
@@ -226,7 +228,17 @@ tableNameList.forEach((tableName) => {
 		differenceList.push(`${tableName}: the new file holds ${heldCount} rows, and ${comparedCount} were compared`);
 	}
 });
-compareRowLists({ what: 'agents', tableName: 'agents', ...readBoth({ statementText: 'SELECT * FROM agents ORDER BY rowid' }) });
+const manifestAgentStatement = `SELECT * FROM agents WHERE agentIri IN (
+	SELECT publishedByAgentIri FROM publishedManifests WHERE manifestRefId = @manifestRefId
+	UNION SELECT registrationAuthority FROM manifestStatusChanges WHERE manifestRefId = @manifestRefId
+	UNION SELECT changedByAgentIri FROM manifestStatusChanges WHERE manifestRefId = @manifestRefId
+	UNION SELECT versions.authorAgentIri FROM layerVersions AS versions, json_each(versions.memberListJson) AS member
+		WHERE versions.layerKind = 'judge' AND json_extract(member.value, '$.decisionBlockHash') IN (
+			SELECT citing.decisionBlockHash FROM derivedAnswerEdges AS citing JOIN publishedManifestMembers AS members ON members.schemaBlockRefId = citing.schemaBlockRefId WHERE members.manifestRefId = @manifestRefId
+			UNION SELECT citing.decisionBlockHash FROM derivedDeclaredCorrespondences AS citing JOIN publishedManifestMembers AS members ON members.schemaBlockRefId = citing.schemaBlockRefId WHERE members.manifestRefId = @manifestRefId)
+) ORDER BY agentIri`;
+const agentStatement = isManifestRowsOnly ? manifestAgentStatement : 'SELECT * FROM agents ORDER BY rowid';
+compareRowLists({ what: 'agents', tableName: 'agents', ...readBoth({ statementText: agentStatement, valueList: isManifestRowsOnly ? [{ manifestRefId }] : [] }) });
 
 const sourceCount = memberRefIdList.length + citedHashList.length;
 console.log(
