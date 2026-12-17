@@ -4,7 +4,7 @@
 // tool's own modules, equal the rows the address file holds, column for column.
 //
 //     node devTools/benchTests/checkLayerRows.js --addressFilePath=<a copy> --expectedVersionCount=14
-//         [--plantFault=countOff|addressLetter|missingRow]
+//         [--plantFault=countOff|addressLetter|missingRow|swappedOrder]
 //
 // It reads the file read-only: each layerVersions row, the decision blocks it names, and the stored
 // derivedLayerVersionCounts and derivedCuratedAssertionIds rows. The version's OWN standard and hub lists
@@ -35,6 +35,9 @@ const faultByName = {
 	},
 	missingRow: ({ countRowList }) => {
 		countRowList.pop();
+	},
+	swappedOrder: ({ countRowList }) => {
+		[countRowList[0], countRowList[1]] = [countRowList[1], countRowList[0]];
 	},
 };
 
@@ -93,7 +96,7 @@ if (plantFault) {
 const textListOf = ({ rowList, columnList }) => rowList.map((row) => JSON.stringify(columnList.map((columnName) => row[columnName]))).sort();
 
 const compareTable = ({ tableName, madeRowList }) => {
-	const storedRowList = addressFile.prepare(`SELECT * FROM ${tableName}`).all();
+	const storedRowList = addressFile.prepare(`SELECT * FROM ${tableName} ORDER BY rowid`).all();
 	const columnList = Object.keys(storedRowList[0] || madeRowList[0] || {});
 	const madeTextList = textListOf({ rowList: madeRowList, columnList });
 	const storedTextList = textListOf({ rowList: storedRowList, columnList });
@@ -101,6 +104,13 @@ const compareTable = ({ tableName, madeRowList }) => {
 	const madeTextSet = new Set(madeTextList);
 	madeTextList.filter((rowText) => !storedTextSet.has(rowText)).forEach((rowText) => differenceList.push(`${tableName}: worked out, not stored: ${rowText}`));
 	storedTextList.filter((rowText) => !madeTextSet.has(rowText)).forEach((rowText) => differenceList.push(`${tableName}: stored, not worked out: ${rowText}`));
+	// and in the order they were stored: versions in the order published, each version's rows in the order made
+	const inOrder = (rowList) => rowList.map((row) => JSON.stringify(columnList.map((columnName) => row[columnName])));
+	const madeInOrder = inOrder(madeRowList);
+	const firstOutOfOrder = inOrder(storedRowList).findIndex((rowText, rowIndex) => rowText !== madeInOrder[rowIndex]);
+	if (firstOutOfOrder !== -1 && madeTextList.length === storedTextList.length) {
+		differenceList.push(`${tableName}: the same rows in another order, first at stored row ${firstOutOfOrder}`);
+	}
 	return { madeCount: madeRowList.length, storedCount: storedRowList.length };
 };
 

@@ -182,6 +182,7 @@ makeTestStores(({ stores, databaseFilePath }) => {
 					answerSlotCount: 0,
 					dryRun: false,
 					replacedLiveFile: true,
+					readerNotice: `restart any website that reads ${addressFilePath}: until it does, it answers from the file it opened before this write`,
 				},
 			]);
 			checkTrue('it names the licence-hold rules it was made beside, or says there are none', licenceHoldRules && licenceHoldRules.rulesFilePath);

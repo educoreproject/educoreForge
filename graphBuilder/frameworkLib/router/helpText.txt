@@ -70,6 +70,10 @@ DESCRIPTION
         leaves the address file as it was, and its copy behind: the
         next is refused, naming the copy, until someone removes it.
 
+        RESTART ANY WEBSITE THAT READS THE ADDRESS FILE after a publish
+        or a status change: a reader that opened it before goes on
+        reading the old file. The result says so, naming the path.
+
     -appendStatus
         Give a published manifest a new status. The old ones stay; the
         newest counts. Written by way of a copy, as -publish is.

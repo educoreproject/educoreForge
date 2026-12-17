@@ -10,7 +10,7 @@
 //     writeByCopy({ addressFilePath, dryRun, write, readBack }, callback)
 //         write({ copyFilePath }, done)          done(err, { changedFile, ...whatToReport })
 //         readBack({ addressFile }, done)        done(err), on the clone opened read-only
-//     gives { ...whatToReport, readableReadOnly: true, replacedLiveFile }
+//     gives { ...whatToReport, readableReadOnly: true, replacedLiveFile, readerNotice when it was replaced }
 //
 // The clone's name, <live>.publishing, is also the lock: it is made only if it isn't there, so a second
 // writer is refused while one runs. A write killed halfway leaves it behind, and the next is refused, naming it.
@@ -80,7 +80,9 @@ const writeByCopy = ({ addressFilePath, dryRun, write, readBack }, callback) => 
 			return;
 		}
 		const { changedFile, ...whatToReport } = args.written;
-		callback('', { ...whatToReport, ...args.confirmed, replacedLiveFile: args.replacedLiveFile });
+		// A reader that opened the file before the rename goes on reading the old one: the website opens it once.
+		const readerNotice = args.replacedLiveFile ? { readerNotice: `restart any website that reads ${addressFilePath}: until it does, it answers from the file it opened before this write` } : {};
+		callback('', { ...whatToReport, ...args.confirmed, replacedLiveFile: args.replacedLiveFile, ...readerNotice });
 	});
 };
 
